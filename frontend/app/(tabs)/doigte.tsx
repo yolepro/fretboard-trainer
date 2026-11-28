@@ -3,7 +3,7 @@ import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { resumeWebAudio, stopWebNotes, webAudioScheduling } from "@/src/audio/webAudio";
 import { MAJOR, PAIR_FORMULA, PAIR_STYLES, pairRoots, pairSequence, type PairStyle } from "@/src/music/triadPairs";
 import { TempoButton } from "@/src/components/TempoSheet";
-import { KeyButton, KeyWheel, KeyWheelView, useSheetWheelSize } from "@/src/components/KeyWheel";
+import { KeyButton, KeySplit, KeyWheel, KeyWheelView, useSheetWheelSize } from "@/src/components/KeyWheel";
 import { ExerciseLibrary, PRESETS, type ExercisePreset } from "@/src/components/ExerciseLibrary";
 import { shortName } from "@/src/music/shortNames";
 import { Pill, PillRow } from "@/src/components/Pill";
@@ -814,12 +814,8 @@ export default function FingeringScreen() {
         hideAllPosition
         hideLabels
         title={tr("Tonalité et gamme")}
-        top={
-          <>
-            {wheelBlock}
-            <SectionLabel>{tr("Gamme")}</SectionLabel>
-          </>
-        }
+        aside={wheelBlock}
+        top={<SectionLabel>{tr("Gamme")}</SectionLabel>}
         rootPc={rootPc}
         onRootChange={setRootPc}
         selectedId={scaleId}
@@ -833,9 +829,10 @@ export default function FingeringScreen() {
         onLabelModeChange={(m) => update({ labelMode: m })}
       />
       <Sheet visible={sheet === "arpType"} onClose={closeSheet} title={tr("Tonalité et arpège")} testID="arp-type-sheet">
-        {wheelBlock}
-        <SectionLabel>{tr("Type d’arpège")}</SectionLabel>
-        <ChipRow testID="arp-type-selector">{arpTypeChips}</ChipRow>
+        <KeySplit aside={wheelBlock}>
+          <SectionLabel>{tr("Type d’arpège")}</SectionLabel>
+          <ChipRow testID="arp-type-selector">{arpTypeChips}</ChipRow>
+        </KeySplit>
       </Sheet>
       <Sheet visible={sheet === "where"} onClose={closeSheet} title={twoStrings ? tr("7e") : arp ? tr("Schéma") : horizontal ? tr("Cordes") : tr("Position")} testID="where-sheet">
         {whereSheet}

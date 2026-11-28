@@ -3,6 +3,7 @@ import { Pressable, Text, View } from "react-native";
 import { Check } from "phosphor-react-native";
 
 import { Sheet } from "@/src/components/Sheet";
+import { KeySplit } from "@/src/components/KeyWheel";
 
 import { Chip, ChipRow, SectionLabel } from "@/src/components/Chip";
 import { PositionChips } from "@/src/components/PositionChips";
@@ -35,6 +36,8 @@ type Props = {
   /** Sheet title (default: "Choisir une gamme" / "Choisir un accord"). */
   title?: string;
   /** Section-specific controls shown first / right after the labels, before the long list of scales. */
+  /** FS-46: the key wheel; landscape: on the left of the list, portrait: above it. */
+  aside?: ReactNode;
   top?: ReactNode;
   extra?: ReactNode;
   /** Extra chips appended to the "Étiquettes" row. */
@@ -79,6 +82,7 @@ export function ScalePicker({
   labelExtra,
   hideList = false,
   hideLabels = false,
+  aside,
 }: Props) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -86,6 +90,7 @@ export function ScalePicker({
 
   return (
     <Sheet visible={visible} onClose={onClose} title={title ?? (mode === "scale" ? tr("Choisir une gamme") : tr("Choisir un accord"))} testID="scale-picker" fullHeight>
+      <KeySplit aside={aside}>
           {top}
           {scalesOnly ? null : (
             <View style={styles.segment}>
@@ -157,6 +162,7 @@ export function ScalePicker({
               </View>
             ))}
           </View>
+      </KeySplit>
     </Sheet>
   );
 }

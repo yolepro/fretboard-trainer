@@ -1,5 +1,6 @@
-import React, { useRef, useState } from "react";
-import { Modal, Pressable, Text, View, useWindowDimensions, type GestureResponderEvent } from "react-native";
+import React, { useRef, useState, type ReactNode } from "react";
+import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions, type GestureResponderEvent } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Path, Text as SvgText } from "react-native-svg";
 
 import { tr } from "@/src/i18n";
@@ -143,6 +144,33 @@ export function KeyWheelView({ rootPc, nameOf, onChange, size }: { rootPc: numbe
         </SvgText>
       </Svg>
     </Pressable>
+  );
+}
+
+/**
+ * The « tonalité + couleur » sheet body (FS-42 / FS-46): portrait, the wheel above the list; landscape, the wheel on
+ * the left and the list on the right (its own scroll, so the wheel stays in view).
+ */
+export function KeySplit({ aside, children }: { aside: ReactNode; children: ReactNode }) {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const wheel = useSheetWheelSize();
+  if (width <= height || !aside) {
+    return (
+      <>
+        {aside}
+        {children}
+      </>
+    );
+  }
+  const h = Math.round(height * 0.88 - 80 - insets.bottom - spacing.lg); // the sheet's height minus its header
+  return (
+    <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
+      <View style={{ width: wheel + 2 * spacing.lg }}>{aside}</View>
+      <ScrollView style={{ flex: 1, height: h }} nestedScrollEnabled showsVerticalScrollIndicator testID="key-split-list">
+        {children}
+      </ScrollView>
+    </View>
   );
 }
 

@@ -4,6 +4,7 @@ import { CaretRight, Play } from "phosphor-react-native";
 
 import { Chip } from "@/src/components/Chip";
 import { Sheet } from "@/src/components/Sheet";
+import { KeyWheelView, useSheetWheelSize } from "@/src/components/KeyWheel";
 import { Unfold } from "@/src/components/Unfold";
 import { tr } from "@/src/i18n";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
@@ -182,15 +183,29 @@ export type OptionSheetDef = {
   multi?: boolean;
   options: { id: string; label: string; selected: boolean }[];
   onPick: (id: string) => void;
+  /** FS-47: a key chosen on the circle of fifths (the wheel), above the other options (e.g. « Au hasard »). */
+  wheel?: { rootPc: number; nameOf: (pc: number) => string; onPick: (pc: number) => void };
 };
 
 export function OptionSheet({ def, onClose }: { def: OptionSheetDef | null; onClose: () => void }) {
   const styles = useStyles();
+  const wheelSize = useSheetWheelSize();
   return (
     <Sheet visible={!!def} onClose={onClose} title={def?.title ?? ""} testID="option-sheet">
       {def ? (
         <View style={styles.sheetBody}>
           {def.hint ? <Text style={styles.muted}>{def.hint}</Text> : null}
+          {def.wheel ? (
+            <KeyWheelView
+              size={wheelSize}
+              rootPc={def.wheel.rootPc}
+              nameOf={def.wheel.nameOf}
+              onChange={(pc) => {
+                def.wheel!.onPick(pc);
+                onClose();
+              }}
+            />
+          ) : null}
           <View style={styles.sheetChoices}>
             {def.options.map((o) => (
               <Chip

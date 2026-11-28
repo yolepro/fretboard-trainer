@@ -315,6 +315,7 @@ const EN: Record<string, string> = {
   "sur la corde {s} ({l})": "on string {s} ({l})",
   "C’est ça !": "That’s it!",
   "Résultats": "Results",
+  "Une tonalité fixe sur la rosace, ou une nouvelle à chaque tour.": "A fixed key on the wheel, or a new one each round.",
   "Tonalité et gamme": "Key and scale",
   "Tonalité et arpège": "Key and arpeggio",
   "Tonalité et accord": "Key and chord",

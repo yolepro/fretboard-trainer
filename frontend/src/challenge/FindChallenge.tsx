@@ -734,19 +734,19 @@ export function FindChallenge({ kind, onBack, preset }: Props) {
     const g = sheet.target === "level" ? null : customGames.find((x) => x.id === sheet.target) ?? null;
     const o = g ? customOf(g) : opts;
     const set = (patch: Partial<ChallengeOptions>) => (g ? setCustom(g, { ...o, ...patch }) : setOpts({ ...opts, ...patch }));
-    const keys = Array.from({ length: 12 }, (_, pc) => ({ id: `pc-${pc}`, label: nameOf(pc), selected: !o.randomKey && o.rootPc === pc }));
     switch (sheet.id) {
       case "key":
         return {
           title: tr("Tonalité"),
-          hint: g ? tr("Une tonalité fixe, ou une nouvelle à chaque tour.") : undefined,
+          hint: g ? tr("Une tonalité fixe sur la rosace, ou une nouvelle à chaque tour.") : undefined,
+          // FS-47: the key on the circle of fifths (like everywhere else), « Au hasard » below.
+          wheel: { rootPc: o.rootPc, nameOf, onPick: (pc) => set({ randomKey: false, rootPc: pc }) },
           options: g
             ? [
-                ...keys,
                 { id: "random", label: tr("Au hasard"), selected: o.randomKey && !o.naturalKeys },
                 { id: "random-nat", label: tr("Au hasard, sans ♯ ni ♭"), selected: o.randomKey && o.naturalKeys },
               ]
-            : keys,
+            : [],
           onPick: (id) =>
             id === "random"
               ? set({ randomKey: true, naturalKeys: false })

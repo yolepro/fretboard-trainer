@@ -7,7 +7,7 @@ import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { Chip, SectionLabel } from "@/src/components/Chip";
 import { ChordScore, fitCount, windowOf } from "@/src/components/ChordScore";
 import { Fretboard, fitScale, type ChordMark } from "@/src/components/Fretboard";
-import { KeyWheelView, useSheetWheelSize } from "@/src/components/KeyWheel";
+import { KeySplit, KeyWheel, KeyWheelView, useSheetWheelSize } from "@/src/components/KeyWheel";
 import { Pill, PillRow } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
 import { StudioBackground } from "@/src/components/StudioBackground";
@@ -93,6 +93,7 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
   const [idx, setIdx] = useState(0);
   const [show, setShow] = useState<Show>("fingers");
   const wheelSize = useSheetWheelSize();
+  const [keyOpen, setKeyOpen] = useState(false); // power chords: the key alone
   const [sheet, setSheet] = useState<SheetId>(null);
   const [playing, setPlaying] = useState(false);
   const [pin, setPin] = useState<number[] | null>(null); // while playing: the chords that were on the score, kept in place
@@ -202,7 +203,9 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
   const pills = (
     <>
       {/* FS-42: one button for the key and the chord type. */}
-      {kind !== "open" ? <Pill testID="pill-type" label={`${nameOf(rootPc)} · ${typeLabel}`} accent onPress={() => setSheet("type")} /> : null}
+      {kind === "power" ? <Pill testID="pill-key" label={nameOf(rootPc)} accent onPress={() => setKeyOpen(true)} /> : null}
+      {kind === "power" ? <Pill testID="pill-type" label={typeLabel} onPress={() => setSheet("type")} /> : null}
+      {kind === "barre" || kind === "caged" ? <Pill testID="pill-type" label={`${nameOf(rootPc)} · ${typeLabel}`} accent onPress={() => setSheet("type")} /> : null}
       {kind === "open" ? <Pill testID="pill-shape" label={chordName} accent onPress={() => setSheet("shape")} /> : null}
       {!landscape ? <Pill testID="pill-show" label={showLabel} onPress={toggleShow} /> : null}
     </>
@@ -222,17 +225,28 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
 
   const sheets = (
     <>
-      <Sheet visible={sheet === "type"} onClose={() => setSheet(null)} title={tr("Tonalité et accord")} testID="shape-type-sheet">
-        <SectionLabel>{tr("Tonalité")}</SectionLabel>
-        <KeyWheelView size={wheelSize} rootPc={rootPc} nameOf={nameOf} onChange={setRootPc} />
-        <SectionLabel>{tr("Type")}</SectionLabel>
-        <View style={styles.wrap}>
-          {kind === "barre"
-            ? CHORD_TYPES.map((c) => <Chip key={c.id} testID={`type-${c.id}`} label={tr(c.name)} selected={typeId === c.id} onPress={() => { setTypeId(c.id); setSheet(null); }} />)
-            : kind === "power"
-              ? [false, true].map((o) => <Chip key={String(o)} testID={`type-power-${o ? 8 : 5}`} label={o ? tr("1-5-8 (avec l’octave)") : "1-5"} selected={power8 === o} onPress={() => { setPower8(o); setSheet(null); }} />)
-              : [false, true].map((m) => <Chip key={String(m)} testID={`type-${m ? "min" : "maj"}`} label={tr(m ? "Mineur" : "Majeur")} selected={minor === m} onPress={() => { setMinor(m); setIdx(0); setSheet(null); }} />)}
-        </View>
+      {/* FS-42 / FS-46: key + type in one sheet (barré, CAGED); power chords: the key alone, the type on its own button. */}
+      <KeyWheel visible={keyOpen} rootPc={rootPc} nameOf={nameOf} onClose={() => setKeyOpen(false)} onChange={setRootPc} />
+      <Sheet visible={sheet === "type"} onClose={() => setSheet(null)} title={kind === "power" ? tr("Type") : tr("Tonalité et accord")} testID="shape-type-sheet">
+        <KeySplit
+          aside={
+            kind === "power" ? null : (
+              <>
+                <SectionLabel>{tr("Tonalité")}</SectionLabel>
+                <KeyWheelView size={wheelSize} rootPc={rootPc} nameOf={nameOf} onChange={setRootPc} />
+              </>
+            )
+          }
+        >
+          {kind === "power" ? null : <SectionLabel>{tr("Type")}</SectionLabel>}
+          <View style={styles.wrap}>
+            {kind === "barre"
+              ? CHORD_TYPES.map((c) => <Chip key={c.id} testID={`type-${c.id}`} label={tr(c.name)} selected={typeId === c.id} onPress={() => { setTypeId(c.id); setSheet(null); }} />)
+              : kind === "power"
+                ? [false, true].map((o) => <Chip key={String(o)} testID={`type-power-${o ? 8 : 5}`} label={o ? tr("1-5-8 (avec l’octave)") : "1-5"} selected={power8 === o} onPress={() => { setPower8(o); setSheet(null); }} />)
+                : [false, true].map((m) => <Chip key={String(m)} testID={`type-${m ? "min" : "maj"}`} label={tr(m ? "Mineur" : "Majeur")} selected={minor === m} onPress={() => { setMinor(m); setIdx(0); setSheet(null); }} />)}
+          </View>
+        </KeySplit>
       </Sheet>
       <Sheet visible={sheet === "shape"} onClose={() => setSheet(null)} title={tr("Accord")} testID="shape-shape-sheet">
         <View style={{ gap: spacing.md }}>

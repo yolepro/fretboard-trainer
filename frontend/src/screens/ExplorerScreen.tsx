@@ -526,13 +526,13 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
         labelMode={settings.labelMode}
         onLabelModeChange={(m) => update({ labelMode: m })}
         title={mode === "scale" ? tr("Tonalité et gamme") : tr("Tonalité et arpège")}
-        top={
+        aside={
           <>
             <SectionLabel>{tr("Tonalité")}</SectionLabel>
             <KeyWheelView size={wheelSize} rootPc={rootPc} nameOf={nameOf} onChange={setRootPc} />
-            <SectionLabel>{mode === "scale" ? tr("Gamme") : tr("Arpège")}</SectionLabel>
           </>
         }
+        top={<SectionLabel>{mode === "scale" ? tr("Gamme") : tr("Arpège")}</SectionLabel>}
       />
       <Sheet visible={sheet === "where"} onClose={closeSheet} title={tr("Position")} testID="manche-where-sheet">
         {whereSheet}
