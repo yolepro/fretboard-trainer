@@ -28,7 +28,7 @@ import {
   type ModeStep,
   type Show,
 } from "@/src/music/modes";
-import { buildDegreeMap, cellKey, formulaDegrees, pcOf, scaleBoxes, SCALES, TUNING, type BoxWindow, type DegreeKey } from "@/src/music/theory";
+import { boxVariant, buildDegreeMap, cellKey, hasFullSecond, formulaDegrees, pcOf, scaleBoxes, SCALES, TUNING, type BoxWindow, type DegreeKey } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
 import { useSettings } from "@/src/settings";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
@@ -75,17 +75,27 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
   const changed = useMemo(() => changedDegrees(prev, cur), [prev, cur]);
   const chordName = (m: ModeStep) => `${nameOf(rootPc)}${m.chord}`;
 
-  // The position: one of the major scale's, in the order of the neck (arrows); each mode is shown in its own box closest
-  // to it, so the hand stays in place and only the notes that change move.
-  const majorBoxes = useMemo(() => [...scaleBoxes(rootPc, MAJOR, true)].sort((a, b) => a.min - b.min), [rootPc, settings.fretCount]);
+  // The position: one of the major scale's (Pos. 1–5, numbered as everywhere else), as 1/2 and, where it fits on the
+  // neck, 2/2 an octave away — all in the order of the neck (arrows). A 1/2 cut by the nut thus has its full 2/2.
+  // Each mode is shown in its own box closest to it, so the hand stays in place and only the notes that change move.
+  const majorBoxes = useMemo(() => scaleBoxes(rootPc, MAJOR, true), [rootPc, settings.fretCount]);
+  const posSteps = useMemo(() => {
+    const out: { p: number; v: number; two: boolean; box: BoxWindow }[] = [];
+    majorBoxes.forEach((b, p) => {
+      const two = hasFullSecond(b, settings.fretCount);
+      out.push({ p, v: 0, two, box: b });
+      if (two) out.push({ p, v: 1, two, box: boxVariant(b, 1) });
+    });
+    return out.sort((a, b) => a.box.min - b.box.min || a.p - b.p);
+  }, [majorBoxes, settings.fretCount]);
   // By default, the position whose tonic sits on the low E string (index 5) under the first finger: of the boxes holding
   // that root, the one where it is lowest in the box (C: 7–10, G: 2–5), then the lowest on the neck.
   const lowEIdx = useMemo(() => {
     const f0 = (((rootPc - TUNING[5]) % 12) + 12) % 12;
     let best = -1;
     let bestGap = Infinity;
-    majorBoxes.forEach((b, i) => {
-      [f0, f0 + 12].forEach((f) => {
+    posSteps.forEach(({ box: b }, i) => {
+      [f0, f0 + 12, f0 + 24].forEach((f) => {
         const has = b.cells ? b.cells.has(cellKey(5, f)) : b.min <= f && f <= b.max;
         if (has && f - b.min < bestGap) {
           best = i;
@@ -94,16 +104,17 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
       });
     });
     return best >= 0 ? best : 0;
-  }, [majorBoxes, rootPc]);
+  }, [posSteps, rootPc]);
   useEffect(() => setPosStep(null), [rootPc]);
-  const pIdx = Math.max(0, Math.min(posStep ?? lowEIdx, majorBoxes.length - 1));
-  const base = majorBoxes[pIdx];
+  const pIdx = Math.max(0, Math.min(posStep ?? lowEIdx, posSteps.length - 1));
+  const step = posSteps[pIdx];
+  const base = step?.box;
   const windowRange = useMemo<BoxWindow | null>(() => {
     if (!base) return null;
-    const boxes = scaleBoxes(rootPc, formula, true);
+    const boxes = scaleBoxes(rootPc, formula, true).flatMap((b) => (hasFullSecond(b, settings.fretCount) ? [b, boxVariant(b, 1)] : [b]));
     const centre = (b: BoxWindow) => (b.min + b.max) / 2;
     return boxes.reduce((best, b) => (Math.abs(centre(b) - centre(base)) < Math.abs(centre(best) - centre(base)) ? b : best), boxes[0]);
-  }, [rootPc, formula, base]);
+  }, [rootPc, formula, base, settings.fretCount]);
   const degreeMap = useMemo(() => buildDegreeMap(rootPc, formula), [rootPc, formula]);
   const visibleLayers = useMemo(() => new Set(formulaDegrees(formula)), [formula]);
   const changedPcs = useMemo(() => new Set(changed.map((i) => pcOf(rootPc + formula.intervals[i].semi))), [changed, rootPc, formula]);
@@ -246,13 +257,13 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
         nameOf={nameOf}
         onNotePress={onNotePress}
       />
-      {majorBoxes.length > 0 ? (
+      {step ? (
         <NeckArrows
-          label={tr("Pos. {n}", { n: pIdx + 1 })}
+          label={step.two ? `Pos. ${step.p + 1} · ${step.v + 1}/2` : `Pos. ${step.p + 1}`}
           onPrev={() => setPosStep(Math.max(0, pIdx - 1))}
-          onNext={() => setPosStep(Math.min(majorBoxes.length - 1, pIdx + 1))}
+          onNext={() => setPosStep(Math.min(posSteps.length - 1, pIdx + 1))}
           hasPrev={pIdx > 0}
-          hasNext={pIdx < majorBoxes.length - 1}
+          hasNext={pIdx < posSteps.length - 1}
           testID="modes-position-arrows"
         />
       ) : null}
