@@ -151,10 +151,32 @@ export function KeyWheelView({ rootPc, nameOf, onChange, size }: { rootPc: numbe
  * The « tonalité + couleur » sheet body (FS-42 / FS-46): portrait, the wheel above the list; landscape, the wheel on
  * the left and the list on the right (its own scroll, so the wheel stays in view).
  */
-export function KeySplit({ aside, children, listRef }: { aside: ReactNode; children: ReactNode; listRef?: React.RefObject<ScrollView | null> }) {
+export function KeySplit({
+  aside,
+  children,
+  listRef,
+  fill = false,
+}: {
+  aside: ReactNode;
+  children: ReactNode;
+  listRef?: React.RefObject<ScrollView | null>;
+  /** Long list in a full-height sheet: in portrait too, the wheel stays on top and only the list scrolls. */
+  fill?: boolean;
+}) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const wheel = useSheetWheelSize();
+  const h = Math.round(height * 0.88 - 80 - insets.bottom - spacing.lg); // the sheet's height minus its header
+  if (aside && fill && width <= height) {
+    return (
+      <View style={{ height: h }}>
+        {aside}
+        <ScrollView ref={listRef} style={{ flex: 1 }} nestedScrollEnabled showsVerticalScrollIndicator testID="key-split-list">
+          {children}
+        </ScrollView>
+      </View>
+    );
+  }
   if (width <= height || !aside) {
     return (
       <>
@@ -163,7 +185,6 @@ export function KeySplit({ aside, children, listRef }: { aside: ReactNode; child
       </>
     );
   }
-  const h = Math.round(height * 0.88 - 80 - insets.bottom - spacing.lg); // the sheet's height minus its header
   return (
     <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
       <View style={{ width: wheel + 2 * spacing.lg }}>{aside}</View>
@@ -177,7 +198,7 @@ export function KeySplit({ aside, children, listRef }: { aside: ReactNode; child
 /** Size of the wheel inside a sheet: big in portrait, smaller in landscape (the list of colours stays in view). */
 export function useSheetWheelSize() {
   const { width, height } = useWindowDimensions();
-  return Math.round(width > height ? Math.max(180, Math.min(240, height * 0.5)) : Math.max(220, Math.min(300, width - 96)));
+  return Math.round(width > height ? Math.max(180, Math.min(240, height * 0.5)) : Math.max(200, Math.min(260, width - 110, height * 0.32)));
 }
 
 const useStyles = makeStyles((c) => ({

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, type ReactNode } from "react";
-import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { Check } from "phosphor-react-native";
 
 import { Sheet } from "@/src/components/Sheet";
@@ -91,8 +91,7 @@ export function ScalePicker({
   // The selected scale / chord is brought into view when the sheet opens (the list is long: modes, pentatonics…).
   const sheetScroll = useRef<ScrollView>(null);
   const listScroll = useRef<ScrollView>(null);
-  const { width, height } = useWindowDimensions();
-  const split = !!aside && width > height; // landscape with the wheel: the list scrolls on its own
+  const split = !!aside; // with the wheel (portrait: above, landscape: on the left), the list scrolls on its own
   const listY = useRef(0);
   const groupY = useRef(new Map<string, number>());
   const itemY = useRef(new Map<string, { group: string; y: number }>());
@@ -109,7 +108,7 @@ export function ScalePicker({
 
   return (
     <Sheet visible={visible} onClose={onClose} title={title ?? (mode === "scale" ? tr("Choisir une gamme") : tr("Choisir un accord"))} testID="scale-picker" fullHeight scrollRef={sheetScroll}>
-      <KeySplit aside={aside} listRef={listScroll}>
+      <KeySplit aside={aside} listRef={listScroll} fill>
           {top}
           {scalesOnly ? null : (
             <View style={styles.segment}>
