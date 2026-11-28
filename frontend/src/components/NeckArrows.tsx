@@ -9,21 +9,53 @@ import { fonts, makeStyles } from "@/src/theme";
  * FS-50: change the position (or the arpeggio shape) right on the neck: an arrow on each side and the current
  * position in a small badge at the top. Put it in a `position: relative` view, after the Fretboard.
  */
-export function NeckArrows({ label, onPrev, onNext, testID = "neck-arrows" }: { label: string; onPrev: () => void; onNext: () => void; testID?: string }) {
+export function NeckArrows({
+  label,
+  onPrev,
+  onNext,
+  testID = "neck-arrows",
+  all,
+}: {
+  label: string;
+  onPrev: () => void;
+  onNext: () => void;
+  testID?: string;
+  /** « Tout le manche »: its own button (top right); while on, the arrows hide (they bring back a position). */
+  all?: { on: boolean; onToggle: () => void };
+}) {
   const styles = useStyles();
   return (
     <View style={styles.layer} pointerEvents="box-none" testID={testID}>
-      <View style={styles.badgeRow} pointerEvents="none">
-        <Text style={styles.badge} testID={`${testID}-label`}>
-          {label}
-        </Text>
-      </View>
+      {all?.on ? null : (
+        <View style={styles.badgeRow} pointerEvents="none">
+          <Text style={styles.badge} testID={`${testID}-label`}>
+            {label}
+          </Text>
+        </View>
+      )}
+      {all ? (
+        <Pressable
+          testID={`${testID}-all`}
+          onPress={all.onToggle}
+          hitSlop={6}
+          style={({ pressed }) => [styles.allBtn, all.on && styles.allBtnOn, pressed && styles.pressed]}
+          accessibilityRole="button"
+          accessibilityState={{ selected: all.on }}
+          accessibilityLabel={tr("Tout le manche")}
+        >
+          <Text style={[styles.allText, all.on && styles.allTextOn]}>{tr("Tout le manche")}</Text>
+        </Pressable>
+      ) : null}
+      {all?.on ? null : (
+      <>
       <Pressable testID={`${testID}-prev`} onPress={onPrev} hitSlop={8} style={({ pressed }) => [styles.arrow, styles.left, pressed && styles.pressed]} accessibilityLabel={tr("Position précédente")}>
         <CaretLeft size={20} color="#FFFFFF" weight="bold" />
       </Pressable>
       <Pressable testID={`${testID}-next`} onPress={onNext} hitSlop={8} style={({ pressed }) => [styles.arrow, styles.right, pressed && styles.pressed]} accessibilityLabel={tr("Position suivante")}>
         <CaretRight size={20} color="#FFFFFF" weight="bold" />
       </Pressable>
+      </>
+      )}
     </View>
   );
 }
@@ -59,6 +91,23 @@ const useStyles = makeStyles((c) => ({
     alignItems: "center",
     justifyContent: "center",
   },
+  allBtn: {
+    position: "absolute",
+    top: 0,
+    right: 6,
+    height: 22,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 8,
+    borderRadius: 11,
+    backgroundColor: "rgba(16,17,20,0.78)",
+    borderWidth: 1,
+    borderColor: c.border,
+  },
+  allBtnOn: { backgroundColor: c.brandPrimary, borderColor: c.brandPrimary },
+  allText: { fontFamily: fonts.text, fontSize: 11, fontWeight: "700", color: c.onSurface },
+  allTextOn: { color: c.onBrandPrimary },
   left: { left: 6 },
   right: { right: 6 },
   pressed: { opacity: 0.7, transform: [{ scale: 0.94 }] },

@@ -355,20 +355,31 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
       </ChipRow>
     </>
   ) : null;
-  // The steps of the arrows: Tout le manche, Pos. 1 (1/2, 2/2), Pos. 2…
+  // The steps of the arrows follow the neck, from the nut to the body: Pos. 1, Pos. 2… then the 2/2 an octave up.
+  // « Tout le manche » is its own button on the neck (the arrows bring back the last position).
   const steps = useMemo(() => {
-    const out: { p: number | null; v: number }[] = [{ p: null, v: 0 }];
-    boxes.forEach((_, i) => {
-      out.push({ p: i, v: 0 });
-      if (hasSecond[i]) out.push({ p: i, v: 1 });
+    const out: { p: number; v: number; at: number }[] = [];
+    boxes.forEach((b, i) => {
+      out.push({ p: i, v: 0, at: boxVariant(b, 0).min });
+      if (hasSecond[i]) out.push({ p: i, v: 1, at: boxVariant(b, 1).min });
     });
-    return out;
+    return out.sort((a, b) => a.at - b.at || a.p - b.p);
   }, [boxes, hasSecond]);
-  const stepAt = Math.max(0, steps.findIndex((st) => st.p === position && st.v === variant));
-  const stepBy = (d: number) => {
-    const st = steps[cycle(stepAt, d, steps.length)];
+  const lastStep = useRef({ p: 0, v: 0 });
+  if (position !== null) lastStep.current = { p: position, v: variant };
+  const goStep = (st: { p: number; v: number }) => {
     setPosition(st.p);
-    setVariants(st.p === null ? [] : Array.from({ length: boxes.length }, (_, k) => (k === st.p ? st.v : 0)));
+    setVariants(Array.from({ length: boxes.length }, (_, k) => (k === st.p ? st.v : 0)));
+  };
+  const stepBy = (d: number) => {
+    const at = Math.max(0, steps.findIndex((st) => st.p === position && st.v === variant));
+    goStep(steps[cycle(at, d, steps.length)]);
+  };
+  const toggleAll = () => {
+    if (position !== null) {
+      setPosition(null);
+      setVariants([]);
+    } else goStep(boxes[lastStep.current.p] ? lastStep.current : { p: 0, v: 0 });
   };
   const displaySheet = (
     <>
@@ -466,7 +477,9 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
           activeMidi={active}
           onNotePress={onNotePress}
         />
-        {boxes.length > 0 ? <NeckArrows label={positionLabel} onPrev={() => stepBy(-1)} onNext={() => stepBy(1)} testID="manche-position-arrows" /> : null}
+        {boxes.length > 0 ? (
+          <NeckArrows label={positionLabel} onPrev={() => stepBy(-1)} onNext={() => stepBy(1)} all={{ on: position === null, onToggle: toggleAll }} testID="manche-position-arrows" />
+        ) : null}
       </View>
 
       {isLandscape && showScore ? <Score layout={layout} activeIndex={stepIdx} onNotePress={tapScoreNote} testID="manche-score" /> : null}

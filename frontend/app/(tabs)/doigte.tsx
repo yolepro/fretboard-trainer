@@ -618,13 +618,14 @@ export default function FingeringScreen() {
       </>
     ) : null;
   const hasWhere = !!whereSheet; // 2 cordes (7e), horizontal (cordes, déplacement)
+  // The arrows follow the neck, from the nut to the body (the 2/2, an octave up, come after Pos. 5).
   const posSteps = useMemo(() => {
-    const out: { p: number; v: number }[] = [];
-    boxes.forEach((_, i) => {
-      out.push({ p: i, v: 0 });
-      if (hasSecond[i]) out.push({ p: i, v: 1 });
+    const out: { p: number; v: number; at: number }[] = [];
+    boxes.forEach((b, i) => {
+      out.push({ p: i, v: 0, at: boxVariant(b, 0).min });
+      if (hasSecond[i]) out.push({ p: i, v: 1, at: boxVariant(b, 1).min });
     });
-    return out;
+    return out.sort((a, b) => a.at - b.at || a.p - b.p);
   }, [boxes, hasSecond]);
   const arrows = twoStrings ? null : arp ? "shape" : !horizontal && posSteps.length > 0 ? "position" : null;
   const stepBy = (d: number) => {
