@@ -315,6 +315,7 @@ const EN: Record<string, string> = {
   "sur la corde {s} ({l})": "on string {s} ({l})",
   "C’est ça !": "That’s it!",
   "Résultats": "Results",
+  "Écouter les {n} accords": "Listen to the {n} chords",
   "Progressions d’accords": "Chord progressions",
   "Progression d’accords": "Chord progression",
   "Nappe + basse": "Pad + bass",

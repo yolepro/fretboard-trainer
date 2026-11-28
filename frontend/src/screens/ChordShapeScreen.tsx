@@ -151,14 +151,15 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
   };
   useEffect(stop, [list]); // eslint-disable-line react-hooks/exhaustive-deps
   /**
-   * Every chord on the score, one after the other, like the cadences: each played once, as set in Réglages › Accords :
-   * façon de jouer; the chord being played is selected on the neck and the score, which stays still meanwhile.
+   * Every chord, one after the other, like the progressions: each played once, as set in Réglages › Accords : façon de
+   * jouer. Barré, power chords, CAGED: all the shapes of the buttons (not only those that fit on the score), and the
+   * score follows the chord being played. Open chords: the chords on the score, which stays still meanwhile.
    */
   const play = () => {
     if (playing) return stop();
     resumeWebAudio(); // Safari (iPhone): the audio clock only runs after a tap
     initAudio();
-    const run = shown.current.length ? shown.current.slice() : [at];
+    const run = sameChord ? list.map((_, i) => i) : shown.current.length ? shown.current.slice() : [at];
     const seq: { midi: number; at: number }[] = [];
     let t = 0;
     run.forEach((i) => {
@@ -169,7 +170,7 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
       timers.current.push(setTimeout(() => setIdx(i), t0));
     });
     playChordNotes(seq, settings.volume * 0.85);
-    setPin(run);
+    setPin(sameChord ? null : run); // same chord: no pin, the score re-centres on each chord
     setPlaying(true);
     timers.current.push(setTimeout(() => {
       setPlaying(false);
@@ -402,7 +403,7 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
         <Pressable testID="shape-play" onPress={play} style={({ pressed }) => [styles.playbar, pressed && styles.pressed]} accessibilityRole="button">
           <View style={styles.playRound}>{playIcon}</View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={styles.playTitle} numberOfLines={1}>{idxs.length > 1 ? tr("Écouter les {n} accords de la partition", { n: idxs.length }) : tr("Écouter")}</Text>
+            <Text style={styles.playTitle} numberOfLines={1}>{sameChord && list.length > 1 ? tr("Écouter les {n} accords", { n: list.length }) : idxs.length > 1 ? tr("Écouter les {n} accords de la partition", { n: idxs.length }) : tr("Écouter")}</Text>
             <Text style={styles.muted} numberOfLines={1}>
               {styleLabel} · {tr("à changer dans Réglages")}
             </Text>
