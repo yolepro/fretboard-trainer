@@ -65,7 +65,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
   const [playing, setPlaying] = useState(false);
   const [loop, setLoop] = useState(true);
   const [tempo, setTempo] = useState(90);
-  const [posStep, setPosStep] = useState(0);
+  const [posStep, setPosStep] = useState<number | null>(null); // null: the position with the root on the low E
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   useEffect(() => setRun(runOf(order)), [order]);
@@ -78,7 +78,25 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
   // The position: one of the major scale's, in the order of the neck (arrows); each mode is shown in its own box closest
   // to it, so the hand stays in place and only the notes that change move.
   const majorBoxes = useMemo(() => [...scaleBoxes(rootPc, MAJOR, true)].sort((a, b) => a.min - b.min), [rootPc, settings.fretCount]);
-  const pIdx = Math.min(posStep, majorBoxes.length - 1);
+  // By default, the position whose tonic sits on the low E string (index 5) under the first finger: of the boxes holding
+  // that root, the one where it is lowest in the box (C: 7–10, G: 2–5), then the lowest on the neck.
+  const lowEIdx = useMemo(() => {
+    const f0 = (((rootPc - TUNING[5]) % 12) + 12) % 12;
+    let best = -1;
+    let bestGap = Infinity;
+    majorBoxes.forEach((b, i) => {
+      [f0, f0 + 12].forEach((f) => {
+        const has = b.cells ? b.cells.has(cellKey(5, f)) : b.min <= f && f <= b.max;
+        if (has && f - b.min < bestGap) {
+          best = i;
+          bestGap = f - b.min;
+        }
+      });
+    });
+    return best >= 0 ? best : 0;
+  }, [majorBoxes, rootPc]);
+  useEffect(() => setPosStep(null), [rootPc]);
+  const pIdx = Math.max(0, Math.min(posStep ?? lowEIdx, majorBoxes.length - 1));
   const base = majorBoxes[pIdx];
   const windowRange = useMemo<BoxWindow | null>(() => {
     if (!base) return null;
@@ -358,13 +376,13 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
             {current}
             {fretboard(fitScale(leftW, 12), 26)}
             {formulaRow}
-          </View>
-          <ScrollView style={{ width: sideW }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
-            {/* The key and the settings, down here: the top line has no room left for them. */}
+            {/* The key and the settings, under the degrees. */}
             <View style={styles.sidePills}>
               {keyPill}
               {settingsPill}
             </View>
+          </View>
+          <ScrollView style={{ width: sideW }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
             {timeline(true)}
             {changeText}
           </ScrollView>

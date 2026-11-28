@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.69.3 — Modes : en paysage, la tonalité et les réglages passent sous le manche (sous les degrés) ; la position par défaut est celle de la tonique sur la corde de mi grave, sous l’index (C : cases 7–10)
 // 1.69.2 — Modes en paysage : la tonalité et les réglages descendent en haut de la colonne de droite (ils étaient cachés dans la ligne du haut) ; manche plus large (cases 0 à 12 à l’écran, colonne de droite à 30 %)
 // 1.69.1 — Modes : l’accompagnement devient une nappe de synthé douce (scies désaccordées filtrées, attaque et relâchement lents, fondu d’un accord à l’autre) et une basse ronde, synthétisées d’avance pour tout le tour et jouées en boucle par un seul lecteur ; « Préparation… » pendant le calcul
 // 1.69.0 — S’exercer › Modes › « Les modes sur une tonique » (maquettes 50–52) : les 7 modes de la gamme majeure sur la même tonique, chacun sur son accord (Cmaj7(♯11) Lydien → Cm7♭5 Locrien), 4 mesures par défaut ; la note qui change entourée sur le manche et dans la formule ; accompagnement accord + basse en boucle, tempo ; réglages : ordre (clair → sombre, gamme, hasard), mesures, accompagnement, affichage ; position avec les flèches du manche ; paysage : manche sur 2/3, accords à droite
@@ -180,4 +181,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.69.2";
+export const APP_VERSION = "1.69.3";
