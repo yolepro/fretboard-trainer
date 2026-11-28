@@ -30,6 +30,7 @@ import {
   formulaDegrees,
   pcOf,
   boxVariant,
+  hasFullSecond,
   playbackPath,
   scaleBoxes,
   type DegreeKey,
@@ -113,10 +114,7 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
   // 2/2 only where the position fits on the neck (setting: 20–24 frets).
   const hasSecond = useMemo(
     () =>
-      boxes.map((b) => {
-        const w = boxVariant(b, 1);
-        return w.max <= settings.fretCount && w.min <= w.max && (!w.cells || w.cells.size > 0);
-      }),
+      boxes.map((b) => hasFullSecond(b, settings.fretCount)),
     [boxes, settings.fretCount],
   );
   const variant = position !== null && hasSecond[position] ? (variants[position] ?? 0) : 0;

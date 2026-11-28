@@ -44,6 +44,7 @@ import {
   DEGREE_META,
   SCALES,
   boxVariant,
+  hasFullSecond,
   cellKey,
   buildDegreeMap,
   degreeKeyFromNum,
@@ -149,8 +150,8 @@ export default function FingeringScreen() {
   const hasSecond = useMemo(
     () =>
       boxes.map((b) => {
+        if (!hasFullSecond(b, settings.fretCount)) return false; // every note of the 1/2, an octave up
         const w = boxVariant(b, 1);
-        if (w.max > settings.fretCount || w.min > w.max) return false;
         if (arp || horizontal || twoStrings) return true;
         const seq = pairs ? pairSequence(rootPc, w, pairStyle) : buildExercise(positionLadder(rootPc, formula, w), exerciseId, rootPc, startOnRoot);
         return seq.length > 0;
@@ -628,19 +629,27 @@ export default function FingeringScreen() {
     return out.sort((a, b) => a.at - b.at || a.p - b.p);
   }, [boxes, hasSecond]);
   const arrows = twoStrings ? null : arp ? "shape" : !horizontal && posSteps.length > 0 ? "position" : null;
+  // Arpeggio shapes and their placements (1/2, 2/2), in the order of the neck too: the lowest fret first.
+  const shapeSteps = useMemo(() => {
+    if (!arp || twoStrings) return [];
+    const out: { s: number; v: number; at: number }[] = [];
+    ARP_SHAPES.forEach((_, s) => {
+      const list = horizontal ? arpRoutes(arpType, s, rootPc, towardBody) : arpShapePlacements(arpType, s, rootPc);
+      list.forEach((notes, v) => out.push({ s, v, at: Math.min(...notes.map((n) => n.loc.fret)) }));
+    });
+    return out.sort((a, b) => a.at - b.at || a.s - b.s);
+  }, [arp, twoStrings, horizontal, arpType, rootPc, towardBody, settings.fretCount]);
   // No wrap: at an end there is no arrow (FS-50).
   const posAt = Math.max(0, posSteps.findIndex((st) => st.p === pos && st.v === variant));
-  const hasPrev = arrows === "shape" ? arpShape > 0 || arpV > 0 : posAt > 0;
-  const hasNext = arrows === "shape" ? arpShape < ARP_SHAPES.length - 1 || arpV < arpList.length - 1 : posAt < posSteps.length - 1;
+  const shapeAt = Math.max(0, shapeSteps.findIndex((st) => st.s === arpShape && st.v === arpV));
+  const hasPrev = arrows === "shape" ? shapeAt > 0 : posAt > 0;
+  const hasNext = arrows === "shape" ? shapeAt < shapeSteps.length - 1 : posAt < posSteps.length - 1;
   const stepBy = (d: number) => {
     if (arrows === "shape") {
-      // Through every shape and its variants (1/2, 2/2): E 1/2 → E 2/2 → D 1/2…
-      if (d > 0 && arpV < arpList.length - 1) return setArpVariant(arpV + 1);
-      if (d < 0 && arpV > 0) return setArpVariant(arpV - 1);
-      const next = arpShape + d;
-      if (next < 0 || next >= ARP_SHAPES.length) return;
-      setArpShape(next);
-      setArpVariant(d > 0 ? 0 : 99); // 99: the last variant of the previous shape (clamped to its count)
+      const st = shapeSteps[shapeAt + d];
+      if (!st) return;
+      setArpShape(st.s);
+      setArpVariant(st.v);
       return;
     }
     const st = posSteps[posAt + d];

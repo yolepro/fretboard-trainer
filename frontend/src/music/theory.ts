@@ -323,6 +323,18 @@ function buildScalePosition(rootPc: number, formula: Formula, raw: BoxWindow): B
 }
 
 /** Homologous position: variant 0 = the box as computed (1/2), variant 1 = same box 12 frets higher (2/2). */
+/**
+ * Whether the 2/2 of a position (an octave up) is complete on a neck of `fretCount` frets: every note of the 1/2 must
+ * be there (before, a 2/2 cut at the end of the neck was offered with notes missing, e.g. Pos. 2 in C).
+ */
+export function hasFullSecond(box: BoxWindow, fretCount: number): boolean {
+  const w = boxVariant(box, 1);
+  if (w.min > w.max || w.max > fretCount) return false;
+  // The 2/2 built for the box (an octave up, or below when the end of the neck cuts it) can still be incomplete.
+  if (box.cells && w.cells) return w.cells.size >= box.cells.size;
+  return box.max + 12 <= fretCount;
+}
+
 export function boxVariant(box: BoxWindow, variant: number): BoxWindow {
   if (variant !== 1) return box;
   if (box.second) return box.second;
