@@ -198,7 +198,10 @@ export function KeySplit({
 /** Size of the wheel inside a sheet: big in portrait, smaller in landscape (the list of colours stays in view). */
 export function useSheetWheelSize() {
   const { width, height } = useWindowDimensions();
-  return Math.round(width > height ? Math.max(180, Math.min(240, height * 0.5)) : Math.max(200, Math.min(260, width - 110, height * 0.32)));
+  const insets = useSafeAreaInsets();
+  // Landscape: the whole height under the sheet's header; portrait: most of the width, the list keeps the rest.
+  const land = height * 0.88 - 80 - insets.bottom - spacing.lg - spacing.sm;
+  return Math.round(width > height ? Math.max(180, Math.min(320, land)) : Math.max(220, Math.min(320, width - 64, height * 0.38)));
 }
 
 const useStyles = makeStyles((c) => ({

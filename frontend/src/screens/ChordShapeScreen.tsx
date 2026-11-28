@@ -227,18 +227,12 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
     <>
       {/* FS-42 / FS-46: key + type in one sheet (barré, CAGED); power chords: the key alone, the type on its own button. */}
       <KeyWheel visible={keyOpen} rootPc={rootPc} nameOf={nameOf} onClose={() => setKeyOpen(false)} onChange={setRootPc} />
-      <Sheet visible={sheet === "type"} onClose={() => setSheet(null)} title={kind === "power" ? tr("Type") : tr("Tonalité et accord")} testID="shape-type-sheet">
+      <Sheet visible={sheet === "type"} onClose={() => setSheet(null)} title={kind === "power" ? tr("Type") : tr("Tonalité et mode")} testID="shape-type-sheet">
         <KeySplit
           aside={
-            kind === "power" ? null : (
-              <>
-                <SectionLabel>{tr("Tonalité")}</SectionLabel>
-                <KeyWheelView size={wheelSize} rootPc={rootPc} nameOf={nameOf} onChange={setRootPc} />
-              </>
-            )
+            kind === "power" ? null : <KeyWheelView size={wheelSize} rootPc={rootPc} nameOf={nameOf} onChange={setRootPc} />
           }
         >
-          {kind === "power" ? null : <SectionLabel>{tr("Type")}</SectionLabel>}
           <View style={styles.wrap}>
             {kind === "barre"
               ? CHORD_TYPES.map((c) => <Chip key={c.id} testID={`type-${c.id}`} label={tr(c.name)} selected={typeId === c.id} onPress={() => { setTypeId(c.id); setSheet(null); }} />)

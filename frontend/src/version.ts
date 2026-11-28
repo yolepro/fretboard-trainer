@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.67.4 — Feuille « Tonalité et mode » (nouveau titre partout) : sans les titres « Tonalité » / « Gamme » / « Type », la rosace est plus grande (paysage : toute la hauteur de la feuille ; portrait : jusqu’à 320 px)
 // 1.67.3 — Feuille « Tonalité et gamme / arpège » en portrait : la rosace reste en haut et seule la liste défile (le défilement vers la gamme sélectionnée ne cache plus la rosace) ; rosace un peu plus petite en portrait
 // 1.67.2 — Liste des gammes / accords (feuille « Tonalité et … ») : à l’ouverture, elle défile jusqu’à la gamme ou l’accord sélectionné (ex. mineure mélodique), en portrait comme en paysage
 // 1.67.1 — FS-46 : en paysage, la feuille « Tonalité et … » met la rosace à gauche et la liste à droite (Les gammes, Les arpèges, exercices, accords barrés, CAGED) ; Power chords : la tonalité et le type (1-5 / 1-5-8) redeviennent deux boutons. FS-47 : dans les défis (Trouve la gamme…), la tonalité se choisit sur la rosace, « Au hasard » en dessous
@@ -172,4 +173,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.67.3";
+export const APP_VERSION = "1.67.4";

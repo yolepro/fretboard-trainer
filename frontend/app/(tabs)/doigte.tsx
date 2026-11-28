@@ -535,12 +535,7 @@ export default function FingeringScreen() {
         : `${keyLabel} · ${tr(arpFormula(arpType).name)}`
       : `${nameOf(rootPc)} · ${short ? shortName(formula) : tr(formula.name)}`;
   const wheelSize = useSheetWheelSize();
-  const wheelBlock = (
-    <>
-      <SectionLabel>{tr("Tonalité")}</SectionLabel>
-      <KeyWheelView size={wheelSize} rootPc={rootPc} nameOf={nameOf} onChange={setRootPc} />
-    </>
-  );
+  const wheelBlock = <KeyWheelView size={wheelSize} rootPc={rootPc} nameOf={nameOf} onChange={setRootPc} />;
   const paceNotes = PACE_NOTES[exercise.perBeat] ?? ["noires", "croches"];
 
   // ---- Sheet contents ----
@@ -813,9 +808,8 @@ export default function FingeringScreen() {
         scalesOnly
         hideAllPosition
         hideLabels
-        title={tr("Tonalité et gamme")}
+        title={tr("Tonalité et mode")}
         aside={wheelBlock}
-        top={<SectionLabel>{tr("Gamme")}</SectionLabel>}
         rootPc={rootPc}
         onRootChange={setRootPc}
         selectedId={scaleId}
@@ -828,9 +822,8 @@ export default function FingeringScreen() {
         labelMode={settings.labelMode}
         onLabelModeChange={(m) => update({ labelMode: m })}
       />
-      <Sheet visible={sheet === "arpType"} onClose={closeSheet} title={tr("Tonalité et arpège")} testID="arp-type-sheet">
+      <Sheet visible={sheet === "arpType"} onClose={closeSheet} title={tr("Tonalité et mode")} testID="arp-type-sheet">
         <KeySplit aside={wheelBlock}>
-          <SectionLabel>{tr("Type d’arpège")}</SectionLabel>
           <ChipRow testID="arp-type-selector">{arpTypeChips}</ChipRow>
         </KeySplit>
       </Sheet>
