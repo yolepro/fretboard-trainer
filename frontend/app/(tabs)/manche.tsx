@@ -39,9 +39,9 @@ const GROUPS: Group[] = [
   {
     id: "cadences",
     filter: "chords",
-    title: "Progressions",
-    lead: "Les accords d’une progression, en accords simples ou sans changer de position.",
-    items: [{ id: "cadences", name: "Progressions", meta: "Les bases du rock, Pop 4 accords, II–V–I… · accords simples ou dans la position", open: { cadence: true } }],
+    title: "Progressions d’accords",
+    lead: "Une progression d’accords jouée en accords simples ou sans changer de position.",
+    items: [{ id: "cadences", name: "Progressions d’accords", meta: "Les bases du rock, Pop 4 accords, II–V–I… · accords simples ou dans la position", open: { cadence: true } }],
   },
   {
     id: "arps",

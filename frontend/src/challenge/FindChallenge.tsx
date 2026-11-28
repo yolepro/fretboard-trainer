@@ -830,8 +830,8 @@ export function FindChallenge({ kind, onBack, preset }: Props) {
         };
       case "cadences":
         return {
-          title: tr("Progressions"),
-          hint: tr("Les accords sont tirés dans les progressions choisies."),
+          title: tr("Progressions d’accords"),
+          hint: tr("Les accords sont tirés des progressions d’accords choisies."),
           multi: true,
           options: CADENCES.flatMap((grp) => grp.items.map((c) => ({ id: c.id, label: `${tr(c.name)} · ${c.roman}`, selected: o.cadences.includes(c.id) }))),
           onPick: (id) => {

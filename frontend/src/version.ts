@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.69.6 — Vocabulaire : « Progressions d’accords » (section et carte d’Explorer, feuille de choix, réglage du défi, Réglages, accueil) ; l’introduction devient « Une progression d’accords jouée en accords simples ou sans changer de position »
 // 1.69.5 — Explorer › Accords : « Cadences » devient « Progressions » (section, carte, feuille de choix) ; vocabulaire adapté dans le défi Trouve l’accord de la tonalité, Réglages et l’accueil. Les noms consacrés restent (cadence andalouse, cadence rompue, II–V–I « la cadence du jazz »)
 // 1.69.4 — Modes : chaque position existe en 1/2 et en 2/2 (une octave plus loin, quand elle tient sur le manche), dans l’ordre du manche ; numérotation Pos. 1–5 comme ailleurs ; chaque mode prend sa forme la plus proche, 2/2 comprises
 // 1.69.3 — Modes : en paysage, la tonalité et les réglages passent sous le manche (sous les degrés) ; la position par défaut est celle de la tonique sur la corde de mi grave, sous l’index (C : cases 7–10)
@@ -183,4 +184,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.69.5";
+export const APP_VERSION = "1.69.6";

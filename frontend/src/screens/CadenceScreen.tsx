@@ -223,7 +223,7 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
       </View>
 
       <KeyWheel visible={keyOpen} rootPc={keyPc} nameOf={nameOf} onClose={() => setKeyOpen(false)} onChange={setKeyPc} />
-      <Sheet visible={sheet === "cadence"} onClose={() => setSheet(null)} title={tr("Progression")} testID="cadence-sheet">
+      <Sheet visible={sheet === "cadence"} onClose={() => setSheet(null)} title={tr("Progression d’accords")} testID="cadence-sheet">
         <View style={styles.sheetBody}>
           {CADENCES.map((g) => (
             <View key={g.id} style={{ gap: 6 }}>
