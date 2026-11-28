@@ -46,7 +46,7 @@ function asScoreVoicing(v: ChordVoicing, ch: Chord, name: string): Voicing {
   return { name, rootPc: ch.root, symbol: ch.quality, typeName: "", strings, rootString: 6 };
 }
 
-/** Explorer › Accords › Cadences: a cadence chosen by its name, played in a key, three ways to play it on the neck. */
+/** Explorer › Accords › Progressions: a chord progression chosen by its name, played in a key, three ways to play it on the neck. */
 export function CadenceScreen({ onBack }: { onBack: () => void }) {
   const insets = useSafeAreaInsets();
   const styles = useStyles();
@@ -223,7 +223,7 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
       </View>
 
       <KeyWheel visible={keyOpen} rootPc={keyPc} nameOf={nameOf} onClose={() => setKeyOpen(false)} onChange={setKeyPc} />
-      <Sheet visible={sheet === "cadence"} onClose={() => setSheet(null)} title={tr("Cadence")} testID="cadence-sheet">
+      <Sheet visible={sheet === "cadence"} onClose={() => setSheet(null)} title={tr("Progression")} testID="cadence-sheet">
         <View style={styles.sheetBody}>
           {CADENCES.map((g) => (
             <View key={g.id} style={{ gap: 6 }}>

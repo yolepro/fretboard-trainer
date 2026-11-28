@@ -830,8 +830,8 @@ export function FindChallenge({ kind, onBack, preset }: Props) {
         };
       case "cadences":
         return {
-          title: tr("Cadences"),
-          hint: tr("Les accords sont tirés dans les cadences choisies."),
+          title: tr("Progressions"),
+          hint: tr("Les accords sont tirés dans les progressions choisies."),
           multi: true,
           options: CADENCES.flatMap((grp) => grp.items.map((c) => ({ id: c.id, label: `${tr(c.name)} · ${c.roman}`, selected: o.cadences.includes(c.id) }))),
           onPick: (id) => {
@@ -844,7 +844,7 @@ export function FindChallenge({ kind, onBack, preset }: Props) {
         return {
           title: tr("Ordre des accords"),
           options: [
-            { id: "order", label: tr("Dans l’ordre de la cadence"), selected: o.cadenceOrder === "order" },
+            { id: "order", label: tr("Dans l’ordre de la progression"), selected: o.cadenceOrder === "order" },
             { id: "mix", label: tr("Mélangés"), selected: o.cadenceOrder === "mix" },
           ],
           onPick: (id) => set({ cadenceOrder: id as ChallengeOptions["cadenceOrder"] }),
@@ -891,7 +891,7 @@ export function FindChallenge({ kind, onBack, preset }: Props) {
       case "order":
         return { id, onPress: open, label: o.order === "up" ? tr("Du grave à l’aigu") : tr("Ordre libre") };
       case "cadences":
-        return { id, onPress: open, label: o.cadences.length === 1 ? tr(cadenceById(o.cadences[0]).name) : tr("{n} cadences", { n: o.cadences.length }) };
+        return { id, onPress: open, label: o.cadences.length === 1 ? tr(cadenceById(o.cadences[0]).name) : tr("{n} progressions", { n: o.cadences.length }) };
       case "cadenceOrder":
         return { id, onPress: open, label: o.cadenceOrder === "order" ? tr("Dans l’ordre") : tr("Mélangés") };
     }

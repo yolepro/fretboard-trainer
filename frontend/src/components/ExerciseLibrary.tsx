@@ -25,7 +25,7 @@ export type ExercisePreset = {
 };
 
 type Family = "Arpèges" | "Triades" | "Gammes" | "Modes";
-// The cadences moved to Explorer › Accords.
+// The progressions (ex-cadences) moved to Explorer › Accords.
 const FAMILIES: Family[] = ["Arpèges", "Triades", "Gammes", "Modes"];
 const LEADS: Record<Family, string> = {
   Gammes: "La gamme en position ou le long du manche, note à note ou par intervalles.",

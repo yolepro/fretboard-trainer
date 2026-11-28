@@ -39,7 +39,7 @@ export const CUSTOM_GAMES: Record<ChallengeKind, CustomGame[]> = {
       defaultRounds: 1,
     },
   ],
-  // Trouve l’accord de la tonalité: one game per level (the three ways of playing a cadence in S’exercer › Cadences).
+  // Trouve l’accord de la tonalité: one game per level (the three ways of playing a progression in Explorer › Accords › Progressions).
   chord: [
     {
       id: "beginner",

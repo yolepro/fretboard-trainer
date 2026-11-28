@@ -1,4 +1,4 @@
-// Cadences (S’exercer › Cadences, Défis › Trouve l’accord de la tonalité): the chord progressions, the chords of a
+// Progressions (Explorer › Accords › Progressions, Défis › Trouve l’accord de la tonalité): the chord progressions, the chords of a
 // cadence in a key, and how they are played on the neck. Edit CADENCES to add or rename a cadence.
 import { SCALES, TUNING, pcOf, scaleBoxes } from "@/src/music/theory";
 
