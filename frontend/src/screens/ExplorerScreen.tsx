@@ -3,7 +3,7 @@ import { shortName } from "@/src/music/shortNames";
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { resumeWebAudio, stopWebNotes, webAudioScheduling } from "@/src/audio/webAudio";
 import { KeyWheelView, useSheetWheelSize } from "@/src/components/KeyWheel";
-import { NeckArrows, cycle } from "@/src/components/NeckArrows";
+import { NeckArrows } from "@/src/components/NeckArrows";
 import { Pill, PillRow } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
@@ -371,9 +371,10 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
     setPosition(st.p);
     setVariants(Array.from({ length: boxes.length }, (_, k) => (k === st.p ? st.v : 0)));
   };
+  const stepAt = Math.max(0, steps.findIndex((st) => st.p === position && st.v === variant));
   const stepBy = (d: number) => {
-    const at = Math.max(0, steps.findIndex((st) => st.p === position && st.v === variant));
-    goStep(steps[cycle(at, d, steps.length)]);
+    const next = stepAt + d;
+    if (next >= 0 && next < steps.length) goStep(steps[next]); // no wrap: the arrows stop at the ends of the neck
   };
   const toggleAll = () => {
     if (position !== null) {
@@ -478,7 +479,7 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
           onNotePress={onNotePress}
         />
         {boxes.length > 0 ? (
-          <NeckArrows label={positionLabel} onPrev={() => stepBy(-1)} onNext={() => stepBy(1)} all={{ on: position === null, onToggle: toggleAll }} testID="manche-position-arrows" />
+          <NeckArrows label={positionLabel} onPrev={() => stepBy(-1)} onNext={() => stepBy(1)} all={{ on: position === null, onToggle: toggleAll }} hasPrev={stepAt > 0} hasNext={stepAt < steps.length - 1} testID="manche-position-arrows" />
         ) : null}
       </View>
 

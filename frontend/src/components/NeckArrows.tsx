@@ -15,6 +15,8 @@ export function NeckArrows({
   onNext,
   testID = "neck-arrows",
   all,
+  hasPrev = true,
+  hasNext = true,
 }: {
   label: string;
   onPrev: () => void;
@@ -22,6 +24,9 @@ export function NeckArrows({
   testID?: string;
   /** « Tout le manche »: its own button (top right); while on, the arrows hide (they bring back a position). */
   all?: { on: boolean; onToggle: () => void };
+  /** At an end of the neck there is no arrow (it would only hide a note). */
+  hasPrev?: boolean;
+  hasNext?: boolean;
 }) {
   const styles = useStyles();
   return (
@@ -48,12 +53,12 @@ export function NeckArrows({
       ) : null}
       {all?.on ? null : (
       <>
-      <Pressable testID={`${testID}-prev`} onPress={onPrev} hitSlop={8} style={({ pressed }) => [styles.arrow, styles.left, pressed && styles.pressed]} accessibilityLabel={tr("Position précédente")}>
+      {hasPrev ? <Pressable testID={`${testID}-prev`} onPress={onPrev} hitSlop={8} style={({ pressed }) => [styles.arrow, styles.left, pressed && styles.pressed]} accessibilityLabel={tr("Position précédente")}>
         <CaretLeft size={20} color="#FFFFFF" weight="bold" />
-      </Pressable>
-      <Pressable testID={`${testID}-next`} onPress={onNext} hitSlop={8} style={({ pressed }) => [styles.arrow, styles.right, pressed && styles.pressed]} accessibilityLabel={tr("Position suivante")}>
+      </Pressable> : null}
+      {hasNext ? <Pressable testID={`${testID}-next`} onPress={onNext} hitSlop={8} style={({ pressed }) => [styles.arrow, styles.right, pressed && styles.pressed]} accessibilityLabel={tr("Position suivante")}>
         <CaretRight size={20} color="#FFFFFF" weight="bold" />
-      </Pressable>
+      </Pressable> : null}
       </>
       )}
     </View>
