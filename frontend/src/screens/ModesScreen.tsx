@@ -11,7 +11,8 @@ import { NeckArrows } from "@/src/components/NeckArrows";
 import { Pill, PillRow } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
 import { StudioBackground } from "@/src/components/StudioBackground";
-import { initAudio, playChordNotes, playNote, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
+import { playNote } from "@/src/audio/sampler";
+import { playPads, synthPads, type PadPlayback } from "@/src/audio/pad";
 import { resumeWebAudio } from "@/src/audio/webAudio";
 import {
   BARS,
@@ -98,62 +99,91 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     return out.size ? out : null;
   }, [windowRange, changedPcs, show]);
 
-  // ---------- sound: the accompaniment (bass on 1 and 3, chord on 1 and 3), the whole run, in a loop ----------
+  // ---------- sound: synth pads (chord + bass), synthesized ahead for the whole run, in a loop ----------
+  const pad = useRef<PadPlayback | null>(null);
+  const poll = useRef<ReturnType<typeof setInterval> | null>(null);
+  const token = useRef(0); // a newer start / stop cancels a run still being prepared
+  const [preparing, setPreparing] = useState(false);
   const stop = () => {
+    token.current += 1;
+    pad.current?.stop();
+    pad.current = null;
+    if (poll.current) clearInterval(poll.current);
+    poll.current = null;
     timers.current.forEach(clearTimeout);
     timers.current = [];
-    stopChordNotes();
+    setPreparing(false);
     setPlaying(false);
   };
-  useEffect(() => {
-    preloadNotes(Array.from({ length: 48 }, (_, i) => 33 + i));
-    return () => {
+  useEffect(
+    () => () => {
+      token.current += 1;
+      pad.current?.stop();
+      if (poll.current) clearInterval(poll.current);
       timers.current.forEach(clearTimeout);
-      stopChordNotes();
-    };
-  }, []);
-  useEffect(stop, [rootPc, order, bars, comp]); // eslint-disable-line react-hooks/exhaustive-deps
+    },
+    [],
+  );
+  useEffect(stop, [rootPc, order, bars, comp, tempo]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const playRun = (steps: ModeStep[], from: number) => {
+  /** Plays the run from mode `from`; at the end, loops from the first mode (a new draw in random order). */
+  const startRun = async (steps: ModeStep[], from: number) => {
+    const my = ++token.current;
     const beat = 60000 / tempo;
-    const seq: { midi: number; at: number }[] = [];
+    const seg = bars * 4 * beat;
     const bass = 36 + rootPc; // C2…B2
     let chordRoot = 48 + rootPc;
-    if (chordRoot < 52) chordRoot += 12; // E3…D♯4
-    let t = 0;
-    for (let i = from; i < steps.length; i++) {
-      const m = steps[i];
-      const t0 = t;
-      for (let b = 0; b < bars; b++) {
-        const tb = t + b * 4 * beat;
-        timers.current.push(setTimeout(() => setBar(b), tb));
-        [0, 2].forEach((k) => {
-          if (comp !== "none") seq.push({ midi: bass, at: tb + k * beat });
-          if (comp === "chord") m.tones.forEach((s, j) => seq.push({ midi: chordRoot + s, at: tb + k * beat + 15 + j * 20 }));
-        });
-      }
-      timers.current.push(setTimeout(() => setAt(i), t0));
-      t += bars * 4 * beat;
+    if (chordRoot < 52) chordRoot += 12; // E3…D♯4: the pad sits under the guitar
+    const part = steps.slice(from);
+    const durationMs = part.length * seg;
+    const follow = (posMs: () => number) => {
+      if (poll.current) clearInterval(poll.current);
+      poll.current = setInterval(() => {
+        const t = posMs();
+        const i = Math.min(part.length - 1, Math.floor(t / seg));
+        setAt(from + i);
+        setBar(Math.min(bars - 1, Math.floor((t - i * seg) / (4 * beat))));
+      }, 100);
+    };
+    const onEnd = () => {
+      if (my !== token.current) return;
+      if (!loop) return stop();
+      const next = order === "random" ? runOf("random") : steps;
+      setRun(next);
+      startRun(next, 0);
+    };
+    if (comp === "none") {
+      // No sound: the screen still follows the tempo.
+      const t0 = Date.now();
+      follow(() => Date.now() - t0);
+      timers.current.push(setTimeout(onEnd, durationMs));
+      return;
     }
-    if (seq.length) playChordNotes(seq, settings.volume * 0.8);
-    timers.current.push(
-      setTimeout(() => {
-        if (!loop) {
-          setPlaying(false);
-          return;
-        }
-        const next = order === "random" ? runOf("random") : steps;
-        setRun(next);
-        playRun(next, 0);
-      }, t),
+    setPreparing(true);
+    await new Promise((r) => setTimeout(r, 30)); // let the screen show « Préparation… »
+    if (my !== token.current) return;
+    const mix = synthPads(
+      part.map((m) => ({ bass, notes: comp === "chord" ? m.tones.map((t) => chordRoot + t) : [], ms: seg })),
+      settings.volume,
     );
+    // The whole run from the start, looping, and the same each time: the player loops it itself (no gap).
+    const nativeLoop = loop && from === 0 && order !== "random";
+    const p = await playPads(mix, nativeLoop, onEnd);
+    if (my !== token.current) {
+      p?.stop();
+      return;
+    }
+    setPreparing(false);
+    if (!p) return stop();
+    pad.current?.stop();
+    pad.current = p;
+    follow(() => (nativeLoop ? p.positionMs() % durationMs : p.positionMs()));
   };
   const play = () => {
     if (playing) return stop();
     resumeWebAudio();
-    initAudio();
     setPlaying(true);
-    playRun(run, at);
+    startRun(run, at);
   };
   const pick = (i: number) => {
     stop();
@@ -301,7 +331,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
       </Pressable>
       <Pressable testID="modes-tempo" onPress={() => setTempo(TEMPOS[(TEMPOS.indexOf(tempo) + 1) % TEMPOS.length])} style={styles.tempoBox}>
         <Text style={styles.tempoText}>♩ {tempo}</Text>
-        <Text style={styles.tempoSub}>{tr(COMPS.find((c) => c.id === comp)!.name)}</Text>
+        <Text style={styles.tempoSub}>{preparing ? tr("Préparation…") : comp === "none" ? tr(COMPS.find((c) => c.id === comp)!.name) : tr("Nappe de synthé")}</Text>
       </Pressable>
     </View>
   );

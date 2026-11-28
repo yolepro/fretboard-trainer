@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.69.1 — Modes : l’accompagnement devient une nappe de synthé douce (scies désaccordées filtrées, attaque et relâchement lents, fondu d’un accord à l’autre) et une basse ronde, synthétisées d’avance pour tout le tour et jouées en boucle par un seul lecteur ; « Préparation… » pendant le calcul
 // 1.69.0 — S’exercer › Modes › « Les modes sur une tonique » (maquettes 50–52) : les 7 modes de la gamme majeure sur la même tonique, chacun sur son accord (Cmaj7(♯11) Lydien → Cm7♭5 Locrien), 4 mesures par défaut ; la note qui change entourée sur le manche et dans la formule ; accompagnement accord + basse en boucle, tempo ; réglages : ordre (clair → sombre, gamme, hasard), mesures, accompagnement, affichage ; position avec les flèches du manche ; paysage : manche sur 2/3, accords à droite
 // 1.68.3 — Positions 2/2 : proposées seulement si toutes les notes de la 1/2 tiennent sur le manche (ex. Pos. 2 en C supprimée, gammes et arpèges) ; S’exercer › Arpèges : les flèches suivent aussi le manche (schémas et 2/2 triés par case de départ)
 // 1.68.2 — Flèches du manche : plus de retour au début ; la flèche disparaît au bout du manche (première ou dernière position, premier ou dernier schéma) pour ne pas cacher une note
@@ -178,4 +179,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.69.0";
+export const APP_VERSION = "1.69.1";

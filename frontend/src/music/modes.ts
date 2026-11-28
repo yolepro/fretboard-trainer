@@ -35,7 +35,7 @@ export const ORDERS: { id: ModeOrder; name: string; hint: string }[] = [
 ];
 export type Comp = "chord" | "bass" | "none";
 export const COMPS: { id: Comp; name: string }[] = [
-  { id: "chord", name: "Accord + basse" },
+  { id: "chord", name: "Nappe + basse" },
   { id: "bass", name: "Basse seule" },
   { id: "none", name: "Aucun" },
 ];
