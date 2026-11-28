@@ -59,6 +59,7 @@ import { usesNativeTabs } from "@/src/navigation";
 import { useSettings } from "@/src/settings";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
+import { ModesScreen } from "@/src/screens/ModesScreen";
 import { useTabReset } from "@/src/tabNav";
 
 const LANDSCAPE_ROW_MIN = 22;
@@ -102,7 +103,7 @@ export default function FingeringScreen() {
   const [subject, setSubject] = useState<"scale" | "arp" | "pairs">("scale");
   // The tab opens on the exercise library; a card opens the exercise screen, set for that exercise.
   // S’exercer: the library or an exercise.
-  const [view, setView] = useState<"library" | "exercise">("library");
+  const [view, setView] = useState<"library" | "exercise" | "modes">("library");
   const [presetId, setPresetId] = useState<string | null>(null);
   const arp = subject === "arp";
   // Triad pairs (IV & V of the key, through a position of the major scale), played in triplets.
@@ -314,6 +315,11 @@ export default function FingeringScreen() {
 
   const pickPreset = (p: ExercisePreset) => {
     stop();
+    if (p.subject === "modes") {
+      setPresetId(p.id);
+      setView("modes");
+      return;
+    }
     setSubject(p.subject);
     if (p.exerciseId) setExerciseId(p.exerciseId);
     setHorizontal(p.horizontal);
@@ -726,6 +732,7 @@ export default function FingeringScreen() {
   );
 
   if (view === "library") return <ExerciseLibrary currentId={presetId} onPick={pickPreset} />;
+  if (view === "modes") return <ModesScreen onBack={backToLibrary} />;
 
   return (
     <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="fingering-screen">

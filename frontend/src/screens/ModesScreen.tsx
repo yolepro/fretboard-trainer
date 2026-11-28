@@ -1,0 +1,427 @@
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { CaretLeft, Play, Repeat, Stop } from "phosphor-react-native";
+
+import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
+import { Chip, ChipRow, SectionLabel } from "@/src/components/Chip";
+import { Fretboard, fitScale } from "@/src/components/Fretboard";
+import { KeyWheel } from "@/src/components/KeyWheel";
+import { NeckArrows } from "@/src/components/NeckArrows";
+import { Pill, PillRow } from "@/src/components/Pill";
+import { Sheet } from "@/src/components/Sheet";
+import { StudioBackground } from "@/src/components/StudioBackground";
+import { initAudio, playChordNotes, playNote, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
+import { resumeWebAudio } from "@/src/audio/webAudio";
+import {
+  BARS,
+  COMPS,
+  MODES_BRIGHT,
+  ORDERS,
+  SHOWS,
+  changedDegrees,
+  formulaOf,
+  runOf,
+  type Comp,
+  type ModeOrder,
+  type ModeStep,
+  type Show,
+} from "@/src/music/modes";
+import { buildDegreeMap, cellKey, formulaDegrees, pcOf, scaleBoxes, SCALES, TUNING, type BoxWindow, type DegreeKey } from "@/src/music/theory";
+import { usesNativeTabs } from "@/src/navigation";
+import { useSettings } from "@/src/settings";
+import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
+import { tr } from "@/src/i18n";
+
+const TEMPOS = [70, 80, 90, 100, 120];
+const pretty = (l: string) => l.replace(/^b/, "♭");
+const CHORD_TONES = new Set<DegreeKey>(["root", "third", "fifth", "seventh"]);
+const ROOT_ONLY = new Set<DegreeKey>(["root"]);
+const MAJOR = SCALES.find((f) => f.id === "major")!;
+
+/**
+ * S’exercer › Modes › Les modes sur une tonique: the 7 modes of the major scale on one root, each over its chord
+ * (4 bars by default), the note that changes ringed on the neck, an accompaniment in a loop. Mockups 50 to 52.
+ */
+export function ModesScreen({ onBack }: { onBack: () => void }) {
+  const insets = useSafeAreaInsets();
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const { settings, nameOf } = useSettings();
+  const { width, height } = useWindowDimensions();
+  const landscape = width > height;
+
+  const [rootPc, setRootPc] = useState(0); // C
+  const [keyOpen, setKeyOpen] = useState(false);
+  const [order, setOrder] = useState<ModeOrder>("bright");
+  const [bars, setBars] = useState(4);
+  const [comp, setComp] = useState<Comp>("chord");
+  const [show, setShow] = useState<Show>("change");
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [run, setRun] = useState<ModeStep[]>(MODES_BRIGHT);
+  const [at, setAt] = useState(0);
+  const [bar, setBar] = useState(0); // within the mode, 0-based
+  const [playing, setPlaying] = useState(false);
+  const [loop, setLoop] = useState(true);
+  const [tempo, setTempo] = useState(90);
+  const [posStep, setPosStep] = useState(0);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  useEffect(() => setRun(runOf(order)), [order]);
+  const cur = run[at] ?? run[0];
+  const prev = at > 0 ? run[at - 1] : null;
+  const formula = formulaOf(cur.id);
+  const changed = useMemo(() => changedDegrees(prev, cur), [prev, cur]);
+  const chordName = (m: ModeStep) => `${nameOf(rootPc)}${m.chord}`;
+
+  // The position: one of the major scale's, in the order of the neck (arrows); each mode is shown in its own box closest
+  // to it, so the hand stays in place and only the notes that change move.
+  const majorBoxes = useMemo(() => [...scaleBoxes(rootPc, MAJOR, true)].sort((a, b) => a.min - b.min), [rootPc, settings.fretCount]);
+  const pIdx = Math.min(posStep, majorBoxes.length - 1);
+  const base = majorBoxes[pIdx];
+  const windowRange = useMemo<BoxWindow | null>(() => {
+    if (!base) return null;
+    const boxes = scaleBoxes(rootPc, formula, true);
+    const centre = (b: BoxWindow) => (b.min + b.max) / 2;
+    return boxes.reduce((best, b) => (Math.abs(centre(b) - centre(base)) < Math.abs(centre(best) - centre(base)) ? b : best), boxes[0]);
+  }, [rootPc, formula, base]);
+  const degreeMap = useMemo(() => buildDegreeMap(rootPc, formula), [rootPc, formula]);
+  const visibleLayers = useMemo(() => new Set(formulaDegrees(formula)), [formula]);
+  const changedPcs = useMemo(() => new Set(changed.map((i) => pcOf(rootPc + formula.intervals[i].semi))), [changed, rootPc, formula]);
+  const ringCells = useMemo(() => {
+    if (show === "scale" || !windowRange?.cells) return null;
+    const out = new Set<string>();
+    windowRange.cells.forEach((k) => {
+      const [s, f] = k.split(":").map(Number);
+      if (changedPcs.has(pcOf(TUNING[s] + f))) out.add(cellKey(s, f));
+    });
+    return out.size ? out : null;
+  }, [windowRange, changedPcs, show]);
+
+  // ---------- sound: the accompaniment (bass on 1 and 3, chord on 1 and 3), the whole run, in a loop ----------
+  const stop = () => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    stopChordNotes();
+    setPlaying(false);
+  };
+  useEffect(() => {
+    preloadNotes(Array.from({ length: 48 }, (_, i) => 33 + i));
+    return () => {
+      timers.current.forEach(clearTimeout);
+      stopChordNotes();
+    };
+  }, []);
+  useEffect(stop, [rootPc, order, bars, comp]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const playRun = (steps: ModeStep[], from: number) => {
+    const beat = 60000 / tempo;
+    const seq: { midi: number; at: number }[] = [];
+    const bass = 36 + rootPc; // C2…B2
+    let chordRoot = 48 + rootPc;
+    if (chordRoot < 52) chordRoot += 12; // E3…D♯4
+    let t = 0;
+    for (let i = from; i < steps.length; i++) {
+      const m = steps[i];
+      const t0 = t;
+      for (let b = 0; b < bars; b++) {
+        const tb = t + b * 4 * beat;
+        timers.current.push(setTimeout(() => setBar(b), tb));
+        [0, 2].forEach((k) => {
+          if (comp !== "none") seq.push({ midi: bass, at: tb + k * beat });
+          if (comp === "chord") m.tones.forEach((s, j) => seq.push({ midi: chordRoot + s, at: tb + k * beat + 15 + j * 20 }));
+        });
+      }
+      timers.current.push(setTimeout(() => setAt(i), t0));
+      t += bars * 4 * beat;
+    }
+    if (seq.length) playChordNotes(seq, settings.volume * 0.8);
+    timers.current.push(
+      setTimeout(() => {
+        if (!loop) {
+          setPlaying(false);
+          return;
+        }
+        const next = order === "random" ? runOf("random") : steps;
+        setRun(next);
+        playRun(next, 0);
+      }, t),
+    );
+  };
+  const play = () => {
+    if (playing) return stop();
+    resumeWebAudio();
+    initAudio();
+    setPlaying(true);
+    playRun(run, at);
+  };
+  const pick = (i: number) => {
+    stop();
+    setAt(i);
+    setBar(0);
+  };
+  const onNotePress = (midi: number) => {
+    resumeWebAudio();
+    playNote(midi, settings.volume);
+  };
+
+  // ---------- pieces ----------
+  const orderMeta = ORDERS.find((o) => o.id === order)!;
+  const settingsLabel = `${order === "bright" ? tr("Clair → sombre") : tr(orderMeta.name)} · ${tr("{n} mes.", { n: bars })}`;
+  const keyPill = <Pill testID="pill-key" label={nameOf(rootPc)} accent onPress={() => setKeyOpen(true)} />;
+  const settingsPill = <Pill testID="pill-modes-settings" label={settingsLabel} onPress={() => setSheetOpen(true)} />;
+  const playBtn = (small: boolean) => (
+    <Pressable testID="modes-play" onPress={play} style={({ pressed }) => [styles.playRound, small && styles.playSmall, pressed && styles.pressed]} accessibilityLabel={playing ? tr("Arrêter") : tr("Écouter")}>
+      {playing ? <Stop size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" /> : <Play size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" />}
+    </Pressable>
+  );
+  const current = (
+    <View style={styles.curRow}>
+      <Text style={styles.curChord} numberOfLines={1}>
+        {chordName(cur)} <Text style={styles.curMode}>{tr(cur.name)}</Text>
+      </Text>
+      <Text style={styles.barText}>{tr("Mesure {n} / {t}", { n: at * bars + bar + 1, t: run.length * bars })}</Text>
+    </View>
+  );
+  const fretboard = (scale: number, rowH: number) => (
+    <View>
+      <Fretboard
+        fretScale={scale}
+        rowH={rowH}
+        degreeMap={degreeMap}
+        visibleLayers={visibleLayers}
+        coloredLayers={show === "chord" ? CHORD_TONES : ROOT_ONLY}
+        windowRange={windowRange}
+        nextCells={ringCells}
+        labelMode="degree"
+        showNeutral={false}
+        nameOf={nameOf}
+        onNotePress={onNotePress}
+      />
+      {majorBoxes.length > 0 ? (
+        <NeckArrows
+          label={tr("Pos. {n}", { n: pIdx + 1 })}
+          onPrev={() => setPosStep(Math.max(0, pIdx - 1))}
+          onNext={() => setPosStep(Math.min(majorBoxes.length - 1, pIdx + 1))}
+          hasPrev={pIdx > 0}
+          hasNext={pIdx < majorBoxes.length - 1}
+          testID="modes-position-arrows"
+        />
+      ) : null}
+    </View>
+  );
+  const formulaRow = (
+    <View style={styles.formula}>
+      {formula.intervals.map((iv, i) => (
+        <View key={i} style={[styles.deg, i === 0 && styles.degRoot, changed.includes(i) && styles.degChanged]}>
+          <Text style={[styles.degText, i === 0 && styles.degTextRoot, changed.includes(i) && styles.degTextChanged]}>{pretty(iv.label)}</Text>
+        </View>
+      ))}
+    </View>
+  );
+  const changeText =
+    order === "bright" ? (
+      <Text style={styles.explain}>
+        <Text style={styles.explainHead}>{tr(cur.change)} </Text>
+        {tr(cur.text)}
+      </Text>
+    ) : (
+      <Text style={styles.explain}>
+        {prev ? (
+          <>
+            <Text style={styles.explainHead}>{tr("Par rapport au {m} :", { m: tr(prev.name) })} </Text>
+            {changed.map((i) => `${pretty(formulaOf(prev.id).intervals[i].label)} → ${pretty(formula.intervals[i].label)}`).join(", ") || tr("aucune note ne change")}
+          </>
+        ) : (
+          tr(orderMeta.hint)
+        )}
+      </Text>
+    );
+  const timeline = (column: boolean) => (
+    <View style={column ? styles.timelineCol : styles.timeline}>
+      {run.map((m, i) => {
+        const on = i === at;
+        return (
+          <Pressable key={`${m.id}-${i}`} testID={`modes-step-${i}`} onPress={() => pick(i)} style={({ pressed }) => [column ? styles.stepRow : styles.step, on && styles.stepOn, pressed && styles.pressed]}>
+            <Text style={[styles.stepChord, column && styles.stepChordRow]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+              {chordName(m).replace("maj7", "Δ")}
+            </Text>
+            <Text style={styles.stepMode} numberOfLines={1}>
+              {column ? tr(m.name) : `${tr(m.name).slice(0, 4)}.`}
+            </Text>
+            {column ? null : (
+              <View style={styles.progressTrack}>
+                <View style={[styles.progressFill, { width: i < at ? "100%" : on ? `${((bar + 1) / bars) * 100}%` : "0%" }]} />
+              </View>
+            )}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+  const sheet = (
+    <Sheet visible={sheetOpen} onClose={() => setSheetOpen(false)} title={tr("Réglages de l’exercice")} testID="modes-settings">
+      <SectionLabel>{tr("Ordre des modes")}</SectionLabel>
+      <ChipRow testID="modes-order">
+        {ORDERS.map((o) => (
+          <Chip key={o.id} testID={`modes-order-${o.id}`} label={tr(o.name)} selected={order === o.id} onPress={() => setOrder(o.id)} />
+        ))}
+      </ChipRow>
+      <Text style={styles.hint}>{tr(orderMeta.hint)}</Text>
+      <SectionLabel>{tr("Mesures par accord")}</SectionLabel>
+      <ChipRow testID="modes-bars">
+        {BARS.map((n) => (
+          <Chip key={n} testID={`modes-bars-${n}`} label={String(n)} selected={bars === n} onPress={() => setBars(n)} />
+        ))}
+      </ChipRow>
+      <SectionLabel>{tr("Accompagnement")}</SectionLabel>
+      <ChipRow testID="modes-comp">
+        {COMPS.map((c) => (
+          <Chip key={c.id} testID={`modes-comp-${c.id}`} label={tr(c.name)} selected={comp === c.id} onPress={() => setComp(c.id)} />
+        ))}
+      </ChipRow>
+      <SectionLabel>{tr("Sur le manche")}</SectionLabel>
+      <ChipRow testID="modes-show">
+        {SHOWS.map((s) => (
+          <Chip key={s.id} testID={`modes-show-${s.id}`} label={tr(s.name)} selected={show === s.id} onPress={() => setShow(s.id)} />
+        ))}
+      </ChipRow>
+      <Text style={styles.hint}>{tr(SHOWS.find((s) => s.id === show)!.hint)}</Text>
+    </Sheet>
+  );
+  const back = (
+    <Pressable testID="modes-back" onPress={onBack} style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]} accessibilityLabel={tr("S’exercer")} hitSlop={6}>
+      <CaretLeft size={20} color={colors.onSurface} weight="bold" />
+    </Pressable>
+  );
+  const transport = (
+    <View style={styles.transport}>
+      <Pressable testID="modes-loop" onPress={() => setLoop(!loop)} style={[styles.smallBtn, loop && styles.smallBtnOn]} accessibilityLabel={tr("Boucle")}>
+        <Repeat size={18} color={loop ? colors.brandPrimary : colors.onSurfaceTertiary} weight="bold" />
+      </Pressable>
+      <Pressable testID="modes-tempo" onPress={() => setTempo(TEMPOS[(TEMPOS.indexOf(tempo) + 1) % TEMPOS.length])} style={styles.tempoBox}>
+        <Text style={styles.tempoText}>♩ {tempo}</Text>
+        <Text style={styles.tempoSub}>{tr(COMPS.find((c) => c.id === comp)!.name)}</Text>
+      </Pressable>
+    </View>
+  );
+
+  // ---------- landscape: the neck on 2/3, the 7 chords on the right ----------
+  if (landscape) {
+    const availW = width - insets.left - insets.right - 2 * spacing.lg;
+    const sideW = Math.round(availW / 3);
+    const leftW = availW - sideW - spacing.md;
+    return (
+      <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="modes-screen">
+        <StudioBackground />
+        <View style={[styles.header, styles.headerLand, { paddingTop: insets.top + spacing.xs, paddingRight: LANDSCAPE_NAV_W + spacing.md }]}>
+          {back}
+          <Text style={[styles.title, styles.titleLand]} numberOfLines={1}>
+            {tr("Les modes sur une tonique")}
+          </Text>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <PillRow inset={false}>
+              {keyPill}
+              {settingsPill}
+            </PillRow>
+          </View>
+          {transport}
+          {playBtn(true)}
+        </View>
+        <View style={[styles.body, { paddingBottom: insets.bottom + spacing.sm }]}>
+          <View style={{ width: leftW, gap: spacing.sm }}>
+            {current}
+            {fretboard(fitScale(leftW, 15), 24)}
+            {formulaRow}
+          </View>
+          <ScrollView style={{ width: sideW }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
+            {timeline(true)}
+            {changeText}
+          </ScrollView>
+        </View>
+        <KeyWheel visible={keyOpen} rootPc={rootPc} nameOf={nameOf} onClose={() => setKeyOpen(false)} onChange={setRootPc} />
+        {sheet}
+      </View>
+    );
+  }
+
+  // ---------- portrait ----------
+  return (
+    <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="modes-screen">
+      <StudioBackground />
+      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
+        {back}
+        <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+          {tr("Les modes sur une tonique")}
+        </Text>
+      </View>
+      <PillRow testID="modes-pills">
+        {keyPill}
+        {settingsPill}
+      </PillRow>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {timeline(false)}
+        {current}
+        <View style={styles.bleed}>{fretboard(1, 30)}</View>
+        {formulaRow}
+        {changeText}
+      </ScrollView>
+      <View style={[styles.bottom, { paddingBottom: (usesNativeTabs ? insets.bottom : 0) + spacing.sm }]}>
+        <View style={styles.playbar}>
+          {transport}
+          <View style={{ flex: 1 }} />
+          {playBtn(false)}
+        </View>
+      </View>
+      <KeyWheel visible={keyOpen} rootPc={rootPc} nameOf={nameOf} onClose={() => setKeyOpen(false)} onChange={setRootPc} />
+      {sheet}
+    </View>
+  );
+}
+
+const useStyles = makeStyles((c) => ({
+  screen: { flex: 1, backgroundColor: c.surface },
+  header: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.md, minHeight: 48 },
+  headerLand: { gap: spacing.sm, paddingBottom: spacing.xs },
+  backBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  title: { flex: 1, fontFamily: fonts.display, fontSize: 21, fontWeight: "700", color: c.onSurface },
+  titleLand: { flex: 0, flexShrink: 1, fontSize: 16, maxWidth: 210 },
+  content: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.lg, gap: spacing.sm },
+  bleed: { marginHorizontal: -spacing.lg },
+  body: { flex: 1, flexDirection: "row", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
+  timeline: { flexDirection: "row", gap: 4 },
+  timelineCol: { gap: 4 },
+  step: { flex: 1, minWidth: 0, height: 60, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 2 },
+  stepRow: { height: 30, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.sm },
+  stepOn: { borderColor: c.brandPrimary, borderWidth: 2, backgroundColor: "#2A2215" },
+  stepChord: { fontFamily: fonts.text, fontSize: 11, fontWeight: "700", color: c.onSurface },
+  stepChordRow: { fontSize: 12.5 },
+  stepMode: { fontFamily: fonts.text, fontSize: 10, color: c.onSurfaceTertiary },
+  progressTrack: { width: "80%", height: 3, borderRadius: 2, backgroundColor: c.surfaceTertiary, overflow: "hidden" },
+  progressFill: { height: 3, backgroundColor: c.brandPrimary },
+  curRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: spacing.sm },
+  curChord: { flexShrink: 1, fontFamily: fonts.display, fontSize: 22, fontWeight: "700", color: c.onSurface },
+  curMode: { fontFamily: fonts.text, fontSize: 15, fontWeight: "600", color: c.brandPrimary },
+  barText: { fontFamily: fonts.text, fontSize: 12, fontWeight: "600", color: c.onSurfaceTertiary, fontVariant: ["tabular-nums"] },
+  formula: { flexDirection: "row", gap: 4 },
+  deg: { flex: 1, height: 30, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center" },
+  degRoot: { borderColor: "#5C4518", backgroundColor: "#2A2215" },
+  degChanged: { borderColor: "#2DD4BF", backgroundColor: "#0E2A27" },
+  degText: { fontFamily: fonts.text, fontSize: 13, fontWeight: "700", color: c.onSurfaceSecondary },
+  degTextRoot: { color: c.brandPrimary },
+  degTextChanged: { color: "#2DD4BF" },
+  explain: { fontFamily: fonts.text, fontSize: 13, lineHeight: 19, color: c.onSurfaceSecondary, padding: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary },
+  explainHead: { fontWeight: "700", color: "#2DD4BF" },
+  hint: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary, lineHeight: 17, paddingHorizontal: spacing.lg },
+  bottom: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
+  playbar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(28,30,36,0.80)" },
+  transport: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  smallBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "transparent" },
+  smallBtnOn: { borderColor: c.brandPrimary },
+  tempoBox: { paddingHorizontal: spacing.sm },
+  tempoText: { fontFamily: fonts.display, fontSize: 15, fontWeight: "700", color: c.onSurface },
+  tempoSub: { fontFamily: fonts.text, fontSize: 11, color: c.onSurfaceTertiary },
+  playRound: { width: 48, height: 48, borderRadius: 24, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },
+  playSmall: { width: 40, height: 40, borderRadius: 20 },
+  pressed: { opacity: 0.85 },
+}));
