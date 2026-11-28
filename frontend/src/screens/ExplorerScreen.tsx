@@ -3,9 +3,9 @@ import { shortName } from "@/src/music/shortNames";
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { resumeWebAudio, stopWebNotes, webAudioScheduling } from "@/src/audio/webAudio";
 import { KeyWheelView, useSheetWheelSize } from "@/src/components/KeyWheel";
+import { NeckArrows, cycle } from "@/src/components/NeckArrows";
 import { Pill, PillRow } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
-import { PositionChips } from "@/src/components/PositionChips";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
@@ -64,7 +64,7 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
   const [stepIdx, setStepIdx] = useState<number | null>(null);
   const [startOnRoot, setStartOnRoot] = useState(true);
   // One focused sheet per pill, and the key wheel.
-  const [sheet, setSheet] = useState<null | "formula" | "where" | "display">(null);
+  const [sheet, setSheet] = useState<null | "formula" | "display">(null);
   const closeSheet = () => setSheet(null);
   // Listening: eighth notes at this tempo (quarter note), with the same options as the Doigté section.
   const [bpm, setBpm] = useState(80);
@@ -345,23 +345,34 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
   );
 
   // ---- Sheets: one per pill ----
-  const whereSheet = (
+  // FS-50: the position is changed with the arrows on the neck; « départ » moved to the display sheet.
+  const startBlock = windowRange ? (
     <>
-      <SectionLabel>{tr("Position")}</SectionLabel>
-      <PositionChips boxes={boxes} selected={position} variants={variants} single={hasSecond.map((ok) => !ok)} onChange={selectPosition} prefix="manche-position" />
-      {windowRange ? (
-        <>
-          <SectionLabel>{tr("Écoute et partition : départ")}</SectionLabel>
-          <ChipRow testID="manche-start-selector">
-            <Chip testID="manche-start-lowest" label={tr("Note la plus grave")} selected={!startOnRoot} onPress={() => setStartOnRoot(false)} />
-            <Chip testID="manche-start-root" label={tr("Tonique")} selected={startOnRoot} onPress={() => setStartOnRoot(true)} />
-          </ChipRow>
-        </>
-      ) : null}
+      <SectionLabel>{tr("Écoute et partition : départ")}</SectionLabel>
+      <ChipRow testID="manche-start-selector">
+        <Chip testID="manche-start-lowest" label={tr("Note la plus grave")} selected={!startOnRoot} onPress={() => setStartOnRoot(false)} />
+        <Chip testID="manche-start-root" label={tr("Tonique")} selected={startOnRoot} onPress={() => setStartOnRoot(true)} />
+      </ChipRow>
     </>
-  );
+  ) : null;
+  // The steps of the arrows: Tout le manche, Pos. 1 (1/2, 2/2), Pos. 2…
+  const steps = useMemo(() => {
+    const out: { p: number | null; v: number }[] = [{ p: null, v: 0 }];
+    boxes.forEach((_, i) => {
+      out.push({ p: i, v: 0 });
+      if (hasSecond[i]) out.push({ p: i, v: 1 });
+    });
+    return out;
+  }, [boxes, hasSecond]);
+  const stepAt = Math.max(0, steps.findIndex((st) => st.p === position && st.v === variant));
+  const stepBy = (d: number) => {
+    const st = steps[cycle(stepAt, d, steps.length)];
+    setPosition(st.p);
+    setVariants(st.p === null ? [] : Array.from({ length: boxes.length }, (_, k) => (k === st.p ? st.v : 0)));
+  };
   const displaySheet = (
     <>
+      {startBlock}
       <SectionLabel>{tr("Partition")}</SectionLabel>
       <ChipRow testID="manche-tab-selector">
         <Chip testID="manche-tab-on" label={tr("Notes + tablature")} selected={settings.showTab} onPress={() => update({ showTab: true })} />
@@ -413,7 +424,6 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
           <View style={styles.headerPills}>
             <PillRow inset={false}>
               <Pill testID="pill-formula" label={formulaPillLabel} accent onPress={() => setSheet("formula")} />
-              {boxes.length > 0 ? <Pill testID="pill-position" label={positionLabel} onPress={() => setSheet("where")} /> : null}
               <Pill testID="pill-display" label={tr("Affichage")} onPress={() => setSheet("display")} />
             </PillRow>
           </View>
@@ -437,25 +447,27 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
           </View>
           <PillRow testID="manche-pills">
             <Pill testID="pill-formula" label={formulaPillLabel} accent onPress={() => setSheet("formula")} />
-            {boxes.length > 0 ? <Pill testID="pill-position" label={positionLabel} onPress={() => setSheet("where")} /> : null}
             <Pill testID="pill-display" label={tr("Affichage")} onPress={() => setSheet("display")} />
           </PillRow>
         </>
       )}
 
-      <Fretboard
-        fretScale={fretScale}
-        rowH={rowH}
-        degreeMap={degreeMap}
-        visibleLayers={visibleLayers}
-        coloredLayers={coloredLayers}
-        windowRange={windowRange}
-        labelMode={settings.labelMode}
-        showNeutral={settings.showNeutral}
-        nameOf={nameOf}
-        activeMidi={active}
-        onNotePress={onNotePress}
-      />
+      <View>
+        <Fretboard
+          fretScale={fretScale}
+          rowH={rowH}
+          degreeMap={degreeMap}
+          visibleLayers={visibleLayers}
+          coloredLayers={coloredLayers}
+          windowRange={windowRange}
+          labelMode={settings.labelMode}
+          showNeutral={settings.showNeutral}
+          nameOf={nameOf}
+          activeMidi={active}
+          onNotePress={onNotePress}
+        />
+        {boxes.length > 0 ? <NeckArrows label={positionLabel} onPrev={() => stepBy(-1)} onNext={() => stepBy(1)} testID="manche-position-arrows" /> : null}
+      </View>
 
       {isLandscape && showScore ? <Score layout={layout} activeIndex={stepIdx} onNotePress={tapScoreNote} testID="manche-score" /> : null}
 
@@ -528,9 +540,6 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
         title={tr("Tonalité et mode")}
         aside={<KeyWheelView size={wheelSize} rootPc={rootPc} nameOf={nameOf} onChange={setRootPc} />}
       />
-      <Sheet visible={sheet === "where"} onClose={closeSheet} title={tr("Position")} testID="manche-where-sheet">
-        {whereSheet}
-      </Sheet>
       <Sheet visible={sheet === "display"} onClose={closeSheet} title={tr("Affichage")} testID="manche-display-sheet">
         {displaySheet}
       </Sheet>

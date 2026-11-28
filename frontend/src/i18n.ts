@@ -315,6 +315,8 @@ const EN: Record<string, string> = {
   "sur la corde {s} ({l})": "on string {s} ({l})",
   "C’est ça !": "That’s it!",
   "Résultats": "Results",
+  "Position suivante": "Next position",
+  "Position précédente": "Previous position",
   "Tonalité et mode": "Key and mode",
   "Une tonalité fixe sur la rosace, ou une nouvelle à chaque tour.": "A fixed key on the wheel, or a new one each round.",
   "À VENIR": "COMING SOON",

@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.68.0 — FS-50 : la position se change directement sur le manche (une flèche de chaque côté, la position en badge en haut) dans Explorer › Les gammes / Les arpèges et les exercices de S’exercer ; les arpèges à 4 sons changent de schéma de la même façon (E 1/2 → E 2/2 → D…) ; le bouton Position disparaît, « Départ » passe dans Affichage
 // 1.67.4 — Feuille « Tonalité et mode » (nouveau titre partout) : sans les titres « Tonalité » / « Gamme » / « Type », la rosace est plus grande (paysage : toute la hauteur de la feuille ; portrait : jusqu’à 320 px)
 // 1.67.3 — Feuille « Tonalité et gamme / arpège » en portrait : la rosace reste en haut et seule la liste défile (le défilement vers la gamme sélectionnée ne cache plus la rosace) ; rosace un peu plus petite en portrait
 // 1.67.2 — Liste des gammes / accords (feuille « Tonalité et … ») : à l’ouverture, elle défile jusqu’à la gamme ou l’accord sélectionné (ex. mineure mélodique), en portrait comme en paysage
@@ -173,4 +174,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.67.4";
+export const APP_VERSION = "1.68.0";

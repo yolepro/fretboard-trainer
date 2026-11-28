@@ -4,11 +4,11 @@ import { resumeWebAudio, stopWebNotes, webAudioScheduling } from "@/src/audio/we
 import { MAJOR, PAIR_FORMULA, PAIR_STYLES, pairRoots, pairSequence, type PairStyle } from "@/src/music/triadPairs";
 import { TempoButton } from "@/src/components/TempoSheet";
 import { KeyButton, KeySplit, KeyWheel, KeyWheelView, useSheetWheelSize } from "@/src/components/KeyWheel";
+import { NeckArrows, cycle } from "@/src/components/NeckArrows";
 import { ExerciseLibrary, PRESETS, type ExercisePreset } from "@/src/components/ExerciseLibrary";
 import { shortName } from "@/src/music/shortNames";
 import { Pill, PillRow } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
-import { PositionChips } from "@/src/components/PositionChips";
 import { ARP_SHAPES, ARP_TYPES, arpFormula, arpGroupsUpDown, arpTwoStringGroups, arpRoutes, arpShapePlacements, arpUpDown, arpWindow, type ArpNote, type ArpTypeId } from "@/src/music/arpeggios";
 import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -568,27 +568,16 @@ export default function FingeringScreen() {
       </ChipRow>
     </>
   ) : arp ? (
+    // FS-50: the shape is changed with the arrows on the neck; only the direction stays here (horizontal).
+    horizontal ? (
     <>
-      <SectionLabel>{tr("Schéma")}</SectionLabel>
-      <ChipRow testID="arp-shape-selector">{arpShapeChips}</ChipRow>
-      {horizontal ? (
-        <>
-          <SectionLabel>{tr("Déplacement")}</SectionLabel>
-          <ChipRow testID="arp-direction">
-            <Chip testID="arp-toward-body" label={tr("Vers la caisse")} selected={towardBody} onPress={() => setTowardBody(true)} />
-            <Chip testID="arp-toward-nut" label={tr("Vers le sillet")} selected={!towardBody} onPress={() => setTowardBody(false)} />
-          </ChipRow>
-        </>
-      ) : (
-        <>
-          <SectionLabel>{tr("Départ")}</SectionLabel>
-          <ChipRow testID="arp-start-selector">
-            <Chip testID="arp-start-lowest" label={tr("Note la plus grave")} selected={!startOnRoot} onPress={() => setStartOnRoot(false)} />
-            <Chip testID="arp-start-root" label={tr("Tonique")} selected={startOnRoot} onPress={() => setStartOnRoot(true)} />
-          </ChipRow>
-        </>
-      )}
+      <SectionLabel>{tr("Déplacement")}</SectionLabel>
+      <ChipRow testID="arp-direction">
+        <Chip testID="arp-toward-body" label={tr("Vers la caisse")} selected={towardBody} onPress={() => setTowardBody(true)} />
+        <Chip testID="arp-toward-nut" label={tr("Vers le sillet")} selected={!towardBody} onPress={() => setTowardBody(false)} />
+      </ChipRow>
     </>
+    ) : null
   ) : horizontal ? (
     <>
       <SectionLabel>{tr("Cordes")}</SectionLabel>
@@ -616,24 +605,46 @@ export default function FingeringScreen() {
         ))}
       </ChipRow>
     </>
-  ) : (
-    <>
-      <SectionLabel>{tr("Position")}</SectionLabel>
-      <PositionChips boxes={boxes} selected={pos} variants={variants} single={hasSecond.map((ok) => !ok)} onChange={selectPosition} prefix="fingering-position" hideAll />
-      {!pairs ? (
-        <>
-          <SectionLabel>{tr("Départ")}</SectionLabel>
-          <ChipRow testID="start-selector">
-            <Chip testID="start-lowest" label={tr("Note la plus grave")} selected={!startOnRoot} onPress={() => setStartOnRoot(false)} />
-            <Chip testID="start-root" label={tr("Tonique")} selected={startOnRoot} onPress={() => setStartOnRoot(true)} />
-          </ChipRow>
-        </>
-      ) : null}
-    </>
-  );
+  ) : null;
+  // FS-50: positions and arpeggio shapes change with the arrows on the neck; « Départ » is in the display sheet.
+  const startBlock =
+    !pairs && !twoStrings && !horizontal ? (
+      <>
+        <SectionLabel>{tr("Départ")}</SectionLabel>
+        <ChipRow testID={arp ? "arp-start-selector" : "start-selector"}>
+          <Chip testID={arp ? "arp-start-lowest" : "start-lowest"} label={tr("Note la plus grave")} selected={!startOnRoot} onPress={() => setStartOnRoot(false)} />
+          <Chip testID={arp ? "arp-start-root" : "start-root"} label={tr("Tonique")} selected={startOnRoot} onPress={() => setStartOnRoot(true)} />
+        </ChipRow>
+      </>
+    ) : null;
+  const hasWhere = !!whereSheet; // 2 cordes (7e), horizontal (cordes, déplacement)
+  const posSteps = useMemo(() => {
+    const out: { p: number; v: number }[] = [];
+    boxes.forEach((_, i) => {
+      out.push({ p: i, v: 0 });
+      if (hasSecond[i]) out.push({ p: i, v: 1 });
+    });
+    return out;
+  }, [boxes, hasSecond]);
+  const arrows = twoStrings ? null : arp ? "shape" : !horizontal && posSteps.length > 0 ? "position" : null;
+  const stepBy = (d: number) => {
+    if (arrows === "shape") {
+      // Through every shape and its variants (1/2, 2/2): E 1/2 → E 2/2 → D 1/2…
+      if (d > 0 && arpV < arpList.length - 1) return setArpVariant(arpV + 1);
+      if (d < 0 && arpV > 0) return setArpVariant(arpV - 1);
+      setArpShape(cycle(arpShape, d, ARP_SHAPES.length));
+      setArpVariant(d > 0 ? 0 : 99); // 99: the last variant of the previous shape (clamped to its count)
+      return;
+    }
+    const at = Math.max(0, posSteps.findIndex((st) => st.p === pos && st.v === variant));
+    const st = posSteps[cycle(at, d, posSteps.length)];
+    setPosition(st.p);
+    setVariants(Array.from({ length: boxes.length }, (_, k) => (k === st.p ? st.v : 0)));
+  };
 
   const displaySheet = (
     <>
+      {startBlock}
       <SectionLabel>{tr("Partition")}</SectionLabel>
       <ChipRow testID="tab-selector">
         <Chip testID="tab-on" label={tr("Notes + tablature")} selected={settings.showTab} onPress={() => update({ showTab: true })} />
@@ -660,7 +671,7 @@ export default function FingeringScreen() {
       ) : (
         <Pill testID={arp ? "pill-arp-type" : "pill-scale"} label={keyModeLabel(false)} accent onPress={() => setSheet(arp ? "arpType" : "scale")} />
       )}
-      <Pill testID="pill-where" label={positionBadge} onPress={() => setSheet("where")} />
+      {hasWhere ? <Pill testID="pill-where" label={positionBadge} onPress={() => setSheet("where")} /> : null}
       {pairs ? <Pill testID="pill-variant" label={tr(PAIR_STYLES.find((p) => p.id === pairStyle)!.name)} onPress={() => setSheet("variant")} /> : null}
       <Pill testID="pill-display" label={tr("Affichage")} onPress={() => setSheet("display")} />
     </>
@@ -721,7 +732,7 @@ export default function FingeringScreen() {
               {pairs ? null : (
                 <Pill testID={arp ? "pill-arp-type" : "pill-scale"} label={keyModeLabel(true)} accent onPress={() => setSheet(arp ? "arpType" : "scale")} />
               )}
-              <Pill testID="pill-where" label={whereShort} onPress={() => setSheet("where")} />
+              {hasWhere ? <Pill testID="pill-where" label={whereShort} onPress={() => setSheet("where")} /> : null}
               {pairs ? <Pill testID="pill-variant" label={pairStyle === "alt" ? tr("Alterné") : pairStyle === "up" ? "Up" : "Down"} onPress={() => setSheet("variant")} /> : null}
             </PillRow>
             {infoContent}
@@ -767,20 +778,23 @@ export default function FingeringScreen() {
 
       {!isLandscape ? <PillRow testID="fingering-pills">{pills}</PillRow> : null}
 
-      <Fretboard
-        fretScale={fretScale}
-        rowH={rowH}
-        degreeMap={degreeMap}
-        visibleLayers={visibleLayers}
-        coloredLayers={colored}
-        windowRange={windowRange}
-        nextCells={nextCells}
-        labelMode={settings.labelMode}
-        showNeutral={false}
-        nameOf={nameOf}
-        activeMidi={active}
-        onNotePress={onNotePress}
-      />
+      <View>
+        <Fretboard
+          fretScale={fretScale}
+          rowH={rowH}
+          degreeMap={degreeMap}
+          visibleLayers={visibleLayers}
+          coloredLayers={colored}
+          windowRange={windowRange}
+          nextCells={nextCells}
+          labelMode={settings.labelMode}
+          showNeutral={false}
+          nameOf={nameOf}
+          activeMidi={active}
+          onNotePress={onNotePress}
+        />
+        {arrows ? <NeckArrows label={positionBadge} onPrev={() => stepBy(-1)} onNext={() => stepBy(1)} testID="fingering-position-arrows" /> : null}
+      </View>
 
       {showScore ? <Score layout={layout} activeIndex={stepIdx} onNotePress={tapNote} testID="fingering-score" /> : null}
 
@@ -827,7 +841,7 @@ export default function FingeringScreen() {
           <ChipRow testID="arp-type-selector">{arpTypeChips}</ChipRow>
         </KeySplit>
       </Sheet>
-      <Sheet visible={sheet === "where"} onClose={closeSheet} title={twoStrings ? tr("7e") : arp ? tr("Schéma") : horizontal ? tr("Cordes") : tr("Position")} testID="where-sheet">
+      <Sheet visible={sheet === "where"} onClose={closeSheet} title={twoStrings ? tr("7e") : arp ? tr("Déplacement") : tr("Cordes")} testID="where-sheet">
         {whereSheet}
       </Sheet>
       <Sheet visible={sheet === "variant"} onClose={closeSheet} title={tr("Variante")} testID="variant-sheet">

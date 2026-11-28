@@ -1,0 +1,65 @@
+import React from "react";
+import { Pressable, Text, View } from "react-native";
+import { CaretLeft, CaretRight } from "phosphor-react-native";
+
+import { tr } from "@/src/i18n";
+import { fonts, makeStyles } from "@/src/theme";
+
+/**
+ * FS-50: change the position (or the arpeggio shape) right on the neck: an arrow on each side and the current
+ * position in a small badge at the top. Put it in a `position: relative` view, after the Fretboard.
+ */
+export function NeckArrows({ label, onPrev, onNext, testID = "neck-arrows" }: { label: string; onPrev: () => void; onNext: () => void; testID?: string }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.layer} pointerEvents="box-none" testID={testID}>
+      <View style={styles.badgeRow} pointerEvents="none">
+        <Text style={styles.badge} testID={`${testID}-label`}>
+          {label}
+        </Text>
+      </View>
+      <Pressable testID={`${testID}-prev`} onPress={onPrev} hitSlop={8} style={({ pressed }) => [styles.arrow, styles.left, pressed && styles.pressed]} accessibilityLabel={tr("Position précédente")}>
+        <CaretLeft size={20} color="#FFFFFF" weight="bold" />
+      </Pressable>
+      <Pressable testID={`${testID}-next`} onPress={onNext} hitSlop={8} style={({ pressed }) => [styles.arrow, styles.right, pressed && styles.pressed]} accessibilityLabel={tr("Position suivante")}>
+        <CaretRight size={20} color="#FFFFFF" weight="bold" />
+      </Pressable>
+    </View>
+  );
+}
+
+/** Steps around a cycle: `(i + d) mod n`. */
+export const cycle = (i: number, d: number, n: number) => (((i + d) % n) + n) % n;
+
+const SIZE = 38;
+const useStyles = makeStyles((c) => ({
+  layer: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, justifyContent: "center" },
+  badgeRow: { position: "absolute", top: 2, left: 0, right: 0, alignItems: "center" },
+  badge: {
+    fontFamily: fonts.text,
+    fontSize: 11,
+    fontWeight: "700",
+    color: c.onSurface,
+    backgroundColor: "rgba(16,17,20,0.78)",
+    borderWidth: 1,
+    borderColor: c.border,
+    borderRadius: 999,
+    paddingHorizontal: 9,
+    paddingVertical: 2,
+    overflow: "hidden",
+  },
+  arrow: {
+    position: "absolute",
+    width: SIZE,
+    height: SIZE,
+    borderRadius: SIZE / 2,
+    backgroundColor: "rgba(16,17,20,0.72)",
+    borderWidth: 1,
+    borderColor: c.brandPrimary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  left: { left: 6 },
+  right: { right: 6 },
+  pressed: { opacity: 0.7, transform: [{ scale: 0.94 }] },
+}));
