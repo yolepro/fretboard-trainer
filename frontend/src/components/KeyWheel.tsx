@@ -49,9 +49,35 @@ type WheelProps = { visible: boolean; rootPc: number; nameOf: (pc: number) => st
  */
 export function KeyWheel({ visible, rootPc, nameOf, onClose, onChange }: WheelProps) {
   const styles = useStyles();
-  const { colors } = useTheme();
   const { width, height } = useWindowDimensions();
   const size = Math.max(240, Math.min(360, Math.min(width, height) - 96));
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} supportedOrientations={["portrait", "landscape"]}>
+      <Pressable style={styles.backdrop} onPress={onClose} testID="key-wheel-backdrop">
+        <View style={styles.card}>
+          <Text style={styles.title}>{tr("Tonalité")}</Text>
+          <KeyWheelView
+            size={size}
+            rootPc={rootPc}
+            nameOf={nameOf}
+            onChange={(pc) => {
+              onChange(pc);
+              onClose();
+            }}
+          />
+          <Text style={styles.hint}>{tr("Touchez une tonalité · touchez à côté pour fermer")}</Text>
+        </View>
+      </Pressable>
+    </Modal>
+  );
+}
+
+/**
+ * The wheel itself, to place anywhere (FS-42: at the top of the « tonalité + gamme / accord » sheet, where choosing a
+ * key keeps the sheet open so the colour can be chosen right after).
+ */
+export function KeyWheelView({ rootPc, nameOf, onChange, size }: { rootPc: number; nameOf: (pc: number) => string; onChange: (pc: number) => void; size: number }) {
+  const { colors } = useTheme();
   const c = size / 2;
   const rOut = c - 2;
   const rMid = rOut * 0.655;
@@ -68,7 +94,6 @@ export function KeyWheel({ visible, rootPc, nameOf, onClose, onChange }: WheelPr
     if (!Number.isFinite(d) || d < rMid || d > rOut) return;
     const i = ((Math.round((Math.atan2(dy, dx) + Math.PI / 2) / (Math.PI / 6)) % 12) + 12) % 12;
     onChange(CIRCLE[i]);
-    onClose();
   };
   const onTouch = (e: GestureResponderEvent) => {
     // Native gives the touch position inside the wheel; on the web a click only carries page coordinates
@@ -85,48 +110,46 @@ export function KeyWheel({ visible, rootPc, nameOf, onClose, onChange }: WheelPr
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} supportedOrientations={["portrait", "landscape"]}>
-      <Pressable style={styles.backdrop} onPress={onClose} testID="key-wheel-backdrop">
-        <View style={styles.card}>
-          <Text style={styles.title}>{tr("Tonalité")}</Text>
-          <Pressable ref={wheelRef} onPress={onTouch} style={{ width: size, height: size }} testID="key-wheel">
-            <Svg width={size} height={size} pointerEvents="none">
-              {CIRCLE.map((pc, i) => {
-                const a0 = -Math.PI / 2 + (i - 0.5) * (Math.PI / 6) + 0.012;
-                const a1 = -Math.PI / 2 + (i + 0.5) * (Math.PI / 6) - 0.012;
-                const am = -Math.PI / 2 + i * (Math.PI / 6);
-                const on = i === at;
-                const fill = on ? colors.brandPrimary : colors.surfaceTertiary;
-                const ink = on ? colors.onBrandPrimary : colors.onSurface;
-                const rk = (rMid + rOut) / 2;
-                const rm = (rIn + rMid) / 2;
-                return (
-                  <React.Fragment key={pc}>
-                    <Path d={sector(c, rMid + 2, rOut, a0, a1)} fill={fill} stroke={colors.borderStrong} strokeWidth={1} />
-                    <SvgText x={c + rk * Math.cos(am)} y={c + rk * Math.sin(am) + size * 0.02} fill={ink} fontSize={size * 0.058} fontWeight="700" fontFamily={fonts.display} textAnchor="middle">
-                      {nameOf(pc)}
-                    </SvgText>
-                    <Path d={sector(c, rIn + 2, rMid - 2, a0, a1)} fill={colors.surfaceTertiary} stroke={on ? colors.brandPrimary : colors.borderStrong} strokeWidth={on ? 2 : 1} />
-                    <SvgText x={c + rm * Math.cos(am)} y={c + rm * Math.sin(am) + size * 0.012} fill={on ? colors.brandPrimary : colors.onSurface} fontSize={size * 0.034} fontFamily={fonts.text} textAnchor="middle">
-                      {`${nameOf(pc + 9)}m`}
-                    </SvgText>
-                  </React.Fragment>
-                );
-              })}
-              <Circle cx={c} cy={c} r={rIn - 4} fill={colors.surface} stroke={colors.brandPrimary} strokeWidth={2} />
-              <SvgText x={c} y={c + size * 0.012} fill={colors.onSurface} fontSize={size * 0.1} fontWeight="700" fontFamily={fonts.display} textAnchor="middle">
-                {nameOf(rootPc)}
+    <Pressable ref={wheelRef} onPress={onTouch} style={{ width: size, height: size, alignSelf: "center" }} testID="key-wheel">
+      <Svg width={size} height={size} pointerEvents="none">
+        {CIRCLE.map((pc, i) => {
+          const a0 = -Math.PI / 2 + (i - 0.5) * (Math.PI / 6) + 0.012;
+          const a1 = -Math.PI / 2 + (i + 0.5) * (Math.PI / 6) - 0.012;
+          const am = -Math.PI / 2 + i * (Math.PI / 6);
+          const on = i === at;
+          const fill = on ? colors.brandPrimary : colors.surfaceTertiary;
+          const ink = on ? colors.onBrandPrimary : colors.onSurface;
+          const rk = (rMid + rOut) / 2;
+          const rm = (rIn + rMid) / 2;
+          return (
+            <React.Fragment key={pc}>
+              <Path d={sector(c, rMid + 2, rOut, a0, a1)} fill={fill} stroke={colors.borderStrong} strokeWidth={1} />
+              <SvgText x={c + rk * Math.cos(am)} y={c + rk * Math.sin(am) + size * 0.02} fill={ink} fontSize={size * 0.058} fontWeight="700" fontFamily={fonts.display} textAnchor="middle">
+                {nameOf(pc)}
               </SvgText>
-              <SvgText x={c} y={c + size * 0.078} fill={colors.brandPrimary} fontSize={size * 0.038} fontFamily={fonts.text} textAnchor="middle">
-                {sig}
+              <Path d={sector(c, rIn + 2, rMid - 2, a0, a1)} fill={colors.surfaceTertiary} stroke={on ? colors.brandPrimary : colors.borderStrong} strokeWidth={on ? 2 : 1} />
+              <SvgText x={c + rm * Math.cos(am)} y={c + rm * Math.sin(am) + size * 0.012} fill={on ? colors.brandPrimary : colors.onSurface} fontSize={size * 0.034} fontFamily={fonts.text} textAnchor="middle">
+                {`${nameOf(pc + 9)}m`}
               </SvgText>
-            </Svg>
-          </Pressable>
-          <Text style={styles.hint}>{tr("Touchez une tonalité · touchez à côté pour fermer")}</Text>
-        </View>
-      </Pressable>
-    </Modal>
+            </React.Fragment>
+          );
+        })}
+        <Circle cx={c} cy={c} r={rIn - 4} fill={colors.surface} stroke={colors.brandPrimary} strokeWidth={2} />
+        <SvgText x={c} y={c + size * 0.012} fill={colors.onSurface} fontSize={size * 0.1} fontWeight="700" fontFamily={fonts.display} textAnchor="middle">
+          {nameOf(rootPc)}
+        </SvgText>
+        <SvgText x={c} y={c + size * 0.078} fill={colors.brandPrimary} fontSize={size * 0.038} fontFamily={fonts.text} textAnchor="middle">
+          {sig}
+        </SvgText>
+      </Svg>
+    </Pressable>
   );
+}
+
+/** Size of the wheel inside a sheet: big in portrait, smaller in landscape (the list of colours stays in view). */
+export function useSheetWheelSize() {
+  const { width, height } = useWindowDimensions();
+  return Math.round(width > height ? Math.max(180, Math.min(240, height * 0.5)) : Math.max(220, Math.min(300, width - 96)));
 }
 
 const useStyles = makeStyles((c) => ({

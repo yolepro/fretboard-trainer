@@ -4,10 +4,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CaretLeft, CaretRight, Play, Stop } from "phosphor-react-native";
 
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
-import { Chip } from "@/src/components/Chip";
+import { Chip, SectionLabel } from "@/src/components/Chip";
 import { ChordScore, fitCount, windowOf } from "@/src/components/ChordScore";
 import { Fretboard, fitScale, type ChordMark } from "@/src/components/Fretboard";
-import { KeyWheel } from "@/src/components/KeyWheel";
+import { KeyWheelView, useSheetWheelSize } from "@/src/components/KeyWheel";
 import { Pill, PillRow } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
 import { StudioBackground } from "@/src/components/StudioBackground";
@@ -92,7 +92,7 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
   const [minor, setMinor] = useState(false);
   const [idx, setIdx] = useState(0);
   const [show, setShow] = useState<Show>("fingers");
-  const [keyOpen, setKeyOpen] = useState(false);
+  const wheelSize = useSheetWheelSize();
   const [sheet, setSheet] = useState<SheetId>(null);
   const [playing, setPlaying] = useState(false);
   const [pin, setPin] = useState<number[] | null>(null); // while playing: the chords that were on the score, kept in place
@@ -201,8 +201,8 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
   const toggleShow = () => setShow(show === "fingers" ? "degrees" : "fingers");
   const pills = (
     <>
-      {kind !== "open" ? <Pill testID="pill-key" label={nameOf(rootPc)} accent onPress={() => setKeyOpen(true)} /> : null}
-      {kind !== "open" ? <Pill testID="pill-type" label={typeLabel} onPress={() => setSheet("type")} /> : null}
+      {/* FS-42: one button for the key and the chord type. */}
+      {kind !== "open" ? <Pill testID="pill-type" label={`${nameOf(rootPc)} · ${typeLabel}`} accent onPress={() => setSheet("type")} /> : null}
       {kind === "open" ? <Pill testID="pill-shape" label={chordName} accent onPress={() => setSheet("shape")} /> : null}
       {!landscape ? <Pill testID="pill-show" label={showLabel} onPress={toggleShow} /> : null}
     </>
@@ -222,8 +222,10 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
 
   const sheets = (
     <>
-      <KeyWheel visible={keyOpen} rootPc={rootPc} nameOf={nameOf} onClose={() => setKeyOpen(false)} onChange={setRootPc} />
-      <Sheet visible={sheet === "type"} onClose={() => setSheet(null)} title={tr("Type")} testID="shape-type-sheet">
+      <Sheet visible={sheet === "type"} onClose={() => setSheet(null)} title={tr("Tonalité et accord")} testID="shape-type-sheet">
+        <SectionLabel>{tr("Tonalité")}</SectionLabel>
+        <KeyWheelView size={wheelSize} rootPc={rootPc} nameOf={nameOf} onChange={setRootPc} />
+        <SectionLabel>{tr("Type")}</SectionLabel>
         <View style={styles.wrap}>
           {kind === "barre"
             ? CHORD_TYPES.map((c) => <Chip key={c.id} testID={`type-${c.id}`} label={tr(c.name)} selected={typeId === c.id} onPress={() => { setTypeId(c.id); setSheet(null); }} />)

@@ -3,7 +3,7 @@ import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { resumeWebAudio, stopWebNotes, webAudioScheduling } from "@/src/audio/webAudio";
 import { MAJOR, PAIR_FORMULA, PAIR_STYLES, pairRoots, pairSequence, type PairStyle } from "@/src/music/triadPairs";
 import { TempoButton } from "@/src/components/TempoSheet";
-import { KeyButton, KeyWheel } from "@/src/components/KeyWheel";
+import { KeyButton, KeyWheel, KeyWheelView, useSheetWheelSize } from "@/src/components/KeyWheel";
 import { ExerciseLibrary, PRESETS, type ExercisePreset } from "@/src/components/ExerciseLibrary";
 import { shortName } from "@/src/music/shortNames";
 import { Pill, PillRow } from "@/src/components/Pill";
@@ -527,6 +527,20 @@ export default function FingeringScreen() {
         : (hasSecond[pos] ? `Pos. ${pos + 1} · ${variant + 1}/2` : `Pos. ${pos + 1}`);
   const modeLabel = !pairs ? (horizontal ? tr("Horizontal") : tr("Sur une position")) : null;
   const keyLabel = `${nameOf(rootPc)}${arp ? arpSymbol : ""}`;
+  // FS-42: one button for the key and the colour (scale or arpeggio type); the pairs exercises only have a key.
+  const keyModeLabel = (short: boolean) =>
+    arp
+      ? short
+        ? keyLabel
+        : `${keyLabel} · ${tr(arpFormula(arpType).name)}`
+      : `${nameOf(rootPc)} · ${short ? shortName(formula) : tr(formula.name)}`;
+  const wheelSize = useSheetWheelSize();
+  const wheelBlock = (
+    <>
+      <SectionLabel>{tr("Tonalité")}</SectionLabel>
+      <KeyWheelView size={wheelSize} rootPc={rootPc} nameOf={nameOf} onChange={setRootPc} />
+    </>
+  );
   const paceNotes = PACE_NOTES[exercise.perBeat] ?? ["noires", "croches"];
 
   // ---- Sheet contents ----
@@ -646,11 +660,10 @@ export default function FingeringScreen() {
   // ---- The pills: one per setting, each opens only that setting ----
   const pills = (
     <>
-      <Pill testID="pill-key" label={keyLabel} accent onPress={() => setKeyOpen(true)} />
-      {pairs ? null : arp ? (
-        <Pill testID="pill-arp-type" label={tr(arpFormula(arpType).name)} onPress={() => setSheet("arpType")} />
+      {pairs ? (
+        <Pill testID="pill-key" label={keyLabel} accent onPress={() => setKeyOpen(true)} />
       ) : (
-        <Pill testID="pill-scale" label={tr(formula.name)} onPress={() => setSheet("scale")} />
+        <Pill testID={arp ? "pill-arp-type" : "pill-scale"} label={keyModeLabel(false)} accent onPress={() => setSheet(arp ? "arpType" : "scale")} />
       )}
       <Pill testID="pill-where" label={positionBadge} onPress={() => setSheet("where")} />
       {pairs ? <Pill testID="pill-variant" label={tr(PAIR_STYLES.find((p) => p.id === pairStyle)!.name)} onPress={() => setSheet("variant")} /> : null}
@@ -707,13 +720,11 @@ export default function FingeringScreen() {
             </Text>
             <Info size={14} color={colors.onSurfaceTertiary} weight="bold" />
           </Pressable>
-          <KeyButton rootPc={rootPc} nameOf={nameOf} onChange={setRootPc} />
+          {pairs ? <KeyButton rootPc={rootPc} nameOf={nameOf} onChange={setRootPc} /> : null}
           <View style={styles.headerPills}>
             <PillRow inset={false}>
-              {pairs ? null : arp ? (
-                <Pill testID="pill-arp-type" label={shortName(arpFormula(arpType))} onPress={() => setSheet("arpType")} />
-              ) : (
-                <Pill testID="pill-scale" label={shortName(formula)} onPress={() => setSheet("scale")} />
+              {pairs ? null : (
+                <Pill testID={arp ? "pill-arp-type" : "pill-scale"} label={keyModeLabel(true)} accent onPress={() => setSheet(arp ? "arpType" : "scale")} />
               )}
               <Pill testID="pill-where" label={whereShort} onPress={() => setSheet("where")} />
               {pairs ? <Pill testID="pill-variant" label={pairStyle === "alt" ? tr("Alterné") : pairStyle === "up" ? "Up" : "Down"} onPress={() => setSheet("variant")} /> : null}
@@ -802,7 +813,13 @@ export default function FingeringScreen() {
         scalesOnly
         hideAllPosition
         hideLabels
-        title={tr("Gamme")}
+        title={tr("Tonalité et gamme")}
+        top={
+          <>
+            {wheelBlock}
+            <SectionLabel>{tr("Gamme")}</SectionLabel>
+          </>
+        }
         rootPc={rootPc}
         onRootChange={setRootPc}
         selectedId={scaleId}
@@ -815,7 +832,9 @@ export default function FingeringScreen() {
         labelMode={settings.labelMode}
         onLabelModeChange={(m) => update({ labelMode: m })}
       />
-      <Sheet visible={sheet === "arpType"} onClose={closeSheet} title={tr("Type d’arpège")} testID="arp-type-sheet">
+      <Sheet visible={sheet === "arpType"} onClose={closeSheet} title={tr("Tonalité et arpège")} testID="arp-type-sheet">
+        {wheelBlock}
+        <SectionLabel>{tr("Type d’arpège")}</SectionLabel>
         <ChipRow testID="arp-type-selector">{arpTypeChips}</ChipRow>
       </Sheet>
       <Sheet visible={sheet === "where"} onClose={closeSheet} title={twoStrings ? tr("7e") : arp ? tr("Schéma") : horizontal ? tr("Cordes") : tr("Position")} testID="where-sheet">

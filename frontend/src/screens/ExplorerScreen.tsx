@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { shortName } from "@/src/music/shortNames";
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { resumeWebAudio, stopWebNotes, webAudioScheduling } from "@/src/audio/webAudio";
-import { KeyButton, KeyWheel } from "@/src/components/KeyWheel";
+import { KeyWheelView, useSheetWheelSize } from "@/src/components/KeyWheel";
 import { Pill, PillRow } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
 import { PositionChips } from "@/src/components/PositionChips";
@@ -65,7 +65,6 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
   const [startOnRoot, setStartOnRoot] = useState(true);
   // One focused sheet per pill, and the key wheel.
   const [sheet, setSheet] = useState<null | "formula" | "where" | "display">(null);
-  const [keyOpen, setKeyOpen] = useState(false);
   const closeSheet = () => setSheet(null);
   // Listening: eighth notes at this tempo (quarter note), with the same options as the Doigté section.
   const [bpm, setBpm] = useState(80);
@@ -328,7 +327,14 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
   );
 
   const positionLabel = position === null ? tr("Tout le manche") : hasSecond[position] ? `Pos. ${position + 1} · ${variant + 1}/2` : `Pos. ${position + 1}`;
-  const formulaPillLabel = `${mode === "scale" ? tr("Gamme") : tr("Accord")} · ${isLandscape ? shortName(formula) : tr(formula.name)}`;
+  // FS-42: one button for the key and the colour (the scale or the chord): « C · Majeure », « A · Dorien », « C∆7 ».
+  const formulaPillLabel =
+    mode === "scale"
+      ? `${nameOf(rootPc)} · ${isLandscape ? shortName(formula) : tr(formula.name)}`
+      : isLandscape
+        ? `${nameOf(rootPc)}${formula.symbol ?? ""}`
+        : `${nameOf(rootPc)}${formula.symbol ?? ""} · ${tr(formula.name)}`;
+  const wheelSize = useSheetWheelSize();
 
   const legend = (
     <ChipRow testID="layer-legend">
@@ -404,10 +410,9 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
           <Text style={[styles.title, styles.titleCompact]} testID="fretboard-title" numberOfLines={1}>
             {mode === "scale" ? tr("Les gammes") : tr("Les arpèges")}
           </Text>
-          <KeyButton rootPc={rootPc} nameOf={nameOf} onChange={setRootPc} />
           <View style={styles.headerPills}>
             <PillRow inset={false}>
-              <Pill testID="pill-formula" label={formulaPillLabel} onPress={() => setSheet("formula")} />
+              <Pill testID="pill-formula" label={formulaPillLabel} accent onPress={() => setSheet("formula")} />
               {boxes.length > 0 ? <Pill testID="pill-position" label={positionLabel} onPress={() => setSheet("where")} /> : null}
               <Pill testID="pill-display" label={tr("Affichage")} onPress={() => setSheet("display")} />
             </PillRow>
@@ -431,8 +436,7 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
             </View>
           </View>
           <PillRow testID="manche-pills">
-            <Pill testID="pill-key" label={nameOf(rootPc)} accent onPress={() => setKeyOpen(true)} />
-            <Pill testID="pill-formula" label={formulaPillLabel} onPress={() => setSheet("formula")} />
+            <Pill testID="pill-formula" label={formulaPillLabel} accent onPress={() => setSheet("formula")} />
             {boxes.length > 0 ? <Pill testID="pill-position" label={positionLabel} onPress={() => setSheet("where")} /> : null}
             <Pill testID="pill-display" label={tr("Affichage")} onPress={() => setSheet("display")} />
           </PillRow>
@@ -503,7 +507,6 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
         </>
       ) : null}
 
-      <KeyWheel visible={keyOpen} rootPc={rootPc} nameOf={nameOf} onClose={() => setKeyOpen(false)} onChange={setRootPc} />
       <ScalePicker
         visible={sheet === "formula"}
         onClose={closeSheet}
@@ -522,7 +525,14 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
         onPositionChange={selectPosition}
         labelMode={settings.labelMode}
         onLabelModeChange={(m) => update({ labelMode: m })}
-        title={mode === "scale" ? tr("Gamme") : tr("Arpège")}
+        title={mode === "scale" ? tr("Tonalité et gamme") : tr("Tonalité et arpège")}
+        top={
+          <>
+            <SectionLabel>{tr("Tonalité")}</SectionLabel>
+            <KeyWheelView size={wheelSize} rootPc={rootPc} nameOf={nameOf} onChange={setRootPc} />
+            <SectionLabel>{mode === "scale" ? tr("Gamme") : tr("Arpège")}</SectionLabel>
+          </>
+        }
       />
       <Sheet visible={sheet === "where"} onClose={closeSheet} title={tr("Position")} testID="manche-where-sheet">
         {whereSheet}
