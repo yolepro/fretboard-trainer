@@ -1,5 +1,5 @@
-import React, { type ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import React, { useEffect, useRef, type ReactNode } from "react";
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { Check } from "phosphor-react-native";
 
 import { Sheet } from "@/src/components/Sheet";
@@ -88,9 +88,28 @@ export function ScalePicker({
   const { colors } = useTheme();
   const groups = groupBy(mode === "scale" ? SCALES : CHORDS);
 
+  // The selected scale / chord is brought into view when the sheet opens (the list is long: modes, pentatonics…).
+  const sheetScroll = useRef<ScrollView>(null);
+  const listScroll = useRef<ScrollView>(null);
+  const { width, height } = useWindowDimensions();
+  const split = !!aside && width > height; // landscape with the wheel: the list scrolls on its own
+  const listY = useRef(0);
+  const groupY = useRef(new Map<string, number>());
+  const itemY = useRef(new Map<string, { group: string; y: number }>());
+  useEffect(() => {
+    if (!visible || hideList) return;
+    const id = setTimeout(() => {
+      const it = itemY.current.get(selectedId);
+      if (!it) return;
+      const y = listY.current + (groupY.current.get(it.group) ?? 0) + it.y;
+      (split ? listScroll : sheetScroll).current?.scrollTo({ y: Math.max(0, y - 60), animated: true });
+    }, 380); // after the sheet has slid in
+    return () => clearTimeout(id);
+  }, [visible, selectedId, split, hideList]);
+
   return (
-    <Sheet visible={visible} onClose={onClose} title={title ?? (mode === "scale" ? tr("Choisir une gamme") : tr("Choisir un accord"))} testID="scale-picker" fullHeight>
-      <KeySplit aside={aside}>
+    <Sheet visible={visible} onClose={onClose} title={title ?? (mode === "scale" ? tr("Choisir une gamme") : tr("Choisir un accord"))} testID="scale-picker" fullHeight scrollRef={sheetScroll}>
+      <KeySplit aside={aside} listRef={listScroll}>
           {top}
           {scalesOnly ? null : (
             <View style={styles.segment}>
@@ -123,15 +142,16 @@ export function ScalePicker({
           )}
 
 
-          <View style={styles.listContent}>
+          <View style={styles.listContent} onLayout={(e) => (listY.current = e.nativeEvent.layout.y)}>
             {(hideList ? [] : groups).map((g) => (
-              <View key={g.title}>
+              <View key={g.title} onLayout={(e) => groupY.current.set(g.title, e.nativeEvent.layout.y)}>
                 <Text style={styles.groupTitle}>{tr(g.title)}</Text>
                 {g.items.map((f) => {
                   const selected = f.id === selectedId;
                   return (
                     <Pressable
                       key={f.id}
+                      onLayout={(e) => itemY.current.set(f.id, { group: g.title, y: e.nativeEvent.layout.y })}
                       testID={`picker-item-${f.id}`}
                       onPress={() => {
                         onSelect(f.id);

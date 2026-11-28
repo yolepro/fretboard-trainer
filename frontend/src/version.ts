@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.67.2 — Liste des gammes / accords (feuille « Tonalité et … ») : à l’ouverture, elle défile jusqu’à la gamme ou l’accord sélectionné (ex. mineure mélodique), en portrait comme en paysage
 // 1.67.1 — FS-46 : en paysage, la feuille « Tonalité et … » met la rosace à gauche et la liste à droite (Les gammes, Les arpèges, exercices, accords barrés, CAGED) ; Power chords : la tonalité et le type (1-5 / 1-5-8) redeviennent deux boutons. FS-47 : dans les défis (Trouve la gamme…), la tonalité se choisit sur la rosace, « Au hasard » en dessous
 // 1.67.0 — FS-42 : un seul bouton pour la tonalité et la couleur (« C · Dorien », « C∆7 · … », « C · Mineur 7 ») dans Explorer › Les gammes / Les arpèges, S’exercer (gammes et arpèges) et les formes d’accords (barrés, power chords, CAGED) ; il ouvre une feuille avec la rosace des tonalités (reste ouverte) puis la liste des gammes / types d’accord du contexte. Harmonie, Cadences et les triades sur 2 cordes n’ont qu’une tonalité : la rosace seule
 // 1.66.9 — Crash d’Expo Go (simulateur) dans Trouve la gamme : le micro se coupait et repartait à chaque note touchée, et iOS plantait au redémarrage de l’entrée audio (installTap / AURemoteIO). Les redémarrages du micro sont maintenant espacés (450 ms mini, 150 ms après le changement de mode audio), une coupure brève n’atteint plus le flux natif, et la relance automatique ne se fait que si aucun son n’arrive (2 fois au plus)
@@ -170,4 +171,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.67.1";
+export const APP_VERSION = "1.67.2";

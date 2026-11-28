@@ -18,9 +18,11 @@ type Props = {
   testID?: string;
   /** Keep the sheet at its full height whatever its content: switching tabs inside it doesn't move its top. */
   fullHeight?: boolean;
+  /** The sheet's scroll view, to bring an item into view (the selected scale…). */
+  scrollRef?: React.RefObject<ScrollView | null>;
 };
 
-export function Sheet({ visible, onClose, title, children, testID, fullHeight = false }: Props) {
+export function Sheet({ visible, onClose, title, children, testID, fullHeight = false, scrollRef }: Props) {
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -41,6 +43,7 @@ export function Sheet({ visible, onClose, title, children, testID, fullHeight = 
             </Pressable>
           </View>
           <ScrollView
+            ref={scrollRef}
             style={styles.scroll}
             contentContainerStyle={{ paddingBottom: insets.bottom + spacing.lg }}
             showsVerticalScrollIndicator

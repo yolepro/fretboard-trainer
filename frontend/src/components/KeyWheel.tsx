@@ -151,7 +151,7 @@ export function KeyWheelView({ rootPc, nameOf, onChange, size }: { rootPc: numbe
  * The « tonalité + couleur » sheet body (FS-42 / FS-46): portrait, the wheel above the list; landscape, the wheel on
  * the left and the list on the right (its own scroll, so the wheel stays in view).
  */
-export function KeySplit({ aside, children }: { aside: ReactNode; children: ReactNode }) {
+export function KeySplit({ aside, children, listRef }: { aside: ReactNode; children: ReactNode; listRef?: React.RefObject<ScrollView | null> }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const wheel = useSheetWheelSize();
@@ -167,7 +167,7 @@ export function KeySplit({ aside, children }: { aside: ReactNode; children: Reac
   return (
     <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
       <View style={{ width: wheel + 2 * spacing.lg }}>{aside}</View>
-      <ScrollView style={{ flex: 1, height: h }} nestedScrollEnabled showsVerticalScrollIndicator testID="key-split-list">
+      <ScrollView ref={listRef} style={{ flex: 1, height: h }} nestedScrollEnabled showsVerticalScrollIndicator testID="key-split-list">
         {children}
       </ScrollView>
     </View>
