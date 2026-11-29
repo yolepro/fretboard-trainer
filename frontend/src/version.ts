@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.71.3 — Correctif : après une gamme brisée, Paires de triades et les arpèges reprenaient son titre-bouton et sa feuille de motifs (le choix de l’exercice de gamme restait « broken ») ; le motif ne s’applique plus qu’aux exercices de gamme
 // 1.71.2 — Gammes brisées : le titre de l’exercice devient un bouton (cadre orange, flèche ▾) pour montrer qu’on y choisit la forme et le motif perso, en portrait comme en paysage
 // 1.71.1 — Gammes brisées regroupées en 2 cartes : « par 3 » (123, 321, 124 + perso) et « par 4 » (1234, 4321, 3135 + perso). La forme se choisit dans la feuille du titre ; « Perso » : on touche 3 ou 4 degrés, le motif s’applique dès qu’il est complet
 // 1.71.0 — FS-10 : nouvelle famille S’exercer › Gammes brisées. Par 3 (123 234…), par 3 à l’envers (321 432…), par 3 avec un saut (124 235…), par 4 (1234 2345…), par 4 à l’envers (4321 5432…), tierce et arpège (3135 4246…), et « Mon motif » : on compose son motif de 2 à 4 degrés. En position, toutes les gammes (sauf spéciales), montée puis miroir, partition, tempo et suivi comme les autres exercices de gamme ; le motif se change dans la feuille du titre
@@ -190,4 +191,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.71.2";
+export const APP_VERSION = "1.71.3";

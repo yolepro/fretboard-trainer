@@ -91,11 +91,6 @@ export default function FingeringScreen() {
   const [customs, setCustoms] = useState<Record<3 | 4, number[]>>({ 3: [0, 2, 1], 4: [0, 2, 1, 3] }); // 132, 1324
   const [draft, setDraft] = useState<number[] | null>(null); // a custom motif being typed (not full yet)
   const custom = customs[brokenSize];
-  const brokenOffsets = useMemo(() => {
-    if (exerciseId !== "broken") return undefined;
-    if (brokenId === "custom") return custom;
-    return (BROKEN_PATTERNS.find((b) => b.id === brokenId) ?? BROKEN_PATTERNS[0]).offsets;
-  }, [exerciseId, brokenId, custom]);
   const [bpm, setBpm] = useState(110);
   const [bpmText, setBpmText] = useState("110");
   const [metronome, setMetronome] = useState(false);
@@ -118,6 +113,12 @@ export default function FingeringScreen() {
   const [extent, setExtent] = useState<Extent>("octave");
   // Subject of the exercises: scales (with the exercises above) or the 4-note arpeggio shapes.
   const [subject, setSubject] = useState<"scale" | "arp" | "pairs">("scale");
+  const brokenOffsets = useMemo(() => {
+    // Only for a scale exercise: the arpeggios and the triad pairs keep exerciseId from the last scale card opened.
+    if (subject !== "scale" || exerciseId !== "broken") return undefined;
+    if (brokenId === "custom") return custom;
+    return (BROKEN_PATTERNS.find((b) => b.id === brokenId) ?? BROKEN_PATTERNS[0]).offsets;
+  }, [subject, exerciseId, brokenId, custom]);
   // The tab opens on the exercise library; a card opens the exercise screen, set for that exercise.
   // S’exercer: the library or an exercise.
   const [view, setView] = useState<"library" | "exercise" | "modes" | "guides">("library");
