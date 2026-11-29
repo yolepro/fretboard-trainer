@@ -33,7 +33,7 @@ export function fitScale(available: number, lastFret: number) {
 }
 
 /** A chord shape drawn note by note (Explorer › formes): played notes filled, the other shapes as rings, × = muted. */
-export type ChordMark = { kind: "played" | "ghost" | "muted"; degree: DegreeKey; label: string };
+export type ChordMark = { kind: "played" | "ghost" | "muted"; degree: DegreeKey; label: string; ring?: boolean }; // ring: a turquoise ring (Notes guides: the voice that just moved)
 
 type Props = {
   degreeMap: Map<number, IntervalDef>;
@@ -113,7 +113,7 @@ const NoteColumn = memo(function NoteColumn({
           return (
             <Pressable key={s} testID={`note-s${s}-f${f}`} onPress={() => onNotePress(open + f, s, f)} style={[styles.slot, { height: rowH }]} hitSlop={2}>
               {m && meta && m.kind === "played" ? (
-                <View style={[styles.node, { backgroundColor: colors[meta.color], width: node, height: node, borderRadius: node / 2 }, activeString === s && styles.activeNode]}>
+                <View style={[styles.node, { backgroundColor: colors[meta.color], width: node, height: node, borderRadius: node / 2 }, m.ring && styles.movedNode, activeString === s && styles.activeNode]}>
                   <Text style={[styles.nodeText, { color: colors[meta.on] }]} numberOfLines={1}>
                     {m.label}
                   </Text>
@@ -446,6 +446,7 @@ const useStyles = makeStyles((c) => ({
   },
   rootNode: { borderWidth: 2, borderColor: c.onSurface },
   nextNode: { borderWidth: 3, borderColor: "#FFB020", transform: [{ scale: 1.12 }] },
+  movedNode: { borderWidth: 3, borderColor: "#2DD4BF", transform: [{ scale: 1.1 }] },
   activeNode: { transform: [{ scale: 1.2 }], borderWidth: 3, borderColor: "#F58A07" },
   nodeText: { fontFamily: fonts.display, fontSize: 10, fontWeight: "700" },
   neutral: {

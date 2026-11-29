@@ -18,7 +18,7 @@ export type ExercisePreset = {
   family: Family;
   name: string;
   meta: string;
-  subject: "scale" | "arp" | "pairs" | "modes"; // modes: its own screen (ModesScreen)
+  subject: "scale" | "arp" | "pairs" | "modes" | "guides"; // modes, guides: their own screens (ModesScreen, GuidesScreen)
   exerciseId?: ExerciseId;
   horizontal: boolean;
   arpKind?: "shapes" | "twoStrings";
@@ -46,6 +46,7 @@ export const PRESETS: ExercisePreset[] = [
   { id: "arp", family: "Arpèges", name: "Arpèges à 4 sons", meta: "5 schémas · ∆7, 7, m7, Ø", subject: "arp", horizontal: false, arpKind: "shapes" },
   { id: "arp-h", family: "Arpèges", name: "Enchaînement d’arpèges", meta: "D’un schéma au voisin, vers la caisse ou le sillet", subject: "arp", horizontal: true, arpKind: "shapes" },
   { id: "arp-2", family: "Arpèges", name: "Triades sur 2 cordes", meta: "Mi-La, Ré-Sol, Si-Mi · avec ou sans la 7e", subject: "arp", horizontal: true, arpKind: "twoStrings" },
+  { id: "guides", family: "Arpèges", name: "Les notes guides", meta: "La 3ce et la 7e de chaque accord : une progression d’accords qui avance d’une case à la fois", subject: "guides", horizontal: false },
   { id: "modes", family: "Modes", name: "Les modes sur une tonique", meta: "Lydien → Locrien sur la même tonique : une note change à chaque accord", subject: "modes", horizontal: false },
   { id: "pairs", family: "Triades", name: "Paires de triades", meta: "IV et V de la tonalité · Up, Down, Alterné", subject: "pairs", horizontal: false },
 ];
