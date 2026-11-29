@@ -122,6 +122,7 @@ export function voicingOf(ch: Chord, style: ChordStyle, keyPc: number, position:
       const pc = pcOf(TUNING[string] + fret);
       if (ch.pcs.includes(pc)) inPos.push({ string, fret, label: chordLabel(ch, pc) });
     }
+  // (« four » goes through progressionVoicings: a chord of 4 notes on 4 strings, chosen with its neighbours.)
   if (style === "four") return { notes: inPos, muted: [], min: pos.min, max: pos.max };
   // Triads: the closest voicing on 3 neighbouring strings of the position (high strings first).
   for (const set of [[2, 1, 0], [3, 2, 1], [4, 3, 2], [5, 4, 3]]) {
@@ -137,4 +138,94 @@ export function voicingOf(ch: Chord, style: ChordStyle, keyPc: number, position:
     if (best) return { notes: best.notes, muted: [], min: pos.min, max: pos.max };
   }
   return { notes: inPos, muted: [], min: pos.min, max: pos.max };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// 4-note chords in a position: one note per string on 4 strings (drop 2 on 4 neighbouring strings, drop 3 with a
+// skipped string), every chord tone once, within the position (± 1 fret) and a stretch of 4 frets at most. The
+// string set and each voicing are chosen for the whole progression: the voices move as little as possible.
+// ---------------------------------------------------------------------------------------------------------------
+
+/** String sets (0 = high e), most usual first: drop 2 on D-G-B-e, A-D-G-B, E-A-D-G; drop 3 on E-D-G-B, A-G-B-e. */
+const FOUR_SETS: { strings: number[]; penalty: number }[] = [
+  { strings: [3, 2, 1, 0], penalty: 0 },
+  { strings: [4, 3, 2, 1], penalty: 0 },
+  { strings: [5, 3, 2, 1], penalty: 1 },
+  { strings: [4, 2, 1, 0], penalty: 1 },
+  { strings: [5, 4, 3, 2], penalty: 3 }, // low and muddy: last resort
+];
+
+function fourCandidates(ch: Chord, strings: number[], lo: number, hi: number): ChordNote[][] {
+  const per = strings.map((s) => {
+    const out: ChordNote[] = [];
+    for (let f = Math.max(0, lo); f <= hi; f++) {
+      const pc = pcOf(TUNING[s] + f);
+      if (ch.pcs.includes(pc)) out.push({ string: s, fret: f, label: chordLabel(ch, pc) });
+    }
+    return out;
+  });
+  const res: ChordNote[][] = [];
+  const walk = (k: number, acc: ChordNote[]) => {
+    if (k === strings.length) {
+      const pcs = new Set(acc.map((n) => pcOf(TUNING[n.string] + n.fret)));
+      if (pcs.size !== 4) return; // every chord tone, once
+      const fretted = acc.map((n) => n.fret).filter((f) => f > 0);
+      if (fretted.length && Math.max(...fretted) - Math.min(...fretted) > 3) return; // 4 frets at most
+      res.push(acc);
+      return;
+    }
+    per[k].forEach((n) => walk(k + 1, [...acc, n]));
+  };
+  walk(0, []);
+  return res;
+}
+
+const pitches = (v: ChordNote[]) => v.map((n) => TUNING[n.string] + n.fret);
+
+/** The voicings of a whole progression, as played in the given style. */
+export function progressionVoicings(chords: Chord[], style: ChordStyle, keyPc: number, position: number): ChordVoicing[] {
+  if (style !== "four") return chords.map((ch) => voicingOf(ch, style, keyPc, position));
+  const pos = positionCells(keyPc, position);
+  const lo = pos.min - 1;
+  const hi = pos.max + 1;
+  const centre = (pos.min + pos.max) / 2;
+  let best: { cost: number; seq: ChordNote[][]; strings: number[] } | null = null;
+  for (const set of FOUR_SETS) {
+    const cands = chords.map((ch) => fourCandidates(ch, set.strings, lo, hi));
+    if (cands.some((c) => !c.length)) continue;
+    // Dynamic programming over the chords: the cheapest path, each move = how far the 4 voices travel.
+    let costs = cands[0].map((v) => v.reduce((s, n) => s + Math.abs(n.fret - centre), 0) * 0.5);
+    const from: number[][] = [];
+    for (let i = 1; i < cands.length; i++) {
+      const prev = cands[i - 1].map(pitches);
+      const next: number[] = [];
+      const arg: number[] = [];
+      cands[i].forEach((v) => {
+        const p = pitches(v);
+        let bc = Infinity;
+        let bj = 0;
+        prev.forEach((q, j) => {
+          const c = costs[j] + p.reduce((s, x, k) => s + Math.abs(x - q[k]), 0);
+          if (c < bc) {
+            bc = c;
+            bj = j;
+          }
+        });
+        next.push(bc + v.reduce((s, n) => s + Math.abs(n.fret - centre), 0) * 0.15);
+        arg.push(bj);
+      });
+      costs = next;
+      from.push(arg);
+    }
+    let end = 0;
+    costs.forEach((c, j) => c < costs[end] && (end = j));
+    const total = costs[end] + set.penalty * chords.length;
+    if (best && total >= best.cost) continue;
+    const idx = [end];
+    for (let i = from.length - 1; i >= 0; i--) idx.unshift(from[i][idx[0]]);
+    best = { cost: total, seq: idx.map((j, i) => cands[i][j]), strings: set.strings };
+  }
+  if (!best) return chords.map((ch) => voicingOf(ch, "triads", keyPc, position)); // nothing fits: the triads
+  const muted = [0, 1, 2, 3, 4, 5].filter((s) => !best!.strings.includes(s));
+  return best.seq.map((notes) => ({ notes, muted, min: pos.min, max: pos.max }));
 }

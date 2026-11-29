@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.71.6 — Progressions d’accords › Accords à 4 sons en position : de vrais accords (4 notes, une par corde, chaque note de l’accord une fois, 4 cases au plus) au lieu de toutes les notes de l’accord dans la position (un arpège). Drop 2 sur Ré-Sol-Si-Mi ou La-Ré-Sol-Si, drop 3 sinon ; le jeu de cordes et chaque renversement sont choisis pour toute la progression, les voix bougent le moins possible ; cordes non jouées en ×
 // 1.71.5 — Progressions d’accords en paysage : à partir de 4 accords, les boutons d’accords passent sur 2 colonnes pour que la partition reste visible sans défiler
 // 1.71.4 — FS-40 : Progressions d’accords en paysage. Le manche à gauche (environ 2/3) avec la tonalité, la progression et la façon de jouer dessous ; à droite, les boutons des accords en liste et la partition, qui suit l’accord joué. Boucle, tempo et lecture dans la ligne du haut
 // 1.71.3 — Correctif : après une gamme brisée, Paires de triades et les arpèges reprenaient son titre-bouton et sa feuille de motifs (le choix de l’exercice de gamme restait « broken ») ; le motif ne s’applique plus qu’aux exercices de gamme
@@ -193,4 +194,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.71.5";
+export const APP_VERSION = "1.71.6";

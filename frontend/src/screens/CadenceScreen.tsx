@@ -20,7 +20,7 @@ import {
   CHORD_STYLES,
   cadenceChords,
   chordNum,
-  voicingOf,
+  progressionVoicings,
   type Chord,
   type ChordStyle,
   type ChordVoicing,
@@ -71,7 +71,8 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
   const cad = ALL_CADENCES.find((c) => c.id === cadId) ?? ALL_CADENCES[0];
   const position = 0;
   const chords = useMemo(() => cadenceChords(cad, keyPc, style), [cad, keyPc, style]);
-  const voicings = useMemo(() => chords.map((ch) => voicingOf(ch, style, keyPc, position)), [chords, style, keyPc]);
+  // A chord per step; 4-note chords are chosen for the whole progression (the voices move as little as possible).
+  const voicings = useMemo(() => progressionVoicings(chords, style, keyPc, position), [chords, style, keyPc]);
   const at = Math.min(idx, chords.length - 1);
   const nameOfChord = (ch: Chord) => `${nameOf(ch.root)}${ch.quality}`;
   const cur = chords[at];
