@@ -159,16 +159,22 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
       <CaretLeft size={20} color={colors.onSurface} weight="bold" />
     </Pressable>
   );
-  const chordChips = (column: boolean) => (
+  /** Portrait: a row of chips. Landscape (`colW`): a list, in 2 columns from 4 chords on (the score stays in view). */
+  const chordChips = (colW?: number) => {
+    const column = colW !== undefined;
+    const per = column && chords.length >= 4 ? 2 : 1;
+    const itemW = column ? Math.floor((colW - (per - 1) * 4) / per) : undefined;
+    return (
     <View style={column ? styles.chipsCol : styles.chips}>
       {chords.map((ch, i) => (
-        <Pressable key={i} testID={`cadence-chord-${i}`} onPress={() => setIdx(i)} style={({ pressed }) => [column ? styles.chordRow : styles.chordChip, i === at && styles.chordChipOn, pressed && styles.pressed]}>
+        <Pressable key={i} testID={`cadence-chord-${i}`} onPress={() => setIdx(i)} style={({ pressed }) => [column ? [styles.chordRow, { width: itemW }] : styles.chordChip, i === at && styles.chordChipOn, pressed && styles.pressed]}>
           <Text style={[styles.chordName, column && styles.chordNameRow, i === at && styles.chordNameOn]}>{nameOfChord(ch)}</Text>
           <Text style={styles.chordRoman}>{ch.roman}</Text>
         </Pressable>
       ))}
     </View>
-  );
+    );
+  };
   const fretboard = (scale: number, rowH: number) => (
     <Fretboard
       fretScale={scale}
@@ -314,7 +320,7 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
             </Text>
           </ScrollView>
           <ScrollView style={{ width: sideW }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
-            {chordChips(true)}
+            {chordChips(sideW)}
             {score(sideW)}
           </ScrollView>
         </View>
@@ -338,7 +344,7 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
         <Text style={styles.muted}>
           {cad.roman} · {tr(styleDef.meta)}
         </Text>
-        {chordChips(false)}
+        {chordChips()}
         <View style={styles.bleed}>{fretboard(1, 34)}</View>
         {chordInfo}
         {score(Math.min(contentW, 600))}
@@ -362,7 +368,7 @@ const useStyles = makeStyles((c) => ({
   titleLand: { flex: 0, flexShrink: 1, fontSize: 17 },
   body: { flex: 1, flexDirection: "row", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
   sidePills: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
-  chipsCol: { gap: 4 },
+  chipsCol: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
   chordRow: { height: 36, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.sm },
   chordNameRow: { fontSize: 15 },
   tempoCompact: { height: 40, paddingHorizontal: spacing.sm, borderRadius: 20, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
