@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.71.0 — FS-10 : nouvelle famille S’exercer › Gammes brisées. Par 3 (123 234…), par 3 à l’envers (321 432…), par 3 avec un saut (124 235…), par 4 (1234 2345…), par 4 à l’envers (4321 5432…), tierce et arpège (3135 4246…), et « Mon motif » : on compose son motif de 2 à 4 degrés. En position, toutes les gammes (sauf spéciales), montée puis miroir, partition, tempo et suivi comme les autres exercices de gamme ; le motif se change dans la feuille du titre
 // 1.70.0 — FS-13 : S’exercer › Arpèges › Les notes guides. Seules la 3ce et la 7e de chaque accord d’une progression (celles d’Explorer, blues sur 12 mesures) ; la voix qui vient de bouger est entourée en turquoise, les notes de l’accord suivant en anneaux, et l’explication dit ce qui reste (=) et ce qui glisse (↓½). Voix : sur 2 cordes (Ré-Sol), dans la position, une ligne, avec la fondamentale. Nappe : basse + 3ce et 7e, en boucle, tempo, mesures par accord. Positions avec les flèches du manche. Paysage : manche et réglages à gauche, accords et explication à droite
 // 1.69.8 — FS-52 : l’écran ne se met plus en veille pendant une lecture (gammes, arpèges, formes d’accords, progressions, harmonie, modes, S’exercer) ni pendant un défi en cours (manche et oreille) ; il peut se remettre en veille dès l’arrêt (expo-keep-awake)
 // 1.69.7 — Formes d’accords (CAGED, barrés, power chords) : la lecture joue toutes les formes des boutons, pas seulement celles de la partition affichée ; la partition se recentre sur l’accord joué (en paysage comme en portrait). Accords ouverts inchangés
@@ -187,4 +188,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.70.0";
+export const APP_VERSION = "1.71.0";

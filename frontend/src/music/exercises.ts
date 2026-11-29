@@ -1,6 +1,6 @@
 import { FRET_COUNT, TUNING, cellKey, pcOf, type BoxWindow, type FretLoc, type Formula, type PathStep } from "@/src/music/theory";
 
-export type ExerciseId = "scale" | "thirds" | "triads" | "sevenths";
+export type ExerciseId = "scale" | "thirds" | "triads" | "sevenths" | "broken";
 
 export type ExerciseDef = {
   id: ExerciseId;
@@ -17,13 +17,38 @@ export const EXERCISES: ExerciseDef[] = [
   { id: "thirds", name: "Tierces", offsets: [0, 2], perBeat: 2, description: "1-3, 2-4, 3-5… en montant, puis retour en descendant (2 notes par temps)." },
   { id: "triads", name: "Triades", offsets: [0, 2, 4], perBeat: 3, description: "1-3-5, 2-4-6, 3-5-7… (arpèges de triades sur chaque degré), en triolets : 3 notes par temps." },
   { id: "sevenths", name: "Triades 7e", offsets: [0, 2, 4, 6], perBeat: 4, description: "1-3-5-7, 2-4-6-8… (arpèges de septième sur chaque degré), en doubles croches : 4 notes par temps." },
+  { id: "broken", name: "Gamme brisée", offsets: [0, 1, 2], perBeat: 3, description: "Un motif de quelques notes qui avance d’une note à chaque groupe, en montant, puis le miroir en descendant." },
 ];
+
+/**
+ * Gammes brisées: a motif of 2 to 4 scale degrees (0 = the 1st note of the group), moved up one note per group.
+ * « 3135 » = [2, 0, 2, 4] → 3 1 3 5, 4 2 4 6, 5 3 5 7… Edit names and motifs here.
+ */
+export type BrokenPattern = { id: string; name: string; offsets: number[] };
+export const BROKEN_PATTERNS: BrokenPattern[] = [
+  { id: "p3", name: "123 · 234 · 345", offsets: [0, 1, 2] },
+  { id: "p3d", name: "321 · 432 · 543", offsets: [2, 1, 0] },
+  { id: "p3s", name: "124 · 235 · 346", offsets: [0, 1, 3] },
+  { id: "p4", name: "1234 · 2345 · 3456", offsets: [0, 1, 2, 3] },
+  { id: "p4d", name: "4321 · 5432 · 6543", offsets: [3, 2, 1, 0] },
+  { id: "p3135", name: "3135 · 4246 · 5357", offsets: [2, 0, 2, 4] },
+];
+export const CUSTOM_MAX = 4; // notes in a custom motif (one group = one beat: 2 to 4 notes)
+/** « 3135 · 4246 · 5357 »: the first three groups of a motif. */
+export const patternName = (offsets: number[]) => [0, 1, 2].map((k) => offsets.map((o) => o + 1 + k).join("")).join(" · ");
+
+/** The definition of an exercise; a broken scale takes its motif (`broken`). */
+export function defOf(id: ExerciseId, broken?: number[]): ExerciseDef {
+  const def = EXERCISES.find((e) => e.id === id) ?? EXERCISES[0];
+  if (id !== "broken" || !broken || broken.length < 2) return def;
+  return { ...def, offsets: broken, perBeat: broken.length };
+}
 
 /** Which exercises make sense for a scale: stacked thirds need a 7-note scale for triads / sevenths. */
 export function exerciseAllowed(id: ExerciseId, formula: Formula): boolean {
   if (id === "scale") return true;
   if (formula.special) return false;
-  if (id === "thirds") return true;
+  if (id === "thirds" || id === "broken") return true;
   return formula.intervals.length === 7;
 }
 
@@ -86,16 +111,16 @@ export const MIN_BPM = 30;
  * Pulse of an exercise. Normal pace: quarter-note pulse, a group per pulse (4/4). Slow pace: a group lasts 2 quarter
  * notes; the triplets are then felt on the half note (2/2: 3 notes per pulse), the others stay on the quarter note.
  */
-export function pulseOf(id: ExerciseId, slow = false): { half: boolean; barPulses: number; notesPerPulse: number } {
-  const def = EXERCISES.find((e) => e.id === id) ?? EXERCISES[0];
+export function pulseOf(id: ExerciseId, slow = false, broken?: number[]): { half: boolean; barPulses: number; notesPerPulse: number } {
+  const def = defOf(id, broken);
   if (!slow) return { half: false, barPulses: 4, notesPerPulse: def.perBeat };
   if (def.perBeat === 3) return { half: true, barPulses: 2, notesPerPulse: 3 };
   return { half: false, barPulses: 4, notesPerPulse: def.perBeat / 2 };
 }
 
 /** Highest tempo (pulses per minute) for an exercise: its fastest notes stay playable. */
-export function maxBpmFor(id: ExerciseId, slow = false): number {
-  return Math.min(MAX_BPM, Math.floor(60000 / (pulseOf(id, slow).notesPerPulse * MIN_NOTE_MS)));
+export function maxBpmFor(id: ExerciseId, slow = false, broken?: number[]): number {
+  return Math.min(MAX_BPM, Math.floor(60000 / (pulseOf(id, slow, broken).notesPerPulse * MIN_NOTE_MS)));
 }
 
 /**
@@ -109,14 +134,15 @@ export function buildExerciseGroups(
   id: ExerciseId,
   rootPc: number,
   startOnRoot: boolean,
+  broken?: number[],
 ): PathStep[][] {
-  const def = EXERCISES.find((e) => e.id === id) ?? EXERCISES[0];
+  const def = defOf(id, broken);
   let ladder = ladderIn;
   if (startOnRoot) {
     const r = ladder.findIndex((s) => pcOf(s.midi) === pcOf(rootPc));
     if (r > 0) ladder = ladder.slice(r);
   }
-  const span = def.offsets[def.offsets.length - 1];
+  const span = Math.max(...def.offsets); // the highest step of the group (a broken motif can go down: 3135)
   const up: PathStep[][] = [];
   for (let i = 0; i + span < ladder.length; i++) up.push(def.offsets.map((o) => ladder[i + o]));
   if (!up.length) return [];
@@ -128,8 +154,8 @@ export function buildExerciseGroups(
 }
 
 /** Flat list of the notes of the exercise (see buildExerciseGroups). */
-export function buildExercise(ladder: PathStep[], id: ExerciseId, rootPc: number, startOnRoot: boolean): PathStep[] {
-  return buildExerciseGroups(ladder, id, rootPc, startOnRoot).flat();
+export function buildExercise(ladder: PathStep[], id: ExerciseId, rootPc: number, startOnRoot: boolean, broken?: number[]): PathStep[] {
+  return buildExerciseGroups(ladder, id, rootPc, startOnRoot, broken).flat();
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -290,8 +316,8 @@ export function routeWindow(groups: PathStep[][], extraCells?: Set<string>): Box
  * Default tempo (BPM, quarter note). Normal pace (a group per beat): eighths 80, triplets 60, sixteenths 50.
  * Slow pace (a group over 2 beats, notes twice as long): 110 / 85 / 70, i.e. about 30 % slower than normal.
  */
-export function defaultBpmFor(id: ExerciseId, slow = false): number {
-  const per = (EXERCISES.find((e) => e.id === id) ?? EXERCISES[0]).perBeat;
+export function defaultBpmFor(id: ExerciseId, slow = false, broken?: number[]): number {
+  const per = defOf(id, broken).perBeat;
   if (slow) return per >= 4 ? 70 : per === 3 ? 42 : 110; // slow triplets: 42 to the half note (= 84 to the quarter)
   return per >= 4 ? 50 : per === 3 ? 60 : 80;
 }

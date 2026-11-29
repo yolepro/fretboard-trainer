@@ -25,14 +25,17 @@ import { playClick, playNote, preloadClicks, preloadNotes, initAudio } from "@/s
 import { runSequence } from "@/src/audio/sequencer";
 import { playRendered, prerender, renderedPlayback, type RenderSpec } from "@/src/audio/render";
 import {
-  EXERCISES,
+  BROKEN_PATTERNS,
+  CUSTOM_MAX,
   EXTENTS,
   MIN_BPM,
   buildExercise,
   buildHorizontalGroups,
+  defOf,
   defaultBpmFor,
   exerciseAllowed,
   maxBpmFor,
+  patternName,
   pulseOf,
   positionLadder,
   routeWindow,
@@ -82,6 +85,14 @@ export default function FingeringScreen() {
   const [variants, setVariants] = useState<number[]>([]);
   const [exerciseId, setExerciseId] = useState<ExerciseId>("scale");
   const [startOnRoot, setStartOnRoot] = useState(false);
+  // Gammes brisées: the motif (one of BROKEN_PATTERNS, or « custom », built in the exercise sheet).
+  const [brokenId, setBrokenId] = useState("p3");
+  const [custom, setCustom] = useState<number[]>([0, 2, 1, 3]); // 1324
+  const brokenOffsets = useMemo(() => {
+    if (exerciseId !== "broken") return undefined;
+    if (brokenId === "custom") return custom.length >= 2 ? custom : [0, 1];
+    return (BROKEN_PATTERNS.find((b) => b.id === brokenId) ?? BROKEN_PATTERNS[0]).offsets;
+  }, [exerciseId, brokenId, custom]);
   const [bpm, setBpm] = useState(110);
   const [bpmText, setBpmText] = useState("110");
   const [metronome, setMetronome] = useState(false);
@@ -157,10 +168,10 @@ export default function FingeringScreen() {
         if (!hasFullSecond(b, settings.fretCount)) return false; // every note of the 1/2, an octave up
         const w = boxVariant(b, 1);
         if (arp || horizontal || twoStrings) return true;
-        const seq = pairs ? pairSequence(rootPc, w, pairStyle) : buildExercise(positionLadder(rootPc, formula, w), exerciseId, rootPc, startOnRoot);
+        const seq = pairs ? pairSequence(rootPc, w, pairStyle) : buildExercise(positionLadder(rootPc, formula, w), exerciseId, rootPc, startOnRoot, brokenOffsets);
         return seq.length > 0;
       }),
-    [boxes, settings.fretCount, arp, horizontal, twoStrings, pairs, rootPc, pairStyle, formula, exerciseId, startOnRoot],
+    [boxes, settings.fretCount, arp, horizontal, twoStrings, pairs, rootPc, pairStyle, formula, exerciseId, startOnRoot, brokenOffsets],
   );
   const variant = hasSecond[pos] ? (variants[pos] ?? 0) : 0;
   const positionWindow = useMemo(() => boxVariant(boxes[pos], variant), [boxes, pos, variant]);
@@ -171,7 +182,7 @@ export default function FingeringScreen() {
   }, [formula, exerciseId]);
 
   // Horizontal mode: needs groups of 2+ notes (no single-note scale) and a 7-note or pentatonic scale (no special scale).
-  const horizontalOk = !pairs && (arp || !formula.special);
+  const horizontalOk = !pairs && (arp || (!formula.special && exerciseId !== "broken")); // broken scales: in a position only
   useEffect(() => {
     if (horizontal && !horizontalOk) setHorizontal(false);
   }, [horizontal, horizontalOk]);
@@ -215,10 +226,10 @@ export default function FingeringScreen() {
 
   const ladder = useMemo(() => positionLadder(rootPc, formula, positionWindow), [rootPc, formula, positionWindow]);
   const sequence = useMemo(
-    () => (pairs ? pairSequence(rootPc, positionWindow, pairStyle) : twoStrings ? arpGroupsUpDown(twoStringGroups) : arp ? arpUpDown(arpNotes, !horizontal && startOnRoot) : horizontal ? hGroups.flat() : buildExercise(ladder, exerciseId, rootPc, startOnRoot)),
-    [pairs, positionWindow, pairStyle, twoStrings, twoStringGroups, arp, arpNotes, horizontal, hGroups, ladder, exerciseId, rootPc, startOnRoot],
+    () => (pairs ? pairSequence(rootPc, positionWindow, pairStyle) : twoStrings ? arpGroupsUpDown(twoStringGroups) : arp ? arpUpDown(arpNotes, !horizontal && startOnRoot) : horizontal ? hGroups.flat() : buildExercise(ladder, exerciseId, rootPc, startOnRoot, brokenOffsets)),
+    [pairs, positionWindow, pairStyle, twoStrings, twoStringGroups, arp, arpNotes, horizontal, hGroups, ladder, exerciseId, rootPc, startOnRoot, brokenOffsets],
   );
-  const exercise = EXERCISES.find((e) => e.id === rhythmId)!;
+  const exercise = defOf(rhythmId, brokenOffsets);
 
   // The group of notes being played (or about to be, during the count-in): ringed on the neck.
   const groupSize = exercise.offsets.length;
@@ -237,7 +248,7 @@ export default function FingeringScreen() {
   // Landscape: the tablature is shown only when the screen is tall enough (tablets); phones keep the staff alone.
   const landscapeRoom = height - insets.top - tabBarH - bottomChrome - 52 - 22 - 8 - 6 * LANDSCAPE_ROW_MIN - 6;
   const tabOn = settings.showTab && (!isLandscape || landscapeRoom >= 214);
-  const { layout } = useScore(sequence, pairs ? "triads" : arp ? "path" : exerciseId, exercise.perBeat, rootPc, scoreFormula, tabOn, slow, bpm, pulseOf(rhythmId, slow).half);
+  const { layout } = useScore(sequence, pairs ? "triads" : arp ? "path" : exerciseId, exercise.perBeat, rootPc, scoreFormula, tabOn, slow, bpm, pulseOf(rhythmId, slow, brokenOffsets).half);
   const rowH = isLandscape
     ? Math.max(
         showScore ? LANDSCAPE_ROW_MIN : 26,
@@ -246,8 +257,8 @@ export default function FingeringScreen() {
     : 34;
 
   // Tempo is in beats (quarter notes) per minute; each exercise has its own ceiling (its fastest notes stay playable).
-  const maxBpm = maxBpmFor(rhythmId, slow);
-  const pulse = pulseOf(rhythmId, slow);
+  const maxBpm = maxBpmFor(rhythmId, slow, brokenOffsets);
+  const pulse = pulseOf(rhythmId, slow, brokenOffsets);
   // Count-in: one bar, or only its second half when the tempo is slow (under 70), so the wait stays short.
   const countBeats = bpm < 70 ? pulse.barPulses / 2 : pulse.barPulses;
   const countOffset = pulse.barPulses - countBeats; // half a bar counts "3, 4" (or "2" in 2/2)
@@ -262,8 +273,8 @@ export default function FingeringScreen() {
   );
   // Each exercise starts at its own comfortable tempo (eighths 80, triplets 60, sixteenths 50).
   useEffect(() => {
-    commitBpm(String(defaultBpmFor(rhythmId, slow)));
-  }, [rhythmId, slow, commitBpm]);
+    commitBpm(String(defaultBpmFor(rhythmId, slow, brokenOffsets)));
+  }, [rhythmId, slow, commitBpm, exercise.perBeat]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (bpm > maxBpm) commitBpm(String(maxBpm));
   }, [bpm, maxBpm, commitBpm]);
@@ -325,6 +336,7 @@ export default function FingeringScreen() {
     }
     setSubject(p.subject);
     if (p.exerciseId) setExerciseId(p.exerciseId);
+    if (p.pattern) setBrokenId(p.pattern);
     setHorizontal(p.horizontal);
     if (p.arpKind) setArpKind(p.arpKind);
     setPresetId(p.id);
@@ -457,20 +469,6 @@ export default function FingeringScreen() {
   const arpSymbol = ARP_TYPES.find((t) => t.id === arpType)!.symbol;
   const empty = sequence.length === 0;
 
-  const exerciseChips = EXERCISES.map((e) => {
-    const ok = exerciseAllowed(e.id, formula) && !(horizontal && e.id === "scale");
-    return (
-      <Chip
-        key={e.id}
-        testID={`exercise-${e.id}`}
-        label={tr(e.name)}
-        selected={exerciseId === e.id}
-        dim={!ok}
-        onPress={() => ok && setExerciseId(e.id)}
-      />
-    );
-  });
-
   const modeChips = (
     <>
       <Chip testID="mode-position" label={tr("Sur une position")} selected={!horizontal} onPress={() => setHorizontal(false)} />
@@ -513,17 +511,18 @@ export default function FingeringScreen() {
   const arpBadge = (horizontal ? `${tr(ARP_SHAPES[arpShape])} → ${tr(arpOther)}` : tr("Schéma {name}", { name: tr(ARP_SHAPES[arpShape]) })) + (arpList.length > 1 ? ` · ${arpV + 1}/${arpList.length}` : "");
   const twoBadge = withSeventh ? tr("2 cordes · avec 7e") : tr("2 cordes · triade");
   const positionBadge = twoStrings ? twoBadge : arp ? arpBadge : horizontal ? tr("Horizontal · {strings}", { strings: stringSetName(stringSets[setI]) }) : (hasSecond[pos] ? `Pos. ${pos + 1} · ${variant + 1}/2` : `Pos. ${pos + 1}`);
-  const scaleExercise = EXERCISES.find((e) => e.id === exerciseId)!;
+  const scaleExercise = defOf(exerciseId, brokenOffsets);
   const preset = PRESETS.find((p) => p.id === presetId);
-  const exerciseTitle = preset ? tr(preset.name) : pairs
+  const brokenLabel = brokenOffsets ? `${tr("Gamme brisée")} ${brokenOffsets.map((o) => o + 1).join("")}` : null;
+  const exerciseTitle = brokenLabel ?? (preset ? tr(preset.name) : pairs
     ? tr("Paires de triades")
     : arp
       ? twoStrings
         ? tr("3 sons sur 2 cordes")
         : tr("Arpèges 4 sons")
-      : tr(scaleExercise.name);
+      : tr(scaleExercise.name));
   // Landscape: short labels, so that the whole header fits on one row next to the tab bar.
-  const exerciseShort = pairs ? tr("Paires") : arp ? (twoStrings ? tr("Triades 2 cordes") : tr("Arpèges")) : tr(scaleExercise.name);
+  const exerciseShort = brokenLabel ?? (pairs ? tr("Paires") : arp ? (twoStrings ? tr("Triades 2 cordes") : tr("Arpèges")) : tr(scaleExercise.name));
   const whereShort = twoStrings
     ? withSeventh
       ? tr("2 cordes · 7e")
@@ -548,6 +547,43 @@ export default function FingeringScreen() {
   const wheelBlock = <KeyWheelView size={wheelSize} rootPc={rootPc} nameOf={nameOf} onChange={setRootPc} />;
   const paceNotes = PACE_NOTES[exercise.perBeat] ?? ["noires", "croches"];
 
+  // ---- Gammes brisées: the motif, chosen or built (tap the degrees, 2 to 4 notes) ----
+  const brokenSheet = (
+    <>
+      <SectionLabel>{tr("Motif")}</SectionLabel>
+      <ChipRow testID="broken-patterns">
+        {BROKEN_PATTERNS.map((b) => (
+          <Chip key={b.id} testID={`broken-${b.id}`} label={b.name} selected={brokenId === b.id} onPress={() => setBrokenId(b.id)} />
+        ))}
+        <Chip testID="broken-custom" label={tr("Mon motif")} selected={brokenId === "custom"} onPress={() => setBrokenId("custom")} />
+      </ChipRow>
+      {brokenId === "custom" ? (
+        <>
+          <Text style={styles.hint}>
+            {tr("Touche les degrés dans l’ordre (2 à 4 notes) : le motif avance ensuite d’une note à chaque groupe.")}
+          </Text>
+          <View style={styles.motifRow} testID="broken-custom-motif">
+            {Array.from({ length: CUSTOM_MAX }, (_, i) => (
+              <View key={i} style={[styles.motifSlot, i < custom.length && styles.motifSlotOn]}>
+                <Text style={styles.motifSlotText}>{i < custom.length ? custom[i] + 1 : "·"}</Text>
+              </View>
+            ))}
+            <Text style={styles.motifPreview} numberOfLines={1}>
+              {custom.length >= 2 ? patternName(custom) : tr("2 notes minimum")}
+            </Text>
+          </View>
+          <ChipRow testID="broken-custom-keys">
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((d) => (
+              <Chip key={d} testID={`broken-key-${d}`} label={String(d)} dim={custom.length >= CUSTOM_MAX} onPress={() => custom.length < CUSTOM_MAX && setCustom([...custom, d - 1])} />
+            ))}
+            <Chip testID="broken-key-back" label="⌫" dim={!custom.length} onPress={() => setCustom(custom.slice(0, -1))} />
+            <Chip testID="broken-key-clear" label={tr("Effacer")} dim={!custom.length} onPress={() => setCustom([])} />
+          </ChipRow>
+        </>
+      ) : null}
+    </>
+  );
+
   // ---- Sheet contents ----
   // Title sheet: what the exercise is (and, in landscape, the display settings).
   const exerciseSheet = (
@@ -565,6 +601,7 @@ export default function FingeringScreen() {
                 ? `${tr(scaleExercise.description)} ${tr("Les groupes restent sur les mêmes cordes et montent le long du manche.")}`
                 : tr(scaleExercise.description)}
       </Text>
+      {brokenOffsets ? brokenSheet : null}
     </>
   );
 
@@ -720,7 +757,7 @@ export default function FingeringScreen() {
         max={maxBpm}
         half={pulse.half}
         subLabel={tr(slow ? paceNotes[0] : paceNotes[1])}
-        defaultBpm={defaultBpmFor(rhythmId, slow)}
+        defaultBpm={defaultBpmFor(rhythmId, slow, brokenOffsets)}
         onBpm={(v) => commitBpm(String(v))}
         pace={{ slow, onChange: setSlow, slowLabel: `${tr("Lent")} · ${tr(paceNotes[0])}`, normalLabel: `${tr("Normal")} · ${tr(paceNotes[1])}` }}
         loop={loop}
@@ -771,7 +808,7 @@ export default function FingeringScreen() {
               min={MIN_BPM}
               max={maxBpm}
               half={pulse.half}
-              defaultBpm={defaultBpmFor(rhythmId, slow)}
+              defaultBpm={defaultBpmFor(rhythmId, slow, brokenOffsets)}
               onBpm={(v) => commitBpm(String(v))}
               pace={{ slow, onChange: setSlow, slowLabel: `${tr("Lent")} · ${tr(paceNotes[0])}`, normalLabel: `${tr("Normal")} · ${tr(paceNotes[1])}` }}
               loop={loop}
@@ -956,4 +993,9 @@ const useStyles = makeStyles((c) => ({
   bpmHint: { flex: 1, fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary },
   divider: { width: 1, height: 24, backgroundColor: c.borderStrong, marginHorizontal: spacing.xs },
   hint: { fontFamily: fonts.text, fontSize: 13, color: c.onSurfaceTertiary, paddingHorizontal: spacing.lg, marginTop: spacing.xs },
+  motifRow: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: spacing.lg, marginTop: spacing.sm },
+  motifSlot: { width: 34, height: 38, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center" },
+  motifSlotOn: { borderColor: c.brandPrimary, backgroundColor: "#2A2215" },
+  motifSlotText: { fontFamily: fonts.display, fontSize: 18, fontWeight: "700", color: c.onSurface },
+  motifPreview: { flex: 1, marginLeft: spacing.sm, fontFamily: fonts.text, fontSize: 13, fontWeight: "600", color: c.onSurfaceSecondary },
 }));
