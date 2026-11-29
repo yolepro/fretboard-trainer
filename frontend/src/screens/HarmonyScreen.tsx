@@ -3,6 +3,7 @@ import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-na
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowClockwise, CaretLeft, Play, Stop } from "phosphor-react-native";
 
+import { useKeepAwakeWhile } from "@/src/keepAwake";
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { Fretboard, fitScale, type ChordMark } from "@/src/components/Fretboard";
 import { KeyWheel } from "@/src/components/KeyWheel";
@@ -61,6 +62,7 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
   const [slot, setSlot] = useState(0);
   const [lastFn, setLastFn] = useState<Fn>("SD");
   const [playing, setPlaying] = useState(false);
+  useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   const chords = useMemo(() => degreeChords(keyPc), [keyPc]);

@@ -3,6 +3,7 @@ import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-na
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CaretLeft, CaretRight, Play, Stop } from "phosphor-react-native";
 
+import { useKeepAwakeWhile } from "@/src/keepAwake";
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { Chip, SectionLabel } from "@/src/components/Chip";
 import { ChordScore, fitCount, windowOf } from "@/src/components/ChordScore";
@@ -96,6 +97,7 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
   const [keyOpen, setKeyOpen] = useState(false); // power chords: the key alone
   const [sheet, setSheet] = useState<SheetId>(null);
   const [playing, setPlaying] = useState(false);
+  useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays
   const [pin, setPin] = useState<number[] | null>(null); // while playing: the chords that were on the score, kept in place
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const shown = useRef<number[]>([]); // the chords on the score right now (set by the layout below)

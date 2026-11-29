@@ -3,6 +3,7 @@ import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-na
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CaretLeft, Play, Repeat, Stop } from "phosphor-react-native";
 
+import { useKeepAwakeWhile } from "@/src/keepAwake";
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { ChordScore, fitCount, windowOf } from "@/src/components/ChordScore";
 import { Fretboard, fitScale, type ChordMark } from "@/src/components/Fretboard";
@@ -62,6 +63,7 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
   const [tempo, setTempo] = useState(70);
   const [loop, setLoop] = useState(true);
   const [playing, setPlaying] = useState(false);
+  useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays
   const [keyOpen, setKeyOpen] = useState(false);
   const [sheet, setSheet] = useState<"cadence" | "style" | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);

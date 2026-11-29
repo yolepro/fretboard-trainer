@@ -3,6 +3,8 @@
 // - A challenge in progress registers a leave guard (useLeaveGuard): the tab bar pauses it and asks before leaving.
 import { useEffect, useRef } from "react";
 
+import { useKeepAwakeWhile } from "@/src/keepAwake";
+
 export type TabRoute = "index" | "manche" | "doigte" | "ear" | "settings";
 export type LeaveGuard = { pause: () => void; resume: () => void; quit: () => void };
 
@@ -23,8 +25,9 @@ export function useTabReset(route: TabRoute, reset: () => void) {
 }
 export const resetTab = (route: string) => resets.get(route)?.();
 
-/** While `active` (a challenge running), leaving through the tab bar first pauses it and asks for confirmation. */
+/** While `active` (a challenge running), leaving through the tab bar first pauses it and asks for confirmation; the screen stays on. */
 export function useLeaveGuard(active: boolean, handlers: LeaveGuard) {
+  useKeepAwakeWhile(active); // FS-52: a running challenge keeps the screen on
   const ref = useRef(handlers);
   ref.current = handlers;
   useEffect(() => {

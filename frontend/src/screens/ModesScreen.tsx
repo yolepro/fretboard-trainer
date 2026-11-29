@@ -3,6 +3,7 @@ import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-na
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CaretLeft, Play, Repeat, Stop } from "phosphor-react-native";
 
+import { useKeepAwakeWhile } from "@/src/keepAwake";
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { Chip, ChipRow, SectionLabel } from "@/src/components/Chip";
 import { Fretboard, fitScale } from "@/src/components/Fretboard";
@@ -63,6 +64,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
   const [at, setAt] = useState(0);
   const [bar, setBar] = useState(0); // within the mode, 0-based
   const [playing, setPlaying] = useState(false);
+  useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays
   const [loop, setLoop] = useState(true);
   const [tempo, setTempo] = useState(90);
   const [posStep, setPosStep] = useState<number | null>(null); // null: the position with the root on the low E

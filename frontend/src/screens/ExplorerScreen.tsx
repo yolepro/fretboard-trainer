@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useKeepAwakeWhile } from "@/src/keepAwake";
 import { shortName } from "@/src/music/shortNames";
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { resumeWebAudio, stopWebNotes, webAudioScheduling } from "@/src/audio/webAudio";
@@ -62,6 +63,7 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
   const [variants, setVariants] = useState<number[]>([]);
   const [active, setActive] = useState<{ midi: number; string: number; fret: number } | null>(null);
   const [playing, setPlaying] = useState(false);
+  useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays
   const [stepIdx, setStepIdx] = useState<number | null>(null);
   const [startOnRoot, setStartOnRoot] = useState(true);
   // One focused sheet per pill, and the key wheel.

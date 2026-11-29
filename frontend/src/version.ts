@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.69.8 — FS-52 : l’écran ne se met plus en veille pendant une lecture (gammes, arpèges, formes d’accords, progressions, harmonie, modes, S’exercer) ni pendant un défi en cours (manche et oreille) ; il peut se remettre en veille dès l’arrêt (expo-keep-awake)
 // 1.69.7 — Formes d’accords (CAGED, barrés, power chords) : la lecture joue toutes les formes des boutons, pas seulement celles de la partition affichée ; la partition se recentre sur l’accord joué (en paysage comme en portrait). Accords ouverts inchangés
 // 1.69.6 — Vocabulaire : « Progressions d’accords » (section et carte d’Explorer, feuille de choix, réglage du défi, Réglages, accueil) ; l’introduction devient « Une progression d’accords jouée en accords simples ou sans changer de position »
 // 1.69.5 — Explorer › Accords : « Cadences » devient « Progressions » (section, carte, feuille de choix) ; vocabulaire adapté dans le défi Trouve l’accord de la tonalité, Réglages et l’accueil. Les noms consacrés restent (cadence andalouse, cadence rompue, II–V–I « la cadence du jazz »)
@@ -185,4 +186,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.69.7";
+export const APP_VERSION = "1.69.8";
