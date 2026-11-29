@@ -144,143 +144,213 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
     playNote(midi, settings.volume);
   };
 
-  const contentW = width - insets.left - insets.right - 2 * spacing.lg - (landscape ? LANDSCAPE_NAV_W : 0);
-  const k = fitCount(Math.min(contentW, 600), chords.length);
-  const idxs = windowOf(at, k, chords.length);
+  const contentW = width - insets.left - insets.right - 2 * spacing.lg;
 
+  // ---------- pieces ----------
+  const pills = (
+    <>
+      <Pill testID="pill-key" label={keyLabel} accent onPress={() => setKeyOpen(true)} />
+      <Pill testID="pill-cadence" label={tr(cad.name)} onPress={() => setSheet("cadence")} />
+      <Pill testID="pill-style" label={tr(styleDef.name)} onPress={() => setSheet("style")} />
+    </>
+  );
+  const back = (
+    <Pressable testID="cadence-back" onPress={onBack} style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]} accessibilityLabel={tr("Explorer")} hitSlop={6}>
+      <CaretLeft size={20} color={colors.onSurface} weight="bold" />
+    </Pressable>
+  );
+  const chordChips = (column: boolean) => (
+    <View style={column ? styles.chipsCol : styles.chips}>
+      {chords.map((ch, i) => (
+        <Pressable key={i} testID={`cadence-chord-${i}`} onPress={() => setIdx(i)} style={({ pressed }) => [column ? styles.chordRow : styles.chordChip, i === at && styles.chordChipOn, pressed && styles.pressed]}>
+          <Text style={[styles.chordName, column && styles.chordNameRow, i === at && styles.chordNameOn]}>{nameOfChord(ch)}</Text>
+          <Text style={styles.chordRoman}>{ch.roman}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+  const fretboard = (scale: number, rowH: number) => (
+    <Fretboard
+      fretScale={scale}
+      rowH={rowH}
+      degreeMap={NO_DEGREES}
+      visibleLayers={NO_LAYERS}
+      labelMode="degree"
+      showNeutral={false}
+      nameOf={nameOf}
+      onNotePress={onNotePress}
+      windowRange={neck.window}
+      marks={neck.marks}
+    />
+  );
+  const chordInfo = (
+    <Text style={styles.muted}>
+      {nameOfChord(cur)} = {cur.pcs.map((p) => nameOf(p)).join(" ")}
+      {style !== "simple" ? ` · ${tr("Position {n}", { n: position + 1 })}` : ""}
+    </Text>
+  );
+  const score = (w: number) => {
+    const n = fitCount(w, chords.length);
+    return (
+      <View style={{ gap: 6 }}>
+        <Text style={styles.sectionTitle}>{tr("Partition")}</Text>
+        <ChordScore
+          voicings={scoreVoicings}
+          idxs={windowOf(at, n, chords.length)}
+          selected={at}
+          width={w}
+          labelOf={(_, i) => chords[i].roman}
+          colorNotes={false}
+          background={colors.surface}
+          onPick={setIdx}
+          testID="cadence-score"
+        />
+      </View>
+    );
+  };
+  const loopBtn = (
+    <Pressable testID="cadence-loop" onPress={() => setLoop(!loop)} style={[styles.roundSmall, loop && styles.roundOn]} accessibilityLabel={tr("Boucle")}>
+      <Repeat size={18} color={loop ? colors.brandPrimary : colors.onSurfaceTertiary} weight="bold" />
+    </Pressable>
+  );
+  const tempoBtn = (compact: boolean) => (
+    <Pressable testID="cadence-tempo" onPress={() => setTempo(TEMPOS[(TEMPOS.indexOf(tempo) + 1) % TEMPOS.length])} style={compact ? styles.tempoCompact : styles.tempo} accessibilityLabel={tr("Tempo")}>
+      <Text style={styles.tempoText}>♩ {tempo}</Text>
+      <Text style={styles.tempoSub}>{tr("Tempo")}</Text>
+    </Pressable>
+  );
+  const playBtn = (small: boolean) => (
+    <Pressable testID="cadence-play" onPress={play} style={({ pressed }) => [styles.playRound, small && styles.playSmall, pressed && styles.pressed]} accessibilityLabel={playing ? tr("Arrêter") : tr("Écouter")}>
+      {playing ? <Stop size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" /> : <Play size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" />}
+    </Pressable>
+  );
+  const sheets = (
+    <>
+        <KeyWheel visible={keyOpen} rootPc={keyPc} nameOf={nameOf} onClose={() => setKeyOpen(false)} onChange={setKeyPc} />
+        <Sheet visible={sheet === "cadence"} onClose={() => setSheet(null)} title={tr("Progression d’accords")} testID="cadence-sheet">
+          <View style={styles.sheetBody}>
+            {CADENCES.map((g) => (
+              <View key={g.id} style={{ gap: 6 }}>
+                <Text style={styles.sectionTitle}>{tr(g.name)}</Text>
+                {g.items.map((c) => {
+                  const on = c.id === cadId;
+                  return (
+                    <Pressable
+                      key={c.id}
+                      testID={`cadence-${c.id}`}
+                      onPress={() => {
+                        setCadId(c.id);
+                        setIdx(0);
+                        setSheet(null);
+                      }}
+                      style={({ pressed }) => [styles.row, on && styles.rowOn, pressed && styles.pressed]}
+                    >
+                      <View style={styles.rowHead}>
+                        <Text style={styles.rowName}>{tr(c.name)}</Text>
+                        <Text style={styles.rowRight}>{c.roman}</Text>
+                      </View>
+                      <Text style={styles.rowChords}>{cadenceChords(c, keyPc, style).map(nameOfChord).join(" – ")}</Text>
+                      <Text style={styles.rowMeta}>
+                        {c.minor ? `${tr("En {m}", { m: `${nameOf(pcOf(keyPc + 9))}m` })} · ` : ""}
+                        {tr(c.meta)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ))}
+          </View>
+        </Sheet>
+        <Sheet visible={sheet === "style"} onClose={() => setSheet(null)} title={tr("Jouer en")} testID="cadence-style-sheet">
+          <View style={styles.sheetBody}>
+            {CHORD_STYLES.map((s) => {
+              const on = s.id === style;
+              return (
+                <Pressable
+                  key={s.id}
+                  testID={`cadence-style-${s.id}`}
+                  onPress={() => {
+                    setStyle(s.id);
+                    setSheet(null);
+                  }}
+                  style={({ pressed }) => [styles.row, on && styles.rowOn, pressed && styles.pressed]}
+                >
+                  <Text style={styles.rowName}>{tr(s.name)}</Text>
+                  <Text style={styles.rowChords}>{cadenceChords(cad, keyPc, s.id).map(nameOfChord).join(" – ")}</Text>
+                  <Text style={styles.rowMeta}>{tr(s.meta)}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </Sheet>
+    </>
+  );
+
+  // ---------- landscape (FS-40): the neck on the left, the chords and the score on its right ----------
+  if (landscape) {
+    const availW = width - insets.left - insets.right - 2 * spacing.lg;
+    const sideW = Math.round(Math.max(240, availW * 0.32));
+    const leftW = availW - sideW - spacing.md;
+    return (
+      <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="cadence-screen">
+        <StudioBackground />
+        <View style={[styles.header, styles.headerLand, { paddingTop: insets.top + spacing.xs, paddingRight: LANDSCAPE_NAV_W + spacing.md }]}>
+          {back}
+          <Text style={[styles.title, styles.titleLand]} numberOfLines={1} testID="cadence-title">
+            {tr(cad.name)}
+          </Text>
+          <View style={{ flex: 1 }} />
+          {loopBtn}
+          {tempoBtn(true)}
+          {playBtn(true)}
+        </View>
+        <View style={[styles.body, { paddingBottom: insets.bottom + spacing.sm }]}>
+          <ScrollView style={{ width: leftW, flexGrow: 0 }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
+            {fretboard(fitScale(leftW, 15), 26)}
+            <View style={styles.sidePills}>{pills}</View>
+            {chordInfo}
+            <Text style={styles.muted}>
+              {cad.roman} · {tr(styleDef.meta)}
+            </Text>
+          </ScrollView>
+          <ScrollView style={{ width: sideW }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
+            {chordChips(true)}
+            {score(sideW)}
+          </ScrollView>
+        </View>
+        {sheets}
+      </View>
+    );
+  }
+
+  // ---------- portrait ----------
   return (
     <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="cadence-screen">
       <StudioBackground />
-      <View style={[styles.header, { paddingTop: insets.top + (landscape ? spacing.xs : spacing.sm) }, landscape && { paddingRight: LANDSCAPE_NAV_W + spacing.md }]}>
-        <Pressable testID="cadence-back" onPress={onBack} style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]} accessibilityLabel={tr("Explorer")} hitSlop={6}>
-          <CaretLeft size={20} color={colors.onSurface} weight="bold" />
-        </Pressable>
+      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
+        {back}
         <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} testID="cadence-title">
           {tr(cad.name)}
         </Text>
       </View>
-      <PillRow testID="cadence-pills">
-        <Pill testID="pill-key" label={keyLabel} accent onPress={() => setKeyOpen(true)} />
-        <Pill testID="pill-cadence" label={tr(cad.name)} onPress={() => setSheet("cadence")} />
-        <Pill testID="pill-style" label={tr(styleDef.name)} onPress={() => setSheet("style")} />
-      </PillRow>
+      <PillRow testID="cadence-pills">{pills}</PillRow>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.muted}>
           {cad.roman} · {tr(styleDef.meta)}
         </Text>
-        <View style={styles.chips}>
-          {chords.map((ch, i) => (
-            <Pressable key={i} testID={`cadence-chord-${i}`} onPress={() => setIdx(i)} style={({ pressed }) => [styles.chordChip, i === at && styles.chordChipOn, pressed && styles.pressed]}>
-              <Text style={[styles.chordName, i === at && styles.chordNameOn]}>{nameOfChord(ch)}</Text>
-              <Text style={styles.chordRoman}>{ch.roman}</Text>
-            </Pressable>
-          ))}
-        </View>
-        <View style={styles.bleed}>
-          <Fretboard
-            fretScale={landscape ? fitScale(contentW + 2 * spacing.lg, 15) : 1}
-            rowH={landscape ? 26 : 34}
-            degreeMap={NO_DEGREES}
-            visibleLayers={NO_LAYERS}
-            labelMode="degree"
-            showNeutral={false}
-            nameOf={nameOf}
-            onNotePress={onNotePress}
-            windowRange={neck.window}
-            marks={neck.marks}
-          />
-        </View>
-        <Text style={styles.muted}>
-          {nameOfChord(cur)} = {cur.pcs.map((p) => nameOf(p)).join(" ")}
-          {style !== "simple" ? ` · ${tr("Position {n}", { n: position + 1 })}` : ""}
-        </Text>
-        <View style={{ gap: 6 }}>
-          <Text style={styles.sectionTitle}>{tr("Partition")}</Text>
-          <ChordScore
-            voicings={scoreVoicings}
-            idxs={idxs}
-            selected={at}
-            width={Math.min(contentW, 600)}
-            labelOf={(_, i) => chords[i].roman}
-            colorNotes={false}
-            background={colors.surface}
-            onPick={setIdx}
-            testID="cadence-score"
-          />
-        </View>
+        {chordChips(false)}
+        <View style={styles.bleed}>{fretboard(1, 34)}</View>
+        {chordInfo}
+        {score(Math.min(contentW, 600))}
       </ScrollView>
-      <View style={[styles.bottom, { paddingBottom: (usesNativeTabs || landscape ? insets.bottom : 0) + spacing.sm }]}>
+      <View style={[styles.bottom, { paddingBottom: (usesNativeTabs ? insets.bottom : 0) + spacing.sm }]}>
         <View style={styles.playbar}>
-          <Pressable testID="cadence-loop" onPress={() => setLoop(!loop)} style={[styles.roundSmall, loop && styles.roundOn]} accessibilityLabel={tr("Boucle")}>
-            <Repeat size={18} color={loop ? colors.brandPrimary : colors.onSurfaceTertiary} weight="bold" />
-          </Pressable>
-          <Pressable testID="cadence-tempo" onPress={() => setTempo(TEMPOS[(TEMPOS.indexOf(tempo) + 1) % TEMPOS.length])} style={styles.tempo} accessibilityLabel={tr("Tempo")}>
-            <Text style={styles.tempoText}>♩ {tempo}</Text>
-            <Text style={styles.tempoSub}>{tr("Tempo")}</Text>
-          </Pressable>
-          <Pressable testID="cadence-play" onPress={play} style={({ pressed }) => [styles.playRound, pressed && styles.pressed]} accessibilityLabel={playing ? tr("Arrêter") : tr("Écouter")}>
-            {playing ? <Stop size={20} color={colors.onBrandPrimary} weight="fill" /> : <Play size={20} color={colors.onBrandPrimary} weight="fill" />}
-          </Pressable>
+          {loopBtn}
+          {tempoBtn(false)}
+          {playBtn(false)}
         </View>
       </View>
-
-      <KeyWheel visible={keyOpen} rootPc={keyPc} nameOf={nameOf} onClose={() => setKeyOpen(false)} onChange={setKeyPc} />
-      <Sheet visible={sheet === "cadence"} onClose={() => setSheet(null)} title={tr("Progression d’accords")} testID="cadence-sheet">
-        <View style={styles.sheetBody}>
-          {CADENCES.map((g) => (
-            <View key={g.id} style={{ gap: 6 }}>
-              <Text style={styles.sectionTitle}>{tr(g.name)}</Text>
-              {g.items.map((c) => {
-                const on = c.id === cadId;
-                return (
-                  <Pressable
-                    key={c.id}
-                    testID={`cadence-${c.id}`}
-                    onPress={() => {
-                      setCadId(c.id);
-                      setIdx(0);
-                      setSheet(null);
-                    }}
-                    style={({ pressed }) => [styles.row, on && styles.rowOn, pressed && styles.pressed]}
-                  >
-                    <View style={styles.rowHead}>
-                      <Text style={styles.rowName}>{tr(c.name)}</Text>
-                      <Text style={styles.rowRight}>{c.roman}</Text>
-                    </View>
-                    <Text style={styles.rowChords}>{cadenceChords(c, keyPc, style).map(nameOfChord).join(" – ")}</Text>
-                    <Text style={styles.rowMeta}>
-                      {c.minor ? `${tr("En {m}", { m: `${nameOf(pcOf(keyPc + 9))}m` })} · ` : ""}
-                      {tr(c.meta)}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          ))}
-        </View>
-      </Sheet>
-      <Sheet visible={sheet === "style"} onClose={() => setSheet(null)} title={tr("Jouer en")} testID="cadence-style-sheet">
-        <View style={styles.sheetBody}>
-          {CHORD_STYLES.map((s) => {
-            const on = s.id === style;
-            return (
-              <Pressable
-                key={s.id}
-                testID={`cadence-style-${s.id}`}
-                onPress={() => {
-                  setStyle(s.id);
-                  setSheet(null);
-                }}
-                style={({ pressed }) => [styles.row, on && styles.rowOn, pressed && styles.pressed]}
-              >
-                <Text style={styles.rowName}>{tr(s.name)}</Text>
-                <Text style={styles.rowChords}>{cadenceChords(cad, keyPc, s.id).map(nameOfChord).join(" – ")}</Text>
-                <Text style={styles.rowMeta}>{tr(s.meta)}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </Sheet>
+      {sheets}
     </View>
   );
 }
@@ -288,6 +358,15 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
 const useStyles = makeStyles((c) => ({
   screen: { flex: 1, backgroundColor: c.surface },
   header: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.md, minHeight: 48 },
+  headerLand: { gap: spacing.sm, paddingBottom: spacing.xs },
+  titleLand: { flex: 0, flexShrink: 1, fontSize: 17 },
+  body: { flex: 1, flexDirection: "row", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
+  sidePills: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
+  chipsCol: { gap: 4 },
+  chordRow: { height: 36, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.sm },
+  chordNameRow: { fontSize: 15 },
+  tempoCompact: { height: 40, paddingHorizontal: spacing.sm, borderRadius: 20, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
+  playSmall: { width: 40, height: 40, borderRadius: 20 },
   backBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   title: { flex: 1, fontFamily: fonts.display, fontSize: 24, fontWeight: "700", color: c.onSurface },
   content: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.lg, gap: spacing.md },
