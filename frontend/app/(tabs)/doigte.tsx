@@ -14,7 +14,7 @@ import { ARP_SHAPES, ARP_TYPES, arpFormula, arpGroupsUpDown, arpTwoStringGroups,
 import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
-import { CaretLeft, Info, Metronome, Play, Repeat, Stop } from "phosphor-react-native";
+import { CaretDown, CaretLeft, Info, Metronome, Play, Repeat, Stop } from "phosphor-react-native";
 
 import { Fretboard, fitScale } from "@/src/components/Fretboard";
 import { ScalePicker } from "@/src/components/ScalePicker";
@@ -795,11 +795,11 @@ export default function FingeringScreen() {
 <Pressable testID="back-to-library" onPress={backToLibrary} style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]} accessibilityLabel={tr("Exercices")} hitSlop={6}>
             <CaretLeft size={20} color={colors.onSurface} weight="bold" />
           </Pressable>
-          <Pressable testID="open-exercise" onPress={() => setSheet("exercise")} style={({ pressed }) => [styles.titleRow, pressed && styles.pressed]} accessibilityRole="button">
+          <Pressable testID="open-exercise" onPress={() => setSheet("exercise")} style={({ pressed }) => [styles.titleRow, brokenOffsets && styles.titleButton, pressed && styles.pressed]} accessibilityRole="button">
             <Text style={[styles.title, styles.titleCompact]} testID="fingering-title" numberOfLines={1}>
               {exerciseShort}
             </Text>
-            <Info size={14} color={colors.onSurfaceTertiary} weight="bold" />
+            {brokenOffsets ? <CaretDown size={14} color={colors.brandPrimary} weight="bold" /> : <Info size={14} color={colors.onSurfaceTertiary} weight="bold" />}
           </Pressable>
           {pairs ? <KeyButton rootPc={rootPc} nameOf={nameOf} onChange={setRootPc} /> : null}
           <View style={styles.headerPills}>
@@ -840,11 +840,12 @@ export default function FingeringScreen() {
           {/* The title is the exercise: touching it tells what the exercise is. */}
           <Pressable testID="open-exercise" onPress={() => setSheet("exercise")} style={({ pressed }) => [styles.headerText, pressed && styles.pressed]} accessibilityRole="button">
             <Text style={styles.kicker}>{modeLabel ? `${tr("S’exercer")} · ${modeLabel}` : tr("S’exercer")}</Text>
-            <View style={styles.titleRow}>
-              <Text style={styles.title} testID="fingering-title" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+            {/* Gammes brisées: the title is a button (the motif is chosen there). */}
+            <View style={[styles.titleRow, brokenOffsets && styles.titleButton]}>
+              <Text style={[styles.title, brokenOffsets && styles.titleInButton]} testID="fingering-title" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
                 {exerciseTitle}
               </Text>
-              <Info size={18} color={colors.onSurfaceTertiary} weight="bold" />
+              {brokenOffsets ? <CaretDown size={18} color={colors.brandPrimary} weight="bold" /> : <Info size={18} color={colors.onSurfaceTertiary} weight="bold" />}
             </View>
             {pairs ? <Text style={styles.titleSub}>{tr("Paire {a} & {b}", { a: nameOf(pairA), b: nameOf(pairB) })}</Text> : null}
           </Pressable>
@@ -945,6 +946,8 @@ const useStyles = makeStyles((c) => ({
   backBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   kicker: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  titleButton: { alignSelf: "flex-start", maxWidth: "100%", paddingLeft: spacing.md, paddingRight: spacing.sm, paddingVertical: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: c.brandPrimary, backgroundColor: "#2A2215", flexShrink: 1 },
+  titleInButton: { fontSize: 22, flexShrink: 1 },
   // Playback bar: loop, metronome, tempo, play — the same in portrait (bottom) and landscape (end of the pill row).
   playbar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(28,30,36,0.80)" },
   playbarLandscape: { padding: 4, borderRadius: 26, width: 300, flexShrink: 0 },
