@@ -33,7 +33,6 @@ export const BROKEN_PATTERNS: BrokenPattern[] = [
   { id: "p4d", name: "4321 · 5432 · 6543", offsets: [3, 2, 1, 0] },
   { id: "p3135", name: "3135 · 4246 · 5357", offsets: [2, 0, 2, 4] },
 ];
-export const CUSTOM_MAX = 4; // notes in a custom motif (one group = one beat: 2 to 4 notes)
 /** « 3135 · 4246 · 5357 »: the first three groups of a motif. */
 export const patternName = (offsets: number[]) => [0, 1, 2].map((k) => offsets.map((o) => o + 1 + k).join("")).join(" · ");
 

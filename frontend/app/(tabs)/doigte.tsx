@@ -26,7 +26,6 @@ import { runSequence } from "@/src/audio/sequencer";
 import { playRendered, prerender, renderedPlayback, type RenderSpec } from "@/src/audio/render";
 import {
   BROKEN_PATTERNS,
-  CUSTOM_MAX,
   EXTENTS,
   MIN_BPM,
   buildExercise,
@@ -85,12 +84,16 @@ export default function FingeringScreen() {
   const [variants, setVariants] = useState<number[]>([]);
   const [exerciseId, setExerciseId] = useState<ExerciseId>("scale");
   const [startOnRoot, setStartOnRoot] = useState(false);
-  // Gammes brisées: the motif (one of BROKEN_PATTERNS, or « custom », built in the exercise sheet).
+  // Gammes brisées: two cards (motifs of 3 and of 4 notes); the motif is one of BROKEN_PATTERNS of that size, or
+  // « custom », built in the exercise sheet (as many notes as the card's size).
   const [brokenId, setBrokenId] = useState("p3");
-  const [custom, setCustom] = useState<number[]>([0, 2, 1, 3]); // 1324
+  const [brokenSize, setBrokenSize] = useState<3 | 4>(3);
+  const [customs, setCustoms] = useState<Record<3 | 4, number[]>>({ 3: [0, 2, 1], 4: [0, 2, 1, 3] }); // 132, 1324
+  const [draft, setDraft] = useState<number[] | null>(null); // a custom motif being typed (not full yet)
+  const custom = customs[brokenSize];
   const brokenOffsets = useMemo(() => {
     if (exerciseId !== "broken") return undefined;
-    if (brokenId === "custom") return custom.length >= 2 ? custom : [0, 1];
+    if (brokenId === "custom") return custom;
     return (BROKEN_PATTERNS.find((b) => b.id === brokenId) ?? BROKEN_PATTERNS[0]).offsets;
   }, [exerciseId, brokenId, custom]);
   const [bpm, setBpm] = useState(110);
@@ -336,7 +339,11 @@ export default function FingeringScreen() {
     }
     setSubject(p.subject);
     if (p.exerciseId) setExerciseId(p.exerciseId);
-    if (p.pattern) setBrokenId(p.pattern);
+    if (p.pattern) {
+      setBrokenId(p.pattern);
+      setBrokenSize((BROKEN_PATTERNS.find((b) => b.id === p.pattern)?.offsets.length ?? 3) === 4 ? 4 : 3);
+      setDraft(null);
+    }
     setHorizontal(p.horizontal);
     if (p.arpKind) setArpKind(p.arpKind);
     setPresetId(p.id);
@@ -547,37 +554,41 @@ export default function FingeringScreen() {
   const wheelBlock = <KeyWheelView size={wheelSize} rootPc={rootPc} nameOf={nameOf} onChange={setRootPc} />;
   const paceNotes = PACE_NOTES[exercise.perBeat] ?? ["noires", "croches"];
 
-  // ---- Gammes brisées: the motif, chosen or built (tap the degrees, 2 to 4 notes) ----
+  // ---- Gammes brisées: the motif of the card's size, chosen or built (tap the degrees) ----
+  const typed = draft ?? custom;
+  const tapDegree = (d: number) => {
+    const next = [...(draft ?? []), d - 1];
+    if (next.length < brokenSize) return setDraft(next);
+    setCustoms({ ...customs, [brokenSize]: next });
+    setDraft(null);
+  };
   const brokenSheet = (
     <>
-      <SectionLabel>{tr("Motif")}</SectionLabel>
+      <SectionLabel>{tr("Forme")}</SectionLabel>
       <ChipRow testID="broken-patterns">
-        {BROKEN_PATTERNS.map((b) => (
+        {BROKEN_PATTERNS.filter((b) => b.offsets.length === brokenSize).map((b) => (
           <Chip key={b.id} testID={`broken-${b.id}`} label={b.name} selected={brokenId === b.id} onPress={() => setBrokenId(b.id)} />
         ))}
-        <Chip testID="broken-custom" label={tr("Mon motif")} selected={brokenId === "custom"} onPress={() => setBrokenId("custom")} />
+        <Chip testID="broken-custom" label={tr("Perso · {m}", { m: custom.map((o) => o + 1).join("") })} selected={brokenId === "custom"} onPress={() => setBrokenId("custom")} />
       </ChipRow>
       {brokenId === "custom" ? (
         <>
-          <Text style={styles.hint}>
-            {tr("Touche les degrés dans l’ordre (2 à 4 notes) : le motif avance ensuite d’une note à chaque groupe.")}
-          </Text>
+          <Text style={styles.hint}>{tr("Touche {n} degrés dans l’ordre : le motif avance ensuite d’une note à chaque groupe.", { n: brokenSize })}</Text>
           <View style={styles.motifRow} testID="broken-custom-motif">
-            {Array.from({ length: CUSTOM_MAX }, (_, i) => (
-              <View key={i} style={[styles.motifSlot, i < custom.length && styles.motifSlotOn]}>
-                <Text style={styles.motifSlotText}>{i < custom.length ? custom[i] + 1 : "·"}</Text>
+            {Array.from({ length: brokenSize }, (_, i) => (
+              <View key={i} style={[styles.motifSlot, i < typed.length && styles.motifSlotOn, draft !== null && i === draft.length && styles.motifSlotNext]}>
+                <Text style={styles.motifSlotText}>{i < typed.length ? typed[i] + 1 : "·"}</Text>
               </View>
             ))}
             <Text style={styles.motifPreview} numberOfLines={1}>
-              {custom.length >= 2 ? patternName(custom) : tr("2 notes minimum")}
+              {draft !== null ? tr("Encore {n}…", { n: brokenSize - draft.length }) : patternName(custom)}
             </Text>
           </View>
           <ChipRow testID="broken-custom-keys">
             {[1, 2, 3, 4, 5, 6, 7, 8].map((d) => (
-              <Chip key={d} testID={`broken-key-${d}`} label={String(d)} dim={custom.length >= CUSTOM_MAX} onPress={() => custom.length < CUSTOM_MAX && setCustom([...custom, d - 1])} />
+              <Chip key={d} testID={`broken-key-${d}`} label={String(d)} onPress={() => tapDegree(d)} />
             ))}
-            <Chip testID="broken-key-back" label="⌫" dim={!custom.length} onPress={() => setCustom(custom.slice(0, -1))} />
-            <Chip testID="broken-key-clear" label={tr("Effacer")} dim={!custom.length} onPress={() => setCustom([])} />
+            {draft !== null ? <Chip testID="broken-key-cancel" label={tr("Annuler")} onPress={() => setDraft(null)} /> : null}
           </ChipRow>
         </>
       ) : null}
@@ -996,6 +1007,7 @@ const useStyles = makeStyles((c) => ({
   motifRow: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: spacing.lg, marginTop: spacing.sm },
   motifSlot: { width: 34, height: 38, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center" },
   motifSlotOn: { borderColor: c.brandPrimary, backgroundColor: "#2A2215" },
+  motifSlotNext: { borderColor: c.brandPrimary, borderStyle: "dashed" },
   motifSlotText: { fontFamily: fonts.display, fontSize: 18, fontWeight: "700", color: c.onSurface },
   motifPreview: { flex: 1, marginLeft: spacing.sm, fontFamily: fonts.text, fontSize: 13, fontWeight: "600", color: c.onSurfaceSecondary },
 }));

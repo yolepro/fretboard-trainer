@@ -22,7 +22,7 @@ export type ExercisePreset = {
   exerciseId?: ExerciseId;
   horizontal: boolean;
   arpKind?: "shapes" | "twoStrings";
-  pattern?: string; // Gammes brisées: the motif (BROKEN_PATTERNS id, or « custom »)
+  pattern?: string; // Gammes brisées: the first motif shown (BROKEN_PATTERNS id); the card shows the motifs of its size
 };
 
 type Family = "Arpèges" | "Triades" | "Gammes" | "Gammes brisées" | "Modes";
@@ -49,13 +49,8 @@ export const PRESETS: ExercisePreset[] = [
   { id: "arp-h", family: "Arpèges", name: "Enchaînement d’arpèges", meta: "D’un schéma au voisin, vers la caisse ou le sillet", subject: "arp", horizontal: true, arpKind: "shapes" },
   { id: "arp-2", family: "Arpèges", name: "Triades sur 2 cordes", meta: "Mi-La, Ré-Sol, Si-Mi · avec ou sans la 7e", subject: "arp", horizontal: true, arpKind: "twoStrings" },
   { id: "guides", family: "Arpèges", name: "Les notes guides", meta: "La 3ce et la 7e de chaque accord : une progression d’accords qui avance d’une case à la fois", subject: "guides", horizontal: false },
-  { id: "broken-p3", family: "Gammes brisées", name: "Par 3", meta: "123 · 234 · 345… · en triolets", subject: "scale", exerciseId: "broken", pattern: "p3", horizontal: false },
-  { id: "broken-p3d", family: "Gammes brisées", name: "Par 3 à l’envers", meta: "321 · 432 · 543…", subject: "scale", exerciseId: "broken", pattern: "p3d", horizontal: false },
-  { id: "broken-p3s", family: "Gammes brisées", name: "Par 3 avec un saut", meta: "124 · 235 · 346…", subject: "scale", exerciseId: "broken", pattern: "p3s", horizontal: false },
-  { id: "broken-p4", family: "Gammes brisées", name: "Par 4", meta: "1234 · 2345 · 3456… · en doubles croches", subject: "scale", exerciseId: "broken", pattern: "p4", horizontal: false },
-  { id: "broken-p4d", family: "Gammes brisées", name: "Par 4 à l’envers", meta: "4321 · 5432 · 6543…", subject: "scale", exerciseId: "broken", pattern: "p4d", horizontal: false },
-  { id: "broken-p3135", family: "Gammes brisées", name: "Tierce et arpège", meta: "3135 · 4246 · 5357…", subject: "scale", exerciseId: "broken", pattern: "p3135", horizontal: false },
-  { id: "broken-custom", family: "Gammes brisées", name: "Mon motif", meta: "Compose ton propre motif de 2 à 4 notes", subject: "scale", exerciseId: "broken", pattern: "custom", horizontal: false },
+  { id: "broken-3", family: "Gammes brisées", name: "Gammes brisées par 3", meta: "123 · 234 · 345, 321 · 432 · 543, 124 · 235… ou ton motif · en triolets", subject: "scale", exerciseId: "broken", pattern: "p3", horizontal: false },
+  { id: "broken-4", family: "Gammes brisées", name: "Gammes brisées par 4", meta: "1234 · 2345, 4321 · 5432, 3135 · 4246… ou ton motif · en doubles croches", subject: "scale", exerciseId: "broken", pattern: "p4", horizontal: false },
   { id: "modes", family: "Modes", name: "Les modes sur une tonique", meta: "Lydien → Locrien sur la même tonique : une note change à chaque accord", subject: "modes", horizontal: false },
   { id: "pairs", family: "Triades", name: "Paires de triades", meta: "IV et V de la tonalité · Up, Down, Alterné", subject: "pairs", horizontal: false },
 ];
