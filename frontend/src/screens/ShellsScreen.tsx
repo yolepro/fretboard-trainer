@@ -15,7 +15,9 @@ import { initAudio, playChordNotes, playClick, playNote, preloadClicks, preloadN
 import { resumeWebAudio, webAudioScheduling } from "@/src/audio/webAudio";
 import { CADENCES } from "@/src/music/cadences";
 import { guideChords, guideProgById, moveTag, movesOf, type GuideChord } from "@/src/music/guides";
-import { BASSES, RHYTHMS, attacksOf, progressionShells, type Bass, type ShellRhythm } from "@/src/music/shells";
+import { BASSES, RHYTHMS, attacksOf, progressionShells, twelveKeys, type Bass, type ShellRhythm } from "@/src/music/shells";
+import { renderSwing } from "@/src/audio/backing";
+import { playPads, type PadPlayback } from "@/src/audio/pad";
 import { cellKey, pcOf, type BoxWindow, type DegreeKey } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
 import { useSettings } from "@/src/settings";
@@ -28,6 +30,9 @@ const NO_DEGREES = new Map();
 const NO_LAYERS = new Set<DegreeKey>();
 const TURQUOISE = "#2DD4BF";
 const STRUM_MS = 18; // the strings of a strum, low to high
+const TWELVE = "251x12"; // « II–V–I dans les 12 tonalités »: fixed shells (shells.ts, TWELVE_KEYS)
+const TWELVE_NAME = "II–V–I dans les 12 tonalités";
+type Backing = "swing" | "none";
 
 /**
  * S’exercer › Arpèges › Shell voicings (FS-53): a chord progression played with shells (root + 3rd + 7th). The bass
@@ -55,24 +60,31 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
   useKeepAwakeWhile(playing);
   const [loop, setLoop] = useState(true);
   const [tempo, setTempo] = useState(90);
-  const [metronome, setMetronome] = useState(true);
+  const [backing, setBacking] = useState<Backing>("swing");
+  const [metronome, setMetronome] = useState(false); // the swing backing keeps the time
   const metroRef = useRef(metronome);
   metroRef.current = metronome;
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const loopRef = useRef(loop);
   loopRef.current = loop;
 
-  const prog = guideProgById(progId);
+  const twelve = progId === TWELVE;
+  const prog = guideProgById(twelve ? "251" : progId);
+  const twelveData = useMemo(() => twelveKeys(), []);
   // An odd number of chords gets one more bar (the last chord again): the Charleston phrases go by 2 bars.
   const chords = useMemo(() => {
+    if (twelve) return twelveData.chords;
     const c = guideChords(prog, keyPc);
     return c.length % 2 ? [...c, c[c.length - 1]] : c;
-  }, [prog, keyPc]);
+  }, [twelve, twelveData, prog, keyPc]);
   const n = chords.length;
   const i0 = Math.min(at, n - 1);
   const cur = chords[i0];
   const prevChord = chords[(i0 - 1 + n) % n];
-  const shells = useMemo(() => progressionShells(chords, startBass, Math.min(settings.fretCount, 15)), [chords, startBass, settings.fretCount]);
+  const shells = useMemo(
+    () => (twelve ? twelveData.shells : progressionShells(chords, startBass, Math.min(settings.fretCount, 15))),
+    [twelve, twelveData, chords, startBass, settings.fretCount],
+  );
   const shell = shells[i0];
   const nextShell = shells[(i0 + 1) % n];
   const nameOfChord = (ch: GuideChord) => `${nameOf(ch.root)}${ch.quality}`;
@@ -105,14 +117,85 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
       stopChordNotes();
     };
   }, []);
+  const pad = useRef<PadPlayback | null>(null);
+  const poll = useRef<ReturnType<typeof setInterval> | null>(null);
+  const token = useRef(0);
+  const [preparing, setPreparing] = useState(false);
   const stop = () => {
+    token.current += 1;
     timers.current.forEach(clearTimeout);
     timers.current = [];
     stopChordNotes();
+    pad.current?.stop();
+    pad.current = null;
+    if (poll.current) clearInterval(poll.current);
+    poll.current = null;
+    setPreparing(false);
     setPlaying(false);
   };
-  useEffect(stop, [keyPc, progId, startBass, rhythm, bars, tempo]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(
+    () => () => {
+      token.current += 1;
+      pad.current?.stop();
+      if (poll.current) clearInterval(poll.current);
+    },
+    [],
+  );
+  useEffect(stop, [keyPc, progId, startBass, rhythm, bars, tempo, backing]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (backing === "swing") stop(); // the metronome is mixed into the backing: changing it restarts
+  }, [metronome]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => setAt(0), [progId]);
+
+  /**
+   * With the swing backing: bass, drums, metronome and (iOS / Android) the guitar mixed ahead into one sound; the screen
+   * follows the player's clock. On the web the guitar is played live alongside.
+   */
+  const runSwing = async (from: number) => {
+    const my = ++token.current;
+    const beat = 60000 / tempo;
+    const barMs = 4 * beat;
+    const attacks = attacksOf(rhythm, true);
+    const part = chords.slice(from).map((c, k) => ({
+      root: c.root,
+      tones: [pcOf(c.third - c.root), c.quality === "ø" ? 6 : 7, pcOf(c.seventh - c.root)],
+      bars,
+      comp: shells[from + k].notes.map((x) => x.midi).sort((a, b) => a - b),
+    }));
+    setPreparing(true);
+    await new Promise((r) => setTimeout(r, 30));
+    if (my !== token.current) return;
+    const r = renderSwing({ chords: part, tempo, attacks, metronome, volume: settings.volume });
+    const nativeLoop = loop && from === 0;
+    const durationMs = part.length * bars * barMs;
+    const p = await playPads(r.mix, nativeLoop, () => {
+      if (my !== token.current) return;
+      if (!loopRef.current) return stop();
+      runSwing(0);
+    }, r.rate);
+    if (my !== token.current) {
+      p?.stop();
+      return;
+    }
+    setPreparing(false);
+    if (!p) return stop();
+    pad.current?.stop();
+    pad.current = p;
+    if (!r.guitarMixed) {
+      // Web: the guitar live, on the same grid (each pass is restarted by the backing's end).
+      const seq: { midi: number; at: number }[] = [];
+      part.forEach((c, k) => {
+        for (let b = 0; b < bars; b++)
+          attacks.forEach((a) => c.comp.forEach((m, s) => seq.push({ midi: m, at: (k * bars + b) * barMs + a * beat + s * STRUM_MS })));
+      });
+      playChordNotes(seq, settings.volume * 0.85);
+    }
+    if (poll.current) clearInterval(poll.current);
+    poll.current = setInterval(() => {
+      const t = nativeLoop ? p.positionMs() % durationMs : p.positionMs();
+      setAt(from + Math.min(part.length - 1, Math.floor(t / (bars * barMs))));
+    }, 100);
+  };
 
   const run = (from: number) => {
     const beat = 60000 / tempo;
@@ -144,7 +227,8 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
     resumeWebAudio();
     initAudio();
     setPlaying(true);
-    run(i0);
+    if (backing === "swing") runSwing(i0);
+    else run(i0);
   };
   const pick = (i: number) => {
     stop();
@@ -162,8 +246,13 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
   const roleName = (r: "third" | "seventh") => (r === "third" ? tr("3ce") : tr("7e"));
   const rhythmMeta = RHYTHMS.find((r) => r.id === rhythm)!;
   const keyLabel = prog.minor ? tr("{k} · en {m}", { k: nameOf(keyPc), m: `${nameOf(pcOf(keyPc + 9))}m` }) : nameOf(keyPc);
-  const keyPill = <Pill testID="pill-key" label={keyLabel} accent onPress={() => setKeyOpen(true)} />;
-  const progPill = <Pill testID="pill-shells-prog" label={tr(prog.name)} onPress={() => setSheet("prog")} />;
+  // The 12 keys: the key is the one of the II–V–I being played (no key to choose).
+  const keyPill = twelve ? (
+    <Pill testID="pill-key" label={tr("Tonalité {n}/12 : {k}", { n: Math.floor(i0 / 4) + 1, k: nameOf(twelveData.keys[i0]) })} accent onPress={() => setSheet("prog")} />
+  ) : (
+    <Pill testID="pill-key" label={keyLabel} accent onPress={() => setKeyOpen(true)} />
+  );
+  const progPill = <Pill testID="pill-shells-prog" label={twelve ? tr(TWELVE_NAME) : tr(prog.name)} onPress={() => setSheet("prog")} />;
   const settingsPill = <Pill testID="pill-shells-settings" label={`${tr(rhythmMeta.name)} · ${tr("{n} mes.", { n: bars })}`} onPress={() => setSheet("settings")} />;
   const back = (
     <Pressable testID="shells-ex-back" onPress={onBack} style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]} accessibilityLabel={tr("S’exercer")} hitSlop={6}>
@@ -185,7 +274,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
       </Pressable>
       <Pressable testID="shells-ex-tempo" onPress={() => setTempo(TEMPOS[(TEMPOS.indexOf(tempo) + 1) % TEMPOS.length])} style={styles.tempoBox}>
         <Text style={styles.tempoText}>♩ {tempo}</Text>
-        <Text style={styles.tempoSub}>{tr(rhythmMeta.name)}</Text>
+        <Text style={styles.tempoSub}>{preparing ? tr("Préparation…") : backing === "swing" ? tr("Swing") : tr(rhythmMeta.name)}</Text>
       </Pressable>
     </View>
   );
@@ -224,6 +313,12 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
   const timeline = (avail: number, column: boolean) => {
     const per = column ? (n >= 4 ? 2 : 1) : Math.min(n, 6);
     const w = Math.floor((avail - (per - 1) * 4) / per);
+    if (twelve) {
+      // The 12 keys: only the II–V–I being played (4 bars).
+      const g = Math.floor(i0 / 4) * 4;
+      const w4 = Math.floor((avail - (column ? 4 : 12)) / (column ? 2 : 4));
+      return <View style={styles.timeline}>{[g, g + 1, g + 2, g + 3].map((i) => chip(chords[i], i, w4, column))}</View>;
+    }
     return <View style={styles.timeline}>{chords.map((ch, i) => chip(ch, i, n > 6 || column ? w : undefined, column))}</View>;
   };
   const sheets = (
@@ -240,9 +335,27 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
             </ChipRow>
           </View>
         ))}
-        <Text style={styles.hint}>{chords.map(nameOfChord).join(" – ")}</Text>
+        <SectionLabel>{tr("Les 12 tonalités")}</SectionLabel>
+        <ChipRow>
+          <Chip testID="shells-prog-twelve" label={tr(TWELVE_NAME)} selected={twelve} onPress={() => { setProgId(TWELVE); setSheet(null); }} />
+        </ChipRow>
+        <Text style={styles.hint}>
+          {twelve
+            ? tr("Cycle des quartes : C, F, B♭, E♭, A♭, D♭, G♭, B, E, A, D, G. Deux schémas qui alternent, sans grand déplacement : II sur Mi, V sur La, I sur Mi 2 cases plus bas, puis l’inverse.")
+            : chords.map(nameOfChord).join(" – ")}
+        </Text>
       </Sheet>
       <Sheet visible={sheet === "settings"} onClose={() => setSheet(null)} title={tr("Réglages de l’exercice")} testID="shells-settings">
+        <SectionLabel>{tr("Accompagnement")}</SectionLabel>
+        <ChipRow testID="shells-backing">
+          <Chip testID="shells-backing-swing" label={tr("Swing : basse et batterie")} selected={backing === "swing"} onPress={() => setBacking("swing")} />
+          <Chip testID="shells-backing-none" label={tr("Guitare seule")} selected={backing === "none"} onPress={() => setBacking("none")} />
+        </ChipRow>
+        <Text style={styles.hint}>
+          {backing === "swing"
+            ? tr("Une walking bass, la ride et le charley sur 2 et 4, en swing. La guitare joue les shells par-dessus.")
+            : tr("Seulement les accords à la guitare (le métronome pour garder le tempo).")}
+        </Text>
         <SectionLabel>{tr("Rythme")}</SectionLabel>
         <ChipRow testID="shells-rhythm">
           {RHYTHMS.map((r) => (
@@ -250,13 +363,17 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
           ))}
         </ChipRow>
         <Text style={styles.hint}>{tr(rhythmMeta.hint)}</Text>
-        <SectionLabel>{tr("Premier accord")}</SectionLabel>
-        <ChipRow testID="shells-start">
-          {BASSES.map((b) => (
-            <Chip key={b.id} testID={`shells-start-${b.id}`} label={tr(b.name)} selected={startBass === b.id} onPress={() => setStartBass(b.id)} />
-          ))}
-        </ChipRow>
-        <Text style={styles.hint}>{tr("Ensuite la basse passe de Mi à La pour que la main reste au même endroit.")}</Text>
+        {twelve ? null : (
+          <>
+            <SectionLabel>{tr("Premier accord")}</SectionLabel>
+            <ChipRow testID="shells-start">
+              {BASSES.map((b) => (
+                <Chip key={b.id} testID={`shells-start-${b.id}`} label={tr(b.name)} selected={startBass === b.id} onPress={() => setStartBass(b.id)} />
+              ))}
+            </ChipRow>
+            <Text style={styles.hint}>{tr("Ensuite la basse passe de Mi à La pour que la main reste au même endroit.")}</Text>
+          </>
+        )}
         <SectionLabel>{tr("Mesures par accord")}</SectionLabel>
         <ChipRow testID="shells-bars">
           {BARS.map((b) => (

@@ -133,5 +133,67 @@ export const RHYTHMS: { id: ShellRhythm; name: string; hint: string }[] = [
   { id: "charleston", name: "Charleston", hint: "Deux attaques par mesure : sur le 1, puis juste avant le 3 (sur le « et » du 2). Le rythme d’accompagnement du jazz." },
   { id: "whole", name: "Une par mesure", hint: "Une attaque sur le 1, l’accord sonne toute la mesure." },
 ];
-/** The attacks of one bar, in beats. */
-export const attacksOf = (r: ShellRhythm) => (r === "charleston" ? [0, 1.5] : [0]);
+/** The attacks of one bar, in beats. Swung, the « and » of 2 falls on the last third of the beat. */
+export const attacksOf = (r: ShellRhythm, swing = false) => (r === "charleston" ? [0, swing ? 1 + 2 / 3 : 1.5] : [0]);
+
+// ---------------------------------------------------------------------------------------------------------------
+// « II–V–I dans les 12 tonalités » (cycle des quartes: C, F, B♭… G): fixed shells, without big moves on the neck —
+// two patterns that alternate (II on the low E, V on the A, I on the low E 2 frets lower; then the reverse).
+// Frets from the low E to the G string (null = not played); the B and e strings are never played. Edit here.
+// ---------------------------------------------------------------------------------------------------------------
+type Frets4 = [number | null, number | null, number | null, number | null];
+export const TWELVE_KEYS: { key: number; ii: Frets4; v: Frets4; i: Frets4 }[] = [
+  { key: 0, ii: [10, null, 10, 10], v: [null, 10, 9, 10], i: [8, null, 9, 9] }, // C
+  { key: 5, ii: [null, 10, 8, 10], v: [8, null, 8, 9], i: [null, 8, 7, 9] }, // F
+  { key: 10, ii: [8, null, 8, 8], v: [null, 8, 7, 8], i: [6, null, 7, 7] }, // B♭
+  { key: 3, ii: [null, 8, 6, 8], v: [6, null, 6, 7], i: [null, 6, 5, 7] }, // E♭
+  { key: 8, ii: [6, null, 6, 6], v: [null, 6, 5, 6], i: [4, null, 5, 5] }, // A♭
+  { key: 1, ii: [null, 6, 4, 6], v: [4, null, 4, 5], i: [null, 4, 3, 5] }, // D♭
+  { key: 6, ii: [4, null, 4, 4], v: [null, 4, 3, 4], i: [2, null, 3, 3] }, // G♭
+  { key: 11, ii: [null, 4, 2, 4], v: [2, null, 2, 3], i: [null, 2, 1, 3] }, // B (low on the neck)
+  { key: 4, ii: [14, null, 14, 14], v: [null, 14, 13, 14], i: [12, null, 13, 13] }, // E (back up to fret 12)
+  { key: 9, ii: [null, 14, 12, 14], v: [12, null, 12, 13], i: [null, 12, 11, 13] }, // A
+  { key: 2, ii: [12, null, 12, 12], v: [null, 12, 11, 12], i: [10, null, 11, 11] }, // D
+  { key: 7, ii: [null, 12, 10, 12], v: [10, null, 10, 11], i: [null, 10, 9, 11] }, // G
+];
+const LABELS: Record<number, [string, ShellNote["role"]]> = { 0: ["1", "root"], 3: ["♭3", "third"], 4: ["3", "third"], 6: ["♭5", "fifth"], 10: ["♭7", "seventh"], 11: ["7", "seventh"] };
+
+function shellOfFrets(frets: Frets4, rootPc: number): Shell {
+  const notes: ShellNote[] = [];
+  frets.forEach((f, i) => {
+    if (f === null) return;
+    const string = 5 - i;
+    const midi = TUNING[string] + f;
+    const [label, role] = LABELS[pcOf(midi - rootPc)] ?? ["?", "root"];
+    notes.push({ string, fret: f, midi, label, role });
+  });
+  const bass: Bass = frets[0] !== null ? 6 : 5;
+  const fs = notes.map((n) => n.fret);
+  const used = notes.map((n) => n.string);
+  return { bass, rootFret: frets[bass === 6 ? 0 : 1]!, notes, muted: [0, 1, 2, 3, 4, 5].filter((s) => !used.includes(s)), min: Math.min(...fs), max: Math.max(...fs), ok: true };
+}
+const guide = (root: number, quality: ShellQuality, roman: string): GuideChord => {
+  const third = quality === "∆7" || quality === "7" ? 4 : 3;
+  const seventh = quality === "∆7" ? 11 : 10;
+  return { root, quality, roman, third: pcOf(root + third), seventh: pcOf(root + seventh), thirdLabel: third === 4 ? "3" : "♭3", seventhLabel: seventh === 11 ? "7" : "♭7" };
+};
+/** The 12 II–V–I, 4 bars each (II, V, then 2 bars of I): the chords, their shells and the key of each. */
+export function twelveKeys(): { chords: GuideChord[]; shells: Shell[]; keys: number[] } {
+  const chords: GuideChord[] = [];
+  const shells: Shell[] = [];
+  const keys: number[] = [];
+  TWELVE_KEYS.forEach(({ key, ii, v, i }) => {
+    const steps: [GuideChord, Frets4][] = [
+      [guide(pcOf(key + 2), "m7", "ii"), ii],
+      [guide(pcOf(key + 7), "7", "V"), v],
+      [guide(key, "∆7", "I"), i],
+      [guide(key, "∆7", "I"), i],
+    ];
+    steps.forEach(([c, f]) => {
+      chords.push(c);
+      shells.push(shellOfFrets(f, c.root));
+      keys.push(key);
+    });
+  });
+  return { chords, shells, keys };
+}

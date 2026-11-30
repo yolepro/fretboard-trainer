@@ -164,6 +164,23 @@ function mixIn(mix: Float32Array, src: Float32Array, at: number, gain: number, r
   }
 }
 
+/** For other mixes (the swing backing, backing.ts): the samples' rate, or 0 when there are none (web). */
+export function pcmRate(): number {
+  const P = samples();
+  return P.notes[MIN] ? P.rate : 0;
+}
+/** Adds a guitar note at `at` (samples), cut after `maxLen` samples with a short fade. */
+export function mixNoteInto(mix: Float32Array, midi: number, at: number, gain: number, maxLen = Infinity) {
+  const ns = noteSample(midi);
+  if (ns) mixIn(mix, ns.s, at, gain, ns.rate, maxLen);
+}
+/** Adds a metronome click (the accented clave or the soft one) at `at` (samples). */
+export function mixClickInto(mix: Float32Array, accent: boolean, at: number, gain: number) {
+  const P = samples();
+  if (!P.high) return;
+  mixIn(mix, accent ? sample("high", P.high) : sample("low", P.low), at, gain);
+}
+
 /** Length of the loop: whole beats (as runSequence). */
 export const cycleMsOf = (s: RenderSpec) => Math.max(1, Math.ceil((s.midis.length * s.noteMs) / s.beatMs - 1e-6)) * s.beatMs;
 

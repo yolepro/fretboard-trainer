@@ -66,13 +66,14 @@ export function synthPads(chords: PadChord[], volume: number): Float32Array {
 export type PadPlayback = { stop: () => void; positionMs: () => number };
 
 /** Plays a mix (looping or not). Resolves with its controls, or null when the sound could not be loaded. */
-export async function playPads(mix: Float32Array, loop: boolean, onEnd: () => void): Promise<PadPlayback | null> {
-  const durationMs = (mix.length / RATE) * 1000;
+export async function playPads(mix: Float32Array, loop: boolean, onEnd: () => void, rate = RATE): Promise<PadPlayback | null> {
+  // rate: the pads, 16 kHz; the swing backing (backing.ts), the samples' rate.
+  const durationMs = (mix.length / rate) * 1000;
   if (!renderedPlayback) {
     // Web: an AudioBuffer, looped by the browser.
     const ctx = webCtx();
     if (!ctx) return null;
-    const buf = ctx.createBuffer(1, mix.length, RATE);
+    const buf = ctx.createBuffer(1, mix.length, rate);
     buf.getChannelData(0).set(mix);
     const src = ctx.createBufferSource();
     src.buffer = buf;
@@ -100,7 +101,7 @@ export async function playPads(mix: Float32Array, loop: boolean, onEnd: () => vo
     };
   }
   initAudio();
-  const wav = wavUri(mix, RATE);
+  const wav = wavUri(mix, rate);
   let player: AudioPlayer;
   try {
     player = createAudioPlayer({ uri: wav.uri });

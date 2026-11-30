@@ -1,0 +1,145 @@
+/**
+ * A swing backing track (S’exercer › Shell voicings): a walking bass, the ride cymbal (« ding, ding-da ding »), the
+ * hi-hat on 2 and 4 — synthesized — and, on iOS / Android, the guitar comping (the samples) and the metronome, all
+ * mixed AHEAD into one sound: the rhythm cannot drift. On the web the guitar is played live (no samples to mix).
+ * Swing: the off-beat eighth falls on the last third of the beat.
+ */
+import { mixClickInto, mixNoteInto, pcmRate } from "@/src/audio/render";
+
+export type SwingChord = {
+  root: number; // pc
+  tones: number[]; // semitones above the root: 3rd, 5th, 7th (the walking bass)
+  bars: number;
+  comp: number[] | null; // the guitar chord (midis, low to high), or null
+};
+export type SwingSpec = {
+  chords: SwingChord[];
+  tempo: number; // quarter notes per minute
+  attacks: number[]; // the comping attacks of a bar, in beats (Charleston: [0, 1 + 2/3])
+  metronome: boolean;
+  volume: number;
+};
+
+const WEB_RATE = 22050;
+const SWING = 2 / 3;
+const STRUM_MS = 18;
+
+/** E1 (28) … D♯2 (39): the root of the walking bass. */
+const bassRoot = (pc: number) => 28 + ((pc - 4 + 12) % 12);
+
+/** The bass line of one chord: chord tones going up, then a chromatic approach to the next root. */
+function walkOf(c: SwingChord, nextRoot: number): number[] {
+  const r = bassRoot(c.root);
+  const [third, fifth, seventh] = c.tones;
+  const beats = c.bars * 4;
+  const target = bassRoot(nextRoot);
+  const line =
+    beats >= 8 ? [r, r + third, r + fifth, r + seventh, r + 12, r + seventh, r + fifth] : beats >= 4 ? [r, r + third, r + fifth] : [r];
+  const out = line.slice(0, beats - 1);
+  while (out.length < beats - 1) out.push(out[out.length - 1]);
+  const last = out[out.length - 1];
+  // The approach: a half step under the next root (or above it when the line is higher).
+  const tgt = Math.abs(target - last) <= Math.abs(target + 12 - last) ? target : target + 12;
+  out.push(last > tgt ? tgt + 1 : tgt - 1);
+  return out;
+}
+
+// Each sound is synthesized once (per rate, per bass note) and then added where it falls: fast enough on a phone.
+const cache = new Map<string, Float32Array>();
+function bassSound(rate: number, midi: number): Float32Array {
+  const key = `b${rate}:${midi}`;
+  let s = cache.get(key);
+  if (!s) {
+    const f = 440 * Math.pow(2, (midi - 69) / 12);
+    const len = Math.round(1.2 * rate);
+    const att = Math.round(0.006 * rate);
+    s = new Float32Array(len);
+    for (let i = 0; i < len; i++) {
+      const w = (2 * Math.PI * f * i) / rate;
+      const env = i < att ? i / att : Math.exp(-(i - att) / (0.32 * rate));
+      s[i] = env * (Math.sin(w) + 0.45 * Math.sin(2 * w) + 0.18 * Math.sin(3 * w));
+    }
+    cache.set(key, s);
+  }
+  return s;
+}
+function noise(n: number, seed: number) {
+  const out = new Float32Array(n);
+  let s = seed;
+  for (let i = 0; i < n; i++) {
+    s = (s * 1103515245 + 12345) & 0x7fffffff;
+    out[i] = (s / 0x7fffffff) * 2 - 1;
+  }
+  return out;
+}
+const RIDE_PARTIALS = [3150, 3890, 4730, 5410, 6020, 6870];
+function rideSound(rate: number): Float32Array {
+  const key = `r${rate}`;
+  let s = cache.get(key);
+  if (!s) {
+    const len = Math.round(0.55 * rate);
+    const nz = noise(len + 1, 12345);
+    s = new Float32Array(len);
+    for (let i = 0; i < len; i++) {
+      const t = i / rate;
+      const env = Math.exp(-t / 0.16) * 0.7 + Math.exp(-t / 0.02) * 0.3;
+      let metal = 0;
+      for (let k = 0; k < RIDE_PARTIALS.length; k++) if (RIDE_PARTIALS[k] < rate / 2) metal += Math.sin(2 * Math.PI * RIDE_PARTIALS[k] * t + k);
+      s[i] = env * (0.12 * metal + 0.5 * (nz[i + 1] - nz[i])); // metallic partials + high-passed noise (the « sizzle »)
+    }
+    cache.set(key, s);
+  }
+  return s;
+}
+function hatSound(rate: number): Float32Array {
+  const key = `h${rate}`;
+  let s = cache.get(key);
+  if (!s) {
+    const len = Math.round(0.045 * rate);
+    const nz = noise(len + 1, 777);
+    s = new Float32Array(len);
+    for (let i = 0; i < len; i++) s[i] = Math.exp(-i / (0.012 * rate)) * (nz[i + 1] - nz[i]);
+    cache.set(key, s);
+  }
+  return s;
+}
+/** Adds a sound at `at`, cut after `len` samples with a 30 ms fade. */
+function add(mix: Float32Array, src: Float32Array, at: number, gain: number, len = Infinity, rate = 22050) {
+  const fade = Math.round(0.03 * rate);
+  const end = Math.min(src.length, len + fade);
+  for (let i = 0; i < end && at + i < mix.length; i++) mix[at + i] += gain * src[i] * (i > len ? 1 - (i - len) / fade : 1);
+}
+
+/** The whole progression, once (it loops seamlessly: the last approach note leads to the first chord). */
+export function renderSwing(spec: SwingSpec): { mix: Float32Array; rate: number; barMs: number; guitarMixed: boolean } {
+  const samplesRate = pcmRate();
+  const rate = samplesRate || WEB_RATE;
+  const beatMs = 60000 / spec.tempo;
+  const barMs = 4 * beatMs;
+  const totalBars = spec.chords.reduce((s, c) => s + c.bars, 0);
+  const at = (ms: number) => Math.round((ms * rate) / 1000);
+  const mix = new Float32Array(at(totalBars * barMs));
+  const v = spec.volume;
+  let bar = 0;
+  spec.chords.forEach((c, ci) => {
+    const t0 = bar * barMs;
+    // Walking bass, one note per beat.
+    walkOf(c, spec.chords[(ci + 1) % spec.chords.length].root).forEach((m, b) => add(mix, bassSound(rate, m), at(t0 + b * beatMs), 0.3 * v, at(beatMs * 0.92), rate));
+    for (let k = 0; k < c.bars; k++) {
+      const tb = t0 + k * barMs;
+      // Ride: ding (1), ding-da (2, and), ding (3), ding-da (4, and); hi-hat on 2 and 4.
+      [0, 1, 1 + SWING, 2, 3, 3 + SWING].forEach((b) => add(mix, rideSound(rate), at(tb + b * beatMs), (b % 1 ? 0.045 : 0.07) * v));
+      [1, 3].forEach((b) => add(mix, hatSound(rate), at(tb + b * beatMs), 0.12 * v));
+      if (spec.metronome) for (let b = 0; b < 4; b++) mixClickInto(mix, b === 0, at(tb + b * beatMs), 0.5 * v);
+      // The guitar (samples only): strummed low to high, each attack ringing until the next one.
+      if (c.comp && samplesRate) {
+        spec.attacks.forEach((a, j) => {
+          const next = j + 1 < spec.attacks.length ? spec.attacks[j + 1] : 4;
+          c.comp!.forEach((m, s) => mixNoteInto(mix, m, at(tb + a * beatMs + s * STRUM_MS), 0.55 * v, at((next - a) * beatMs * 0.9)));
+        });
+      }
+    }
+    bar += c.bars;
+  });
+  return { mix, rate, barMs, guitarMixed: !!samplesRate };
+}

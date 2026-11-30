@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.73.0 — Shell voicings : « II–V–I dans les 12 tonalités » (cycle des quartes, shells fixés : II, V, puis 2 mesures de I par tonalité ; la pastille dit la tonalité en cours) ; accompagnement swing (walking bass, ride, charley sur 2 et 4, synthétisés) avec la guitare en Charleston swingué, tout mixé d’avance (iOS / Android) : rien ne se décale. Choix Swing / Guitare seule dans les réglages ; métronome désactivé par défaut avec le swing
 // 1.72.2 — Shell voicings : le métronome bat bien les 4 temps (chaque temps a son propre son de clic : avec un seul, un clic encore en cours avalait les suivants et l’on n’entendait que des temps « Charleston ») ; sur le web, clics calés sur l’horloge audio comme les accords
 // 1.72.1 — S’exercer › Shell voicings : une progression au nombre d’accords impair prend une mesure de plus (le dernier accord répété : II–V–I = Dm7 G7 C∆7 C∆7, cycle des quintes + C∆7) ; métronome (le 1 accentué), activé par défaut, bouton à côté de la boucle
 // 1.72.0 — FS-53 : Shell voicings. Explorer › Accords › Shell voicings : les 2 formes (basse sur Mi 1–7–3, basse sur La 1–3–7) des 4 types (∆7, m7, 7, ø avec sa ♭5) dans une tonalité, l’autre forme en anneaux, partition et écoute. S’exercer › Arpèges › Shell voicings : une progression d’accords en shells, la basse passe de Mi à La pour que la main reste en place, la voix qui bouge entourée, l’accord suivant en anneaux, ce qui reste / glisse ; joué à la guitare en rythme Charleston (ou une attaque par mesure), tempo, boucle. Notes guides : la voix « Avec la fondamentale » est retirée (elle devient cet exercice)
@@ -197,4 +198,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.72.2";
+export const APP_VERSION = "1.73.0";
