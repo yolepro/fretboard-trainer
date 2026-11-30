@@ -12,7 +12,7 @@ import { Pill, PillRow } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { initAudio, playChordNotes, playClick, playNote, preloadClicks, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
-import { resumeWebAudio } from "@/src/audio/webAudio";
+import { resumeWebAudio, webAudioScheduling } from "@/src/audio/webAudio";
 import { CADENCES } from "@/src/music/cadences";
 import { guideChords, guideProgById, moveTag, movesOf, type GuideChord } from "@/src/music/guides";
 import { BASSES, RHYTHMS, attacksOf, progressionShells, type Bass, type ShellRhythm } from "@/src/music/shells";
@@ -128,9 +128,14 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
       t += bars * bar;
     }
     playChordNotes(seq, settings.volume * 0.85);
-    // The metronome: every beat, the 1 of each bar accented (switchable while it plays).
-    for (let b = 0; b * beat < t - 1; b++)
-      timers.current.push(setTimeout(() => metroRef.current && playClick(b % 4 === 0 ? 0 : 1, settings.volume * 0.7), b * beat));
+    // The metronome: every beat (the 1 accented). Each beat of the bar has its own click player (playClick(0…3)):
+    // with a single one, a click still ringing swallowed the next beats and only the Charleston-like ones were heard.
+    const t0 = Date.now() + 30; // as the chord notes
+    for (let k = 0; k * beat < t - 1; k++) {
+      if (webAudioScheduling) {
+        if (metroRef.current) playClick(k % 4, settings.volume * 0.7, t0 + k * beat);
+      } else timers.current.push(setTimeout(() => metroRef.current && playClick(k % 4, settings.volume * 0.7), k * beat));
+    }
     starts.forEach((s, k) => timers.current.push(setTimeout(() => setAt(from + k), s)));
     timers.current.push(setTimeout(() => (loopRef.current ? run(0) : setPlaying(false)), t));
   };
