@@ -14,6 +14,7 @@ export type SwingChord = {
   comp: number[] | null; // the guitar chord (midis, low to high), or null
 };
 export type SwingSpec = {
+  style?: "swing" | "rock"; // rock: straight eighths — root bass in eighths, kick 1 and 3, snare 2 and 4, closed hi-hat
   chords: SwingChord[];
   tempo: number; // quarter notes per minute
   metronome: boolean;
@@ -104,6 +105,38 @@ function hatSound(rate: number): Float32Array {
   }
   return s;
 }
+function kickSound(rate: number): Float32Array {
+  const key = `k${rate}`;
+  let s = cache.get(key);
+  if (!s) {
+    const len = Math.round(0.35 * rate);
+    s = new Float32Array(len);
+    let ph = 0;
+    for (let i = 0; i < len; i++) {
+      const t = i / rate;
+      ph += (2 * Math.PI * (45 + 85 * Math.exp(-t / 0.03))) / rate; // 130 → 45 Hz: the « thump »
+      s[i] = Math.exp(-t / 0.13) * Math.sin(ph);
+    }
+    cache.set(key, s);
+  }
+  return s;
+}
+function snareSound(rate: number): Float32Array {
+  const key = `s${rate}`;
+  let s = cache.get(key);
+  if (!s) {
+    const len = Math.round(0.25 * rate);
+    const nz = noise(len + 1, 4242);
+    s = new Float32Array(len);
+    for (let i = 0; i < len; i++) {
+      const t = i / rate;
+      s[i] = 0.55 * Math.exp(-t / 0.07) * (nz[i + 1] - 0.6 * nz[i]) + 0.45 * Math.exp(-t / 0.05) * Math.sin(2 * Math.PI * 190 * t);
+    }
+    cache.set(key, s);
+  }
+  return s;
+}
+
 /** Adds a sound at `at`, cut after `len` samples with a 30 ms fade. */
 function add(mix: Float32Array, src: Float32Array, at: number, gain: number, len = Infinity, rate = 22050) {
   const fade = Math.round(0.03 * rate);
@@ -122,9 +155,18 @@ export function renderSwing(spec: SwingSpec): { mix: Float32Array; rate: number;
   const at = (ms: number) => Math.round((ms * rate) / 1000);
   const mix = new Float32Array(at(totalBars * barMs));
   const v = spec.volume;
+  const rock = spec.style === "rock";
   // The drums (and the metronome), bar after bar.
   for (let k = 0; k < totalBars; k++) {
     const tb = k * barMs;
+    if (rock) {
+      // Kick on 1, 3 and the « and » of 3; snare on 2 and 4; closed hi-hat on every eighth (the beats louder).
+      [0, 2, 2.5].forEach((b) => add(mix, kickSound(rate), at(tb + b * beatMs), 0.55 * v));
+      [1, 3].forEach((b) => add(mix, snareSound(rate), at(tb + b * beatMs), 0.32 * v));
+      for (let e = 0; e < 8; e++) add(mix, hatSound(rate), at(tb + e * 0.5 * beatMs), (e % 2 ? 0.07 : 0.11) * v);
+      if (spec.metronome) for (let b = 0; b < 4; b++) mixClickInto(mix, b === 0, at(tb + b * beatMs), 0.5 * v);
+      continue;
+    }
     // Ride: ding (1), ding-da (2, and), ding (3), ding-da (4, and); hi-hat on 2 and 4.
     [0, 1, 1 + SWING, 2, 3, 3 + SWING].forEach((b) => add(mix, rideSound(rate), at(tb + b * beatMs), (b % 1 ? 0.045 : 0.07) * v));
     [1, 3].forEach((b) => add(mix, hatSound(rate), at(tb + b * beatMs), 0.12 * v));
@@ -133,11 +175,15 @@ export function renderSwing(spec: SwingSpec): { mix: Float32Array; rate: number;
   let beat = 0;
   spec.chords.forEach((c, ci) => {
     const t0 = beat * beatMs;
-    // Walking bass, one note per beat.
-    walkOf(c, spec.chords[(ci + 1) % spec.chords.length].root).forEach((m, b) => add(mix, bassSound(rate, m), at(t0 + b * beatMs), 0.3 * v, at(beatMs * 0.92), rate));
+    if (rock) {
+      // Rock bass: the root in eighth notes.
+      for (let e = 0; e < c.beats * 2; e++) add(mix, bassSound(rate, bassRoot(c.root)), at(t0 + e * 0.5 * beatMs), 0.3 * v, at(beatMs * 0.42), rate);
+    } else
+      // Walking bass, one note per beat.
+      walkOf(c, spec.chords[(ci + 1) % spec.chords.length].root).forEach((m, b) => add(mix, bassSound(rate, m), at(t0 + b * beatMs), 0.3 * v, at(beatMs * 0.92), rate));
     // The guitar (samples only): strummed low to high, each attack cut after its length.
     if (c.comp && samplesRate)
-      c.hits.forEach(([a, len]) => c.comp!.forEach((m, s) => mixNoteInto(mix, m, at(t0 + a * beatMs + s * STRUM_MS), 0.55 * v, at(len * beatMs))));
+      c.hits.forEach(([a, len]) => c.comp!.forEach((m, s) => mixNoteInto(mix, m, at(t0 + a * beatMs + s * STRUM_MS), (rock ? 0.32 : 0.55) * v, at(len * beatMs))));
     beat += c.beats;
   });
   return { mix, rate, barMs, guitarMixed: !!samplesRate };

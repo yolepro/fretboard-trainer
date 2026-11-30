@@ -315,6 +315,8 @@ const EN: Record<string, string> = {
   "sur la corde {s} ({l})": "on string {s} ({l})",
   "C’est ça !": "That’s it!",
   "Résultats": "Results",
+  "Rock": "Rock",
+  "Accompagnement rock": "Rock backing",
   "II–V–I sur 2 mesures": "II–V–I over 2 bars",
   "Rythme doublé : le II sur le 1, le V sur le 3, le I sur le 1 de la mesure suivante, puis 3 temps sans guitare (la basse et la batterie seules). Pour les progressions II–V–I.": "Doubled rhythm: the II on 1, the V on 3, the I on 1 of the next bar, then 3 beats without guitar (bass and drums only). For II–V–I progressions.",
   "Tonalité {n}/12 : {k}": "Key {n}/12: {k}",
