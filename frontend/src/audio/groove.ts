@@ -1,0 +1,139 @@
+/**
+ * Rhythm patterns (« grooves ») for every screen that plays a chord progression: Rock and Jazz (swing). A groove is a
+ * bass and drums part plus the way the guitar strikes the chords; it can be played with or without the guitar.
+ * The whole progression is mixed ahead into one sound (backing.ts; iOS / Android: the guitar too), looped, and the
+ * screen follows the player's clock. useGroove() does all of it for a screen.
+ */
+import { useEffect, useRef, useState } from "react";
+
+import { renderSwing } from "@/src/audio/backing";
+import { playPads, type PadPlayback } from "@/src/audio/pad";
+import { playChordNotes, stopChordNotes } from "@/src/audio/sampler";
+import { resumeWebAudio } from "@/src/audio/webAudio";
+
+export type GrooveStyle = "rock" | "jazz";
+/** none: the screen's own playback (each chord once, or its pad). */
+export type GrooveChoice = GrooveStyle | "none";
+export const GROOVES: { id: GrooveChoice; name: string; hint: string }[] = [
+  { id: "rock", name: "Rock", hint: "Basse sur la fondamentale en croches, grosse caisse sur 1 et 3, caisse claire sur 2 et 4, charley en croches ; la guitare gratte « 1, 2, 2-et, 3-et, 4 »." },
+  { id: "jazz", name: "Jazz", hint: "En swing : walking bass, ride (« ding, ding-da ding »), charley sur 2 et 4 ; la guitare en Charleston (le 1 et le « et » du 2)." },
+  { id: "none", name: "Sans rythmique", hint: "Les accords seuls, comme avant." },
+];
+
+/** The guitar's attacks in a chord of `beats` beats: [start, length] in beats. */
+export function grooveHits(style: GrooveStyle, beats: number): [number, number][] {
+  const bar: [number, number][] =
+    style === "rock"
+      ? [[0, 0.9], [1, 0.45], [1.5, 0.9], [2.5, 0.45], [3, 0.9]]
+      : [[0, 1.5], [1 + 2 / 3, 2.1]]; // Charleston, swung
+  const out: [number, number][] = [];
+  for (let b = 0; b < beats; b += 4) bar.forEach(([a, l]) => b + a < beats && out.push([b + a, Math.min(l, beats - b - a)]));
+  return out;
+}
+
+/** 3rd, 5th and 7th of a chord from its pitch classes (for the walking bass): the closest to each. */
+export function tonesOf(root: number, pcs: number[]): number[] {
+  const rel = pcs.map((p) => (((p - root) % 12) + 12) % 12);
+  const pick = (cands: number[], dflt: number) => cands.find((c) => rel.includes(c)) ?? dflt;
+  return [pick([4, 3], 4), pick([7, 6, 8], 7), pick([10, 11, 9], 10)];
+}
+
+export type GrooveChord = {
+  root: number; // pc
+  tones: number[]; // 3rd, 5th, 7th (semitones above the root)
+  beats: number;
+  comp: number[]; // the guitar chord (midis)
+  hits?: [number, number][]; // the screen's own attacks (else the groove's)
+};
+export type GrooveOptions = { style: GrooveStyle; guitar: boolean; tempo: number; loop: boolean; volume: number; metronome?: boolean };
+
+/**
+ * Plays a progression with a groove. start(chords, from, options, onIndex) — onIndex(i) when chord i is heard; stop().
+ * `preparing` while the sound is being mixed (a second or two for a long progression).
+ */
+export function useGroove() {
+  const pad = useRef<PadPlayback | null>(null);
+  const poll = useRef<ReturnType<typeof setInterval> | null>(null);
+  const token = useRef(0);
+  const [preparing, setPreparing] = useState(false);
+  const [active, setActive] = useState(false);
+
+  const stop = () => {
+    token.current += 1;
+    pad.current?.stop();
+    pad.current = null;
+    if (poll.current) clearInterval(poll.current);
+    poll.current = null;
+    stopChordNotes();
+    setPreparing(false);
+    setActive(false);
+  };
+  useEffect(
+    () => () => {
+      token.current += 1;
+      pad.current?.stop();
+      if (poll.current) clearInterval(poll.current);
+    },
+    [],
+  );
+
+  const start = async (chords: GrooveChord[], from: number, o: GrooveOptions, onIndex: (i: number) => void, onEnd?: () => void) => {
+    const my = ++token.current;
+    resumeWebAudio();
+    setActive(true);
+    const beat = 60000 / o.tempo;
+    const part = chords.slice(from).map((c) => ({ ...c, hits: c.hits ?? grooveHits(o.style, c.beats), comp: o.guitar ? c.comp.slice().sort((a, b) => a - b) : null }));
+    const starts: number[] = [];
+    let total = 0;
+    part.forEach((c) => {
+      starts.push(total);
+      total += c.beats;
+    });
+    setPreparing(true);
+    await new Promise((r) => setTimeout(r, 30));
+    if (my !== token.current) return;
+    const r = renderSwing({ style: o.style === "rock" ? "rock" : "swing", chords: part, tempo: o.tempo, metronome: !!o.metronome, volume: o.volume });
+    const nativeLoop = o.loop && from === 0;
+    const durationMs = Math.ceil(total / 4) * 4 * beat;
+    const p = await playPads(
+      r.mix,
+      nativeLoop,
+      () => {
+        if (my !== token.current) return;
+        if (o.loop) start(chords, 0, o, onIndex, onEnd);
+        else {
+          stop();
+          onEnd?.();
+        }
+      },
+      r.rate,
+    );
+    if (my !== token.current) {
+      p?.stop();
+      return;
+    }
+    setPreparing(false);
+    if (!p) {
+      stop();
+      onEnd?.();
+      return;
+    }
+    pad.current?.stop();
+    pad.current = p;
+    if (!r.guitarMixed && o.guitar) {
+      // Web: no samples to mix — the guitar live, on the same grid.
+      const seq: { midi: number; at: number }[] = [];
+      part.forEach((c, k) => c.hits.forEach(([a]) => (c.comp ?? []).forEach((m, s) => seq.push({ midi: m, at: (starts[k] + a) * beat + s * 18 }))));
+      playChordNotes(seq, o.volume * 0.85);
+    }
+    if (poll.current) clearInterval(poll.current);
+    poll.current = setInterval(() => {
+      const b = (nativeLoop ? p.positionMs() % durationMs : p.positionMs()) / beat;
+      let k = 0;
+      while (k + 1 < starts.length && starts[k + 1] <= b) k++;
+      onIndex(from + k);
+    }, 100);
+  };
+
+  return { start, stop, preparing, active };
+}

@@ -14,6 +14,8 @@ import { Sheet } from "@/src/components/Sheet";
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { playNote } from "@/src/audio/sampler";
 import { playPads, synthPads, type PadPlayback } from "@/src/audio/pad";
+import { useGroove } from "@/src/audio/groove";
+import { GroovePicker, grooveLabel, type GrooveValue } from "@/src/components/GroovePicker";
 import { resumeWebAudio } from "@/src/audio/webAudio";
 import { CADENCES } from "@/src/music/cadences";
 import {
@@ -150,7 +152,11 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
   const poll = useRef<ReturnType<typeof setInterval> | null>(null);
   const token = useRef(0);
   const [preparing, setPreparing] = useState(false);
+  // The groove: « Nappe » (the pad, default) or Rock / Jazz, the guitar playing the 3rd and the 7th (on D-G).
+  const [groove, setGroove] = useState<GrooveValue>({ style: "none", guitar: true });
+  const g = useGroove();
   const stop = () => {
+    g.stop();
     token.current += 1;
     pad.current?.stop();
     pad.current = null;
@@ -170,7 +176,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
     },
     [],
   );
-  useEffect(stop, [keyPc, progId, bars, tempo, pIdx]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(stop, [keyPc, progId, bars, tempo, pIdx, groove]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     setAt(0);
     setBar(0);
@@ -220,6 +226,20 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
     if (playing) return stop();
     resumeWebAudio();
     setPlaying(true);
+    if (groove.style !== "none") {
+      const steps = chords.length % 2 ? [...chords.keys(), chords.length - 1] : [...chords.keys()];
+      g.start(
+        steps.map((i) => {
+          const c = chords[i];
+          return { root: c.root, tones: [pcOf(c.third - c.root), c.quality === "ø" ? 6 : 7, pcOf(c.seventh - c.root)], beats: bars * 4, comp: pairs[i].map((x) => x.midi) };
+        }),
+        0,
+        { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume },
+        (k) => setAt(steps[k]),
+        () => setPlaying(false),
+      );
+      return;
+    }
     startRun(Math.min(at, n - 1));
   };
   const pick = (i: number) => {
@@ -379,7 +399,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
       </Pressable>
       <Pressable testID="guides-tempo" onPress={() => setTempo(TEMPOS[(TEMPOS.indexOf(tempo) + 1) % TEMPOS.length])} style={styles.tempoBox}>
         <Text style={styles.tempoText}>♩ {tempo}</Text>
-        <Text style={styles.tempoSub}>{preparing ? tr("Préparation…") : tr("Basse + 3ce et 7e")}</Text>
+        <Text style={styles.tempoSub}>{preparing || g.preparing ? tr("Préparation…") : groove.style !== "none" ? grooveLabel(groove) : tr("Basse + 3ce et 7e")}</Text>
       </Pressable>
     </View>
   );
@@ -409,6 +429,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
               {keyPill}
               {progPill}
               {settingsPill}
+              <GroovePicker value={groove} onChange={setGroove} noneName="Nappe" testID="guides-groove" />
             </View>
           </View>
           <ScrollView style={{ width: sideW }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
@@ -436,6 +457,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
         {keyPill}
         {progPill}
         {settingsPill}
+        <GroovePicker value={groove} onChange={setGroove} noneName="Nappe" testID="guides-groove" />
       </PillRow>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {timeline(contentW, false)}

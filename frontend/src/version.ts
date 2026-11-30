@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.76.0 — Rythmiques partagées (Rock, Jazz) : un même bouton « Rythmique » (style + avec / sans guitare) dans tous les écrans à progressions : Explorer › Progressions d’accords (Rock par défaut, Jazz pour les progressions jazz), Explorer › Harmonie (degrés et fonctions), S’exercer › Notes guides (à la place de la nappe, au choix ; la guitare joue la 3ce et la 7e), S’exercer › Shell voicings (Jazz par défaut, Rock possible). Une mesure par accord (mesures réglées dans les exercices), en boucle, mixé d’avance
 // 1.75.1 — Backing tracks sans la guitare : Shell voicings › Accompagnement « Swing sans guitare » (basse + batterie, l’écran montre les shells en rythme) ; Progressions d’accords : le bouton Rock passe par « avec guitare » → « basse + batt. » → « coupé »
 // 1.75.0 — Explorer › Progressions d’accords : accompagnement rock pour les progressions Pop & rock (bouton « Rock », activé par défaut) : basse sur la fondamentale en croches, grosse caisse sur 1 et 3 (+ le « et » du 3), caisse claire sur 2 et 4, charley en croches, guitare grattée « 1, 2, 2-et, 3-et, 4 », une mesure par accord ; tout mixé d’avance (iOS / Android), en boucle, au tempo
 // 1.74.0 — Shell voicings : rythme « II–V–I sur 2 mesures » (doublé) pour les II–V–I et les 12 tonalités : le II sur le 1, le V sur le 3, le I sur le 1 de la mesure suivante puis 3 temps pour la basse et la batterie seules ; la walking bass suit (2 notes sur les accords de 2 temps). Le moteur rythmique décrit désormais chaque accord par sa durée et ses attaques
@@ -201,4 +202,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.75.1";
+export const APP_VERSION = "1.76.0";

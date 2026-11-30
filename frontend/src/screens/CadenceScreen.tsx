@@ -14,8 +14,8 @@ import { StudioBackground } from "@/src/components/StudioBackground";
 import { initAudio, playChordNotes, playNote, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
 import { chordOnce } from "@/src/audio/chordPlay";
 import { resumeWebAudio } from "@/src/audio/webAudio";
-import { renderSwing } from "@/src/audio/backing";
-import { playPads, type PadPlayback } from "@/src/audio/pad";
+import { tonesOf, useGroove } from "@/src/audio/groove";
+import { GroovePicker, grooveLabel, type GrooveValue } from "@/src/components/GroovePicker";
 import {
   ALL_CADENCES,
   CADENCES,
@@ -64,9 +64,9 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
   const [idx, setIdx] = useState(0);
   const [tempo, setTempo] = useState(70);
   const [loop, setLoop] = useState(true);
-  // The rock backing (Pop & rock progressions): with the guitar, bass and drums only, or off.
-  const [rockMode, setRockMode] = useState<"full" | "bare" | "off">("full");
-  const rockOn = rockMode !== "off";
+  // The groove (rhythm pattern): Rock for the Pop & rock / minor progressions, Jazz for the jazz ones — changeable.
+  const [groove, setGroove] = useState<GrooveValue>({ style: "rock", guitar: true });
+  const g = useGroove();
   const [playing, setPlaying] = useState(false);
   useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays
   const [keyOpen, setKeyOpen] = useState(false);
@@ -109,79 +109,34 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
     };
   }, []);
 
-  const pad = useRef<PadPlayback | null>(null);
-  const poll = useRef<ReturnType<typeof setInterval> | null>(null);
-  const token = useRef(0);
-  const [preparing, setPreparing] = useState(false);
   const stop = () => {
-    token.current += 1;
     timers.current.forEach(clearTimeout);
     timers.current = [];
     stopChordNotes();
-    pad.current?.stop();
-    pad.current = null;
-    if (poll.current) clearInterval(poll.current);
-    poll.current = null;
-    setPreparing(false);
+    g.stop();
     setPlaying(false);
   };
-  useEffect(
-    () => () => {
-      token.current += 1;
-      pad.current?.stop();
-      if (poll.current) clearInterval(poll.current);
-    },
-    [],
-  );
-  useEffect(stop, [cadId, keyPc, style, settings.chordStyle, rockMode, tempo]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // The rock backing: for the Pop & rock progressions. Root bass in eighths, kick / snare / hi-hat, the guitar strumming
-  // « 1, 2, 2-and, 3-and, 4 » — 1 bar per chord, mixed ahead (iOS / Android) and looped.
-  const rockOk = CADENCES[0].items.some((c) => c.id === cadId);
-  const rock = rockOk && rockOn;
-  const ROCK_HITS: [number, number][] = [[0, 0.9], [1, 0.45], [1.5, 0.9], [2.5, 0.45], [3, 0.9]];
-  const runRock = async () => {
-    const my = ++token.current;
-    const beat = 60000 / tempo;
-    const part = chords.map((ch, i) => ({
-      root: ch.root,
-      tones: [4, 7, 10],
-      beats: 4,
-      hits: ROCK_HITS,
-      comp: rockMode === "bare" ? null : voicings[i].notes.map((n) => TUNING[n.string] + n.fret).sort((a, b) => a - b),
-    }));
-    setPreparing(true);
-    await new Promise((r) => setTimeout(r, 30));
-    if (my !== token.current) return;
-    const r = renderSwing({ style: "rock", chords: part, tempo, metronome: false, volume: settings.volume });
-    const durationMs = part.length * 4 * beat;
-    const p = await playPads(r.mix, loop, () => {
-      if (my === token.current) stop();
-    }, r.rate);
-    if (my !== token.current) {
-      p?.stop();
-      return;
-    }
-    setPreparing(false);
-    if (!p) return stop();
-    pad.current = p;
-    if (!r.guitarMixed && rockMode !== "bare") {
-      // Web: the guitar live on the same grid (one pass).
-      const seq: { midi: number; at: number }[] = [];
-      part.forEach((c, k) => c.hits.forEach(([a]) => (c.comp ?? []).forEach((m, j) => seq.push({ midi: m, at: (k * 4 + a) * beat + j * 15 }))));
-      playChordNotes(seq, settings.volume * 0.85);
-    }
-    poll.current = setInterval(() => setIdx(Math.min(part.length - 1, Math.floor((p.positionMs() % durationMs) / (4 * beat)))), 100);
-  };
+  useEffect(stop, [cadId, keyPc, style, settings.chordStyle, groove, tempo]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const jazz = CADENCES.find((grp) => grp.items.some((c) => c.id === cadId))?.id === "jazz";
+    setGroove((v) => (v.style === "none" ? v : { ...v, style: jazz ? "jazz" : "rock" }));
+  }, [cadId]);
 
   /** One bar per chord (4 beats), played as set in Réglages › Accords : façon de jouer. */
   const play = () => {
     if (playing) return stop();
     resumeWebAudio();
     initAudio();
-    if (rock) {
+    if (groove.style !== "none") {
+      // The groove: 1 bar per chord, bass and drums (and the guitar), looped.
       setPlaying(true);
-      runRock();
+      g.start(
+        chords.map((ch, i) => ({ root: ch.root, tones: tonesOf(ch.root, ch.pcs), beats: 4, comp: voicings[i].notes.map((n) => TUNING[n.string] + n.fret) })),
+        0,
+        { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume },
+        setIdx,
+        () => setPlaying(false),
+      );
       return;
     }
     const beat = 60000 / tempo;
@@ -220,6 +175,7 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
       <Pill testID="pill-key" label={keyLabel} accent onPress={() => setKeyOpen(true)} />
       <Pill testID="pill-cadence" label={tr(cad.name)} onPress={() => setSheet("cadence")} />
       <Pill testID="pill-style" label={tr(styleDef.name)} onPress={() => setSheet("style")} />
+      <GroovePicker value={groove} onChange={setGroove} testID="cadence-groove" />
     </>
   );
   const back = (
@@ -282,19 +238,6 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
       </View>
     );
   };
-  const rockBtn = rockOk ? (
-    // Rock with the guitar → bass and drums only → off.
-    <Pressable
-      testID="cadence-rock"
-      onPress={() => setRockMode(rockMode === "full" ? "bare" : rockMode === "bare" ? "off" : "full")}
-      style={[styles.rockBtn, rockOn && styles.roundOn]}
-      accessibilityLabel={tr("Accompagnement rock")}
-      accessibilityState={{ selected: rockOn }}
-    >
-      <Text style={[styles.rockText, rockOn && styles.rockTextOn]}>{tr("Rock")}</Text>
-      <Text style={styles.rockSub}>{rockMode === "full" ? tr("avec guitare") : rockMode === "bare" ? tr("basse + batt.") : tr("coupé")}</Text>
-    </Pressable>
-  ) : null;
   const loopBtn = (
     <Pressable testID="cadence-loop" onPress={() => setLoop(!loop)} style={[styles.roundSmall, loop && styles.roundOn]} accessibilityLabel={tr("Boucle")}>
       <Repeat size={18} color={loop ? colors.brandPrimary : colors.onSurfaceTertiary} weight="bold" />
@@ -303,7 +246,7 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
   const tempoBtn = (compact: boolean) => (
     <Pressable testID="cadence-tempo" onPress={() => setTempo(TEMPOS[(TEMPOS.indexOf(tempo) + 1) % TEMPOS.length])} style={compact ? styles.tempoCompact : styles.tempo} accessibilityLabel={tr("Tempo")}>
       <Text style={styles.tempoText}>♩ {tempo}</Text>
-      <Text style={styles.tempoSub}>{preparing ? tr("Préparation…") : rock ? tr("Rock") : tr("Tempo")}</Text>
+      <Text style={styles.tempoSub}>{g.preparing ? tr("Préparation…") : groove.style !== "none" ? grooveLabel(groove) : tr("Tempo")}</Text>
     </Pressable>
   );
   const playBtn = (small: boolean) => (
@@ -387,7 +330,6 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
             {tr(cad.name)}
           </Text>
           <View style={{ flex: 1 }} />
-          {rockBtn}
           {loopBtn}
           {tempoBtn(true)}
           {playBtn(true)}
@@ -433,7 +375,6 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
       </ScrollView>
       <View style={[styles.bottom, { paddingBottom: (usesNativeTabs ? insets.bottom : 0) + spacing.sm }]}>
         <View style={styles.playbar}>
-          {rockBtn}
           {loopBtn}
           {tempoBtn(false)}
           {playBtn(false)}
@@ -472,10 +413,6 @@ const useStyles = makeStyles((c) => ({
   playbar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(28,30,36,0.80)" },
   roundSmall: { width: 42, height: 42, borderRadius: 21, borderWidth: 1, borderColor: c.border, alignItems: "center", justifyContent: "center" },
   roundOn: { borderColor: c.brandPrimary, backgroundColor: c.brandTertiary },
-  rockBtn: { height: 42, minWidth: 42, paddingHorizontal: 8, borderRadius: 21, borderWidth: 1, borderColor: c.border, alignItems: "center", justifyContent: "center" },
-  rockSub: { fontFamily: fonts.text, fontSize: 9, color: c.onSurfaceTertiary },
-  rockText: { fontFamily: fonts.text, fontSize: 11, fontWeight: "700", color: c.onSurfaceTertiary },
-  rockTextOn: { color: c.brandPrimary },
   tempo: { flex: 1, height: 42, borderRadius: 21, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
   tempoText: { fontFamily: fonts.display, fontSize: 16, fontWeight: "700", color: c.onSurface },
   tempoSub: { fontFamily: fonts.text, fontSize: 11, color: c.onSurfaceTertiary },

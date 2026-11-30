@@ -11,6 +11,8 @@ import { Pill, PillRow } from "@/src/components/Pill";
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { initAudio, playChordNotes, playNote, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
 import { chordOnce } from "@/src/audio/chordPlay";
+import { tonesOf, useGroove } from "@/src/audio/groove";
+import { GroovePicker, type GrooveValue } from "@/src/components/GroovePicker";
 import { resumeWebAudio } from "@/src/audio/webAudio";
 import { chordNum } from "@/src/music/cadences";
 import {
@@ -62,6 +64,9 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
   const [slot, setSlot] = useState(0);
   const [lastFn, setLastFn] = useState<Fn>("SD");
   const [playing, setPlaying] = useState(false);
+  const [groove, setGroove] = useState<GrooveValue>({ style: "none", guitar: true });
+  const [tempo] = useState(100);
+  const g = useGroove();
   useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
@@ -92,9 +97,10 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
     timers.current.forEach(clearTimeout);
     timers.current = [];
     stopChordNotes();
+    g.stop();
     setPlaying(false);
   };
-  useEffect(stop, [keyPc, tab]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(stop, [keyPc, tab, groove, bass, placement]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const midisOf = (ch: DegreeChord) =>
     voicings[ch.deg].notes.map((n) => TUNING[n.string] + n.fret)
@@ -107,9 +113,22 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
     if (playing) return stop();
     resumeWebAudio();
     initAudio();
+    const run = tab === "degrees" ? DEGREE_RUN : prog;
+    if (groove.style !== "none") {
+      // With a groove: 1 bar per chord, in a loop (an odd number of chords: the last one twice).
+      const steps = run.length % 2 ? [...run, run[run.length - 1]] : run;
+      setPlaying(true);
+      g.start(
+        steps.map((d) => ({ root: chords[d].root, tones: tonesOf(chords[d].root, chords[d].pcs), beats: 4, comp: midisOf(chords[d]) })),
+        0,
+        { style: groove.style, guitar: groove.guitar, tempo, loop: true, volume: settings.volume },
+        (i) => (tab === "degrees" ? setSel(steps[i]) : setSlot(Math.min(i, run.length - 1))),
+        () => setPlaying(false),
+      );
+      return;
+    }
     const seq: { midi: number; at: number }[] = [];
     let t = 0;
-    const run = tab === "degrees" ? DEGREE_RUN : prog;
     run.forEach((d, i) => {
       const t0 = t;
       const one = chordOnce(midisOf(chords[d]), settings.chordStyle, t0);
@@ -158,6 +177,7 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
   const pills = (
     <>
       <Pill testID="pill-key" label={tr("{k} majeur", { k: nameOf(keyPc) })} accent onPress={() => setKeyOpen(true)} />
+      <GroovePicker value={groove} onChange={setGroove} noneName="Sans rythmique" testID="harmony-groove" />
     </>
   );
   /** Par corde: every root on the chosen string. Par zone: IΔ on the chosen string, the other chords around it. */
