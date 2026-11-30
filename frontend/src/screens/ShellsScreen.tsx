@@ -32,7 +32,7 @@ const TURQUOISE = "#2DD4BF";
 const STRUM_MS = 18; // the strings of a strum, low to high
 const TWELVE = "251x12"; // « II–V–I dans les 12 tonalités »: fixed shells (shells.ts, TWELVE_KEYS)
 const TWELVE_NAME = "II–V–I dans les 12 tonalités";
-type Backing = "swing" | "none";
+type Backing = "swing" | "bare" | "none"; // bare: the swing backing without the guitar (you play the shells)
 
 /**
  * S’exercer › Arpèges › Shell voicings (FS-53): a chord progression played with shells (root + 3rd + 7th). The bass
@@ -155,7 +155,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
   );
   useEffect(stop, [keyPc, progId, startBass, rhythm, bars, tempo, backing]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (backing === "swing") stop(); // the metronome is mixed into the backing: changing it restarts
+    if (backing !== "none") stop(); // the metronome is mixed into the backing: changing it restarts
   }, [metronome]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => setAt(0), [progId, doubled]);
 
@@ -173,7 +173,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
       tones: [pcOf(c.third - c.root), c.quality === "ø" ? 6 : 7, pcOf(c.seventh - c.root)],
       beats: plan[from + k].beats,
       hits: plan[from + k].hits,
-      comp: shells[from + k].notes.map((x) => x.midi).sort((a, b) => a - b),
+      comp: backing === "bare" ? null : shells[from + k].notes.map((x) => x.midi).sort((a, b) => a - b),
     }));
     const startsBeat: number[] = [];
     let total = 0;
@@ -200,10 +200,10 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
     if (!p) return stop();
     pad.current?.stop();
     pad.current = p;
-    if (!r.guitarMixed) {
+    if (!r.guitarMixed && backing !== "bare") {
       // Web: the guitar live, on the same grid (each pass is restarted by the backing's end).
       const seq: { midi: number; at: number }[] = [];
-      part.forEach((c, k) => c.hits.forEach(([a]) => c.comp.forEach((m, s) => seq.push({ midi: m, at: (startsBeat[k] + a) * beat + s * STRUM_MS }))));
+      part.forEach((c, k) => c.hits.forEach(([a]) => (c.comp ?? []).forEach((m, s) => seq.push({ midi: m, at: (startsBeat[k] + a) * beat + s * STRUM_MS }))));
       playChordNotes(seq, settings.volume * 0.85);
     }
     if (poll.current) clearInterval(poll.current);
@@ -246,7 +246,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
     resumeWebAudio();
     initAudio();
     setPlaying(true);
-    if (backing === "swing") runSwing(i0);
+    if (backing !== "none") runSwing(i0);
     else run(i0);
   };
   const pick = (i: number) => {
@@ -293,7 +293,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
       </Pressable>
       <Pressable testID="shells-ex-tempo" onPress={() => setTempo(TEMPOS[(TEMPOS.indexOf(tempo) + 1) % TEMPOS.length])} style={styles.tempoBox}>
         <Text style={styles.tempoText}>♩ {tempo}</Text>
-        <Text style={styles.tempoSub}>{preparing ? tr("Préparation…") : backing === "swing" ? tr("Swing") : tr(rhythmMeta.name)}</Text>
+        <Text style={styles.tempoSub}>{preparing ? tr("Préparation…") : backing !== "none" ? tr("Swing") : tr(rhythmMeta.name)}</Text>
       </Pressable>
     </View>
   );
@@ -369,12 +369,15 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
         <SectionLabel>{tr("Accompagnement")}</SectionLabel>
         <ChipRow testID="shells-backing">
           <Chip testID="shells-backing-swing" label={tr("Swing : basse et batterie")} selected={backing === "swing"} onPress={() => setBacking("swing")} />
+          <Chip testID="shells-backing-bare" label={tr("Swing sans guitare")} selected={backing === "bare"} onPress={() => setBacking("bare")} />
           <Chip testID="shells-backing-none" label={tr("Guitare seule")} selected={backing === "none"} onPress={() => setBacking("none")} />
         </ChipRow>
         <Text style={styles.hint}>
           {backing === "swing"
             ? tr("Une walking bass, la ride et le charley sur 2 et 4, en swing. La guitare joue les shells par-dessus.")
-            : tr("Seulement les accords à la guitare (le métronome pour garder le tempo).")}
+            : backing === "bare"
+              ? tr("La basse et la batterie seules : à toi de jouer les shells, l’écran te les montre en rythme.")
+              : tr("Seulement les accords à la guitare (le métronome pour garder le tempo).")}
         </Text>
         <SectionLabel>{tr("Rythme")}</SectionLabel>
         <ChipRow testID="shells-rhythm">

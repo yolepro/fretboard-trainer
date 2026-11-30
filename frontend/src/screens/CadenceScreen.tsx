@@ -64,7 +64,9 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
   const [idx, setIdx] = useState(0);
   const [tempo, setTempo] = useState(70);
   const [loop, setLoop] = useState(true);
-  const [rockOn, setRockOn] = useState(true); // the rock backing (Pop & rock progressions)
+  // The rock backing (Pop & rock progressions): with the guitar, bass and drums only, or off.
+  const [rockMode, setRockMode] = useState<"full" | "bare" | "off">("full");
+  const rockOn = rockMode !== "off";
   const [playing, setPlaying] = useState(false);
   useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays
   const [keyOpen, setKeyOpen] = useState(false);
@@ -131,7 +133,7 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
     },
     [],
   );
-  useEffect(stop, [cadId, keyPc, style, settings.chordStyle, rockOn, tempo]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(stop, [cadId, keyPc, style, settings.chordStyle, rockMode, tempo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The rock backing: for the Pop & rock progressions. Root bass in eighths, kick / snare / hi-hat, the guitar strumming
   // « 1, 2, 2-and, 3-and, 4 » — 1 bar per chord, mixed ahead (iOS / Android) and looped.
@@ -146,7 +148,7 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
       tones: [4, 7, 10],
       beats: 4,
       hits: ROCK_HITS,
-      comp: voicings[i].notes.map((n) => TUNING[n.string] + n.fret).sort((a, b) => a - b),
+      comp: rockMode === "bare" ? null : voicings[i].notes.map((n) => TUNING[n.string] + n.fret).sort((a, b) => a - b),
     }));
     setPreparing(true);
     await new Promise((r) => setTimeout(r, 30));
@@ -163,10 +165,10 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
     setPreparing(false);
     if (!p) return stop();
     pad.current = p;
-    if (!r.guitarMixed) {
+    if (!r.guitarMixed && rockMode !== "bare") {
       // Web: the guitar live on the same grid (one pass).
       const seq: { midi: number; at: number }[] = [];
-      part.forEach((c, k) => c.hits.forEach(([a]) => c.comp.forEach((m, j) => seq.push({ midi: m, at: (k * 4 + a) * beat + j * 15 }))));
+      part.forEach((c, k) => c.hits.forEach(([a]) => (c.comp ?? []).forEach((m, j) => seq.push({ midi: m, at: (k * 4 + a) * beat + j * 15 }))));
       playChordNotes(seq, settings.volume * 0.85);
     }
     poll.current = setInterval(() => setIdx(Math.min(part.length - 1, Math.floor((p.positionMs() % durationMs) / (4 * beat)))), 100);
@@ -281,8 +283,16 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
     );
   };
   const rockBtn = rockOk ? (
-    <Pressable testID="cadence-rock" onPress={() => setRockOn(!rockOn)} style={[styles.roundSmall, rockOn && styles.roundOn]} accessibilityLabel={tr("Accompagnement rock")} accessibilityState={{ selected: rockOn }}>
+    // Rock with the guitar → bass and drums only → off.
+    <Pressable
+      testID="cadence-rock"
+      onPress={() => setRockMode(rockMode === "full" ? "bare" : rockMode === "bare" ? "off" : "full")}
+      style={[styles.rockBtn, rockOn && styles.roundOn]}
+      accessibilityLabel={tr("Accompagnement rock")}
+      accessibilityState={{ selected: rockOn }}
+    >
       <Text style={[styles.rockText, rockOn && styles.rockTextOn]}>{tr("Rock")}</Text>
+      <Text style={styles.rockSub}>{rockMode === "full" ? tr("avec guitare") : rockMode === "bare" ? tr("basse + batt.") : tr("coupé")}</Text>
     </Pressable>
   ) : null;
   const loopBtn = (
@@ -462,6 +472,8 @@ const useStyles = makeStyles((c) => ({
   playbar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(28,30,36,0.80)" },
   roundSmall: { width: 42, height: 42, borderRadius: 21, borderWidth: 1, borderColor: c.border, alignItems: "center", justifyContent: "center" },
   roundOn: { borderColor: c.brandPrimary, backgroundColor: c.brandTertiary },
+  rockBtn: { height: 42, minWidth: 42, paddingHorizontal: 8, borderRadius: 21, borderWidth: 1, borderColor: c.border, alignItems: "center", justifyContent: "center" },
+  rockSub: { fontFamily: fonts.text, fontSize: 9, color: c.onSurfaceTertiary },
   rockText: { fontFamily: fonts.text, fontSize: 11, fontWeight: "700", color: c.onSurfaceTertiary },
   rockTextOn: { color: c.brandPrimary },
   tempo: { flex: 1, height: 42, borderRadius: 21, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
