@@ -1,0 +1,361 @@
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { CaretLeft, Play, Repeat, Stop } from "phosphor-react-native";
+
+import { useKeepAwakeWhile } from "@/src/keepAwake";
+import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
+import { Chip, ChipRow, SectionLabel } from "@/src/components/Chip";
+import { Fretboard, fitScale, type ChordMark } from "@/src/components/Fretboard";
+import { KeyWheel } from "@/src/components/KeyWheel";
+import { Pill, PillRow } from "@/src/components/Pill";
+import { Sheet } from "@/src/components/Sheet";
+import { StudioBackground } from "@/src/components/StudioBackground";
+import { initAudio, playChordNotes, playNote, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
+import { resumeWebAudio } from "@/src/audio/webAudio";
+import { CADENCES } from "@/src/music/cadences";
+import { guideChords, guideProgById, moveTag, movesOf, type GuideChord } from "@/src/music/guides";
+import { BASSES, RHYTHMS, attacksOf, progressionShells, type Bass, type ShellRhythm } from "@/src/music/shells";
+import { cellKey, pcOf, type BoxWindow, type DegreeKey } from "@/src/music/theory";
+import { usesNativeTabs } from "@/src/navigation";
+import { useSettings } from "@/src/settings";
+import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
+import { tr } from "@/src/i18n";
+
+const TEMPOS = [60, 70, 80, 90, 100, 120];
+const BARS = [1, 2, 4];
+const NO_DEGREES = new Map();
+const NO_LAYERS = new Set<DegreeKey>();
+const TURQUOISE = "#2DD4BF";
+const STRUM_MS = 18; // the strings of a strum, low to high
+
+/**
+ * S’exercer › Arpèges › Shell voicings (FS-53): a chord progression played with shells (root + 3rd + 7th). The bass
+ * goes from the low E to the A so that the hand stays in one area; the voice that just moved is ringed, the next chord
+ * shown as rings. Played on the guitar samples in a Charleston rhythm (or one attack per bar), in a loop.
+ */
+export function ShellsScreen({ onBack }: { onBack: () => void }) {
+  const insets = useSafeAreaInsets();
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const { settings, nameOf } = useSettings();
+  const { width, height } = useWindowDimensions();
+  const landscape = width > height;
+
+  const [keyPc, setKeyPc] = useState(0); // C
+  const [keyOpen, setKeyOpen] = useState(false);
+  const [progId, setProgId] = useState("251");
+  const [startBass, setStartBass] = useState<Bass>(5);
+  const [rhythm, setRhythm] = useState<ShellRhythm>("charleston");
+  const [bars, setBars] = useState(1);
+  const [show, setShow] = useState<"degree" | "note">("degree");
+  const [sheet, setSheet] = useState<"prog" | "settings" | null>(null);
+  const [at, setAt] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  useKeepAwakeWhile(playing);
+  const [loop, setLoop] = useState(true);
+  const [tempo, setTempo] = useState(90);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const loopRef = useRef(loop);
+  loopRef.current = loop;
+
+  const prog = guideProgById(progId);
+  const chords = useMemo(() => guideChords(prog, keyPc), [prog, keyPc]);
+  const n = chords.length;
+  const i0 = Math.min(at, n - 1);
+  const cur = chords[i0];
+  const prevChord = chords[(i0 - 1 + n) % n];
+  const shells = useMemo(() => progressionShells(chords, startBass, Math.min(settings.fretCount, 15)), [chords, startBass, settings.fretCount]);
+  const shell = shells[i0];
+  const nextShell = shells[(i0 + 1) % n];
+  const nameOfChord = (ch: GuideChord) => `${nameOf(ch.root)}${ch.quality}`;
+
+  const marks = useMemo(() => {
+    const m = new Map<string, ChordMark>();
+    const prevPcs = new Set([prevChord.third, prevChord.seventh]);
+    const here = new Set(shell.notes.map((x) => cellKey(x.string, x.fret)));
+    nextShell.notes.forEach((x) => {
+      const k = cellKey(x.string, x.fret);
+      if (!here.has(k)) m.set(k, { kind: "ghost", degree: x.role, label: "" });
+    });
+    shell.muted.forEach((s) => m.set(cellKey(s, 0), { kind: "muted", degree: "root", label: "×" }));
+    shell.notes.forEach((x) => {
+      const pc = pcOf(x.midi);
+      const guide = x.role === "third" || x.role === "seventh";
+      m.set(cellKey(x.string, x.fret), { kind: "played", degree: x.role, label: show === "note" ? nameOf(pc) : x.label, ring: guide && !prevPcs.has(pc) });
+    });
+    return m;
+  }, [shell, nextShell, prevChord, show, nameOf]);
+  const windowRange: BoxWindow = { min: shell.min, max: shell.max, cells: new Set(shell.notes.map((x) => cellKey(x.string, x.fret))) };
+  const moves = useMemo(() => movesOf(prevChord, cur), [prevChord, cur]);
+
+  // ---------- sound: the guitar, strummed in the chosen rhythm ----------
+  useEffect(() => {
+    preloadNotes(Array.from({ length: 30 }, (_, i) => 40 + i));
+    return () => {
+      timers.current.forEach(clearTimeout);
+      stopChordNotes();
+    };
+  }, []);
+  const stop = () => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    stopChordNotes();
+    setPlaying(false);
+  };
+  useEffect(stop, [keyPc, progId, startBass, rhythm, bars, tempo]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => setAt(0), [progId]);
+
+  const run = (from: number) => {
+    const beat = 60000 / tempo;
+    const bar = 4 * beat;
+    const seq: { midi: number; at: number }[] = [];
+    const starts: number[] = [];
+    let t = 0;
+    for (let i = from; i < n; i++) {
+      starts.push(t);
+      const midis = shells[i].notes.map((x) => x.midi).sort((a, b) => a - b);
+      for (let b = 0; b < bars; b++)
+        attacksOf(rhythm).forEach((a) => midis.forEach((m, k) => seq.push({ midi: m, at: t + b * bar + a * beat + k * STRUM_MS })));
+      t += bars * bar;
+    }
+    playChordNotes(seq, settings.volume * 0.85);
+    starts.forEach((s, k) => timers.current.push(setTimeout(() => setAt(from + k), s)));
+    timers.current.push(setTimeout(() => (loopRef.current ? run(0) : setPlaying(false)), t));
+  };
+  const play = () => {
+    if (playing) return stop();
+    resumeWebAudio();
+    initAudio();
+    setPlaying(true);
+    run(i0);
+  };
+  const pick = (i: number) => {
+    stop();
+    setAt(i);
+    resumeWebAudio();
+    initAudio();
+    playChordNotes(shells[i].notes.map((x, k) => ({ midi: x.midi, at: k * STRUM_MS })), settings.volume * 0.85);
+  };
+  const onNotePress = (midi: number) => {
+    resumeWebAudio();
+    playNote(midi, settings.volume);
+  };
+
+  // ---------- pieces ----------
+  const roleName = (r: "third" | "seventh") => (r === "third" ? tr("3ce") : tr("7e"));
+  const rhythmMeta = RHYTHMS.find((r) => r.id === rhythm)!;
+  const keyLabel = prog.minor ? tr("{k} · en {m}", { k: nameOf(keyPc), m: `${nameOf(pcOf(keyPc + 9))}m` }) : nameOf(keyPc);
+  const keyPill = <Pill testID="pill-key" label={keyLabel} accent onPress={() => setKeyOpen(true)} />;
+  const progPill = <Pill testID="pill-shells-prog" label={tr(prog.name)} onPress={() => setSheet("prog")} />;
+  const settingsPill = <Pill testID="pill-shells-settings" label={`${tr(rhythmMeta.name)} · ${tr("{n} mes.", { n: bars })}`} onPress={() => setSheet("settings")} />;
+  const back = (
+    <Pressable testID="shells-ex-back" onPress={onBack} style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]} accessibilityLabel={tr("S’exercer")} hitSlop={6}>
+      <CaretLeft size={20} color={colors.onSurface} weight="bold" />
+    </Pressable>
+  );
+  const playBtn = (small: boolean) => (
+    <Pressable testID="shells-ex-play" onPress={play} style={({ pressed }) => [styles.playRound, small && styles.playSmall, pressed && styles.pressed]} accessibilityLabel={playing ? tr("Arrêter") : tr("Écouter")}>
+      {playing ? <Stop size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" /> : <Play size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" />}
+    </Pressable>
+  );
+  const transport = (
+    <View style={styles.transport}>
+      <Pressable testID="shells-ex-loop" onPress={() => setLoop(!loop)} style={[styles.smallBtn, loop && styles.smallBtnOn]} accessibilityLabel={tr("Boucle")}>
+        <Repeat size={18} color={loop ? colors.brandPrimary : colors.onSurfaceTertiary} weight="bold" />
+      </Pressable>
+      <Pressable testID="shells-ex-tempo" onPress={() => setTempo(TEMPOS[(TEMPOS.indexOf(tempo) + 1) % TEMPOS.length])} style={styles.tempoBox}>
+        <Text style={styles.tempoText}>♩ {tempo}</Text>
+        <Text style={styles.tempoSub}>{tr(rhythmMeta.name)}</Text>
+      </Pressable>
+    </View>
+  );
+  const current = (
+    <View style={styles.curRow}>
+      <Text style={styles.curChord} numberOfLines={1}>
+        {nameOfChord(cur)}
+      </Text>
+      <Text style={styles.curSub}>{shell.bass === 6 ? tr("Basse sur Mi") : tr("Basse sur La")} · {tr("case {n}", { n: shell.rootFret })}</Text>
+    </View>
+  );
+  const fretboard = (scale: number, rowH: number) => (
+    <Fretboard fretScale={scale} rowH={rowH} degreeMap={NO_DEGREES} visibleLayers={NO_LAYERS} labelMode="degree" showNeutral={false} nameOf={nameOf} onNotePress={onNotePress} windowRange={windowRange} marks={marks} />
+  );
+  const movesBox = (
+    <View style={styles.explain} testID="shells-moves">
+      {moves.map((mv, i) => {
+        const p = { a: nameOf(mv.from), r: roleName(mv.fromRole), p: nameOfChord(prevChord), b: nameOf(mv.to), r2: roleName(mv.toRole), c: nameOfChord(cur) };
+        return (
+          <Text key={i} style={styles.explainLine}>
+            <Text style={[styles.tag, mv.semis !== 0 && styles.tagMoved]}>{moveTag(mv.semis)} </Text>
+            {mv.semis === 0 ? tr("{a} ({r} de {p}) reste : c’est la {r2} de {c}.", p) : tr("{a} ({r} de {p}) → {b}, la {r2} de {c}.", p)}
+          </Text>
+        );
+      })}
+    </View>
+  );
+  const chip = (ch: GuideChord, i: number, w: number | undefined, compact: boolean) => (
+    <Pressable key={i} testID={`shells-step-${i}`} onPress={() => pick(i)} style={({ pressed }) => [compact ? styles.stepRow : styles.step, w !== undefined ? { width: w } : { flex: 1 }, i === i0 && styles.stepOn, pressed && styles.pressed]}>
+      <Text style={styles.stepChord} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+        {nameOfChord(ch)}
+      </Text>
+      <Text style={styles.stepSub}>{shells[i].bass === 6 ? "Mi" : "La"}</Text>
+    </Pressable>
+  );
+  const timeline = (avail: number, column: boolean) => {
+    const per = column ? (n >= 4 ? 2 : 1) : Math.min(n, 6);
+    const w = Math.floor((avail - (per - 1) * 4) / per);
+    return <View style={styles.timeline}>{chords.map((ch, i) => chip(ch, i, n > 6 || column ? w : undefined, column))}</View>;
+  };
+  const sheets = (
+    <>
+      <KeyWheel visible={keyOpen} rootPc={keyPc} nameOf={nameOf} onClose={() => setKeyOpen(false)} onChange={setKeyPc} />
+      <Sheet visible={sheet === "prog"} onClose={() => setSheet(null)} title={tr("Progression d’accords")} testID="shells-prog-sheet">
+        {CADENCES.map((g) => (
+          <View key={g.id}>
+            <SectionLabel>{tr(g.name)}</SectionLabel>
+            <ChipRow>
+              {g.items.map((c) => (
+                <Chip key={c.id} testID={`shells-prog-${c.id}`} label={tr(c.name)} selected={progId === c.id} onPress={() => { setProgId(c.id); setSheet(null); }} />
+              ))}
+            </ChipRow>
+          </View>
+        ))}
+        <Text style={styles.hint}>{chords.map(nameOfChord).join(" – ")}</Text>
+      </Sheet>
+      <Sheet visible={sheet === "settings"} onClose={() => setSheet(null)} title={tr("Réglages de l’exercice")} testID="shells-settings">
+        <SectionLabel>{tr("Rythme")}</SectionLabel>
+        <ChipRow testID="shells-rhythm">
+          {RHYTHMS.map((r) => (
+            <Chip key={r.id} testID={`shells-rhythm-${r.id}`} label={tr(r.name)} selected={rhythm === r.id} onPress={() => setRhythm(r.id)} />
+          ))}
+        </ChipRow>
+        <Text style={styles.hint}>{tr(rhythmMeta.hint)}</Text>
+        <SectionLabel>{tr("Premier accord")}</SectionLabel>
+        <ChipRow testID="shells-start">
+          {BASSES.map((b) => (
+            <Chip key={b.id} testID={`shells-start-${b.id}`} label={tr(b.name)} selected={startBass === b.id} onPress={() => setStartBass(b.id)} />
+          ))}
+        </ChipRow>
+        <Text style={styles.hint}>{tr("Ensuite la basse passe de Mi à La pour que la main reste au même endroit.")}</Text>
+        <SectionLabel>{tr("Mesures par accord")}</SectionLabel>
+        <ChipRow testID="shells-bars">
+          {BARS.map((b) => (
+            <Chip key={b} testID={`shells-bars-${b}`} label={String(b)} selected={bars === b} onPress={() => setBars(b)} />
+          ))}
+        </ChipRow>
+        <SectionLabel>{tr("Sur le manche")}</SectionLabel>
+        <ChipRow testID="shells-show">
+          <Chip testID="shells-show-degree" label={tr("Degrés (3, ♭7…)")} selected={show === "degree"} onPress={() => setShow("degree")} />
+          <Chip testID="shells-show-note" label={tr("Noms des notes")} selected={show === "note"} onPress={() => setShow("note")} />
+        </ChipRow>
+      </Sheet>
+    </>
+  );
+
+  if (landscape) {
+    const availW = width - insets.left - insets.right - 2 * spacing.lg;
+    const sideW = Math.round(Math.max(230, availW * 0.3));
+    const leftW = availW - sideW - spacing.md;
+    return (
+      <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="shells-ex-screen">
+        <StudioBackground />
+        <View style={[styles.header, styles.headerLand, { paddingTop: insets.top + spacing.xs, paddingRight: LANDSCAPE_NAV_W + spacing.md }]}>
+          {back}
+          <Text style={[styles.title, styles.titleLand]} numberOfLines={1}>
+            {tr("Shell voicings")}
+          </Text>
+          <View style={{ flex: 1 }} />
+          {transport}
+          {playBtn(true)}
+        </View>
+        <View style={[styles.body, { paddingBottom: insets.bottom + spacing.sm }]}>
+          <View style={{ width: leftW, gap: spacing.sm }}>
+            {current}
+            {fretboard(fitScale(leftW, 15), 26)}
+            <View style={styles.sidePills}>
+              {keyPill}
+              {progPill}
+              {settingsPill}
+            </View>
+          </View>
+          <ScrollView style={{ width: sideW }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
+            {timeline(sideW, true)}
+            {movesBox}
+          </ScrollView>
+        </View>
+        {sheets}
+      </View>
+    );
+  }
+
+  const contentW = width - insets.left - insets.right - 2 * spacing.lg;
+  return (
+    <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="shells-ex-screen">
+      <StudioBackground />
+      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
+        {back}
+        <Text style={styles.title} numberOfLines={1}>
+          {tr("Shell voicings")}
+        </Text>
+      </View>
+      <PillRow testID="shells-pills">
+        {keyPill}
+        {progPill}
+        {settingsPill}
+      </PillRow>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {timeline(contentW, false)}
+        {current}
+        <View style={styles.bleed}>{fretboard(1, 30)}</View>
+        {movesBox}
+      </ScrollView>
+      <View style={[styles.bottom, { paddingBottom: (usesNativeTabs ? insets.bottom : 0) + spacing.sm }]}>
+        <View style={styles.playbar}>
+          {transport}
+          <View style={{ flex: 1 }} />
+          {playBtn(false)}
+        </View>
+      </View>
+      {sheets}
+    </View>
+  );
+}
+
+const useStyles = makeStyles((c) => ({
+  screen: { flex: 1, backgroundColor: c.surface },
+  header: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.md, minHeight: 48 },
+  headerLand: { gap: spacing.sm, paddingBottom: spacing.xs },
+  backBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  title: { flex: 1, fontFamily: fonts.display, fontSize: 21, fontWeight: "700", color: c.onSurface },
+  titleLand: { flex: 0, flexShrink: 1, fontSize: 16 },
+  content: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.lg, gap: spacing.sm },
+  bleed: { marginHorizontal: -spacing.lg },
+  body: { flex: 1, flexDirection: "row", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
+  timeline: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
+  sidePills: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
+  step: { minWidth: 0, height: 52, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 2 },
+  stepRow: { height: 34, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 6, gap: 4 },
+  stepOn: { borderColor: c.brandPrimary, borderWidth: 2, backgroundColor: "#2A2215" },
+  stepChord: { flexShrink: 1, fontFamily: fonts.text, fontSize: 12, fontWeight: "700", color: c.onSurface },
+  stepSub: { fontFamily: fonts.text, fontSize: 10.5, fontWeight: "600", color: c.onSurfaceTertiary },
+  curRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: spacing.sm },
+  curChord: { flexShrink: 1, fontFamily: fonts.display, fontSize: 24, fontWeight: "700", color: c.onSurface },
+  curSub: { fontFamily: fonts.text, fontSize: 12, fontWeight: "600", color: c.onSurfaceTertiary },
+  explain: { gap: 4, padding: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary },
+  explainLine: { fontFamily: fonts.text, fontSize: 13, lineHeight: 19, color: c.onSurfaceSecondary },
+  tag: { fontWeight: "700", color: c.onSurfaceTertiary },
+  tagMoved: { color: TURQUOISE },
+  hint: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary, lineHeight: 17, paddingHorizontal: spacing.lg },
+  bottom: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
+  playbar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(28,30,36,0.80)" },
+  transport: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  smallBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "transparent" },
+  smallBtnOn: { borderColor: c.brandPrimary },
+  tempoBox: { paddingHorizontal: spacing.sm },
+  tempoText: { fontFamily: fonts.display, fontSize: 15, fontWeight: "700", color: c.onSurface },
+  tempoSub: { fontFamily: fonts.text, fontSize: 11, color: c.onSurfaceTertiary },
+  playRound: { width: 48, height: 48, borderRadius: 24, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },
+  playSmall: { width: 40, height: 40, borderRadius: 20 },
+  pressed: { opacity: 0.85 },
+}));

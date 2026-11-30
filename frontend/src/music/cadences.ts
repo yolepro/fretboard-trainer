@@ -65,7 +65,7 @@ export type ChordStyle = "simple" | "triads" | "four";
 export const CHORD_STYLES: { id: ChordStyle; name: string; meta: string }[] = [
   { id: "simple", name: "Accords simples", meta: "Fondamentale à la basse, sur la corde de Mi ou de La : la main se déplace d’un accord à l’autre." },
   { id: "triads", name: "Triades en position", meta: "Sans changer de position : chaque accord sur 3 cordes voisines, dans le renversement qui tombe sous la main." },
-  { id: "four", name: "Accords à 4 sons en position", meta: "Sans changer de position : toutes les notes de l’accord à 4 sons (∆7, m7, 7, ø) dans la position." },
+  { id: "four", name: "Accords à 4 sons en position", meta: "Sans changer de position : l’accord à 4 sons (∆7, m7, 7, ø) sur 4 cordes, les voix bougent le moins possible." },
 ];
 
 export type Chord = { root: number; quality: string; roman: string; pcs: number[] };

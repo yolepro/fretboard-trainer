@@ -10,6 +10,7 @@ import { ExplorerScreen, type ExploreMode } from "@/src/screens/ExplorerScreen";
 import { ChordShapeScreen, type ShapeKind } from "@/src/screens/ChordShapeScreen";
 import { HarmonyScreen } from "@/src/screens/HarmonyScreen";
 import { CadenceScreen } from "@/src/screens/CadenceScreen";
+import { ShellFormsScreen } from "@/src/screens/ShellFormsScreen";
 import { usesNativeTabs } from "@/src/navigation";
 import { useSettings } from "@/src/settings";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
@@ -17,7 +18,7 @@ import { tr } from "@/src/i18n";
 import { useTabReset } from "@/src/tabNav";
 
 type Filter = "all" | "chords" | "arps" | "harmony" | "scales";
-type Item = { id: string; name: string; meta: string; open?: { explore: ExploreMode } | { shape: ShapeKind } | { lesson: "degrees" } | { cadence: true }; bible?: boolean; soon?: boolean };
+type Item = { id: string; name: string; meta: string; open?: { explore: ExploreMode } | { shape: ShapeKind } | { lesson: "degrees" } | { cadence: true } | { shells: true }; bible?: boolean; soon?: boolean };
 type Group = { id: string; filter: Exclude<Filter, "all">; title: string; lead: string; isNew?: boolean; items: Item[] };
 
 /** Explorer: the families and their cards. Edit names here. */
@@ -32,6 +33,7 @@ const GROUPS: Group[] = [
       { id: "barre", name: "Accords barrés", meta: "Forme de Mi, forme de La · majeur, mineur, 7, m7, maj7", open: { shape: "barre" } },
       { id: "power", name: "Power chords", meta: "1-5 et 1-5-8 · fondamentale sur Mi, La ou Ré", open: { shape: "power" } },
       { id: "caged", name: "Système CAGED", meta: "Les 5 formes d’un accord le long du manche", open: { shape: "caged" } },
+      { id: "shells", name: "Shell voicings", meta: "1 – 3 – 7 : la fondamentale, la 3ce et la 7e · basse sur Mi ou sur La · ∆7, m7, 7, ø", open: { shells: true } },
       { id: "three", name: "Accords à 3 sons", meta: "Triades sur 3 cordes · 3 renversements", soon: true },
       { id: "four", name: "Accords à 4 sons", meta: "Septièmes en Drop 2 et Drop 3 · 4 renversements", soon: true },
     ],
@@ -90,6 +92,7 @@ export default function ExplorerTab() {
   if (view && "shape" in view) return <ChordShapeScreen key={view.shape} kind={view.shape} onBack={back} />;
   if (view && "lesson" in view) return <HarmonyScreen onBack={back} />;
   if (view && "cadence" in view) return <CadenceScreen onBack={back} />;
+  if (view && "shells" in view) return <ShellFormsScreen onBack={back} />;
 
   const groups = filter === "all" ? GROUPS : GROUPS.filter((g) => g.filter === filter);
   const bottom = usesNativeTabs || landscape ? insets.bottom : 0;

@@ -14,12 +14,11 @@ export type GuideChord = {
 };
 export type GuideNote = { string: number; fret: number; midi: number; role: "third" | "seventh" | "root" };
 
-export type Voice = "two" | "position" | "line" | "shell";
+export type Voice = "two" | "position" | "line"; // (« with the root » became its own exercise: Shell voicings)
 export const VOICES: { id: Voice; name: string; hint: string }[] = [
   { id: "two", name: "Sur 2 cordes", hint: "Cordes de Ré et Sol : deux doigts, une case de déplacement au plus. Le plus compact." },
   { id: "position", name: "Dans la position", hint: "Toutes les 3ces et 7es de la position : on voit les voix sur tout le bloc." },
   { id: "line", name: "Une ligne", hint: "Une seule note par accord, la plus proche de la précédente : une vraie ligne mélodique." },
-  { id: "shell", name: "Avec la fondamentale", hint: "Fondamentale + 3ce + 7e (accord « shell ») : pour accompagner avec." },
 ];
 export type GuideShow = "degree" | "note";
 export const GUIDE_BARS = [1, 2, 4];
@@ -85,21 +84,6 @@ export function twoStringVoicings(chords: GuideChord[], centre: number, maxFret:
     }
     prev = best;
     return best;
-  });
-}
-
-/** Avec la fondamentale: the pair on D-G plus the root on the A or low E string, the one closest to the pair. */
-export function shellVoicings(chords: GuideChord[], centre: number, maxFret: number): GuideNote[][] {
-  return twoStringVoicings(chords, centre, maxFret).map((pair, i) => {
-    const mid = (pair[0].fret + pair[1].fret) / 2;
-    let best: GuideNote | null = null;
-    [5, 4].forEach((s) => {
-      for (let f = 0; f <= maxFret; f++) {
-        if (pcOf(TUNING[s] + f) !== chords[i].root) continue;
-        if (!best || Math.abs(f - mid) < Math.abs(best.fret - mid)) best = note(s, f, "root");
-      }
-    });
-    return best ? [best, ...pair] : pair;
   });
 }
 

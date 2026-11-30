@@ -18,7 +18,7 @@ export type ExercisePreset = {
   family: Family;
   name: string;
   meta: string;
-  subject: "scale" | "arp" | "pairs" | "modes" | "guides"; // modes, guides: their own screens (ModesScreen, GuidesScreen)
+  subject: "scale" | "arp" | "pairs" | "modes" | "guides" | "shells"; // modes, guides: their own screens (ModesScreen, GuidesScreen)
   exerciseId?: ExerciseId;
   horizontal: boolean;
   arpKind?: "shapes" | "twoStrings";
@@ -49,6 +49,7 @@ export const PRESETS: ExercisePreset[] = [
   { id: "arp-h", family: "Arpèges", name: "Enchaînement d’arpèges", meta: "D’un schéma au voisin, vers la caisse ou le sillet", subject: "arp", horizontal: true, arpKind: "shapes" },
   { id: "arp-2", family: "Arpèges", name: "Triades sur 2 cordes", meta: "Mi-La, Ré-Sol, Si-Mi · avec ou sans la 7e", subject: "arp", horizontal: true, arpKind: "twoStrings" },
   { id: "guides", family: "Arpèges", name: "Les notes guides", meta: "La 3ce et la 7e de chaque accord : une progression d’accords qui avance d’une case à la fois", subject: "guides", horizontal: false },
+  { id: "shells", family: "Arpèges", name: "Shell voicings", meta: "Une progression d’accords en 1 – 3 – 7, la basse entre Mi et La · rythme Charleston", subject: "shells", horizontal: false },
   { id: "broken-3", family: "Gammes brisées", name: "Gammes brisées par 3", meta: "123 · 234 · 345, 321 · 432 · 543, 124 · 235… ou ton motif · en triolets", subject: "scale", exerciseId: "broken", pattern: "p3", horizontal: false },
   { id: "broken-4", family: "Gammes brisées", name: "Gammes brisées par 4", meta: "1234 · 2345, 4321 · 5432, 3135 · 4246… ou ton motif · en doubles croches", subject: "scale", exerciseId: "broken", pattern: "p4", horizontal: false },
   { id: "modes", family: "Modes", name: "Les modes sur une tonique", meta: "Lydien → Locrien sur la même tonique : une note change à chaque accord", subject: "modes", horizontal: false },

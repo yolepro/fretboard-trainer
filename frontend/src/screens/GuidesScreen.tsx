@@ -26,7 +26,6 @@ import {
   moveTag,
   movesOf,
   positionNotes,
-  shellVoicings,
   twoStringVoicings,
   type GuideChord,
   type GuideNote,
@@ -118,7 +117,6 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
   const pairs = useMemo(() => twoStringVoicings(chords, (lo + hi) / 2, maxFret), [chords, lo, hi, maxFret]);
   const voicings = useMemo<GuideNote[][]>(() => {
     if (voice === "two") return pairs;
-    if (voice === "shell") return shellVoicings(chords, (lo + hi) / 2, maxFret);
     if (voice === "line") return lineNotes(chords, lo, hi);
     return chords.map((ch) => positionNotes(ch, lo, hi));
   }, [voice, pairs, chords, lo, hi, maxFret]);
