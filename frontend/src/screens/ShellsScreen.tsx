@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CaretLeft, Play, Repeat, Stop } from "phosphor-react-native";
+import { CaretLeft, Metronome, Play, Repeat, Stop } from "phosphor-react-native";
 
 import { useKeepAwakeWhile } from "@/src/keepAwake";
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
@@ -11,7 +11,7 @@ import { KeyWheel } from "@/src/components/KeyWheel";
 import { Pill, PillRow } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
 import { StudioBackground } from "@/src/components/StudioBackground";
-import { initAudio, playChordNotes, playNote, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
+import { initAudio, playChordNotes, playClick, playNote, preloadClicks, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
 import { resumeWebAudio } from "@/src/audio/webAudio";
 import { CADENCES } from "@/src/music/cadences";
 import { guideChords, guideProgById, moveTag, movesOf, type GuideChord } from "@/src/music/guides";
@@ -55,12 +55,19 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
   useKeepAwakeWhile(playing);
   const [loop, setLoop] = useState(true);
   const [tempo, setTempo] = useState(90);
+  const [metronome, setMetronome] = useState(true);
+  const metroRef = useRef(metronome);
+  metroRef.current = metronome;
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const loopRef = useRef(loop);
   loopRef.current = loop;
 
   const prog = guideProgById(progId);
-  const chords = useMemo(() => guideChords(prog, keyPc), [prog, keyPc]);
+  // An odd number of chords gets one more bar (the last chord again): the Charleston phrases go by 2 bars.
+  const chords = useMemo(() => {
+    const c = guideChords(prog, keyPc);
+    return c.length % 2 ? [...c, c[c.length - 1]] : c;
+  }, [prog, keyPc]);
   const n = chords.length;
   const i0 = Math.min(at, n - 1);
   const cur = chords[i0];
@@ -92,6 +99,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
   // ---------- sound: the guitar, strummed in the chosen rhythm ----------
   useEffect(() => {
     preloadNotes(Array.from({ length: 30 }, (_, i) => 40 + i));
+    preloadClicks();
     return () => {
       timers.current.forEach(clearTimeout);
       stopChordNotes();
@@ -120,6 +128,9 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
       t += bars * bar;
     }
     playChordNotes(seq, settings.volume * 0.85);
+    // The metronome: every beat, the 1 of each bar accented (switchable while it plays).
+    for (let b = 0; b * beat < t - 1; b++)
+      timers.current.push(setTimeout(() => metroRef.current && playClick(b % 4 === 0 ? 0 : 1, settings.volume * 0.7), b * beat));
     starts.forEach((s, k) => timers.current.push(setTimeout(() => setAt(from + k), s)));
     timers.current.push(setTimeout(() => (loopRef.current ? run(0) : setPlaying(false)), t));
   };
@@ -163,6 +174,9 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
     <View style={styles.transport}>
       <Pressable testID="shells-ex-loop" onPress={() => setLoop(!loop)} style={[styles.smallBtn, loop && styles.smallBtnOn]} accessibilityLabel={tr("Boucle")}>
         <Repeat size={18} color={loop ? colors.brandPrimary : colors.onSurfaceTertiary} weight="bold" />
+      </Pressable>
+      <Pressable testID="shells-ex-metronome" onPress={() => setMetronome(!metronome)} style={[styles.smallBtn, metronome && styles.smallBtnOn]} accessibilityLabel={tr("Métronome")} accessibilityState={{ selected: metronome }}>
+        <Metronome size={18} color={metronome ? colors.brandPrimary : colors.onSurfaceTertiary} weight="bold" />
       </Pressable>
       <Pressable testID="shells-ex-tempo" onPress={() => setTempo(TEMPOS[(TEMPOS.indexOf(tempo) + 1) % TEMPOS.length])} style={styles.tempoBox}>
         <Text style={styles.tempoText}>♩ {tempo}</Text>
