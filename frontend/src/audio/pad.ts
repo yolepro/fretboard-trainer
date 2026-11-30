@@ -16,22 +16,23 @@ export type PadChord = { bass: number | null; notes: number[]; ms: number }; // 
 const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
 
 /** The mix of the whole run (mono, RATE). */
-export function synthPads(chords: PadChord[], volume: number): Float32Array {
+export function synthPads(chords: PadChord[], volume: number, rate = RATE): Float32Array {
+  // rate: 16 kHz by default; the samples' rate when guitar notes are mixed in too (Modes, relative modes).
   const total = chords.reduce((s, c) => s + c.ms, 0);
-  const n = Math.ceil((total / 1000) * RATE);
+  const n = Math.ceil((total / 1000) * rate);
   const out = new Float32Array(n);
-  const ATTACK = 0.45 * RATE;
-  const RELEASE = 0.7 * RATE; // overlaps the next chord: a smooth crossfade
+  const ATTACK = 0.45 * rate;
+  const RELEASE = 0.7 * rate; // overlaps the next chord: a smooth crossfade
   const DETUNE = [0.9965, 1.0035]; // ± 6 cents: the slow beating that makes it a « pad »
   let start = 0;
   chords.forEach((c, ci) => {
-    const len = Math.round((c.ms / 1000) * RATE);
+    const len = Math.round((c.ms / 1000) * rate);
     const end = Math.min(n, start + len + (ci < chords.length - 1 ? RELEASE : 0));
     const voices: { inc: number; amp: number; kind: "saw" | "sine" }[] = [];
-    c.notes.forEach((m) => DETUNE.forEach((d) => voices.push({ inc: (hz(m) * d) / RATE, amp: 0.055, kind: "saw" })));
+    c.notes.forEach((m) => DETUNE.forEach((d) => voices.push({ inc: (hz(m) * d) / rate, amp: 0.055, kind: "saw" })));
     if (c.bass !== null) {
-      voices.push({ inc: hz(c.bass) / RATE, amp: 0.32, kind: "sine" });
-      voices.push({ inc: (hz(c.bass) * 2) / RATE, amp: 0.06, kind: "sine" });
+      voices.push({ inc: hz(c.bass) / rate, amp: 0.32, kind: "sine" });
+      voices.push({ inc: (hz(c.bass) * 2) / rate, amp: 0.06, kind: "sine" });
     }
     voices.forEach((v, k) => {
       let ph = (k * 0.137) % 1; // spread phases: no click at the start
@@ -59,7 +60,7 @@ export function synthPads(chords: PadChord[], volume: number): Float32Array {
     start += len;
   });
   // A slow swell (0.15 Hz) for a little movement.
-  for (let i = 0; i < n; i++) out[i] *= 0.9 + 0.1 * Math.sin((2 * Math.PI * 0.15 * i) / RATE);
+  for (let i = 0; i < n; i++) out[i] *= 0.9 + 0.1 * Math.sin((2 * Math.PI * 0.15 * i) / rate);
   return out;
 }
 

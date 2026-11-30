@@ -79,3 +79,48 @@ export function changedDegrees(prev: ModeStep | null, cur: ModeStep): number[] {
     .intervals.map((iv, i) => (iv.semi !== a[i] ? i : -1))
     .filter((i) => i >= 0);
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Relative modes: the SAME notes (the major scale of the key), the centre moving from degree to degree — C Ionien,
+// D Dorien, E Phrygien… The neck keeps one position; only the tonic (the « 1 »), the colours and the chord move.
+// ---------------------------------------------------------------------------------------------------------------
+export type Tonic = "fixed" | "relative";
+export const TONICS: { id: Tonic; name: string; hint: string }[] = [
+  { id: "fixed", name: "Fixe (modes parallèles)", hint: "Toujours la même tonique : ce sont les notes qui changent d’un mode à l’autre." },
+  { id: "relative", name: "Suit les degrés (modes relatifs)", hint: "Toujours les notes de la gamme majeure : seul le centre se déplace (C Ionien, D Dorien, E Phrygien…)." },
+];
+/** Where each mode starts in the major scale (semitones above its tonic) and its degree. */
+export const RELATIVE: Record<ModeId, { semi: number; roman: string; color: string }> = {
+  major: { semi: 0, roman: "I", color: "La 4 et la 7 majeure : le majeur « de référence »." },
+  dorian: { semi: 2, roman: "II", color: "La 6 majeure dans un mode mineur : la couleur dorienne." },
+  phrygian: { semi: 4, roman: "III", color: "La ♭2, un demi-ton au-dessus de la tonique : la couleur espagnole." },
+  lydian: { semi: 5, roman: "IV", color: "La ♯4 : le majeur « flottant » du Lydien." },
+  mixolydian: { semi: 7, roman: "V", color: "La ♭7 dans un mode majeur : la couleur blues-rock." },
+  minor: { semi: 9, roman: "VI", color: "La ♭6 et la ♭7 : le mineur naturel." },
+  locrian: { semi: 11, roman: "VII", color: "La ♭5 : le plus instable, sur un accord demi-diminué." },
+};
+export const modeRootOf = (keyPc: number, id: ModeId, tonic: Tonic) => (tonic === "relative" ? (keyPc + RELATIVE[id].semi) % 12 : keyPc);
+
+/**
+ * The guitar's line over a relative mode, in the position (`ladder`: every note of the position, low to high):
+ * from the lowest tonic up to the top of the position, down to its bottom, then back up to the starting tonic.
+ * Each tonic reached on the way rings one beat, then is played again to go on. Eighth notes; returns [midi, beats].
+ */
+export function tonicLine(ladder: number[], tonicPc: number): [number, number][] {
+  const isT = (m: number) => ((m % 12) + 12) % 12 === tonicPc;
+  const start = ladder.findIndex(isT);
+  if (start < 0) return [];
+  const path: number[] = [];
+  for (let i = start; i < ladder.length; i++) path.push(ladder[i]); // up to the top
+  for (let i = ladder.length - 2; i >= 0; i--) path.push(ladder[i]); // down to the bottom
+  for (let i = 1; i <= start; i++) path.push(ladder[i]); // back up to the first tonic
+  const out: [number, number][] = [];
+  path.forEach((m, k) => {
+    const last = k === path.length - 1;
+    if (k > 0 && isT(m) && !last) {
+      out.push([m, 1]); // the tonic rings a beat…
+      out.push([m, 0.5]); // …and is played again to go on
+    } else out.push([m, last ? 1 : 0.5]);
+  });
+  return out;
+}

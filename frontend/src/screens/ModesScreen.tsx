@@ -12,7 +12,9 @@ import { NeckArrows } from "@/src/components/NeckArrows";
 import { Pill, PillRow } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
 import { StudioBackground } from "@/src/components/StudioBackground";
-import { playNote } from "@/src/audio/sampler";
+import { playChordNotes, playNote, stopChordNotes } from "@/src/audio/sampler";
+import { mixNoteInto, pcmRate } from "@/src/audio/render";
+import { positionLadder } from "@/src/music/exercises";
 import { playPads, synthPads, type PadPlayback } from "@/src/audio/pad";
 import { resumeWebAudio } from "@/src/audio/webAudio";
 import {
@@ -20,14 +22,19 @@ import {
   COMPS,
   MODES_BRIGHT,
   ORDERS,
+  RELATIVE,
   SHOWS,
+  TONICS,
   changedDegrees,
   formulaOf,
+  modeRootOf,
   runOf,
+  tonicLine,
   type Comp,
   type ModeOrder,
   type ModeStep,
   type Show,
+  type Tonic,
 } from "@/src/music/modes";
 import { boxVariant, buildDegreeMap, cellKey, hasFullSecond, formulaDegrees, pcOf, scaleBoxes, SCALES, TUNING, type BoxWindow, type DegreeKey } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
@@ -59,6 +66,12 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
   const [bars, setBars] = useState(4);
   const [comp, setComp] = useState<Comp>("chord");
   const [show, setShow] = useState<Show>("change");
+  // Tonic: fixed (parallel modes, the notes change) or following the degrees (relative modes: same notes, the centre
+  // moves). In relative modes the guitar can play a line through the position from each new tonic (tonicLine).
+  const [tonic, setTonic] = useState<Tonic>("fixed");
+  const [guitarLine, setGuitarLine] = useState(true);
+  const relative = tonic === "relative";
+  const withLine = relative && guitarLine;
   const [sheetOpen, setSheetOpen] = useState(false);
   const [run, setRun] = useState<ModeStep[]>(MODES_BRIGHT);
   const [at, setAt] = useState(0);
@@ -74,8 +87,9 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
   const cur = run[at] ?? run[0];
   const prev = at > 0 ? run[at - 1] : null;
   const formula = formulaOf(cur.id);
-  const changed = useMemo(() => changedDegrees(prev, cur), [prev, cur]);
-  const chordName = (m: ModeStep) => `${nameOf(rootPc)}${m.chord}`;
+  const modeRoot = modeRootOf(rootPc, cur.id, tonic); // the centre of the mode being played
+  const changed = useMemo(() => (relative ? [] : changedDegrees(prev, cur)), [prev, cur, relative]);
+  const chordName = (m: ModeStep) => `${nameOf(modeRootOf(rootPc, m.id, tonic))}${m.chord}`;
 
   // The position: one of the major scale's (Pos. 1–5, numbered as everywhere else), as 1/2 and, where it fits on the
   // neck, 2/2 an octave away — all in the order of the neck (arrows). A 1/2 cut by the nut thus has its full 2/2.
@@ -113,11 +127,17 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
   const base = step?.box;
   const windowRange = useMemo<BoxWindow | null>(() => {
     if (!base) return null;
+    if (relative) return base; // the same notes for every mode: the position of the major scale
     const boxes = scaleBoxes(rootPc, formula, true).flatMap((b) => (hasFullSecond(b, settings.fretCount) ? [b, boxVariant(b, 1)] : [b]));
     const centre = (b: BoxWindow) => (b.min + b.max) / 2;
     return boxes.reduce((best, b) => (Math.abs(centre(b) - centre(base)) < Math.abs(centre(best) - centre(base)) ? b : best), boxes[0]);
-  }, [rootPc, formula, base, settings.fretCount]);
-  const degreeMap = useMemo(() => buildDegreeMap(rootPc, formula), [rootPc, formula]);
+  }, [rootPc, formula, base, settings.fretCount, relative]);
+  const degreeMap = useMemo(() => buildDegreeMap(modeRoot, formula), [modeRoot, formula]);
+  // The guitar's line for each mode of the run (relative modes) and how many bars each mode lasts (the line's length).
+  const ladder = useMemo(() => (base ? positionLadder(rootPc, MAJOR, base).map((x) => x.midi) : []), [rootPc, base]);
+  const lines = useMemo(() => run.map((m) => (withLine ? tonicLine(ladder, modeRootOf(rootPc, m.id, tonic)) : [])), [run, withLine, ladder, rootPc, tonic]);
+  const stepBars = useMemo(() => lines.map((l) => Math.max(bars, Math.ceil(l.reduce((t, x) => t + x[1], 0) / 4))), [lines, bars]);
+  const barsBefore = (i: number) => stepBars.slice(0, i).reduce((t, b) => t + b, 0);
   const visibleLayers = useMemo(() => new Set(formulaDegrees(formula)), [formula]);
   const changedPcs = useMemo(() => new Set(changed.map((i) => pcOf(rootPc + formula.intervals[i].semi))), [changed, rootPc, formula]);
   const ringCells = useMemo(() => {
@@ -143,6 +163,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     poll.current = null;
     timers.current.forEach(clearTimeout);
     timers.current = [];
+    stopChordNotes();
     setPreparing(false);
     setPlaying(false);
   };
@@ -155,25 +176,31 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     },
     [],
   );
-  useEffect(stop, [rootPc, order, bars, comp, tempo]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(stop, [rootPc, order, bars, comp, tempo, tonic, guitarLine, pIdx]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Plays the run from mode `from`; at the end, loops from the first mode (a new draw in random order). */
   const startRun = async (steps: ModeStep[], from: number) => {
     const my = ++token.current;
     const beat = 60000 / tempo;
-    const seg = bars * 4 * beat;
-    const bass = 36 + rootPc; // C2…B2
-    let chordRoot = 48 + rootPc;
-    if (chordRoot < 52) chordRoot += 12; // E3…D♯4: the pad sits under the guitar
     const part = steps.slice(from);
-    const durationMs = part.length * seg;
+    // Each mode: its own length (relative modes with the guitar: the line decides, at least `bars` bars).
+    const partLines = part.map((m) => (withLine ? tonicLine(ladder, modeRootOf(rootPc, m.id, tonic)) : []));
+    const partBars = partLines.map((l) => Math.max(bars, Math.ceil(l.reduce((t, x) => t + x[1], 0) / 4)));
+    const segs = partBars.map((b) => b * 4 * beat);
+    const starts: number[] = [];
+    let durationMs = 0;
+    segs.forEach((sg) => {
+      starts.push(durationMs);
+      durationMs += sg;
+    });
     const follow = (posMs: () => number) => {
       if (poll.current) clearInterval(poll.current);
       poll.current = setInterval(() => {
         const t = posMs();
-        const i = Math.min(part.length - 1, Math.floor(t / seg));
+        let i = 0;
+        while (i + 1 < starts.length && starts[i + 1] <= t) i++;
         setAt(from + i);
-        setBar(Math.min(bars - 1, Math.floor((t - i * seg) / (4 * beat))));
+        setBar(Math.min(partBars[i] - 1, Math.floor((t - starts[i]) / (4 * beat))));
       }, 100);
     };
     const onEnd = () => {
@@ -183,7 +210,16 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
       setRun(next);
       startRun(next, 0);
     };
-    if (comp === "none") {
+    // The guitar line, as notes: [midi, start ms, length ms].
+    const notes: [number, number, number][] = [];
+    partLines.forEach((l, k) => {
+      let b = 0;
+      l.forEach(([m, d]) => {
+        notes.push([m, starts[k] + b * beat, d * beat]);
+        b += d;
+      });
+    });
+    if (comp === "none" && !notes.length) {
       // No sound: the screen still follows the tempo.
       const t0 = Date.now();
       follow(() => Date.now() - t0);
@@ -193,13 +229,23 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     setPreparing(true);
     await new Promise((r) => setTimeout(r, 30)); // let the screen show « Préparation… »
     if (my !== token.current) return;
+    const samplesRate = notes.length ? pcmRate() : 0; // iOS / Android: the guitar is mixed into the same sound
+    const rate = samplesRate || undefined;
     const mix = synthPads(
-      part.map((m) => ({ bass, notes: comp === "chord" ? m.tones.map((t) => chordRoot + t) : [], ms: seg })),
-      settings.volume,
+      part.map((m, k) => {
+        const r = modeRootOf(rootPc, m.id, tonic);
+        let chordRoot = 48 + r;
+        if (chordRoot < 52) chordRoot += 12; // E3…D♯4: the pad sits under the guitar
+        return { bass: comp === "none" ? null : 36 + r, notes: comp === "chord" ? m.tones.map((t) => chordRoot + t) : [], ms: segs[k] };
+      }),
+      comp === "none" ? 0 : settings.volume,
+      rate,
     );
-    // The whole run from the start, looping, and the same each time: the player loops it itself (no gap).
-    const nativeLoop = loop && from === 0 && order !== "random";
-    const p = await playPads(mix, nativeLoop, onEnd);
+    if (samplesRate) notes.forEach(([m, t, d]) => mixNoteInto(mix, m, Math.round((t * samplesRate) / 1000), 0.7 * settings.volume, Math.round((d * samplesRate) / 1000)));
+    // The whole run from the start, looping, and the same each time: the player loops it itself (no gap). On the web
+    // the guitar is played live, so each pass is started again.
+    const nativeLoop = loop && from === 0 && order !== "random" && (!notes.length || !!samplesRate);
+    const p = await playPads(mix, nativeLoop, onEnd, rate);
     if (my !== token.current) {
       p?.stop();
       return;
@@ -208,6 +254,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     if (!p) return stop();
     pad.current?.stop();
     pad.current = p;
+    if (notes.length && !samplesRate) playChordNotes(notes.map(([m, t]) => ({ midi: m, at: t })), settings.volume * 0.85);
     follow(() => (nativeLoop ? p.positionMs() % durationMs : p.positionMs()));
   };
   const play = () => {
@@ -229,7 +276,14 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
   // ---------- pieces ----------
   const orderMeta = ORDERS.find((o) => o.id === order)!;
   const settingsLabel = `${order === "bright" ? tr("Clair → sombre") : tr(orderMeta.name)} · ${tr("{n} mes.", { n: bars })}`;
-  const keyPill = <Pill testID="pill-key" label={nameOf(rootPc)} accent onPress={() => setKeyOpen(true)} />;
+  const keyPill = <Pill testID="pill-key" label={relative ? tr("Gamme de {k}", { k: nameOf(rootPc) }) : nameOf(rootPc)} accent onPress={() => setKeyOpen(true)} />;
+  const orderHint = relative
+    ? order === "scale"
+      ? tr("I → VII : C Ionien, D Dorien, E Phrygien, F Lydien, G Mixolydien, A Éolien, B Locrien (en C).")
+      : order === "bright"
+        ? tr("Du plus clair au plus sombre : IV (Lydien), I, V, II, VI, III, VII (Locrien).")
+        : tr("Un degré tiré au sort à chaque accord : pour reconnaître la couleur sans s’y attendre.")
+    : tr(orderMeta.hint);
   const settingsPill = <Pill testID="pill-modes-settings" label={settingsLabel} onPress={() => setSheetOpen(true)} />;
   const playBtn = (small: boolean) => (
     <Pressable testID="modes-play" onPress={play} style={({ pressed }) => [styles.playRound, small && styles.playSmall, pressed && styles.pressed]} accessibilityLabel={playing ? tr("Arrêter") : tr("Écouter")}>
@@ -241,7 +295,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
       <Text style={styles.curChord} numberOfLines={1}>
         {chordName(cur)} <Text style={styles.curMode}>{tr(cur.name)}</Text>
       </Text>
-      <Text style={styles.barText}>{tr("Mesure {n} / {t}", { n: at * bars + bar + 1, t: run.length * bars })}</Text>
+      <Text style={styles.barText}>{tr("Mesure {n} / {t}", { n: barsBefore(at) + bar + 1, t: barsBefore(run.length) })}</Text>
     </View>
   );
   const fretboard = (scale: number, rowH: number) => (
@@ -280,8 +334,14 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
       ))}
     </View>
   );
-  const changeText =
-    order === "bright" ? (
+  const changeText = relative ? (
+    <Text style={styles.explain}>
+      <Text style={styles.explainHead}>
+        {tr("Même gamme de {k}, centrée sur {c} (degré {r}).", { k: nameOf(rootPc), c: nameOf(modeRoot), r: RELATIVE[cur.id].roman })}{" "}
+      </Text>
+      {tr(RELATIVE[cur.id].color)}
+    </Text>
+  ) : order === "bright" ? (
       <Text style={styles.explain}>
         <Text style={styles.explainHead}>{tr(cur.change)} </Text>
         {tr(cur.text)}
@@ -297,7 +357,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
           tr(orderMeta.hint)
         )}
       </Text>
-    );
+  );
   const timeline = (column: boolean) => (
     <View style={column ? styles.timelineCol : styles.timeline}>
       {run.map((m, i) => {
@@ -312,7 +372,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
             </Text>
             {column ? null : (
               <View style={styles.progressTrack}>
-                <View style={[styles.progressFill, { width: i < at ? "100%" : on ? `${((bar + 1) / bars) * 100}%` : "0%" }]} />
+                <View style={[styles.progressFill, { width: i < at ? "100%" : on ? `${((bar + 1) / (stepBars[i] ?? bars)) * 100}%` : "0%" }]} />
               </View>
             )}
           </Pressable>
@@ -322,13 +382,32 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
   );
   const sheet = (
     <Sheet visible={sheetOpen} onClose={() => setSheetOpen(false)} title={tr("Réglages de l’exercice")} testID="modes-settings">
+      <SectionLabel>{tr("Tonique")}</SectionLabel>
+      <ChipRow testID="modes-tonic">
+        {TONICS.map((t) => (
+          <Chip key={t.id} testID={`modes-tonic-${t.id}`} label={tr(t.name)} selected={tonic === t.id} onPress={() => setTonic(t.id)} />
+        ))}
+      </ChipRow>
+      <Text style={styles.hint}>{tr(TONICS.find((t) => t.id === tonic)!.hint)}</Text>
+      {relative ? (
+        <>
+          <SectionLabel>{tr("Guitare")}</SectionLabel>
+          <ChipRow testID="modes-line">
+            <Chip testID="modes-line-on" label={tr("Joue la position depuis la tonique")} selected={guitarLine} onPress={() => setGuitarLine(true)} />
+            <Chip testID="modes-line-off" label={tr("Sans guitare")} selected={!guitarLine} onPress={() => setGuitarLine(false)} />
+          </ChipRow>
+          <Text style={styles.hint}>
+            {tr("Depuis la tonique la plus grave : on monte jusqu’en haut de la position, on redescend jusqu’en bas et on revient à la tonique. Chaque tonique sonne un temps puis est rejouée. Les mesures s’allongent si la ligne le demande.")}
+          </Text>
+        </>
+      ) : null}
       <SectionLabel>{tr("Ordre des modes")}</SectionLabel>
       <ChipRow testID="modes-order">
         {ORDERS.map((o) => (
           <Chip key={o.id} testID={`modes-order-${o.id}`} label={tr(o.name)} selected={order === o.id} onPress={() => setOrder(o.id)} />
         ))}
       </ChipRow>
-      <Text style={styles.hint}>{tr(orderMeta.hint)}</Text>
+      <Text style={styles.hint}>{orderHint}</Text>
       <SectionLabel>{tr("Mesures par accord")}</SectionLabel>
       <ChipRow testID="modes-bars">
         {BARS.map((n) => (
