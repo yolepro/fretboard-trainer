@@ -128,8 +128,13 @@ export function progressionShells(chords: GuideChord[], startBass: Bass, maxFret
   return idx.map((j, i) => options[i][j]);
 }
 
-export type ShellRhythm = "charleston" | "whole";
+export type ShellRhythm = "charleston" | "whole" | "doubled";
 export const RHYTHMS: { id: ShellRhythm; name: string; hint: string }[] = [
+  {
+    id: "doubled",
+    name: "II–V–I sur 2 mesures",
+    hint: "Rythme doublé : le II sur le 1, le V sur le 3, le I sur le 1 de la mesure suivante, puis 3 temps sans guitare (la basse et la batterie seules). Pour les progressions II–V–I.",
+  },
   { id: "charleston", name: "Charleston", hint: "Deux attaques par mesure : sur le 1, puis juste avant le 3 (sur le « et » du 2). Le rythme d’accompagnement du jazz." },
   { id: "whole", name: "Une par mesure", hint: "Une attaque sur le 1, l’accord sonne toute la mesure." },
 ];
@@ -196,4 +201,19 @@ export function twelveKeys(): { chords: GuideChord[]; shells: Shell[]; keys: num
     });
   });
   return { chords, shells, keys };
+}
+
+/**
+ * The chords as played: how long each lasts and where the guitar strikes ([start, length] in beats).
+ * charleston / whole: each chord `bars` bars, the attacks of every bar. doubled (II–V–I only, 3 chords): 2, 2 and 4
+ * beats, one short attack each — the I then leaves 3 beats to the bass and the drums.
+ */
+export function rhythmPlan(n: number, rhythm: ShellRhythm, bars: number, swing: boolean): { beats: number; hits: [number, number][] }[] {
+  if (rhythm === "doubled")
+    return Array.from({ length: n }, (_, i) => (i % 3 === 2 ? { beats: 4, hits: [[0, 0.9]] } : { beats: 2, hits: [[0, 1.6]] }));
+  const att = attacksOf(rhythm, swing);
+  const hits: [number, number][] = [];
+  for (let b = 0; b < bars; b++)
+    att.forEach((a, j) => hits.push([b * 4 + a, ((j + 1 < att.length ? att[j + 1] : 4) - a) * 0.9]));
+  return Array.from({ length: n }, () => ({ beats: bars * 4, hits }));
 }

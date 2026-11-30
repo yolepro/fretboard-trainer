@@ -9,13 +9,13 @@ import { mixClickInto, mixNoteInto, pcmRate } from "@/src/audio/render";
 export type SwingChord = {
   root: number; // pc
   tones: number[]; // semitones above the root: 3rd, 5th, 7th (the walking bass)
-  bars: number;
+  beats: number; // how long the chord lasts (the whole progression: whole bars of 4)
+  hits: [number, number][]; // the guitar attacks: [start, length] in beats from the chord's start
   comp: number[] | null; // the guitar chord (midis, low to high), or null
 };
 export type SwingSpec = {
   chords: SwingChord[];
   tempo: number; // quarter notes per minute
-  attacks: number[]; // the comping attacks of a bar, in beats (Charleston: [0, 1 + 2/3])
   metronome: boolean;
   volume: number;
 };
@@ -31,10 +31,11 @@ const bassRoot = (pc: number) => 28 + ((pc - 4 + 12) % 12);
 function walkOf(c: SwingChord, nextRoot: number): number[] {
   const r = bassRoot(c.root);
   const [third, fifth, seventh] = c.tones;
-  const beats = c.bars * 4;
+  const beats = c.beats;
   const target = bassRoot(nextRoot);
   const line =
     beats >= 8 ? [r, r + third, r + fifth, r + seventh, r + 12, r + seventh, r + fifth] : beats >= 4 ? [r, r + third, r + fifth] : [r];
+  if (beats <= 1) return [r];
   const out = line.slice(0, beats - 1);
   while (out.length < beats - 1) out.push(out[out.length - 1]);
   const last = out[out.length - 1];
@@ -116,30 +117,28 @@ export function renderSwing(spec: SwingSpec): { mix: Float32Array; rate: number;
   const rate = samplesRate || WEB_RATE;
   const beatMs = 60000 / spec.tempo;
   const barMs = 4 * beatMs;
-  const totalBars = spec.chords.reduce((s, c) => s + c.bars, 0);
+  const totalBeats = spec.chords.reduce((t, c) => t + c.beats, 0);
+  const totalBars = Math.ceil(totalBeats / 4);
   const at = (ms: number) => Math.round((ms * rate) / 1000);
   const mix = new Float32Array(at(totalBars * barMs));
   const v = spec.volume;
-  let bar = 0;
+  // The drums (and the metronome), bar after bar.
+  for (let k = 0; k < totalBars; k++) {
+    const tb = k * barMs;
+    // Ride: ding (1), ding-da (2, and), ding (3), ding-da (4, and); hi-hat on 2 and 4.
+    [0, 1, 1 + SWING, 2, 3, 3 + SWING].forEach((b) => add(mix, rideSound(rate), at(tb + b * beatMs), (b % 1 ? 0.045 : 0.07) * v));
+    [1, 3].forEach((b) => add(mix, hatSound(rate), at(tb + b * beatMs), 0.12 * v));
+    if (spec.metronome) for (let b = 0; b < 4; b++) mixClickInto(mix, b === 0, at(tb + b * beatMs), 0.5 * v);
+  }
+  let beat = 0;
   spec.chords.forEach((c, ci) => {
-    const t0 = bar * barMs;
+    const t0 = beat * beatMs;
     // Walking bass, one note per beat.
     walkOf(c, spec.chords[(ci + 1) % spec.chords.length].root).forEach((m, b) => add(mix, bassSound(rate, m), at(t0 + b * beatMs), 0.3 * v, at(beatMs * 0.92), rate));
-    for (let k = 0; k < c.bars; k++) {
-      const tb = t0 + k * barMs;
-      // Ride: ding (1), ding-da (2, and), ding (3), ding-da (4, and); hi-hat on 2 and 4.
-      [0, 1, 1 + SWING, 2, 3, 3 + SWING].forEach((b) => add(mix, rideSound(rate), at(tb + b * beatMs), (b % 1 ? 0.045 : 0.07) * v));
-      [1, 3].forEach((b) => add(mix, hatSound(rate), at(tb + b * beatMs), 0.12 * v));
-      if (spec.metronome) for (let b = 0; b < 4; b++) mixClickInto(mix, b === 0, at(tb + b * beatMs), 0.5 * v);
-      // The guitar (samples only): strummed low to high, each attack ringing until the next one.
-      if (c.comp && samplesRate) {
-        spec.attacks.forEach((a, j) => {
-          const next = j + 1 < spec.attacks.length ? spec.attacks[j + 1] : 4;
-          c.comp!.forEach((m, s) => mixNoteInto(mix, m, at(tb + a * beatMs + s * STRUM_MS), 0.55 * v, at((next - a) * beatMs * 0.9)));
-        });
-      }
-    }
-    bar += c.bars;
+    // The guitar (samples only): strummed low to high, each attack cut after its length.
+    if (c.comp && samplesRate)
+      c.hits.forEach(([a, len]) => c.comp!.forEach((m, s) => mixNoteInto(mix, m, at(t0 + a * beatMs + s * STRUM_MS), 0.55 * v, at(len * beatMs))));
+    beat += c.beats;
   });
   return { mix, rate, barMs, guitarMixed: !!samplesRate };
 }
