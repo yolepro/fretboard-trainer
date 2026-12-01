@@ -12,7 +12,8 @@
     "lint": "expo lint",
     "deploy": "./scripts/deploy.sh",
     "publish:expo-go": "./scripts/deploy.sh expo",
-    "start:local": "./scripts/deploy.sh local"
+    "start:local": "./scripts/deploy.sh local",
+    "github:login": "./scripts/github-login.sh"
   },
   "dependencies": {
     "@expo/metro-runtime": "58.0.15",

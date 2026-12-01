@@ -8,9 +8,13 @@
 #   ./frontend/scripts/deploy.sh [expo|local|both]     (sans argument : un menu demande le choix)
 #   yarn deploy [expo|local|both]                       (depuis frontend/)
 #
+# Connexion GitHub : le git pull passe par la CLI « gh ». La première fois sur une machine (Mac ou VM),
+# le script lance github-login.sh qui connecte gh et le déclare à git ; ensuite plus aucun mot de passe.
+#
 # Options (variables d'environnement) :
-#   CHANNEL=main  PLATFORM=ios|android|all              publication Expo Go
-#   SKIP_PULL=1                                          ne pas faire de git pull
+#   CHANNEL=main  PLATFORM=all|ios|android              publication Expo Go (défaut : all = iPhone + Android)
+#   SKIP_PULL=1                                          ne pas faire de git pull (ni de connexion GitHub)
+#   GH_TOKEN=ghp_…                                       première connexion GitHub sans interaction
 #   ALLOW_BRANCH=1                                       publier dans Expo Go depuis une autre branche que main
 #   HOST=fretstudio.<région>.cloudapp.azure.com         local : adresse que l'iPhone utilisera (VM Azure)
 #   PORT=8081                                            local : port du serveur
@@ -22,7 +26,7 @@ set -euo pipefail
 FRONT="$(cd "$(dirname "$0")/.." && pwd)"
 ROOT="$(cd "$FRONT/.." && pwd)"
 CHANNEL="${CHANNEL:-main}"
-PLATFORM="${PLATFORM:-ios}"
+PLATFORM="${PLATFORM:-all}"
 PORT="${PORT:-8081}"
 
 say() { printf '\n▸ %s\n' "$*"; }
@@ -32,7 +36,7 @@ fail() { printf '\n✖ %s\n' "$*" >&2; exit 1; }
 MODE="${1:-}"
 if [ -z "$MODE" ]; then
   if [ -t 0 ]; then
-    printf 'Où déployer ?\n  1) Expo Go (publication EAS Update, pour l’iPhone)\n  2) En local (serveur Expo sur cette machine)\n  3) Les deux\n'
+    printf 'Où déployer ?\n  1) Expo Go (publication EAS Update, iPhone + Android, organisation yolepros-team)\n  2) En local (serveur Expo sur cette machine)\n  3) Les deux\n'
     read -r -p 'Choix [1-3] : ' c
     case "$c" in 1) MODE=expo ;; 2) MODE=local ;; 3) MODE=both ;; *) fail "Choix inconnu : $c" ;; esac
   else
@@ -77,9 +81,12 @@ if [ "$PUBLISH" = 1 ] && [ "$BRANCH" != "main" ] && [ "${ALLOW_BRANCH:-0}" != "1
   fi
 fi
 
-# 2. git pull
+# 2. Connexion GitHub (gh) puis git pull
 BEFORE="$(git rev-parse HEAD)"
 if [ "${SKIP_PULL:-0}" != "1" ]; then
+  # Ne fait rien si gh est déjà connecté et configuré pour git ; sinon lance la connexion (une seule fois).
+  "$FRONT/scripts/github-login.sh" \
+    || fail "Connexion GitHub impossible (voir ci-dessus). Pour publier sans récupérer le code : SKIP_PULL=1."
   say "Récupération du code (branche $BRANCH)"
   git pull --ff-only || fail "git pull a échoué (voir ci-dessus)."
 fi
