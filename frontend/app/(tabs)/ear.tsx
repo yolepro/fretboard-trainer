@@ -444,6 +444,7 @@ export default function EarScreen() {
   };
 
   const start = async () => {
+    resumeWebAudio(); // web: unlock the audio while the tap is still « fresh » (before the awaits)
     if (!(await ensureMic())) return;
     historyRef.current = optsRef.current.weak ? (await loadHistory()).attempts.filter((a) => a.s === sectionRef.current) : [];
     beforeRef.current = [...historyRef.current];
@@ -460,6 +461,9 @@ export default function EarScreen() {
     phaseRef.current = "running";
     setPhase("running");
     setListening(true);
+    // The ref follows `listening` only at the next render: set it now, so the first mystery note takes the « mic
+    // paused » path (native) — otherwise it plays at once and the mic starting right after cuts it (FS-39).
+    listeningRef.current = true;
     newQuestion();
   };
 
