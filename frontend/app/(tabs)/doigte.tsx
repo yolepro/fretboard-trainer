@@ -99,6 +99,12 @@ export default function FingeringScreen() {
   const [bpmText, setBpmText] = useState(String(bpm));
   const [metronome, setMetronome] = usePref("practice", "metronome", settings.startMetronome);
   const [loop, setLoop] = usePref("practice", "loop", false);
+  // Speed trainer (M5 / FS-72): after each pass played through, the tempo goes up by `speedStep` (no count-in between).
+  const [speedOn, setSpeedOn] = usePref("practice", "speed", false);
+  const [speedStep, setSpeedStep] = usePref("practice", "speedStep", 4, (n) => [2, 4, 8].includes(n));
+  const [records, setRecords] = usePref<Record<string, number>>(SHARED, "records", {}, (r) => typeof r === "object" && !Array.isArray(r));
+  const noCount = useRef(false); // the next start goes on without a count-in (speed trainer)
+  const autoStart = useRef(false); // start again once the new tempo is set
   // Slow pace (default): a group of notes lasts 2 beats instead of 1, the BPM keeps a usual value.
   const [slow, setSlow] = useState(true);
   const [beat, setBeat] = useState<number | null>(null);
@@ -313,6 +319,12 @@ export default function FingeringScreen() {
   useEffect(() => {
     stop();
   }, [sequence, bpm, slow, loop, metronome, stop]);
+  // Speed trainer: the tempo went up at the end of a pass — the next pass starts at once (after the stop above).
+  useEffect(() => {
+    if (!autoStart.current) return;
+    autoStart.current = false;
+    togglePlayRef.current();
+  }, [bpm]);
 
   const selectPosition = useCallback(
     (i: number | null) => {
@@ -378,13 +390,13 @@ export default function FingeringScreen() {
 
   // iPhone / Android: the whole sequence is mixed ahead into one sound file (render.ts) — the rhythm no longer depends on
   // the JavaScript thread. It is mixed while nothing plays, a moment after each change, so Play starts at once.
-  const renderSpec = (): RenderSpec => ({
+  const renderSpec = (skipCount = false): RenderSpec => ({
     midis: sequence.map((st) => st.midi),
     noteMs: 60000 / bpm / pulse.notesPerPulse,
     beatMs: 60000 / bpm,
-    beats: countBeats,
+    beats: skipCount ? 0 : countBeats,
     firstBeat: countOffset,
-    loop,
+    loop: loop && !speedOn,
     volume: settings.volume,
     metronome: metronome ? { barPulses: pulse.barPulses, volume: settings.volume * 0.8 } : null,
   });
@@ -395,18 +407,30 @@ export default function FingeringScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sequence, bpm, loop, metronome, settings.volume, countBeats, playing]);
 
+  // The best tempo held, per exercise, key and pace (M5): Accueil and the tempo sheet show it.
+  const recordKey = presetId ? `${presetId}|${rootPc}|${slow ? "s" : "n"}` : null;
+  const togglePlayRef = useRef<() => void>(() => undefined);
   const togglePlay = () => {
     if (playing) {
       stop();
       return;
     }
     if (!sequence.length) return;
+    const skip = noCount.current; // speed trainer: the next pass goes on without a count-in
+    noCount.current = false;
+    // The end of a pass played through: the record (M5), then — speed trainer — the next pass, faster.
     const finish = () => {
       cancelRef.current = null;
       setPlaying(false);
       setActive(null);
       setStepIdx(null);
       setBeat(null);
+      if (recordKey && bpm > (records[recordKey] ?? 0)) setRecords((r) => ({ ...r, [recordKey]: bpm }));
+      if (speedOn && bpm < maxBpm) {
+        noCount.current = true;
+        autoStart.current = true;
+        commitBpm(String(Math.min(maxBpm, bpm + speedStep)));
+      }
     };
     if (renderedPlayback) {
       let cancelled = false;
@@ -415,7 +439,7 @@ export default function FingeringScreen() {
       };
       setPlaying(true);
       // The screen follows the sound itself (its position in the file), not a separate timer.
-      playRendered(renderSpec(), {
+      playRendered(renderSpec(skip), {
         onBeat: (bt) => setBeat(((countOffset + bt) % pulse.barPulses) + 1),
         onNote: (n) => {
           if (n === 0) setBeat(null);
@@ -428,24 +452,25 @@ export default function FingeringScreen() {
           return;
         }
         if (!h) {
-          startLive(finish); // could not load the mixed file: the live sampler plays it
+          startLive(finish, skip); // could not load the mixed file: the live sampler plays it
           return;
         }
         cancelRef.current = h.stop;
       });
       return;
     }
-    startLive(finish);
+    startLive(finish, skip);
   };
+  togglePlayRef.current = togglePlay;
 
-  const startLive = (finish: () => void) => {
+  const startLive = (finish: () => void, skipCount = false) => {
     resumeWebAudio();
     cancelRef.current = runSequence({
       length: sequence.length,
       noteMs: 60000 / bpm / pulse.notesPerPulse,
       beatMs: 60000 / bpm, // a beat = the pulse (quarter note, or half note for the slow triplets)
-      beats: countBeats,
-      loop,
+      beats: skipCount ? 0 : countBeats,
+      loop: loop && !speedOn,
       onBeat: (b) => {
         if (!webAudioScheduling) playClick((countOffset + b) % pulse.barPulses, settings.volume);
         setBeat(((countOffset + b) % pulse.barPulses) + 1);
@@ -794,6 +819,7 @@ export default function FingeringScreen() {
         onLoop={setLoop}
         metronome={metronome}
         onMetronome={setMetronome}
+        speed={{ on: speedOn, onToggle: setSpeedOn, step: speedStep, onStep: setSpeedStep, record: recordKey ? records[recordKey] ?? null : null }}
       />
       <Pressable testID="fingering-play" onPress={togglePlay} style={({ pressed }) => [styles.playBig, pressed && styles.pressed, empty && styles.dim]} accessibilityLabel={playing ? tr("Stop") : tr("Jouer")}>
         {playing ? <Stop size={22} color={colors.onBrandPrimary} weight="fill" /> : <Play size={22} color={colors.onBrandPrimary} weight="fill" />}
@@ -846,6 +872,7 @@ export default function FingeringScreen() {
               onLoop={setLoop}
               metronome={metronome}
               onMetronome={setMetronome}
+              speed={{ on: speedOn, onToggle: setSpeedOn, step: speedStep, onStep: setSpeedStep, record: recordKey ? records[recordKey] ?? null : null }}
             />
             <Pressable testID="fingering-play" onPress={togglePlay} style={({ pressed }) => [styles.playRound, pressed && styles.pressed, empty && styles.dim]} accessibilityLabel={playing ? tr("Stop") : tr("Jouer")}>
               {playing ? <Stop size={20} color={colors.onBrandPrimary} weight="fill" /> : <Play size={20} color={colors.onBrandPrimary} weight="fill" />}

@@ -31,6 +31,8 @@ type Props = {
   subLabel?: string;
   /** Loop and metronome are in the playback bar: the sheet then only holds the tempo and the pace. */
   playbackInSheet?: boolean;
+  /** Speed trainer (M5): the tempo goes up by `step` after each pass played through; `record`: the best tempo held. */
+  speed?: { on: boolean; onToggle: (v: boolean) => void; step: number; onStep: (n: number) => void; record: number | null };
 };
 
 const PRESETS = [60, 80, 100, 120];
@@ -83,7 +85,7 @@ export function TempoButton(props: Props) {
   );
 }
 
-function TempoSheet({ visible, onClose, bpm, min, max, half, defaultBpm, onBpm, pace, loop, onLoop, metronome, onMetronome, playbackInSheet = true }: Props & { visible: boolean; onClose: () => void }) {
+function TempoSheet({ visible, onClose, bpm, min, max, half, defaultBpm, onBpm, pace, loop, onLoop, metronome, onMetronome, playbackInSheet = true, speed }: Props & { visible: boolean; onClose: () => void }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const { settings } = useSettings();
@@ -159,6 +161,25 @@ function TempoSheet({ visible, onClose, bpm, min, max, half, defaultBpm, onBpm, 
               </Pressable>
             </View>
             <Text style={styles.hint}>{tr("Lent : les notes durent deux fois plus longtemps.")}</Text>
+          </SheetBlock>
+        </>
+      ) : null}
+
+      {speed ? (
+        <>
+          <SectionLabel>{tr("Speed trainer")}</SectionLabel>
+          <SheetBlock>
+            {toggle("speed-toggle", tr("Accélérer à chaque passage"), tr("Le tempo monte après chaque passage joué jusqu’au bout, jusqu’au maximum de l’exercice"), speed.on, speed.onToggle)}
+            {speed.on ? (
+              <ChipRow testID="speed-step">
+                {[2, 4, 8].map((n) => (
+                  <Chip key={n} testID={`speed-step-${n}`} label={`+${n}`} selected={speed.step === n} onPress={() => speed.onStep(n)} />
+                ))}
+              </ChipRow>
+            ) : null}
+            <Text style={styles.hint} testID="speed-record">
+              {speed.record ? tr("Record dans cette tonalité : ♩ {n}", { n: speed.record }) : tr("Pas encore de record : joue l’exercice jusqu’au bout.")}
+            </Text>
           </SheetBlock>
         </>
       ) : null}
