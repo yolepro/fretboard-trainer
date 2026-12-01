@@ -76,7 +76,7 @@ export const EAR_GAMES: EarGame[] = [
     edit: ["strings"],
   },
   // Off for now: not usable as they are (27/11).
-  { id: "find-degree", off: true, family: "neck", kind: "challenge", challenge: "degree", name: "Trouve le degré", meta: "Les degrés d’une tonalité, position par position · débutant à expert", input: ["mic", "touch"] },
+  { id: "find-degree", off: true, family: "neck", kind: "challenge", challenge: "degree", name: "Les degrés d’une position", meta: "Les degrés d’une tonalité, position par position · débutant à expert", input: ["mic", "touch"] },
   { id: "find-scale", family: "neck", kind: "challenge", challenge: "scale", name: "Trouve la gamme", meta: "Toutes les notes d’une gamme dans une position", input: ["mic", "touch"] },
   { id: "find-chord", off: true, family: "neck", kind: "challenge", challenge: "chord", name: "Trouve l’accord de la tonalité", meta: "Le IV de G, le ii de C… dans les progressions d’accords choisies · débutant à expert", input: ["mic", "touch"] },
   { id: "degree", family: "neck", kind: "mic", section: "degree", name: "Trouve le degré de l’accord", meta: "Joue le degré demandé d’un accord, à n’importe quelle octave.", input: ["mic"] },

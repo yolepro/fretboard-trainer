@@ -97,7 +97,13 @@ export default function ExplorerTab() {
   if (view && "cadence" in view) return <CadenceScreen onBack={back} />;
   if (view && "shells" in view) return <ShellFormsScreen onBack={back} />;
 
-  const groups = filter === "all" ? GROUPS : GROUPS.filter((g) => g.filter === filter);
+  // The cards not yet open leave their family for a « Bientôt » group at the end (E12): no dead card among the others.
+  const open = (g: Group): Group => ({ ...g, items: g.items.filter((it) => !it.soon) });
+  const soon = (filter === "all" ? GROUPS : GROUPS.filter((g) => g.filter === filter)).flatMap((g) => g.items.filter((it) => it.soon));
+  const groups = [
+    ...(filter === "all" ? GROUPS : GROUPS.filter((g) => g.filter === filter)).map(open).filter((g) => g.items.length),
+    ...(soon.length ? [{ id: "soon", filter: "chords" as const, title: "Bientôt", lead: "En préparation : pas encore ouvert.", items: soon }] : []),
+  ];
   const bottom = usesNativeTabs || landscape ? insets.bottom : 0;
 
   return (

@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.80.2 — Cartes « À venir » (FS-64 / E12) : Explorer et Défis les regroupent en bas, dans « Bientôt », au lieu de les mêler aux cartes jouables ; le défi désactivé « Trouve le degré » devient « Les degrés d’une position » (plus de confusion avec « Trouve le degré de l’accord »)
 // 1.80.1 — Formules (FS-76 / M3) : l’accord de onzième sans la tierce (1 5 ♭7 9 11, comme on le joue), la sixte (6, m6) numérotée 6 et non 13, le ♯4 de la gamme demi-ton / ton rangé en 4 (couleur de la 11) et non en quinte
 // 1.80.0 — Orthographe des notes selon la tonalité (FS-59 / M1) : manche, cercle des tonalités, noms d’accords et explications suivent l’armure — B♭ en Fa, F♯ en Ré, C phrygien en bémols, C lydien avec F♯, B♭m et non A♯m — quel que soit le réglage ♯/♭, qui ne sert plus qu’aux notes isolées et aux tonalités de Do et F♯/G♭ ; 12 tonalités des Shell voicings : chaque II–V–I dans sa propre armure
 // 1.79.0 — Branche « harmonisation » (évolutions issues de l’audit) : deploy.sh prend une branche (./frontend/scripts/deploy-dev.sh ou yarn deploy:dev), chaque branche publie sur son propre canal Expo Go — main reste la version stable
@@ -209,4 +210,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.80.1";
+export const APP_VERSION = "1.80.2";

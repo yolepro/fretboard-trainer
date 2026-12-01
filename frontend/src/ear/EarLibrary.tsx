@@ -161,7 +161,7 @@ export function EarLibrary({ openId, focusId, onOpen, optsOf, setOptsOf, countOf
             <FamilyTitle title={tr(fam.title)} lead={tr(fam.lead)} />
             {/* Landscape: 2 columns, like Explorer. */}
             <View style={[styles.cards, landscape && styles.cardsWide]} onLayout={reveal.at(`cards:${fam.id}`, `fam:${fam.id}`)}>
-            {EAR_GAMES.filter((g) => g.family === fam.id).map((g) => {
+            {EAR_GAMES.filter((g) => g.family === fam.id && !g.off).map((g) => {
               if (g.kind === "challenge") {
                 return (
                   <View key={g.id} style={landscape && styles.cardWide} onLayout={reveal.at(g.id, `cards:${fam.id}`)}>
@@ -245,6 +245,19 @@ export function EarLibrary({ openId, focusId, onOpen, optsOf, setOptsOf, countOf
             </View>
           </View>
         ))}
+        {/* The games not yet open, together at the end (E12): no dead card among the playable ones. */}
+        {EAR_GAMES.some((g) => g.off) ? (
+          <View style={styles.family} testID="defis-soon">
+            <FamilyTitle title={tr("Bientôt")} lead={tr("En préparation : pas encore ouvert.")} />
+            <View style={[styles.cards, landscape && styles.cardsWide]}>
+              {EAR_GAMES.filter((g) => g.off).map((g) => (
+                <View key={g.id} style={landscape && styles.cardWide}>
+                  <GameLink testID={`defi-${g.id}`} name={tr(g.name)} meta={tr(g.meta)} onPress={() => undefined} disabled={tr("À VENIR")} />
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : null}
       </ScrollView>
       <OptionSheet def={sheet ? sheetOf(sheet.game, sheet.id) : null} onClose={() => setSheet(null)} />
     </>
