@@ -17,6 +17,7 @@ import { mixNoteInto, pcmRate } from "@/src/audio/render";
 import { positionLadder } from "@/src/music/exercises";
 import { RATE as PAD_RATE, playPads, synthPads, type PadPlayback } from "@/src/audio/pad";
 import { addMetronome, withCountIn } from "@/src/audio/backing";
+import { mixLevels } from "@/src/audio/mix";
 import { PlayTempo } from "@/src/components/PlayTempo";
 import { resumeWebAudio } from "@/src/audio/webAudio";
 import {
@@ -265,7 +266,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
       comp === "none" ? 0 : settings.volume,
       rate,
     );
-    if (samplesRate) notes.forEach(([m, t, d]) => mixNoteInto(pads, m, Math.round((t * samplesRate) / 1000), 0.7 * settings.volume, Math.round((d * samplesRate) / 1000)));
+    if (samplesRate) notes.forEach(([m, t, d]) => mixNoteInto(pads, m, Math.round((t * samplesRate) / 1000), 0.7 * settings.volume * mixLevels.guitar, Math.round((d * samplesRate) / 1000)));
     // The metronome and the count-in (E2), in the sound: they cannot drift. The count-in: first pass only.
     if (metronome) addMetronome(pads, rate ?? PAD_RATE, beat, settings.volume);
     const counted = withCountIn(pads, rate ?? PAD_RATE, beat, countBars, settings.volume);

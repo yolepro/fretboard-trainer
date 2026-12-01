@@ -9,6 +9,7 @@ import { createAudioPlayer, type AudioPlayer } from "expo-audio";
 import { initAudio } from "@/src/audio/sampler";
 import { renderedPlayback, wavUri } from "@/src/audio/render";
 import { webCtx } from "@/src/audio/webAudio";
+import { mixLevels } from "@/src/audio/mix";
 
 export const RATE = 16000; // a pad has little above 4 kHz: enough, and light to compute
 export type PadChord = { bass: number | null; notes: number[]; ms: number }; // midis; `notes` empty: bass only
@@ -54,7 +55,7 @@ export function synthPads(chords: PadChord[], volume: number, rate = RATE): Floa
           lp2 += 0.33 * (lp1 - lp2);
           x = lp2;
         }
-        out[i] += x * v.amp * env * volume;
+        out[i] += x * v.amp * env * volume * mixLevels.band; // Réglages › Audio › Mixage (E7)
       }
     });
     start += len;

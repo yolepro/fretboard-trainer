@@ -4,6 +4,7 @@ import { storage } from "@/src/utils/storage";
 import { MAX_FRETS, MIN_FRETS, chordAccidental, chordSym, type ChordSymbols, isMinorSymbol, keyAccidental, noteName, setFretCount, type Accidental, type Formula, type Notation } from "@/src/music/theory";
 import { formulaAccidental } from "@/src/music/score";
 import { loadPrefs } from "@/src/prefs";
+import { setMixLevels } from "@/src/audio/mix";
 import { deviceLang, setLang, type Lang } from "@/src/i18n";
 import { DEFAULT_FRETBOARD_STYLE, isFretboardStyle, type FretboardStyleId } from "@/src/fretboardStyles";
 
@@ -36,6 +37,10 @@ export type Settings = {
   startMetronome: boolean;
   /** Bars counted in before an exercise plays (0, 1 or 2) — every exercise (E2). */
   countIn: 0 | 1 | 2;
+  /** E7 — the mix: guitar, band (bass, drums, pads), clicks (metronome, count-in); 0…1, on top of `volume`. */
+  mixGuitar: number;
+  mixBand: number;
+  mixClick: number;
   /** Set once the 1.84 default groove (Jazz) was applied to saved settings. */
   grooveDefaultV: number;
   /** Set once the 1.20 defaults (score + tab shown in both orientations) were applied to saved settings. */
@@ -64,6 +69,9 @@ const DEFAULTS: Settings = {
   countIn: 1,
   scoreDefaultsV: 1,
   grooveDefaultV: 1,
+  mixGuitar: 1,
+  mixBand: 1,
+  mixClick: 1,
 };
 
 const KEY = "fretstudio_settings_v2";
@@ -116,6 +124,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
 
   // The music helpers read the neck length from the theory module: keep it in step before the screens render.
   setFretCount(settings.fretCount);
+  setMixLevels({ guitar: settings.mixGuitar, band: settings.mixBand, click: settings.mixClick });
   setLang(settings.language);
 
   const update = useCallback((patch: Partial<Settings>) => {

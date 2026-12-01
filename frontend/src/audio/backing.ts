@@ -5,6 +5,7 @@
  * Swing: the off-beat eighth falls on the last third of the beat.
  */
 import { mixClickInto, mixNoteInto, pcmRate } from "@/src/audio/render";
+import { mixLevels } from "@/src/audio/mix";
 
 export type SwingChord = {
   root: number; // pc
@@ -30,22 +31,64 @@ const STRUM_MS = 18;
 /** E1 (28) … D♯2 (39): the root of the walking bass. */
 const bassRoot = (pc: number) => 28 + ((pc - 4 + 12) % 12);
 
-/** The bass line of one chord: chord tones going up, then a chromatic approach to the next root. */
-function walkOf(c: SwingChord, nextRoot: number): number[] {
+/** The nearest octave of `pc`-note `n` to `from`. */
+const nearest = (n: number, from: number) => n + 12 * Math.round((from - n) / 12);
+/** Keeps a bass note in E1 … G3 (28 … 55). */
+const inRange = (n: number) => (n < 28 ? n + 12 : n > 55 ? n - 12 : n);
+
+/**
+ * The bass line of one chord (M7): the root on the 1, then a figure that changes from chord to chord — chord tones up,
+ * a scale step, down from the octave — and the way to the next root: a half step under or above it, its 5th
+ * (« dominant approach »), or an enclosure (a step above, a half step under). `k`: the chord's place, so the figures
+ * vary but each pass of the loop sounds the same.
+ */
+export function walkOf(c: SwingChord, nextRoot: number, k = 0): number[] {
   const r = bassRoot(c.root);
   const [third, fifth, seventh] = c.tones;
   const beats = c.beats;
-  const target = bassRoot(nextRoot);
-  const line =
-    beats >= 8 ? [r, r + third, r + fifth, r + seventh, r + 12, r + seventh, r + fifth] : beats >= 4 ? [r, r + third, r + fifth] : [r];
   if (beats <= 1) return [r];
-  const out = line.slice(0, beats - 1);
-  while (out.length < beats - 1) out.push(out[out.length - 1]);
-  const last = out[out.length - 1];
-  // The approach: a half step under the next root (or above it when the line is higher).
-  const tgt = Math.abs(target - last) <= Math.abs(target + 12 - last) ? target : target + 12;
-  out.push(last > tgt ? tgt + 1 : tgt - 1);
-  return out;
+  const target = bassRoot(nextRoot);
+  const chromatic = (last: number) => {
+    const t = nearest(target, last);
+    const n = last > t ? t + 1 : t - 1;
+    return inRange(n === last ? (n > t ? t - 1 : t + 1) : n); // never the same note twice: from the other side
+  };
+  if (beats >= 8) {
+    const out = [r, r + third, r + fifth, r + seventh, r + 12, r + seventh, r + fifth];
+    while (out.length < beats - 1) out.push(out[out.length - 1]);
+    return [...out.slice(0, beats - 1), chromatic(out[beats - 2])];
+  }
+  if (beats === 2) return [r, chromatic(r)];
+  if (beats === 3) return [r, r + fifth, chromatic(r + fifth)];
+  let line: number[];
+  switch (k % 5) {
+    case 1: // a scale step: 1 – 2 – 3, then the half step
+      line = [r, r + 2, r + third];
+      line.push(chromatic(line[2]));
+      break;
+    case 2: {
+      // chord tones up, then the 5th of the next root (the dominant approach)
+      line = [r, r + third, r + fifth];
+      const d = nearest(target + 7, r + fifth);
+      line.push(inRange(Math.abs(d - (r + fifth)) <= 7 ? d : nearest(target - 5, r + fifth)));
+      break;
+    }
+    case 3: // down from the octave: 1 – 8 – 7, then the half step
+      line = [r, r + 12, r + seventh];
+      line.push(chromatic(line[2]));
+      break;
+    case 4: {
+      // an enclosure of the next root: a whole step above it, then a half step under it
+      line = [r, r + third];
+      const t = nearest(target, r + third);
+      line.push(inRange(t + 2), inRange(t - 1));
+      break;
+    }
+    default: // 1 – 3 – 5, then the half step
+      line = [r, r + third, r + fifth];
+      line.push(chromatic(line[2]));
+  }
+  return line.map(inRange);
 }
 
 // Each sound is synthesized once (per rate, per bass note) and then added where it falls: fast enough on a phone.
@@ -172,12 +215,14 @@ export function renderSwing(spec: SwingSpec): { mix: Float32Array; rate: number;
   const len = (ms: number) => Math.round((ms * rate) / 1000); // a duration
   const at = (ms: number) => len(ms + countInMs); // a moment of the progression (after the count-in)
   const mix = new Float32Array(len(countInMs + totalBars * barMs));
-  const v = spec.volume;
+  const v = spec.volume * mixLevels.band; // bass and drums (Réglages › Audio › Mixage, E7)
+  const vg = spec.volume * mixLevels.guitar;
+  const vc = spec.volume * mixLevels.click;
   const rock = spec.style === "rock";
   // A click: the samples (iOS / Android), else synthesized (web).
   const click = (accent: boolean, pos: number, gain: number) => (samplesRate ? mixClickInto(mix, accent, pos, gain) : add(mix, clickSound(rate, accent), pos, gain * 0.6, Infinity, rate));
   // The count-in: one click per beat, the 1 accented.
-  for (let b = 0; b < Math.round(countInMs / beatMs); b++) click(b % 4 === 0, len(b * beatMs), 0.55 * v);
+  for (let b = 0; b < Math.round(countInMs / beatMs); b++) click(b % 4 === 0, len(b * beatMs), 0.55 * vc);
   // The drums (and the metronome), bar after bar.
   for (let k = 0; k < totalBars; k++) {
     const tb = k * barMs;
@@ -186,13 +231,13 @@ export function renderSwing(spec: SwingSpec): { mix: Float32Array; rate: number;
       [0, 2, 2.5].forEach((b) => add(mix, kickSound(rate), at(tb + b * beatMs), 0.55 * v));
       [1, 3].forEach((b) => add(mix, snareSound(rate), at(tb + b * beatMs), 0.32 * v));
       for (let e = 0; e < 8; e++) add(mix, hatSound(rate), at(tb + e * 0.5 * beatMs), (e % 2 ? 0.07 : 0.11) * v);
-      if (spec.metronome) for (let b = 0; b < 4; b++) click(b === 0, at(tb + b * beatMs), 0.5 * v);
+      if (spec.metronome) for (let b = 0; b < 4; b++) click(b === 0, at(tb + b * beatMs), 0.5 * vc);
       continue;
     }
     // Ride: ding (1), ding-da (2, and), ding (3), ding-da (4, and); hi-hat on 2 and 4.
     [0, 1, 1 + SWING, 2, 3, 3 + SWING].forEach((b) => add(mix, rideSound(rate), at(tb + b * beatMs), (b % 1 ? 0.045 : 0.07) * v));
     [1, 3].forEach((b) => add(mix, hatSound(rate), at(tb + b * beatMs), 0.12 * v));
-    if (spec.metronome) for (let b = 0; b < 4; b++) click(b === 0, at(tb + b * beatMs), 0.5 * v);
+    if (spec.metronome) for (let b = 0; b < 4; b++) click(b === 0, at(tb + b * beatMs), 0.5 * vc);
   }
   let beat = 0;
   spec.chords.forEach((c, ci) => {
@@ -202,10 +247,10 @@ export function renderSwing(spec: SwingSpec): { mix: Float32Array; rate: number;
       for (let e = 0; e < c.beats * 2; e++) add(mix, bassSound(rate, bassRoot(c.root)), at(t0 + e * 0.5 * beatMs), 0.3 * v, len(beatMs * 0.42), rate);
     } else
       // Walking bass, one note per beat.
-      walkOf(c, spec.chords[(ci + 1) % spec.chords.length].root).forEach((m, b) => add(mix, bassSound(rate, m), at(t0 + b * beatMs), 0.3 * v, len(beatMs * 0.92), rate));
+      walkOf(c, spec.chords[(ci + 1) % spec.chords.length].root, ci).forEach((m, b) => add(mix, bassSound(rate, m), at(t0 + b * beatMs), 0.3 * v, len(beatMs * 0.92), rate));
     // The guitar (samples only): strummed low to high, each attack cut after its length.
     if (c.comp && samplesRate)
-      c.hits.forEach(([a, hitLen]) => c.comp!.forEach((m, s) => mixNoteInto(mix, m, at(t0 + a * beatMs + s * STRUM_MS), (rock ? 0.32 : 0.55) * v, len(hitLen * beatMs))));
+      c.hits.forEach(([a, hitLen]) => c.comp!.forEach((m, s) => mixNoteInto(mix, m, at(t0 + a * beatMs + s * STRUM_MS), (rock ? 0.32 : 0.55) * vg, len(hitLen * beatMs))));
     beat += c.beats;
   });
   return { mix, rate, barMs, guitarMixed: !!samplesRate, countInMs };
@@ -217,7 +262,7 @@ export function renderSwing(spec: SwingSpec): { mix: Float32Array; rate: number;
  */
 export function addMetronome(mix: Float32Array, rate: number, beatMs: number, volume: number) {
   const n = Math.floor((mix.length / rate) * 1000 / beatMs + 1e-6);
-  for (let b = 0; b < n; b++) add(mix, clickSound(rate, b % 4 === 0), Math.round((b * beatMs * rate) / 1000), 0.35 * volume, Infinity, rate);
+  for (let b = 0; b < n; b++) add(mix, clickSound(rate, b % 4 === 0), Math.round((b * beatMs * rate) / 1000), 0.35 * volume * mixLevels.click, Infinity, rate);
 }
 
 /** The same sound after `bars` bars of count-in clicks (E2): { mix, preMs }. */
@@ -227,7 +272,7 @@ export function withCountIn(mix: Float32Array, rate: number, beatMs: number, bar
   const preMs = beats * beatMs;
   const pre = Math.round((preMs * rate) / 1000);
   const out = new Float32Array(pre + mix.length);
-  for (let b = 0; b < beats; b++) add(out, clickSound(rate, b % 4 === 0), Math.round((b * beatMs * rate) / 1000), 0.4 * volume, Infinity, rate);
+  for (let b = 0; b < beats; b++) add(out, clickSound(rate, b % 4 === 0), Math.round((b * beatMs * rate) / 1000), 0.4 * volume * mixLevels.click, Infinity, rate);
   for (let i = 0; i < mix.length; i++) out[pre + i] += mix[i]; // added: the last click's tail stays
   return { mix: out, preMs };
 }

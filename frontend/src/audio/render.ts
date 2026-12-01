@@ -9,6 +9,7 @@ import { Platform } from "react-native";
 import { createAudioPlayer, type AudioPlayer } from "expo-audio";
 
 import { initAudio } from "@/src/audio/sampler";
+import { mixLevels } from "@/src/audio/mix";
 
 export const renderedPlayback = Platform.OS !== "web";
 
@@ -187,7 +188,7 @@ export const cycleMsOf = (s: RenderSpec) => Math.max(1, Math.ceil((s.midis.lengt
 type Rendered = { uri: string; file?: FsFile; countInMs: number; cycleMs: number; durationMs: number };
 const cache = new Map<string, Rendered>();
 const keyOf = (s: RenderSpec) =>
-  JSON.stringify([s.midis, Math.round(s.noteMs), Math.round(s.beatMs), s.beats, s.firstBeat, s.loop, s.volume, s.metronome]);
+  JSON.stringify([s.midis, Math.round(s.noteMs), Math.round(s.beatMs), s.beats, s.firstBeat, s.loop, s.volume, s.metronome, mixLevels]);
 
 /** Mixes the sequence into a WAV (data URI). Cached: the same sequence is mixed only once. */
 export function renderSequence(spec: RenderSpec): Rendered | null {
@@ -208,7 +209,8 @@ export function renderSequence(spec: RenderSpec): Rendered | null {
   const high = sample("high", P.high);
   const low = sample("low", P.low);
 
-  for (let b = 0; b < spec.beats; b++) mixIn(mix, spec.firstBeat + b === 0 ? high : low, ms(b * spec.beatMs), spec.volume);
+  // The levels of Réglages › Audio › Mixage (E7): the notes are the guitar, the count-in and the metronome the clicks.
+  for (let b = 0; b < spec.beats; b++) mixIn(mix, spec.firstBeat + b === 0 ? high : low, ms(b * spec.beatMs), spec.volume * mixLevels.click);
   const n = spec.midis.length;
   for (let p = 0; p < passes; p++) {
     for (let i = 0; i < n; i++) {
@@ -218,13 +220,13 @@ export function renderSequence(spec: RenderSpec): Rendered | null {
       const last = !spec.loop && p === passes - 1 && i === n - 1;
       // Monophonic like the live sampler: a note rings until the next one starts.
       const nextAt = i < n - 1 ? at + spec.noteMs : countInMs + (p + 1) * cycleMs;
-      mixIn(mix, ns.s, ms(at), spec.volume, ns.rate, last ? Infinity : ms(nextAt - at));
+      mixIn(mix, ns.s, ms(at), spec.volume * mixLevels.guitar, ns.rate, last ? Infinity : ms(nextAt - at));
     }
   }
   if (spec.metronome) {
     const clicks = Math.round((passes * cycleMs) / spec.beatMs);
     for (let k = 0; k < clicks; k++) {
-      mixIn(mix, k % spec.metronome.barPulses === 0 ? high : low, ms(countInMs + k * spec.beatMs), spec.metronome.volume);
+      mixIn(mix, k % spec.metronome.barPulses === 0 ? high : low, ms(countInMs + k * spec.beatMs), spec.metronome.volume * mixLevels.click);
     }
   }
 

@@ -172,6 +172,24 @@ export default function SettingsScreen() {
             ))}
           </View>
           <View style={styles.sep} />
+          <Row testID="setting-mix" icon={Waveform} title={tr("Mixage")} subtitle={tr("Le niveau de chaque partie, dans le volume général")} />
+          {([
+            ["mixGuitar", "Guitare"],
+            ["mixBand", "Basse, batterie, nappe"],
+            ["mixClick", "Métronome et décompte"],
+          ] as const).map(([k, label]) => (
+            <View key={k} style={styles.mixRow}>
+              <Text style={styles.mixLabel} numberOfLines={1}>
+                {tr(label)}
+              </Text>
+              <View style={styles.mixChips}>
+                {[0, 0.25, 0.5, 0.75, 1].map((v) => (
+                  <Chip key={v} testID={`${k}-${Math.round(v * 100)}`} label={v === 0 ? tr("Coupé") : `${Math.round(v * 100)}%`} selected={settings[k] === v} onPress={() => update({ [k]: v })} />
+                ))}
+              </View>
+            </View>
+          ))}
+          <View style={styles.sep} />
           <Row
             testID="setting-test-sound"
             icon={MusicNotes}
@@ -420,6 +438,9 @@ export default function SettingsScreen() {
 }
 
 const useStyles = makeStyles((c) => ({
+  mixRow: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: 4 },
+  mixLabel: { fontFamily: fonts.text, fontSize: 13, color: c.onSurfaceSecondary },
+  mixChips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   screen: { flex: 1, backgroundColor: c.surface },
   header: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
   title: { fontFamily: fonts.display, fontSize: 28, fontWeight: "700", color: c.onSurface },

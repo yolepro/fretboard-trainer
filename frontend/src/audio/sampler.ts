@@ -1,6 +1,7 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 
 import { loadWebBuffer, playWebBuffer, stopWebVoices, webAudioScheduling } from "@/src/audio/webAudio";
+import { mixLevels } from "@/src/audio/mix";
 
 // Acoustic guitar samples E2 (MIDI 40) → D5 (MIDI 74), bundled locally (works offline).
 const SAMPLES: Record<number, number> = {
@@ -132,11 +133,12 @@ function fadeOut(base: number) {
  */
 export function playNote(midi: number, volume = 1, atMs?: number) {
   initAudio();
+  volume *= mixLevels.guitar; // Réglages › Audio › Mixage (E7)
   if (atMs !== undefined && webAudioScheduling) {
     const { base, rate } = resolve(midi);
     if (playWebBuffer(SAMPLES[base], atMs, volume, rate, true)) return;
     // Not decoded yet: play it at its time with the <audio> player.
-    setTimeout(() => playNote(midi, volume), Math.max(0, atMs - Date.now()));
+    setTimeout(() => playNote(midi, mixLevels.guitar ? volume / mixLevels.guitar : 0), Math.max(0, atMs - Date.now())); // the level: once
     return;
   }
   const { base, rate } = resolve(midi);
@@ -175,6 +177,7 @@ export function stopChordNotes() {
 
 export function playChordNotes(notes: { midi: number; at: number }[], volume = 1) {
   initAudio();
+  volume *= mixLevels.guitar; // Réglages › Audio › Mixage (E7)
   stopChordNotes(); // the previous chord must not ring under this one
   // The polyphonic notes must not be faded by the next monophonic playNote's “previous note”.
   current = null;
@@ -273,10 +276,11 @@ export function preloadClicks() {
 /** Count-in click: beat 0 is the accented (higher) clave, beats 1–3 the softer one. */
 export function playClick(beat: number, volume = 1, atMs?: number) {
   initAudio();
+  volume *= mixLevels.click; // Réglages › Audio › Mixage (E7)
   const i = Math.max(0, Math.min(CLICK_COUNT - 1, beat));
   if (atMs !== undefined && webAudioScheduling) {
     if (playWebBuffer(i === 0 ? CLICKS.high : CLICKS.low, atMs, volume)) return;
-    setTimeout(() => playClick(beat, volume), Math.max(0, atMs - Date.now()));
+    setTimeout(() => playClick(beat, mixLevels.click ? volume / mixLevels.click : 0), Math.max(0, atMs - Date.now())); // the level: once
     return;
   }
   try {
