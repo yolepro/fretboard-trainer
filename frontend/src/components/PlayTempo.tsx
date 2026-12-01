@@ -4,6 +4,7 @@
  * and S’exercer use the same sheet (TempoButton).
  */
 import React from "react";
+import { View } from "react-native";
 
 import { TempoButton } from "@/src/components/TempoSheet";
 import { useSettings } from "@/src/settings";
@@ -29,7 +30,9 @@ export const TEMPO_MAX = 220;
 
 export function PlayTempo({ bpm, onBpm, loop, onLoop, metronome, onMetronome, count, sub, compact, testID }: Props) {
   const { settings } = useSettings();
-  return (
+  // The wide button fills its parent: here it gets a box of its own, so it never pushes the play button out of the bar
+  // (the transports are rows sized by their content). Narrow bars and landscape headers: the round button.
+  const button = (
     <TempoButton
       testID={testID}
       variant={compact ? "round" : "bar"}
@@ -46,4 +49,5 @@ export function PlayTempo({ bpm, onBpm, loop, onLoop, metronome, onMetronome, co
       subLabel={sub}
     />
   );
+  return compact ? button : <View style={{ width: 132, flexShrink: 1, minWidth: 88 }}>{button}</View>;
 }

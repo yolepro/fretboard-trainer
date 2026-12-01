@@ -420,6 +420,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
       </Pressable>
       <PlayTempo
         testID="guides-tempo"
+        compact={landscape}
         bpm={tempo}
         onBpm={setTempo}
         loop={loop}

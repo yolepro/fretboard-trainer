@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.83.1 — Bouton tempo : il ne dépasse plus de la barre de lecture (Modes, Notes guides, Shell voicings, Progressions) — une largeur à lui en portrait, le bouton rond dans l’en-tête en paysage
 // 1.83.0 — Socle de lecture (FS-62 E1, FS-65 E2, FS-63 E3) : le même bouton tempo partout (feuille tempo · boucle · métronome) dans Progressions, Notes guides, Shell voicings, Modes et Harmonie (qui gagne un tempo) ; métronome dans tous ces exercices et décompte réglable (Aucun / 1 / 2 mesures, Réglages › Exercices) partout, Explorer et S’exercer compris — mixé dans le son pour les rythmiques et les nappes, le bouton tempo affiche le temps ; notes / degrés : Notes guides et Shell voicings suivent le réglage global ; S’exercer garde le tempo de la dernière visite
 // 1.82.0 — Réglages (FS-75 E8, FS-70 M2, FS-66 E6) : tonalité de travail commune à tous les exercices (Réglages › Exercices, ou depuis n’importe quel exercice) ; symboles d’accords Jazz (∆7 ø ° +) ou Classique (maj7 m7♭5 dim aug), appliqués partout ; tempo, rythmique et métronome de départ des exercices (80, Sans, coupé) et décompte (1 mesure) ; S’exercer (FS-69 E11) : familles Gammes · Gammes brisées · Arpèges & triades · Modes · Harmonie jazz
 // 1.81.0 — Mémoire des réglages (FS-60 / E9) : chaque exercice retient d’une visite à l’autre sa tonalité, son tempo, sa rythmique, sa boucle, son métronome et ses options (Progressions, Notes guides, Shell voicings × 2, Modes, Harmonie, Gammes / accords d’Explorer, formes d’accords, S’exercer) ; Réglages › Mes résultats : « Réglages des exercices par défaut » pour tout remettre comme au départ
@@ -213,4 +214,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.83.0";
+export const APP_VERSION = "1.83.1";

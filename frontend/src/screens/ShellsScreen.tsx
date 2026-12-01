@@ -315,6 +315,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
       </Pressable>
       <PlayTempo
         testID="shells-ex-tempo"
+        compact={landscape}
         bpm={tempo}
         onBpm={setTempo}
         loop={loop}

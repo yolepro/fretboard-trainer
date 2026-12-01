@@ -468,6 +468,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
       </Pressable>
       <PlayTempo
         testID="modes-tempo"
+        compact={landscape}
         bpm={tempo}
         onBpm={setTempo}
         loop={loop}
