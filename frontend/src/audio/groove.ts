@@ -45,7 +45,7 @@ export type GrooveChord = {
   comp: number[]; // the guitar chord (midis)
   hits?: [number, number][]; // the screen's own attacks (else the groove's)
 };
-export type GrooveOptions = { style: GrooveStyle; guitar: boolean; tempo: number; loop: boolean; volume: number; metronome?: boolean };
+export type GrooveOptions = { style: GrooveStyle; guitar: boolean; tempo: number; loop: boolean; volume: number; metronome?: boolean; countIn?: number };
 
 /**
  * Plays a progression with a groove. start(chords, from, options, onIndex) — onIndex(i) when chord i is heard; stop().
@@ -77,7 +77,16 @@ export function useGroove() {
     [],
   );
 
-  const start = async (chords: GrooveChord[], from: number, o: GrooveOptions, onIndex: (i: number) => void, onEnd?: () => void) => {
+  /** onCount(1…4) during the count-in (o.countIn bars, mixed into the sound; first pass only), then null. */
+  const start = async (
+    chords: GrooveChord[],
+    from: number,
+    o: GrooveOptions,
+    onIndex: (i: number) => void,
+    onEnd?: () => void,
+    onCount?: (n: number | null) => void,
+    ready?: ReturnType<typeof renderSwing>, // the loop, mixed during the first pass (after a count-in): no gap
+  ) => {
     const my = ++token.current;
     resumeWebAudio();
     setActive(true);
@@ -89,18 +98,24 @@ export function useGroove() {
       starts.push(total);
       total += c.beats;
     });
-    setPreparing(true);
-    await new Promise((r) => setTimeout(r, 30));
-    if (my !== token.current) return;
-    const r = renderSwing({ style: o.style === "rock" ? "rock" : "swing", chords: part, tempo: o.tempo, metronome: !!o.metronome, volume: o.volume });
-    const nativeLoop = o.loop && from === 0;
+    if (!ready) {
+      setPreparing(true);
+      await new Promise((r) => setTimeout(r, 30));
+      if (my !== token.current) return;
+    }
+    const swingSpec = (countIn: number) => renderSwing({ style: o.style === "rock" ? "rock" : "swing", chords: part, tempo: o.tempo, metronome: !!o.metronome, volume: o.volume, countIn });
+    const r = ready ?? swingSpec(o.countIn ?? 0);
+    let loopMix: ReturnType<typeof renderSwing> | undefined;
+    const pre = r.countInMs;
+    // Looping natively only without a count-in: the count-in is heard once, the next passes start on the chords.
+    const nativeLoop = o.loop && from === 0 && !pre;
     const durationMs = Math.ceil(total / 4) * 4 * beat;
     const p = await playPads(
       r.mix,
       nativeLoop,
       () => {
         if (my !== token.current) return;
-        if (o.loop) start(chords, 0, o, onIndex, onEnd);
+        if (o.loop) start(chords, 0, { ...o, countIn: 0 }, onIndex, onEnd, onCount, from === 0 ? loopMix : undefined);
         else {
           stop();
           onEnd?.();
@@ -120,15 +135,27 @@ export function useGroove() {
     }
     pad.current?.stop();
     pad.current = p;
+    // After a count-in, the loop (without it) is mixed now, while the first pass plays: it starts right on time.
+    if (o.loop && pre && from === 0)
+      setTimeout(() => {
+        if (my === token.current) loopMix = swingSpec(0);
+      }, 200);
     if (!r.guitarMixed && o.guitar) {
       // Web: no samples to mix — the guitar live, on the same grid.
       const seq: { midi: number; at: number }[] = [];
-      part.forEach((c, k) => c.hits.forEach(([a]) => (c.comp ?? []).forEach((m, s) => seq.push({ midi: m, at: (starts[k] + a) * beat + s * 18 }))));
+      part.forEach((c, k) => c.hits.forEach(([a]) => (c.comp ?? []).forEach((m, s) => seq.push({ midi: m, at: pre + (starts[k] + a) * beat + s * 18 }))));
       playChordNotes(seq, o.volume * 0.85);
     }
     if (poll.current) clearInterval(poll.current);
     poll.current = setInterval(() => {
-      const b = (nativeLoop ? p.positionMs() % durationMs : p.positionMs()) / beat;
+      const pos = p.positionMs();
+      if (pos < pre) {
+        onCount?.((Math.floor(pos / beat) % 4) + 1);
+        onIndex(from);
+        return;
+      }
+      if (pre) onCount?.(null);
+      const b = (nativeLoop ? pos % durationMs : pos - pre) / beat;
       let k = 0;
       while (k + 1 < starts.length && starts[k + 1] <= b) k++;
       onIndex(from + k);

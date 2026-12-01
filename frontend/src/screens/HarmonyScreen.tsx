@@ -9,11 +9,13 @@ import { Fretboard, fitScale, type ChordMark } from "@/src/components/Fretboard"
 import { KeyWheel } from "@/src/components/KeyWheel";
 import { Pill, PillRow } from "@/src/components/Pill";
 import { StudioBackground } from "@/src/components/StudioBackground";
-import { initAudio, playChordNotes, playNote, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
+import { initAudio, playChordNotes, playClick, playNote, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
+import { startCountIn } from "@/src/audio/countIn";
+import { PlayTempo } from "@/src/components/PlayTempo";
 import { chordOnce } from "@/src/audio/chordPlay";
 import { tonesOf, useGroove } from "@/src/audio/groove";
 import { GroovePicker, type GrooveValue } from "@/src/components/GroovePicker";
-import { resumeWebAudio } from "@/src/audio/webAudio";
+import { resumeWebAudio, webAudioScheduling } from "@/src/audio/webAudio";
 import { chordNum } from "@/src/music/cadences";
 import {
   FN_ORDER,
@@ -37,7 +39,7 @@ import {
 import { TUNING, cellKey, degreeKeyFromNum, type BoxWindow, type DegreeKey, type IntervalDef } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
 import { useSettings, useKeyNames, useChordSym } from "@/src/settings";
-import { SHARED, usePref, okGroove, okPc, oneOf } from "@/src/prefs";
+import { SHARED, usePref, okGroove, okPc, okTempo, oneOf } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -68,7 +70,14 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
   const [lastFn, setLastFn] = useState<Fn>("SD");
   const [playing, setPlaying] = useState(false);
   const [groove, setGroove] = usePref<GrooveValue>("harmony", "groove", { style: settings.startGroove, guitar: true }, okGroove);
-  const [tempo] = useState(100);
+  const [tempo, setTempo] = usePref("harmony", "tempo", settings.startTempo, okTempo); // E1: the same tempo sheet as everywhere
+  const [loop, setLoop] = usePref("harmony", "loop", true);
+  const [metronome, setMetronome] = usePref("harmony", "metronome", settings.startMetronome);
+  const [count, setCount] = useState<number | null>(null); // the count-in beat
+  const loopRef = useRef(loop);
+  loopRef.current = loop;
+  const metroRef = useRef(metronome);
+  metroRef.current = metronome;
   const g = useGroove();
   useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -102,8 +111,9 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
     stopChordNotes();
     g.stop();
     setPlaying(false);
+    setCount(null);
   };
-  useEffect(stop, [keyPc, tab, groove, bass, placement]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(stop, [keyPc, tab, groove, bass, placement, tempo, metronome]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const midisOf = (ch: DegreeChord) =>
     voicings[ch.deg].notes.map((n) => TUNING[n.string] + n.fret)
@@ -124,24 +134,38 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
       g.start(
         steps.map((d) => ({ root: chords[d].root, tones: tonesOf(chords[d].root, chords[d].pcs), beats: 4, comp: midisOf(chords[d]) })),
         0,
-        { style: groove.style, guitar: groove.guitar, tempo, loop: true, volume: settings.volume },
+        { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume, metronome, countIn: settings.countIn },
         (i) => (tab === "degrees" ? setSel(steps[i]) : setSlot(Math.min(i, run.length - 1))),
         () => setPlaying(false),
+        setCount,
       );
       return;
     }
+    // Each chord once, at the tempo (E1); the metronome and the loop as set in the tempo sheet (E2).
+    const beat = 60000 / tempo;
     const seq: { midi: number; at: number }[] = [];
+    const marks: [number, number, number][] = []; // [time, degree, slot]
     let t = 0;
     run.forEach((d, i) => {
-      const t0 = t;
-      const one = chordOnce(midisOf(chords[d]), settings.chordStyle, t0);
+      const one = chordOnce(midisOf(chords[d]), settings.chordStyle, t, beat);
+      marks.push([t, d, i]);
       seq.push(...one.hits);
       t = one.next;
-      timers.current.push(setTimeout(() => (tab === "degrees" ? setSel(d) : setSlot(i)), t0));
     });
-    playChordNotes(seq, settings.volume * 0.85);
-    timers.current.push(setTimeout(() => setPlaying(false), t));
+    const passMs = Math.ceil(t / (4 * beat) - 1e-6) * 4 * beat;
+    const pass = () => {
+      playChordNotes(seq, settings.volume * 0.85);
+      const t0 = Date.now() + 30;
+      for (let k = 0; k * beat < passMs - 1; k++) {
+        if (webAudioScheduling) {
+          if (metroRef.current) playClick(k % 4, settings.volume * 0.7, t0 + k * beat);
+        } else timers.current.push(setTimeout(() => metroRef.current && playClick(k % 4, settings.volume * 0.7), k * beat));
+      }
+      marks.forEach(([at, d, i]) => timers.current.push(setTimeout(() => (tab === "degrees" ? setSel(d) : setSlot(i)), at)));
+      timers.current.push(setTimeout(() => (loopRef.current ? pass() : setPlaying(false)), loopRef.current || metroRef.current ? passMs : t));
+    };
     setPlaying(true);
+    startCountIn(settings.countIn, tempo, settings.volume, setCount, pass, timers.current);
   };
 
   /** Touching a degree's tile: select it and hear it (as set in Réglages › Accords : façon de jouer). */
@@ -401,6 +425,7 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
           {pills}
           <View style={{ flex: 1 }} />
           <View style={styles.transportPill}>
+            <PlayTempo testID="harmony-tempo" compact bpm={tempo} onBpm={setTempo} loop={loop} onLoop={setLoop} metronome={metronome} onMetronome={setMetronome} count={count} />
             <Pressable testID="harmony-play" onPress={play} style={({ pressed }) => [styles.playRound, styles.playRoundSmall, pressed && styles.pressed]} accessibilityLabel={playing ? tr("Arrêter") : playLabel}>
               {playIcon}
             </Pressable>
@@ -493,9 +518,10 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
               {playLabel}
             </Text>
             <Text style={styles.playSub} numberOfLines={1}>
-              {tab === "degrees" ? tr("IΔ → VIIø → IΔ") : tr("Les 4 accords à la suite")}
+              {tab === "degrees" ? `I${sym("∆7")} → VII${sym("ø")} → I${sym("∆7")}` : tr("Les 4 accords à la suite")}
             </Text>
           </View>
+          <PlayTempo testID="harmony-tempo" compact bpm={tempo} onBpm={setTempo} loop={loop} onLoop={setLoop} metronome={metronome} onMetronome={setMetronome} count={count} />
           <Pressable testID="harmony-play" onPress={play} style={({ pressed }) => [styles.playRound, pressed && styles.pressed]} accessibilityLabel={playing ? tr("Arrêter") : tr("Écouter")}>
             {playIcon}
           </Pressable>

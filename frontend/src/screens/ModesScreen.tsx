@@ -15,7 +15,9 @@ import { StudioBackground } from "@/src/components/StudioBackground";
 import { playChordNotes, playNote, stopChordNotes } from "@/src/audio/sampler";
 import { mixNoteInto, pcmRate } from "@/src/audio/render";
 import { positionLadder } from "@/src/music/exercises";
-import { playPads, synthPads, type PadPlayback } from "@/src/audio/pad";
+import { RATE as PAD_RATE, playPads, synthPads, type PadPlayback } from "@/src/audio/pad";
+import { addMetronome, withCountIn } from "@/src/audio/backing";
+import { PlayTempo } from "@/src/components/PlayTempo";
 import { resumeWebAudio } from "@/src/audio/webAudio";
 import {
   BARS,
@@ -82,6 +84,8 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
   useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays
   const [loop, setLoop] = usePref("modes", "loop", true);
   const [tempo, setTempo] = usePref("modes", "tempo", settings.startTempo, okTempo);
+  const [metronome, setMetronome] = usePref("modes", "metronome", settings.startMetronome);
+  const [count, setCount] = useState<number | null>(null); // the count-in beat
   const [posStep, setPosStep] = useState<number | null>(null); // null: the position with the root on the low E
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
@@ -177,6 +181,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     stopChordNotes();
     setPreparing(false);
     setPlaying(false);
+    setCount(null);
   };
   useEffect(
     () => () => {
@@ -187,10 +192,10 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     },
     [],
   );
-  useEffect(stop, [rootPc, order, bars, comp, tempo, tonic, guitarLine, pIdx]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(stop, [rootPc, order, bars, comp, tempo, tonic, guitarLine, pIdx, metronome]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Plays the run from mode `from`; at the end, loops from the first mode (a new draw in random order). */
-  const startRun = async (steps: ModeStep[], from: number) => {
+  const startRun = async (steps: ModeStep[], from: number, first = true) => {
     const my = ++token.current;
     const beat = 60000 / tempo;
     const part = steps.slice(from);
@@ -207,7 +212,13 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     const follow = (posMs: () => number) => {
       if (poll.current) clearInterval(poll.current);
       poll.current = setInterval(() => {
-        const t = posMs();
+        const raw = posMs();
+        if (raw < preMs) {
+          setCount((Math.floor(raw / beat) % 4) + 1); // the count-in
+          return;
+        }
+        if (preMs) setCount(null);
+        const t = raw - preMs;
         let i = 0;
         while (i + 1 < starts.length && starts[i + 1] <= t) i++;
         setAt(from + i);
@@ -219,7 +230,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
       if (!loop) return stop();
       const next = order === "random" ? runOf("random") : steps;
       setRun(next);
-      startRun(next, 0);
+      startRun(next, 0, false);
     };
     // The guitar line, as notes: [midi, start ms, length ms].
     const notes: [number, number, number][] = [];
@@ -230,7 +241,9 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
         b += d;
       });
     });
-    if (comp === "none" && !notes.length) {
+    const countBars = first ? settings.countIn : 0;
+    let preMs = 0;
+    if (comp === "none" && !notes.length && !metronome && !countBars) {
       // No sound: the screen still follows the tempo.
       const t0 = Date.now();
       follow(() => Date.now() - t0);
@@ -242,7 +255,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     if (my !== token.current) return;
     const samplesRate = notes.length ? pcmRate() : 0; // iOS / Android: the guitar is mixed into the same sound
     const rate = samplesRate || undefined;
-    const mix = synthPads(
+    const pads = synthPads(
       part.map((m, k) => {
         const r = modeRootOf(rootPc, m.id, tonic);
         let chordRoot = 48 + r;
@@ -252,10 +265,15 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
       comp === "none" ? 0 : settings.volume,
       rate,
     );
-    if (samplesRate) notes.forEach(([m, t, d]) => mixNoteInto(mix, m, Math.round((t * samplesRate) / 1000), 0.7 * settings.volume, Math.round((d * samplesRate) / 1000)));
+    if (samplesRate) notes.forEach(([m, t, d]) => mixNoteInto(pads, m, Math.round((t * samplesRate) / 1000), 0.7 * settings.volume, Math.round((d * samplesRate) / 1000)));
+    // The metronome and the count-in (E2), in the sound: they cannot drift. The count-in: first pass only.
+    if (metronome) addMetronome(pads, rate ?? PAD_RATE, beat, settings.volume);
+    const counted = withCountIn(pads, rate ?? PAD_RATE, beat, countBars, settings.volume);
+    const mix = counted.mix;
+    preMs = counted.preMs;
     // The whole run from the start, looping, and the same each time: the player loops it itself (no gap). On the web
     // the guitar is played live, so each pass is started again.
-    const nativeLoop = loop && from === 0 && order !== "random" && (!notes.length || !!samplesRate);
+    const nativeLoop = loop && from === 0 && order !== "random" && (!notes.length || !!samplesRate) && !preMs;
     const p = await playPads(mix, nativeLoop, onEnd, rate);
     if (my !== token.current) {
       p?.stop();
@@ -265,7 +283,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     if (!p) return stop();
     pad.current?.stop();
     pad.current = p;
-    if (notes.length && !samplesRate) playChordNotes(notes.map(([m, t]) => ({ midi: m, at: t })), settings.volume * 0.85);
+    if (notes.length && !samplesRate) playChordNotes(notes.map(([m, t]) => ({ midi: m, at: preMs + t })), settings.volume * 0.85);
     follow(() => (nativeLoop ? p.positionMs() % durationMs : p.positionMs()));
   };
   const play = () => {
@@ -448,10 +466,17 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
       <Pressable testID="modes-loop" onPress={() => setLoop(!loop)} style={[styles.smallBtn, loop && styles.smallBtnOn]} accessibilityLabel={tr("Boucle")}>
         <Repeat size={18} color={loop ? colors.brandPrimary : colors.onSurfaceTertiary} weight="bold" />
       </Pressable>
-      <Pressable testID="modes-tempo" onPress={() => setTempo(TEMPOS[(TEMPOS.indexOf(tempo) + 1) % TEMPOS.length])} style={styles.tempoBox}>
-        <Text style={styles.tempoText}>♩ {tempo}</Text>
-        <Text style={styles.tempoSub}>{preparing ? tr("Préparation…") : comp === "none" ? tr(COMPS.find((c) => c.id === comp)!.name) : tr("Nappe de synthé")}</Text>
-      </Pressable>
+      <PlayTempo
+        testID="modes-tempo"
+        bpm={tempo}
+        onBpm={setTempo}
+        loop={loop}
+        onLoop={setLoop}
+        metronome={metronome}
+        onMetronome={setMetronome}
+        count={count}
+        sub={preparing ? tr("Préparation…") : comp === "none" ? tr(COMPS.find((c) => c.id === comp)!.name) : tr("Nappe de synthé")}
+      />
     </View>
   );
 

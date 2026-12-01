@@ -5,6 +5,7 @@ import { Chip, ChipRow, SectionLabel } from "@/src/components/Chip";
 import { Sheet, SheetBlock } from "@/src/components/Sheet";
 
 import { tr } from "@/src/i18n";
+import { useSettings } from "@/src/settings";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 
 type Props = {
@@ -85,6 +86,7 @@ export function TempoButton(props: Props) {
 function TempoSheet({ visible, onClose, bpm, min, max, half, defaultBpm, onBpm, pace, loop, onLoop, metronome, onMetronome, playbackInSheet = true }: Props & { visible: boolean; onClose: () => void }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const { settings } = useSettings();
   const [text, setText] = useState(String(bpm));
   useEffect(() => setText(String(bpm)), [bpm]);
   const commit = (raw: string | number) => {
@@ -165,7 +167,9 @@ function TempoSheet({ visible, onClose, bpm, min, max, half, defaultBpm, onBpm, 
       <SheetBlock>
         {playbackInSheet ? toggle("loop-toggle", tr("Boucle"), tr("Rejoue l’exercice sans s’arrêter"), loop, onLoop) : null}
         {playbackInSheet ? toggle("metronome-toggle", tr("Métronome"), tr("Un clic sur chaque temps"), metronome, onMetronome) : null}
-        <Text style={styles.hint}>{tr("Décompte automatique : 1 mesure (½ sous 70 BPM).")}</Text>
+        <Text style={styles.hint}>
+          {settings.countIn === 0 ? tr("Pas de décompte (Réglages › Exercices).") : settings.countIn === 1 ? tr("Décompte : 1 mesure (Réglages › Exercices).") : tr("Décompte : 2 mesures (Réglages › Exercices).")}
+        </Text>
       </SheetBlock>
     </Sheet>
   );

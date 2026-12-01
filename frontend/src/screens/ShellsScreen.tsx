@@ -13,6 +13,8 @@ import { Sheet } from "@/src/components/Sheet";
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { initAudio, playChordNotes, playClick, playNote, preloadClicks, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
 import { resumeWebAudio, webAudioScheduling } from "@/src/audio/webAudio";
+import { startCountIn } from "@/src/audio/countIn";
+import { PlayTempo } from "@/src/components/PlayTempo";
 import { CADENCES } from "@/src/music/cadences";
 import { guideChords, guideProgById, moveTag, movesOf, type GuideChord } from "@/src/music/guides";
 import { BASSES, RHYTHMS, progressionShells, rhythmPlan, twelveKeys, type Bass, type ShellRhythm } from "@/src/music/shells";
@@ -45,7 +47,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
   const insets = useSafeAreaInsets();
   const styles = useStyles();
   const { colors } = useTheme();
-  const { settings } = useSettings();
+  const { settings, update } = useSettings();
   const sym = useChordSym(); // ∆7 / ø or maj7 / m7♭5 (M2)
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
@@ -56,7 +58,9 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
   const [startBass, setStartBass] = usePref<Bass>("shells", "bass", 5, oneOf<Bass>([6, 5]));
   const [rhythm, setRhythm] = usePref<ShellRhythm>("shells", "rhythm", "charleston", oneOf<ShellRhythm>(["charleston", "whole", "doubled"]));
   const [bars, setBars] = usePref("shells", "bars", 1, (n) => n >= 1 && n <= 4);
-  const [show, setShow] = usePref<"degree" | "note">("shells", "show", "degree", oneOf<"degree" | "note">(["degree", "note"]));
+  // Notes or degrees: the app's one setting (Réglages › Manche › Étiquettes), changed here for every screen (E3).
+  const show = settings.labelMode;
+  const setShow = (v: "degree" | "note") => update({ labelMode: v });
   const [sheet, setSheet] = useState<"prog" | "settings" | null>(null);
   const [at, setAt] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -141,6 +145,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
   const poll = useRef<ReturnType<typeof setInterval> | null>(null);
   const token = useRef(0);
   const [preparing, setPreparing] = useState(false);
+  const [count, setCount] = useState<number | null>(null); // the count-in beat
   const stop = () => {
     token.current += 1;
     timers.current.forEach(clearTimeout);
@@ -152,6 +157,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
     poll.current = null;
     setPreparing(false);
     setPlaying(false);
+    setCount(null);
   };
   useEffect(
     () => () => {
@@ -171,7 +177,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
    * With the swing backing: bass, drums, metronome and (iOS / Android) the guitar mixed ahead into one sound; the screen
    * follows the player's clock. On the web the guitar is played live alongside.
    */
-  const runSwing = async (from: number) => {
+  const runSwing = async (from: number, first = true) => {
     const my = ++token.current;
     const beat = 60000 / tempo;
     const barMs = 4 * beat;
@@ -192,13 +198,15 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
     setPreparing(true);
     await new Promise((r) => setTimeout(r, 30));
     if (my !== token.current) return;
-    const r = renderSwing({ style: backing === "rock" ? "rock" : "swing", chords: part, tempo, metronome, volume: settings.volume });
-    const nativeLoop = loop && from === 0;
+    // The count-in (Réglages › Exercices), mixed into the sound: first pass only — the loop then starts on the chords.
+    const r = renderSwing({ style: backing === "rock" ? "rock" : "swing", chords: part, tempo, metronome, volume: settings.volume, countIn: first ? settings.countIn : 0 });
+    const pre = r.countInMs;
+    const nativeLoop = loop && from === 0 && !pre;
     const durationMs = Math.ceil(total / 4) * barMs;
     const p = await playPads(r.mix, nativeLoop, () => {
       if (my !== token.current) return;
       if (!loopRef.current) return stop();
-      runSwing(0);
+      runSwing(0, false);
     }, r.rate);
     if (my !== token.current) {
       p?.stop();
@@ -211,12 +219,18 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
     if (!r.guitarMixed && groove.guitar) {
       // Web: the guitar live, on the same grid (each pass is restarted by the backing's end).
       const seq: { midi: number; at: number }[] = [];
-      part.forEach((c, k) => c.hits.forEach(([a]) => (c.comp ?? []).forEach((m, s) => seq.push({ midi: m, at: (startsBeat[k] + a) * beat + s * STRUM_MS }))));
+      part.forEach((c, k) => c.hits.forEach(([a]) => (c.comp ?? []).forEach((m, s) => seq.push({ midi: m, at: pre + (startsBeat[k] + a) * beat + s * STRUM_MS }))));
       playChordNotes(seq, settings.volume * 0.85);
     }
     if (poll.current) clearInterval(poll.current);
     poll.current = setInterval(() => {
-      const b = (nativeLoop ? p.positionMs() % durationMs : p.positionMs()) / beat;
+      const pos = p.positionMs();
+      if (pos < pre) {
+        setCount((Math.floor(pos / beat) % 4) + 1);
+        return;
+      }
+      if (pre) setCount(null);
+      const b = (nativeLoop ? pos % durationMs : pos - pre) / beat;
       let k = 0;
       while (k + 1 < startsBeat.length && startsBeat[k + 1] <= b) k++;
       setAt(from + k);
@@ -255,7 +269,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
     initAudio();
     setPlaying(true);
     if (backing !== "none") runSwing(i0);
-    else run(i0);
+    else startCountIn(settings.countIn, tempo, settings.volume, setCount, () => run(i0), timers.current);
   };
   const pick = (i: number) => {
     stop();
@@ -299,10 +313,17 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
       <Pressable testID="shells-ex-metronome" onPress={() => setMetronome(!metronome)} style={[styles.smallBtn, metronome && styles.smallBtnOn]} accessibilityLabel={tr("Métronome")} accessibilityState={{ selected: metronome }}>
         <Metronome size={18} color={metronome ? colors.brandPrimary : colors.onSurfaceTertiary} weight="bold" />
       </Pressable>
-      <Pressable testID="shells-ex-tempo" onPress={() => setTempo(TEMPOS[(TEMPOS.indexOf(tempo) + 1) % TEMPOS.length])} style={styles.tempoBox}>
-        <Text style={styles.tempoText}>♩ {tempo}</Text>
-        <Text style={styles.tempoSub}>{preparing ? tr("Préparation…") : backing !== "none" ? grooveLabel(groove) : tr(rhythmMeta.name)}</Text>
-      </Pressable>
+      <PlayTempo
+        testID="shells-ex-tempo"
+        bpm={tempo}
+        onBpm={setTempo}
+        loop={loop}
+        onLoop={setLoop}
+        metronome={metronome}
+        onMetronome={setMetronome}
+        count={count}
+        sub={preparing ? tr("Préparation…") : backing !== "none" ? grooveLabel(groove) : tr(rhythmMeta.name)}
+      />
     </View>
   );
   const current = (

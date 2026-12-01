@@ -10,7 +10,7 @@ import { initAudio } from "@/src/audio/sampler";
 import { renderedPlayback, wavUri } from "@/src/audio/render";
 import { webCtx } from "@/src/audio/webAudio";
 
-const RATE = 16000; // a pad has little above 4 kHz: enough, and light to compute
+export const RATE = 16000; // a pad has little above 4 kHz: enough, and light to compute
 export type PadChord = { bass: number | null; notes: number[]; ms: number }; // midis; `notes` empty: bass only
 
 const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);

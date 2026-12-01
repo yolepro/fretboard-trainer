@@ -208,8 +208,9 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
 
   // "Écouter": climbs from the root (inside the selected position) to the root one octave above, then stops.
   // Each note is highlighted on the neck while it sounds, at the place closest to the left of the position.
-  // Count-in: one bar (4 beats), or its second half ("3, 4") when the tempo is under 70.
-  const countBeats = bpm < 70 ? 2 : 4;
+  // Count-in (Réglages › Exercices, E2): none, 2 bars, or one bar — its second half ("3, 4") when the tempo is under 70.
+  const countBeats = settings.countIn === 0 ? 0 : settings.countIn === 2 ? 8 : bpm < 70 ? 2 : 4;
+  const countFirst = countBeats === 2 ? 2 : 0; // the beat the count-in starts on
   // iPhone / Android: the whole sequence is mixed ahead into one sound file (render.ts), so the rhythm no longer depends on
   // the JavaScript thread; it is mixed while nothing plays, a moment after each change.
   const renderSpec = (): RenderSpec => ({
@@ -217,7 +218,7 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
     noteMs: 60000 / bpm / 2,
     beatMs: 60000 / bpm,
     beats: countBeats,
-    firstBeat: 4 - countBeats,
+    firstBeat: countFirst,
     loop,
     volume: settings.volume,
     metronome: metronome ? { barPulses: 4, volume: settings.volume * 0.8 } : null,
@@ -255,7 +256,7 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
       setPlaying(true);
       // The screen follows the sound itself (its position in the file), not a separate timer.
       playRendered(renderSpec(), {
-        onBeat: (b) => setBeat(4 - countBeats + b + 1),
+        onBeat: (b) => setBeat(((countFirst + b) % 4) + 1),
         onNote: (i) => {
           if (i === 0) setBeat(null);
           showPathStep(i);
@@ -286,14 +287,14 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
       loop,
       leadMs: 30,
       onBeat: (b) => {
-        if (!webAudioScheduling) playClick(4 - countBeats + b, settings.volume);
-        setBeat(4 - countBeats + b + 1);
+        if (!webAudioScheduling) playClick((countFirst + b) % 4, settings.volume);
+        setBeat(((countFirst + b) % 4) + 1);
       },
       onClick: metronome ? (k) => playClick(k % 4, settings.volume * 0.8) : undefined,
       // Web: sounds scheduled ahead on the audio clock (notes, count-in and metronome stay exactly together).
       audio: webAudioScheduling
         ? {
-            beat: (b, at) => playClick(4 - countBeats + b, settings.volume, at),
+            beat: (b, at) => playClick((countFirst + b) % 4, settings.volume, at),
             note: (i, at) => playNote(path[i].midi, settings.volume, at),
             click: metronome ? (k, at) => playClick(k % 4, settings.volume * 0.8, at) : undefined,
             cancel: stopWebNotes,

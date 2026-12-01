@@ -268,8 +268,9 @@ export default function FingeringScreen() {
   const maxBpm = maxBpmFor(rhythmId, slow, brokenOffsets);
   const pulse = pulseOf(rhythmId, slow, brokenOffsets);
   // Count-in: one bar, or only its second half when the tempo is slow (under 70), so the wait stays short.
-  const countBeats = bpm < 70 ? pulse.barPulses / 2 : pulse.barPulses;
-  const countOffset = pulse.barPulses - countBeats; // half a bar counts "3, 4" (or "2" in 2/2)
+  // Réglages › Exercices (E2): no count-in, 2 bars, or 1 bar (half of it under 70).
+  const countBeats = settings.countIn === 0 ? 0 : settings.countIn === 2 ? 2 * pulse.barPulses : bpm < 70 ? pulse.barPulses / 2 : pulse.barPulses;
+  const countOffset = countBeats === pulse.barPulses / 2 ? pulse.barPulses / 2 : 0; // half a bar counts "3, 4" (or "2" in 2/2)
   const commitBpm = useCallback(
     (text: string) => {
       const n = parseInt(text, 10);
@@ -279,8 +280,14 @@ export default function FingeringScreen() {
     },
     [maxBpm],
   );
-  // Each exercise starts at its own comfortable tempo (eighths 80, triplets 60, sixteenths 50).
+  // Each exercise starts at its own comfortable tempo (eighths 80, triplets 60, sixteenths 50) — when it changes, not
+  // when the screen opens: the tempo remembered from the last visit stays (E9).
+  const tempoMounted = useRef(false);
   useEffect(() => {
+    if (!tempoMounted.current) {
+      tempoMounted.current = true;
+      return;
+    }
     commitBpm(String(defaultBpmFor(rhythmId, slow, brokenOffsets)));
   }, [rhythmId, slow, commitBpm, exercise.perBeat]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -402,7 +409,7 @@ export default function FingeringScreen() {
       setPlaying(true);
       // The screen follows the sound itself (its position in the file), not a separate timer.
       playRendered(renderSpec(), {
-        onBeat: (bt) => setBeat(countOffset + bt + 1),
+        onBeat: (bt) => setBeat(((countOffset + bt) % pulse.barPulses) + 1),
         onNote: (n) => {
           if (n === 0) setBeat(null);
           showStep(n, true);
@@ -433,8 +440,8 @@ export default function FingeringScreen() {
       beats: countBeats,
       loop,
       onBeat: (b) => {
-        if (!webAudioScheduling) playClick(countOffset + b, settings.volume);
-        setBeat(countOffset + b + 1);
+        if (!webAudioScheduling) playClick((countOffset + b) % pulse.barPulses, settings.volume);
+        setBeat(((countOffset + b) % pulse.barPulses) + 1);
       },
       onNote: (n) => {
         if (n === 0) setBeat(null);
@@ -444,7 +451,7 @@ export default function FingeringScreen() {
       // Web: sounds scheduled ahead on the audio clock (notes, count-in and metronome stay exactly together).
       audio: webAudioScheduling
         ? {
-            beat: (b, at) => playClick(countOffset + b, settings.volume, at),
+            beat: (b, at) => playClick((countOffset + b) % pulse.barPulses, settings.volume, at),
             note: (n, at) => playNote(sequence[n].midi, settings.volume, at),
             click: metronome ? (k, at) => playClick(k % pulse.barPulses, settings.volume * 0.8, at) : undefined,
             cancel: stopWebNotes,

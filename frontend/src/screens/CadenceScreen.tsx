@@ -11,9 +11,11 @@ import { KeyWheel } from "@/src/components/KeyWheel";
 import { Pill, PillRow } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
 import { StudioBackground } from "@/src/components/StudioBackground";
-import { initAudio, playChordNotes, playNote, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
+import { initAudio, playChordNotes, playClick, playNote, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
+import { startCountIn } from "@/src/audio/countIn";
+import { PlayTempo } from "@/src/components/PlayTempo";
 import { chordOnce } from "@/src/audio/chordPlay";
-import { resumeWebAudio } from "@/src/audio/webAudio";
+import { resumeWebAudio, webAudioScheduling } from "@/src/audio/webAudio";
 import { tonesOf, useGroove } from "@/src/audio/groove";
 import { GroovePicker, grooveLabel, type GrooveValue } from "@/src/components/GroovePicker";
 import {
@@ -67,6 +69,10 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
   const [idx, setIdx] = useState(0);
   const [tempo, setTempo] = usePref("progressions", "tempo", settings.startTempo, okTempo);
   const [loop, setLoop] = usePref("progressions", "loop", true);
+  const [metronome, setMetronome] = usePref("progressions", "metronome", settings.startMetronome);
+  const [count, setCount] = useState<number | null>(null); // the count-in beat
+  const metroRef = useRef(metronome);
+  metroRef.current = metronome;
   // The groove (rhythm pattern): Rock for the Pop & rock / minor progressions, Jazz for the jazz ones — changeable.
   const [groove, setGroove] = usePref<GrooveValue>("progressions", "groove", { style: settings.startGroove, guitar: true }, okGroove);
   const g = useGroove();
@@ -118,8 +124,9 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
     stopChordNotes();
     g.stop();
     setPlaying(false);
+    setCount(null);
   };
-  useEffect(stop, [cadId, keyPc, style, settings.chordStyle, groove, tempo]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(stop, [cadId, keyPc, style, settings.chordStyle, groove, tempo, metronome]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const jazz = CADENCES.find((grp) => grp.items.some((c) => c.id === cadId))?.id === "jazz";
     setGroove((v) => (v.style === "none" ? v : { ...v, style: jazz ? "jazz" : "rock" }));
@@ -136,9 +143,10 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
       g.start(
         chords.map((ch, i) => ({ root: ch.root, tones: tonesOf(ch.root, ch.pcs), beats: 4, comp: voicings[i].notes.map((n) => TUNING[n.string] + n.fret) })),
         0,
-        { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume },
+        { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume, metronome, countIn: settings.countIn },
         setIdx,
         () => setPlaying(false),
+        setCount,
       );
       return;
     }
@@ -154,13 +162,22 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
       seq.push(...one.hits);
       total = one.next;
     });
+    const bars = Math.ceil(total / (4 * beat) - 1e-6);
+    const passMs = Math.max(total, bars * 4 * beat); // whole bars: the metronome and the loop stay on the beat
     const run = () => {
       playChordNotes(seq, settings.volume * 0.85);
+      // The metronome (E2): every beat, the 1 accented — on the audio clock on the web, as the chord notes.
+      const t0 = Date.now() + 30;
+      for (let k = 0; k * beat < passMs - 1; k++) {
+        if (webAudioScheduling) {
+          if (metroRef.current) playClick(k % 4, settings.volume * 0.7, t0 + k * beat);
+        } else timers.current.push(setTimeout(() => metroRef.current && playClick(k % 4, settings.volume * 0.7), k * beat));
+      }
       starts.forEach((t, i) => timers.current.push(setTimeout(() => setIdx(i), t)));
-      timers.current.push(setTimeout(() => (loopRef.current ? run() : setPlaying(false)), total));
+      timers.current.push(setTimeout(() => (loopRef.current ? run() : setPlaying(false)), metroRef.current ? passMs : total));
     };
     setPlaying(true);
-    run();
+    startCountIn(settings.countIn, tempo, settings.volume, setCount, run, timers.current);
   };
   const loopRef = useRef(loop);
   loopRef.current = loop;
@@ -247,10 +264,18 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
     </Pressable>
   );
   const tempoBtn = (compact: boolean) => (
-    <Pressable testID="cadence-tempo" onPress={() => setTempo(TEMPOS[(TEMPOS.indexOf(tempo) + 1) % TEMPOS.length])} style={compact ? styles.tempoCompact : styles.tempo} accessibilityLabel={tr("Tempo")}>
-      <Text style={styles.tempoText}>♩ {tempo}</Text>
-      <Text style={styles.tempoSub}>{g.preparing ? tr("Préparation…") : groove.style !== "none" ? grooveLabel(groove) : tr("Tempo")}</Text>
-    </Pressable>
+    <PlayTempo
+      testID="cadence-tempo"
+      compact={compact}
+      bpm={tempo}
+      onBpm={setTempo}
+      loop={loop}
+      onLoop={setLoop}
+      metronome={metronome}
+      onMetronome={setMetronome}
+      count={count}
+      sub={g.preparing ? tr("Préparation…") : groove.style !== "none" ? grooveLabel(groove) : tr("Tempo")}
+    />
   );
   const playBtn = (small: boolean) => (
     <Pressable testID="cadence-play" onPress={play} style={({ pressed }) => [styles.playRound, small && styles.playSmall, pressed && styles.pressed]} accessibilityLabel={playing ? tr("Arrêter") : tr("Écouter")}>

@@ -13,8 +13,10 @@ import { Pill, PillRow } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { playNote } from "@/src/audio/sampler";
-import { playPads, synthPads, type PadPlayback } from "@/src/audio/pad";
+import { RATE as PAD_RATE, playPads, synthPads, type PadPlayback } from "@/src/audio/pad";
 import { useGroove } from "@/src/audio/groove";
+import { addMetronome, withCountIn } from "@/src/audio/backing";
+import { PlayTempo } from "@/src/components/PlayTempo";
 import { GroovePicker, grooveLabel, type GrooveValue } from "@/src/components/GroovePicker";
 import { resumeWebAudio } from "@/src/audio/webAudio";
 import { CADENCES } from "@/src/music/cadences";
@@ -56,7 +58,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
   const insets = useSafeAreaInsets();
   const styles = useStyles();
   const { colors } = useTheme();
-  const { settings } = useSettings();
+  const { settings, update } = useSettings();
   const sym = useChordSym(); // ∆7 / ø or maj7 / m7♭5 (M2)
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
@@ -67,7 +69,9 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
   const [progId, setProgId] = usePref("guides", "prog", "251");
   const [voice, setVoice] = usePref<Voice>("guides", "voice", "position", oneOf<Voice>(["two", "position", "line"]));
   const [bars, setBars] = usePref("guides", "bars", 2, (n) => n >= 1 && n <= 4);
-  const [show, setShow] = usePref<GuideShow>("guides", "show", "degree", oneOf<GuideShow>(["degree", "note"]));
+  // Notes or degrees: the app's one setting (Réglages › Manche › Étiquettes), changed here for every screen (E3).
+  const show = settings.labelMode;
+  const setShow = (v: "degree" | "note") => update({ labelMode: v });
   const [sheet, setSheet] = useState<"prog" | "settings" | null>(null);
   const [at, setAt] = useState(0);
   const [bar, setBar] = useState(0);
@@ -75,6 +79,8 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
   useKeepAwakeWhile(playing); // FS-52
   const [loop, setLoop] = usePref("guides", "loop", true);
   const [tempo, setTempo] = usePref("guides", "tempo", settings.startTempo, okTempo);
+  const [metronome, setMetronome] = usePref("guides", "metronome", settings.startMetronome);
+  const [count, setCount] = useState<number | null>(null); // the count-in beat
   const [posStep, setPosStep] = useState<number | null>(null); // null: the position with the tonic on the low E
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
@@ -169,6 +175,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
     timers.current = [];
     setPreparing(false);
     setPlaying(false);
+    setCount(null);
   };
   useEffect(
     () => () => {
@@ -179,13 +186,13 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
     },
     [],
   );
-  useEffect(stop, [keyPc, progId, bars, tempo, pIdx, groove]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(stop, [keyPc, progId, bars, tempo, pIdx, groove, metronome]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     setAt(0);
     setBar(0);
   }, [progId]);
 
-  const startRun = async (from: number) => {
+  const startRun = async (from: number, first = true) => {
     const my = ++token.current;
     const beat = 60000 / tempo;
     const seg = bars * 4 * beat;
@@ -195,7 +202,13 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
     const follow = (posMs: () => number) => {
       if (poll.current) clearInterval(poll.current);
       poll.current = setInterval(() => {
-        const t = posMs();
+        const raw = posMs();
+        if (raw < preMs) {
+          setCount((Math.floor(raw / beat) % 4) + 1); // the count-in
+          return;
+        }
+        if (preMs) setCount(null);
+        const t = raw - preMs;
         const i = Math.min(part.length - 1, Math.floor(t / seg));
         setAt(from + i);
         setBar(Math.min(bars - 1, Math.floor((t - i * seg) / (4 * beat))));
@@ -204,16 +217,19 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
     const onEnd = () => {
       if (my !== token.current) return;
       if (!loop) return stop();
-      startRun(0);
+      startRun(0, false);
     };
     setPreparing(true);
     await new Promise((r) => setTimeout(r, 30));
     if (my !== token.current) return;
-    const mix = synthPads(
+    const pads = synthPads(
       part.map((ch, i) => ({ bass: 36 + ch.root, notes: voices[i].map((x) => x.midi), ms: seg })),
       settings.volume * 1.3, // two voices only: a little louder
     );
-    const nativeLoop = loop && from === 0;
+    if (metronome) addMetronome(pads, PAD_RATE, beat, settings.volume);
+    // The count-in (Réglages › Exercices), in the sound: first pass only — the loop then starts on the chords.
+    const { mix, preMs } = first ? withCountIn(pads, PAD_RATE, beat, settings.countIn, settings.volume) : { mix: pads, preMs: 0 };
+    const nativeLoop = loop && from === 0 && !preMs;
     const p = await playPads(mix, nativeLoop, onEnd);
     if (my !== token.current) {
       p?.stop();
@@ -224,6 +240,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
     pad.current?.stop();
     pad.current = p;
     follow(() => (nativeLoop ? p.positionMs() % durationMs : p.positionMs()));
+
   };
   const play = () => {
     if (playing) return stop();
@@ -237,9 +254,10 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
           return { root: c.root, tones: [pcOf(c.third - c.root), c.quality === "ø" ? 6 : 7, pcOf(c.seventh - c.root)], beats: bars * 4, comp: pairs[i].map((x) => x.midi) };
         }),
         0,
-        { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume },
+        { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume, metronome, countIn: settings.countIn },
         (k) => setAt(steps[k]),
         () => setPlaying(false),
+        setCount,
       );
       return;
     }
@@ -400,10 +418,17 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
       <Pressable testID="guides-loop" onPress={() => setLoop(!loop)} style={[styles.smallBtn, loop && styles.smallBtnOn]} accessibilityLabel={tr("Boucle")}>
         <Repeat size={18} color={loop ? colors.brandPrimary : colors.onSurfaceTertiary} weight="bold" />
       </Pressable>
-      <Pressable testID="guides-tempo" onPress={() => setTempo(TEMPOS[(TEMPOS.indexOf(tempo) + 1) % TEMPOS.length])} style={styles.tempoBox}>
-        <Text style={styles.tempoText}>♩ {tempo}</Text>
-        <Text style={styles.tempoSub}>{preparing || g.preparing ? tr("Préparation…") : groove.style !== "none" ? grooveLabel(groove) : tr("Basse + 3ce et 7e")}</Text>
-      </Pressable>
+      <PlayTempo
+        testID="guides-tempo"
+        bpm={tempo}
+        onBpm={setTempo}
+        loop={loop}
+        onLoop={setLoop}
+        metronome={metronome}
+        onMetronome={setMetronome}
+        count={count}
+        sub={preparing || g.preparing ? tr("Préparation…") : groove.style !== "none" ? grooveLabel(groove) : tr("Basse + 3ce et 7e")}
+      />
     </View>
   );
 
