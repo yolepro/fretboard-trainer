@@ -1,4 +1,5 @@
-// A card that unfolds near the bottom of a list scrolls into view (Défis, the challenge setups).
+// A card that unfolds near the bottom of a list scrolls into view (Défis, the challenge setups) — and, back from an
+// exercise, the list (Explorer, S’exercer, Défis) shows the exercise just left: the key is set when the list mounts.
 // The list's views report their layout (y relative to their parent); once the card has unfolded, if it is not
 // entirely on screen, the list scrolls so the card's top sits near the top of the screen.
 import { useEffect, useRef } from "react";
@@ -27,21 +28,31 @@ export function useRevealOnOpen(openKey: string | null) {
 
   useEffect(() => {
     if (!openKey) return;
-    const id = setTimeout(() => {
+    let id: ReturnType<typeof setTimeout>;
+    const tryReveal = (left: number) => {
       const top = topOf(openKey);
       const box = boxes.current.get(openKey);
-      if (top === null || !box || !viewH.current) return;
+      if (top === null || !box || !viewH.current) {
+        // Not laid out yet (a list that has just mounted, on a slow phone): try again a little later.
+        if (left > 0) id = setTimeout(() => tryReveal(left - 1), UNFOLD_MS);
+        return;
+      }
       const bottom = top + box.h;
       const visible = top >= scrollY.current && bottom <= scrollY.current + viewH.current;
       if (!visible) scrollRef.current?.scrollTo({ y: Math.max(0, top - MARGIN), animated: true });
-    }, UNFOLD_MS);
+    };
+    id = setTimeout(() => tryReveal(3), UNFOLD_MS);
     return () => clearTimeout(id);
   }, [openKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return {
     /** Spread on the ScrollView. */
     scroll: {
-      ref: scrollRef,
+      // A new list (back from an exercise, the same screen) starts at the top.
+      ref: (r: ScrollView | null) => {
+        if (r && r !== scrollRef.current) scrollY.current = 0;
+        scrollRef.current = r;
+      },
       scrollEventThrottle: 32,
       onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
         scrollY.current = e.nativeEvent.contentOffset.y;

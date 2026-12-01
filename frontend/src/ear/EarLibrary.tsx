@@ -39,13 +39,14 @@ function InputIcons({ input }: { input: EarGame["input"] }) {
 
 type Props = {
   openId: string | null;
+  focusId?: string | null; // the challenge just left (Trouve le degré…): shown and highlighted
   onOpen: (id: string | null) => void;
   optsOf: (g: EarGame) => Options; // micro games: the settings kept for each game
   setOptsOf: (g: EarGame, o: Options) => void;
   countOf: (g: EarGame) => number;
   setCountOf: (g: EarGame, n: number) => void;
   onStart: (g: EarGame) => void;
-  onChallenge: (c: "degree" | "scale" | "chord") => void; // Trouve le degré / Trouve la gamme: their own screen
+  onChallenge: (c: "degree" | "scale" | "chord", gameId: string) => void; // Trouve le degré / Trouve la gamme: their own screen
   levelOf: (g: EarGame) => ChordLevel; // quizzes (Reconnais l’accord, l’intervalle): the level chosen
   setLevelOf: (g: EarGame, l: ChordLevel) => void;
   perm: "unknown" | "granted" | "ask" | "blocked";
@@ -54,14 +55,14 @@ type Props = {
 };
 
 /** Défis: every game on one list, in two families (src/ear/games.ts). */
-export function EarLibrary({ openId, onOpen, optsOf, setOptsOf, countOf, setCountOf, onStart, onChallenge, levelOf, setLevelOf, perm, error, bottomPad }: Props) {
+export function EarLibrary({ openId, focusId, onOpen, optsOf, setOptsOf, countOf, setCountOf, onStart, onChallenge, levelOf, setLevelOf, perm, error, bottomPad }: Props) {
   const styles = useStyles();
   // The open sheet (game + setting); its choices are rebuilt from the current settings at every render.
   const [sheet, setSheet] = useState<{ game: EarGame; id: EarSetting } | null>(null);
   const [bests, setBests] = useState<Record<string, Best | null>>({});
   const resultsV = useResultsVersion();
   const open = EAR_GAMES.find((g) => g.id === openId) ?? null;
-  const reveal = useRevealOnOpen(openId); // the card that unfolds scrolls into view
+  const reveal = useRevealOnOpen(focusId ?? openId); // the card that unfolds (or the challenge just left) scrolls into view
   const { width: winW, height: winH } = useWindowDimensions();
   const landscape = winW > winH;
   const openCount = open ? countOf(open) : 0;
@@ -163,13 +164,14 @@ export function EarLibrary({ openId, onOpen, optsOf, setOptsOf, countOf, setCoun
             {EAR_GAMES.filter((g) => g.family === fam.id).map((g) => {
               if (g.kind === "challenge") {
                 return (
-                  <View key={g.id} style={landscape && styles.cardWide}>
+                  <View key={g.id} style={landscape && styles.cardWide} onLayout={reveal.at(g.id, `cards:${fam.id}`)}>
                   <GameLink
                     testID={`defi-${g.id}`}
                     name={tr(g.name)}
                     meta={tr(g.meta)}
                     aside={<InputIcons input={g.input} />}
-                    onPress={() => onChallenge(g.challenge ?? "degree")}
+                    onPress={() => onChallenge(g.challenge ?? "degree", g.id)}
+                    current={g.id === focusId}
                     disabled={g.off ? tr("À VENIR") : undefined}
                   />
                   </View>

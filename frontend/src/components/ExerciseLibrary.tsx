@@ -7,6 +7,7 @@ import { useRouter } from "expo-router";
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { Chip, ChipRow } from "@/src/components/Chip";
 import { StudioBackground } from "@/src/components/StudioBackground";
+import { useRevealOnOpen } from "@/src/components/useRevealOnOpen";
 import { tr } from "@/src/i18n";
 import type { ExerciseId } from "@/src/music/exercises";
 import { usesNativeTabs } from "@/src/navigation";
@@ -68,6 +69,7 @@ export function ExerciseLibrary({ currentId, onPick }: Props) {
   const families = filter ? [filter] : FAMILIES;
   const bottom = usesNativeTabs || landscape ? insets.bottom : 0;
   const router = useRouter();
+  const reveal = useRevealOnOpen(currentId); // back from an exercise: the list shows it
 
   return (
     <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="exercise-library">
@@ -81,16 +83,17 @@ export function ExerciseLibrary({ currentId, onPick }: Props) {
           <Chip key={f} testID={`library-filter-${f}`} label={tr(f)} selected={filter === f} onPress={() => setFilter(f)} />
         ))}
       </ChipRow>
-      <ScrollView contentContainerStyle={[styles.list, { paddingBottom: bottom + spacing.xl }]} showsVerticalScrollIndicator={false}>
+      <ScrollView {...reveal.scroll} contentContainerStyle={[styles.list, { paddingBottom: bottom + spacing.xl }]} showsVerticalScrollIndicator={false}>
         {families.map((fam) => (
-          <View key={fam} style={styles.section}>
+          <View key={fam} style={styles.section} onLayout={reveal.at(`fam:${fam}`)}>
             <Text style={styles.sectionTitle}>{tr(fam)}</Text>
             <Text style={styles.lead}>{tr(LEADS[fam])}</Text>
-            <View style={[styles.cards, landscape && styles.cardsWide]}>
+            <View style={[styles.cards, landscape && styles.cardsWide]} onLayout={reveal.at(`cards:${fam}`, `fam:${fam}`)}>
               {PRESETS.filter((p) => p.family === fam).map((p) => (
                 <Pressable
                   key={p.id}
                   testID={`library-card-${p.id}`}
+                  onLayout={reveal.at(p.id, `cards:${fam}`)}
                   onPress={() => onPick(p)}
                   style={({ pressed }) => [styles.card, landscape && styles.cardWide, p.id === currentId && styles.cardCurrent, pressed && styles.pressed]}
                   accessibilityRole="button"

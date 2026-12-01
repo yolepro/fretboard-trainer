@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.78.0 — Retour d’un exercice : la liste (Explorer, S’exercer, Défis) défile jusqu’à l’exercice qu’on vient de quitter et le met en évidence (bordure jaune) — Explorer et les défis « Trouve le degré / la gamme / l’accord » compris (FS-58)
 // 1.77.2 — Rejoue la note : la note mystère de la première question est jouée dès le lancement du jeu (le micro attend qu’elle ait sonné ; web : l’audio est débloqué dès le tap) (FS-39)
 // 1.77.1 — Modes, tonique fixe : la guitare joue aussi la position depuis la tonique (la même ligne qu’en relatif, dans la position de chaque mode, avec ses notes) ; réglage Guitare dans les deux cas, activé par défaut
 // 1.77.0 — Modes : réglage « Tonique » — Fixe (modes parallèles, comme avant) ou Suit les degrés (modes relatifs : les notes de la gamme majeure, seul le centre se déplace — C Ionien, D Dorien, E Phrygien…). En relatif, la position ne bouge pas, la tonique et les couleurs suivent le mode, la basse et la nappe jouent la nouvelle tonique, l’explication donne la note caractéristique ; la guitare joue la position depuis la tonique la plus grave (monte jusqu’en haut, redescend jusqu’en bas, revient à la tonique ; chaque tonique sonne un temps puis est rejouée), mixée avec la nappe ; la durée de chaque mode s’allonge selon la ligne
@@ -205,4 +206,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.77.2";
+export const APP_VERSION = "1.78.0";

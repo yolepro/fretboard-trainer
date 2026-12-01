@@ -128,6 +128,7 @@ export function GameLink({
   aside,
   onPress,
   disabled,
+  current,
 }: {
   testID?: string;
   name: string;
@@ -135,6 +136,7 @@ export function GameLink({
   aside?: ReactNode;
   onPress: () => void;
   disabled?: string; // a reason: the game is shown greyed out, with this label, and cannot be opened
+  current?: boolean; // the challenge just left: highlighted
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -145,7 +147,7 @@ export function GameLink({
       disabled={!!disabled}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
-      style={({ pressed }) => [styles.card, styles.head, !!disabled && styles.disabled, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.card, styles.head, current && styles.cardOn, !!disabled && styles.disabled, pressed && styles.pressed]}
     >
       <View style={styles.headText}>
         <Text style={styles.name}>{name}</Text>

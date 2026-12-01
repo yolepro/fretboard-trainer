@@ -98,6 +98,7 @@ export default function EarScreen() {
   const [quizLevels, setQuizLevels] = useState<Record<string, ChordLevel>>({});
   const levelOf = (g: EarGame) => quizLevels[g.id] ?? g.levels?.[0] ?? CHORD_LEVELS[0];
   const [challenge, setChallenge] = useState<"degree" | "scale" | "chord" | null>(null);
+  const [lastDefi, setLastDefi] = useState<string | null>(null); // the challenge just left: the list shows it
   // The micro game being played (its record key).
   const gameRef = useRef<EarGame>(EAR_GAMES[0]);
   const [curGame, setCurGame] = useState<EarGame>(EAR_GAMES[0]);
@@ -480,6 +481,7 @@ export default function EarScreen() {
 
   /** “Démarrer · <jeu>” on a card of the library. */
   const startGame = (g: EarGame) => {
+    setLastDefi(null); // back from this game, the list shows its card (openGame)
     if (g.kind === "chords" || g.kind === "intervals") {
       resumeWebAudio(); // Safari (iPhone): the audio clock only runs after a tap
       setSection(g.section ?? "chords");
@@ -526,6 +528,7 @@ export default function EarScreen() {
     leaveChords();
     setTab("play");
     setOpenGame(null);
+    setLastDefi(null);
   });
   useLeaveGuard(phase === "running", {
     pause: () => {
@@ -667,7 +670,11 @@ export default function EarScreen() {
           ) : (
             <EarLibrary
               openId={openGame}
-              onOpen={setOpenGame}
+              focusId={lastDefi}
+              onOpen={(id) => {
+                setLastDefi(null);
+                setOpenGame(id);
+              }}
               optsOf={optsOf}
               setOptsOf={(g, o) => setGameOpts((m) => ({ ...m, [g.id]: o }))}
               countOf={countOf}
@@ -675,7 +682,10 @@ export default function EarScreen() {
                 g.kind === "mic" ? setGameOpts((m) => ({ ...m, [g.id]: { ...optsOf(g), count: n } })) : setGameCounts((m) => ({ ...m, [g.id]: n }))
               }
               onStart={startGame}
-              onChallenge={setChallenge}
+              onChallenge={(c, id) => {
+                setLastDefi(id);
+                setChallenge(c);
+              }}
               levelOf={levelOf}
               setLevelOf={(g, l) => setQuizLevels((m) => ({ ...m, [g.id]: l }))}
               perm={perm}

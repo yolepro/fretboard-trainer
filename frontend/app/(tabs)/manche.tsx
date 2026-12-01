@@ -6,6 +6,7 @@ import { BookOpen, CaretRight, Eye, HandPointing, MusicNotes } from "phosphor-re
 import { Chip, ChipRow } from "@/src/components/Chip";
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { StudioBackground } from "@/src/components/StudioBackground";
+import { useRevealOnOpen } from "@/src/components/useRevealOnOpen";
 import { ExplorerScreen, type ExploreMode } from "@/src/screens/ExplorerScreen";
 import { ChordShapeScreen, type ShapeKind } from "@/src/screens/ChordShapeScreen";
 import { HarmonyScreen } from "@/src/screens/HarmonyScreen";
@@ -85,6 +86,8 @@ export default function ExplorerTab() {
   const landscape = width > height;
   const [filter, setFilter] = useState<Filter>("all");
   const [view, setView] = useState<Item["open"] | null>(null);
+  const [lastId, setLastId] = useState<string | null>(null); // the card last opened: shown and highlighted on return
+  const reveal = useRevealOnOpen(view ? null : lastId);
   const back = () => setView(null);
   useTabReset("manche", back); // the Explorer tab always opens on the families (FS-36)
 
@@ -108,22 +111,27 @@ export default function ExplorerTab() {
           <Chip key={f.id} testID={`explorer-filter-${f.id}`} label={tr(f.label)} selected={filter === f.id} onPress={() => setFilter(f.id)} />
         ))}
       </ChipRow>
-      <ScrollView contentContainerStyle={[styles.list, { paddingBottom: bottom + spacing.xl }]} showsVerticalScrollIndicator={false}>
+      <ScrollView {...reveal.scroll} contentContainerStyle={[styles.list, { paddingBottom: bottom + spacing.xl }]} showsVerticalScrollIndicator={false}>
         {groups.map((g) => (
-          <View key={g.id} style={styles.section}>
+          <View key={g.id} style={styles.section} onLayout={reveal.at(`grp:${g.id}`)}>
             <View style={styles.sectionHead}>
               <Text style={styles.sectionTitle}>{tr(g.title)}</Text>
               {g.isNew ? <Text style={styles.newBadge}>{tr("NOUVEAU")}</Text> : null}
             </View>
             <Text style={styles.lead}>{tr(g.lead)}</Text>
-            <View style={[styles.cards, landscape && styles.cardsWide]}>
+            <View style={[styles.cards, landscape && styles.cardsWide]} onLayout={reveal.at(`cards:${g.id}`, `grp:${g.id}`)}>
               {g.items.map((it) => (
                 <Pressable
                   key={it.id}
                   testID={`explorer-card-${it.id}`}
                   disabled={!it.open}
-                  onPress={() => it.open && setView(it.open)}
-                  style={({ pressed }) => [styles.card, landscape && styles.cardWide, it.bible && styles.cardBible, it.soon && styles.cardSoon, pressed && styles.pressed]}
+                  onLayout={reveal.at(it.id, `cards:${g.id}`)}
+                  onPress={() => {
+                    if (!it.open) return;
+                    setLastId(it.id);
+                    setView(it.open);
+                  }}
+                  style={({ pressed }) => [styles.card, landscape && styles.cardWide, it.bible && styles.cardBible, it.soon && styles.cardSoon, it.id === lastId && styles.cardCurrent, pressed && styles.pressed]}
                   accessibilityRole="button"
                 >
                   <View style={[styles.cardIcon, it.bible && styles.cardIconBible]}>
@@ -181,6 +189,7 @@ const useStyles = makeStyles((c) => ({
     backgroundColor: "rgba(28,30,36,0.80)",
   },
   cardWide: { width: "48.5%" },
+  cardCurrent: { borderColor: c.brandPrimary },
   cardBible: { borderColor: "#5C4518", backgroundColor: "#2A2215" },
   cardSoon: { opacity: 0.6 },
   cardIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
