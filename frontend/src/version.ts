@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.77.1 — Modes, tonique fixe : la guitare joue aussi la position depuis la tonique (la même ligne qu’en relatif, dans la position de chaque mode, avec ses notes) ; réglage Guitare dans les deux cas, activé par défaut
 // 1.77.0 — Modes : réglage « Tonique » — Fixe (modes parallèles, comme avant) ou Suit les degrés (modes relatifs : les notes de la gamme majeure, seul le centre se déplace — C Ionien, D Dorien, E Phrygien…). En relatif, la position ne bouge pas, la tonique et les couleurs suivent le mode, la basse et la nappe jouent la nouvelle tonique, l’explication donne la note caractéristique ; la guitare joue la position depuis la tonique la plus grave (monte jusqu’en haut, redescend jusqu’en bas, revient à la tonique ; chaque tonique sonne un temps puis est rejouée), mixée avec la nappe ; la durée de chaque mode s’allonge selon la ligne
 // 1.76.0 — Rythmiques partagées (Rock, Jazz) : un même bouton « Rythmique » (style + avec / sans guitare) dans tous les écrans à progressions : Explorer › Progressions d’accords (Rock par défaut, Jazz pour les progressions jazz), Explorer › Harmonie (degrés et fonctions), S’exercer › Notes guides (à la place de la nappe, au choix ; la guitare joue la 3ce et la 7e), S’exercer › Shell voicings (Jazz par défaut, Rock possible). Une mesure par accord (mesures réglées dans les exercices), en boucle, mixé d’avance
 // 1.75.1 — Backing tracks sans la guitare : Shell voicings › Accompagnement « Swing sans guitare » (basse + batterie, l’écran montre les shells en rythme) ; Progressions d’accords : le bouton Rock passe par « avec guitare » → « basse + batt. » → « coupé »
@@ -203,4 +204,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.77.0";
+export const APP_VERSION = "1.77.1";

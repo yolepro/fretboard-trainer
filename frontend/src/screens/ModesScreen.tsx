@@ -71,7 +71,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
   const [tonic, setTonic] = useState<Tonic>("fixed");
   const [guitarLine, setGuitarLine] = useState(true);
   const relative = tonic === "relative";
-  const withLine = relative && guitarLine;
+  const withLine = guitarLine; // relative or fixed: the guitar plays the position from the tonic
   const [sheetOpen, setSheetOpen] = useState(false);
   const [run, setRun] = useState<ModeStep[]>(MODES_BRIGHT);
   const [at, setAt] = useState(0);
@@ -125,17 +125,25 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
   const pIdx = Math.max(0, Math.min(posStep ?? lowEIdx, posSteps.length - 1));
   const step = posSteps[pIdx];
   const base = step?.box;
-  const windowRange = useMemo<BoxWindow | null>(() => {
+  /** The position of a mode: relative, the major scale's (the same notes); fixed, the mode's own box closest to it. */
+  const windowOf = (id: ModeStep["id"]): BoxWindow | null => {
     if (!base) return null;
-    if (relative) return base; // the same notes for every mode: the position of the major scale
-    const boxes = scaleBoxes(rootPc, formula, true).flatMap((b) => (hasFullSecond(b, settings.fretCount) ? [b, boxVariant(b, 1)] : [b]));
+    if (relative) return base;
+    const boxes = scaleBoxes(rootPc, formulaOf(id), true).flatMap((b) => (hasFullSecond(b, settings.fretCount) ? [b, boxVariant(b, 1)] : [b]));
     const centre = (b: BoxWindow) => (b.min + b.max) / 2;
     return boxes.reduce((best, b) => (Math.abs(centre(b) - centre(base)) < Math.abs(centre(best) - centre(base)) ? b : best), boxes[0]);
-  }, [rootPc, formula, base, settings.fretCount, relative]);
+  };
+  const windowRange = useMemo(() => windowOf(cur.id), [rootPc, cur.id, base, settings.fretCount, relative]); // eslint-disable-line react-hooks/exhaustive-deps
   const degreeMap = useMemo(() => buildDegreeMap(modeRoot, formula), [modeRoot, formula]);
   // The guitar's line for each mode of the run (relative modes) and how many bars each mode lasts (the line's length).
-  const ladder = useMemo(() => (base ? positionLadder(rootPc, MAJOR, base).map((x) => x.midi) : []), [rootPc, base]);
-  const lines = useMemo(() => run.map((m) => (withLine ? tonicLine(ladder, modeRootOf(rootPc, m.id, tonic)) : [])), [run, withLine, ladder, rootPc, tonic]);
+  /** The guitar's line of a mode: from its tonic through its position (the mode's own notes). */
+  const lineOf = (m: ModeStep): [number, number][] => {
+    const w = windowOf(m.id);
+    if (!withLine || !w) return [];
+    const r = modeRootOf(rootPc, m.id, tonic);
+    return tonicLine(positionLadder(r, formulaOf(m.id), w).map((x) => x.midi), r);
+  };
+  const lines = useMemo(() => run.map(lineOf), [run, withLine, rootPc, tonic, base, relative, settings.fretCount]); // eslint-disable-line react-hooks/exhaustive-deps
   const stepBars = useMemo(() => lines.map((l) => Math.max(bars, Math.ceil(l.reduce((t, x) => t + x[1], 0) / 4))), [lines, bars]);
   const barsBefore = (i: number) => stepBars.slice(0, i).reduce((t, b) => t + b, 0);
   const visibleLayers = useMemo(() => new Set(formulaDegrees(formula)), [formula]);
@@ -184,7 +192,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     const beat = 60000 / tempo;
     const part = steps.slice(from);
     // Each mode: its own length (relative modes with the guitar: the line decides, at least `bars` bars).
-    const partLines = part.map((m) => (withLine ? tonicLine(ladder, modeRootOf(rootPc, m.id, tonic)) : []));
+    const partLines = part.map(lineOf);
     const partBars = partLines.map((l) => Math.max(bars, Math.ceil(l.reduce((t, x) => t + x[1], 0) / 4)));
     const segs = partBars.map((b) => b * 4 * beat);
     const starts: number[] = [];
@@ -389,8 +397,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
         ))}
       </ChipRow>
       <Text style={styles.hint}>{tr(TONICS.find((t) => t.id === tonic)!.hint)}</Text>
-      {relative ? (
-        <>
+      <>
           <SectionLabel>{tr("Guitare")}</SectionLabel>
           <ChipRow testID="modes-line">
             <Chip testID="modes-line-on" label={tr("Joue la position depuis la tonique")} selected={guitarLine} onPress={() => setGuitarLine(true)} />
@@ -399,8 +406,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
           <Text style={styles.hint}>
             {tr("Depuis la tonique la plus grave : on monte jusqu’en haut de la position, on redescend jusqu’en bas et on revient à la tonique. Chaque tonique sonne un temps puis est rejouée. Les mesures s’allongent si la ligne le demande.")}
           </Text>
-        </>
-      ) : null}
+      </>
       <SectionLabel>{tr("Ordre des modes")}</SectionLabel>
       <ChipRow testID="modes-order">
         {ORDERS.map((o) => (
