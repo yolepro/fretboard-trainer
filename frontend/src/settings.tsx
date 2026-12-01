@@ -36,6 +36,8 @@ export type Settings = {
   startMetronome: boolean;
   /** Bars counted in before an exercise plays (0, 1 or 2) — every exercise (E2). */
   countIn: 0 | 1 | 2;
+  /** Set once the 1.84 default groove (Jazz) was applied to saved settings. */
+  grooveDefaultV: number;
   /** Set once the 1.20 defaults (score + tab shown in both orientations) were applied to saved settings. */
   scoreDefaultsV: number;
 };
@@ -57,10 +59,11 @@ const DEFAULTS: Settings = {
   fretCount: 22,
   chordSymbols: "jazz",
   startTempo: 80,
-  startGroove: "none",
+  startGroove: "jazz", // Jazz whenever the exercise offers a groove
   startMetronome: false,
   countIn: 1,
   scoreDefaultsV: 1,
+  grooveDefaultV: 1,
 };
 
 const KEY = "fretstudio_settings_v2";
@@ -95,6 +98,12 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
             merged.showScoreLandscape = true;
             merged.showTab = true;
             merged.scoreDefaultsV = 1;
+            storage.setItem(KEY, JSON.stringify(merged));
+          }
+          // 1.84: the exercises start with the Jazz groove (also for already saved settings).
+          if (saved?.grooveDefaultV !== 1) {
+            merged.startGroove = "jazz";
+            merged.grooveDefaultV = 1;
             storage.setItem(KEY, JSON.stringify(merged));
           }
           setSettings(merged);

@@ -430,6 +430,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
         count={count}
         sub={preparing || g.preparing ? tr("Préparation…") : groove.style !== "none" ? grooveLabel(groove) : tr("Basse + 3ce et 7e")}
       />
+      <GroovePicker value={groove} onChange={setGroove} noneName="Nappe" testID="guides-groove" variant={landscape ? "compact" : "button"} />
     </View>
   );
 
@@ -458,7 +459,6 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
               {keyPill}
               {progPill}
               {settingsPill}
-              <GroovePicker value={groove} onChange={setGroove} noneName="Nappe" testID="guides-groove" />
             </View>
           </View>
           <ScrollView style={{ width: sideW }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
@@ -486,7 +486,6 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
         {keyPill}
         {progPill}
         {settingsPill}
-        <GroovePicker value={groove} onChange={setGroove} noneName="Nappe" testID="guides-groove" />
       </PillRow>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {timeline(contentW, false)}

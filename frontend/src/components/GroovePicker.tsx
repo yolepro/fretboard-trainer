@@ -1,11 +1,11 @@
 import React, { useState } from "react";
-import { Text } from "react-native";
+import { Pressable, Text } from "react-native";
 
 import { Chip, ChipRow, SectionLabel } from "@/src/components/Chip";
 import { Pill } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
 import { GROOVES, type GrooveChoice } from "@/src/audio/groove";
-import { fonts, makeStyles, spacing } from "@/src/theme";
+import { fonts, makeStyles, radius, spacing } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
 export type GrooveValue = { style: GrooveChoice; guitar: boolean };
@@ -18,13 +18,46 @@ export const grooveLabel = (v: GrooveValue) =>
  * A pill « Rythmique : … » and its sheet: the groove (Rock, Jazz, none — `noneName` names the screen's own playback)
  * and with or without the guitar. Shared by every screen that plays a chord progression.
  */
-export function GroovePicker({ value, onChange, noneName, testID = "groove" }: { value: GrooveValue; onChange: (v: GrooveValue) => void; noneName?: string; testID?: string }) {
+export function GroovePicker({
+  value,
+  onChange,
+  noneName,
+  testID = "groove",
+  variant = "pill",
+}: {
+  value: GrooveValue;
+  onChange: (v: GrooveValue) => void;
+  noneName?: string;
+  testID?: string;
+  /** "button": in the playback bar, between the tempo and play (« Jazz » over « Rythmique »); "compact": landscape. */
+  variant?: "pill" | "button" | "compact";
+}) {
   const styles = useStyles();
   const [open, setOpen] = useState(false);
   const meta = GROOVES.find((g) => g.id === value.style)!;
+  const short = value.style === "none" ? tr(noneName ?? "Sans rythmique") : tr(meta.name);
   return (
     <>
-      <Pill testID={`${testID}-pill`} label={value.style === "none" && noneName ? tr(noneName) : grooveLabel(value)} onPress={() => setOpen(true)} />
+      {variant === "pill" ? (
+        <Pill testID={`${testID}-pill`} label={value.style === "none" && noneName ? tr(noneName) : grooveLabel(value)} onPress={() => setOpen(true)} />
+      ) : (
+        <Pressable
+          testID={`${testID}-pill`}
+          onPress={() => setOpen(true)}
+          style={({ pressed }) => [styles.button, variant === "compact" && styles.buttonCompact, value.style !== "none" && styles.buttonOn, pressed && styles.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel={`${tr("Rythmique")} : ${short}`}
+        >
+          <Text style={styles.buttonText} numberOfLines={1}>
+            {short}
+          </Text>
+          {variant === "button" ? (
+            <Text style={styles.buttonSub} numberOfLines={1}>
+              {value.style !== "none" && !value.guitar ? tr("basse + batt.") : tr("Rythmique")}
+            </Text>
+          ) : null}
+        </Pressable>
+      )}
       <Sheet visible={open} onClose={() => setOpen(false)} title={tr("Rythmique")} testID={`${testID}-sheet`}>
         <SectionLabel>{tr("Style")}</SectionLabel>
         <ChipRow testID={`${testID}-style`}>
@@ -51,5 +84,11 @@ export function GroovePicker({ value, onChange, noneName, testID = "groove" }: {
 }
 
 const useStyles = makeStyles((c) => ({
+  button: { flexShrink: 1, minWidth: 64, maxWidth: 120, height: 48, paddingHorizontal: spacing.sm, borderRadius: radius.pill, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
+  buttonCompact: { height: 44, minWidth: 56 },
+  buttonOn: { borderColor: c.brandPrimary },
+  buttonText: { fontFamily: fonts.display, fontSize: 14, fontWeight: "700", color: c.onSurface },
+  buttonSub: { fontFamily: fonts.text, fontSize: 10, color: c.onSurfaceTertiary },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.97 }] },
   hint: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary, lineHeight: 17, paddingHorizontal: spacing.lg },
 }));

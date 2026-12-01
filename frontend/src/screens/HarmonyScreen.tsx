@@ -204,7 +204,6 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
   const pills = (
     <>
       <Pill testID="pill-key" label={tr("{k} majeur", { k: nameOf(keyPc) })} accent onPress={() => setKeyOpen(true)} />
-      <GroovePicker value={groove} onChange={setGroove} noneName="Sans rythmique" testID="harmony-groove" />
     </>
   );
   /** Par corde: every root on the chosen string. Par zone: IΔ on the chosen string, the other chords around it. */
@@ -426,6 +425,7 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
           <View style={{ flex: 1 }} />
           <View style={styles.transportPill}>
             <PlayTempo testID="harmony-tempo" compact bpm={tempo} onBpm={setTempo} loop={loop} onLoop={setLoop} metronome={metronome} onMetronome={setMetronome} count={count} />
+            <GroovePicker value={groove} onChange={setGroove} noneName="Sans rythmique" testID="harmony-groove" variant="compact" />
             <Pressable testID="harmony-play" onPress={play} style={({ pressed }) => [styles.playRound, styles.playRoundSmall, pressed && styles.pressed]} accessibilityLabel={playing ? tr("Arrêter") : playLabel}>
               {playIcon}
             </Pressable>
@@ -522,6 +522,7 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
             </Text>
           </View>
           <PlayTempo testID="harmony-tempo" compact bpm={tempo} onBpm={setTempo} loop={loop} onLoop={setLoop} metronome={metronome} onMetronome={setMetronome} count={count} />
+          <GroovePicker value={groove} onChange={setGroove} noneName="Sans rythmique" testID="harmony-groove" variant="compact" />
           <Pressable testID="harmony-play" onPress={play} style={({ pressed }) => [styles.playRound, pressed && styles.pressed]} accessibilityLabel={playing ? tr("Arrêter") : tr("Écouter")}>
             {playIcon}
           </Pressable>

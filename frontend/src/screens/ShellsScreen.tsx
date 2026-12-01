@@ -310,9 +310,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
       <Pressable testID="shells-ex-loop" onPress={() => setLoop(!loop)} style={[styles.smallBtn, loop && styles.smallBtnOn]} accessibilityLabel={tr("Boucle")}>
         <Repeat size={18} color={loop ? colors.brandPrimary : colors.onSurfaceTertiary} weight="bold" />
       </Pressable>
-      <Pressable testID="shells-ex-metronome" onPress={() => setMetronome(!metronome)} style={[styles.smallBtn, metronome && styles.smallBtnOn]} accessibilityLabel={tr("Métronome")} accessibilityState={{ selected: metronome }}>
-        <Metronome size={18} color={metronome ? colors.brandPrimary : colors.onSurfaceTertiary} weight="bold" />
-      </Pressable>
+      {/* The metronome is in the tempo sheet (as in every exercise): the room goes to the groove button. */}
       <PlayTempo
         testID="shells-ex-tempo"
         compact={landscape}
@@ -325,6 +323,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
         count={count}
         sub={preparing ? tr("Préparation…") : backing !== "none" ? grooveLabel(groove) : tr(rhythmMeta.name)}
       />
+      <GroovePicker value={groove} onChange={setGroove} noneName="Guitare seule" testID="shells-groove" variant={landscape ? "compact" : "button"} />
     </View>
   );
   const current = (
@@ -457,7 +456,6 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
               {keyPill}
               {progPill}
               {settingsPill}
-              <GroovePicker value={groove} onChange={setGroove} noneName="Guitare seule" testID="shells-groove" />
             </View>
           </View>
           <ScrollView style={{ width: sideW }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
@@ -484,7 +482,6 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
         {keyPill}
         {progPill}
         {settingsPill}
-        <GroovePicker value={groove} onChange={setGroove} noneName="Guitare seule" testID="shells-groove" />
       </PillRow>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {timeline(contentW, false)}

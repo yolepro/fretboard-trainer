@@ -23,6 +23,15 @@ export const SHARED = "shared";
 export async function loadPrefs() {
   const v = await storage.getItem(KEY, null);
   if (v && typeof v === "object" && !Array.isArray(v)) cache = { ...(v as Prefs), ...cache };
+  // 1.84: Jazz is the starting groove — the « none » kept by the exercises (the old default) is forgotten once.
+  if (!cache._meta?.jazz) {
+    Object.values(cache).forEach((p) => {
+      const g = p.groove as { style?: string } | undefined;
+      if (g?.style === "none") delete p.groove;
+    });
+    cache._meta = { ...(cache._meta ?? {}), jazz: 1 };
+    save();
+  }
 }
 
 /** Forgets every exercise's choices (Réglages). */

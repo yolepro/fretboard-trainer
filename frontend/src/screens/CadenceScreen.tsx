@@ -127,7 +127,14 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
     setCount(null);
   };
   useEffect(stop, [cadId, keyPc, style, settings.chordStyle, groove, tempo, metronome]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Choosing another progression picks its groove (Jazz for the jazz ones, Rock for the others) — not when the screen
+  // opens: the groove of the last visit, or Jazz (Réglages), stays.
+  const cadMounted = useRef(false);
   useEffect(() => {
+    if (!cadMounted.current) {
+      cadMounted.current = true;
+      return;
+    }
     const jazz = CADENCES.find((grp) => grp.items.some((c) => c.id === cadId))?.id === "jazz";
     setGroove((v) => (v.style === "none" ? v : { ...v, style: jazz ? "jazz" : "rock" }));
   }, [cadId]);
@@ -195,7 +202,6 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
       <Pill testID="pill-key" label={keyLabel} accent onPress={() => setKeyOpen(true)} />
       <Pill testID="pill-cadence" label={tr(cad.name)} onPress={() => setSheet("cadence")} />
       <Pill testID="pill-style" label={tr(styleDef.name)} onPress={() => setSheet("style")} />
-      <GroovePicker value={groove} onChange={setGroove} testID="cadence-groove" />
     </>
   );
   const back = (
@@ -360,6 +366,7 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
           <View style={{ flex: 1 }} />
           {loopBtn}
           {tempoBtn(true)}
+          <GroovePicker value={groove} onChange={setGroove} testID="cadence-groove" variant="compact" />
           {playBtn(true)}
         </View>
         <View style={[styles.body, { paddingBottom: insets.bottom + spacing.sm }]}>
@@ -405,6 +412,7 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
         <View style={styles.playbar}>
           {loopBtn}
           {tempoBtn(false)}
+          <GroovePicker value={groove} onChange={setGroove} testID="cadence-groove" variant="button" />
           {playBtn(false)}
         </View>
       </View>
