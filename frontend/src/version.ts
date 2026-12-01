@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.79.0 — Branche « harmonisation » (évolutions issues de l’audit) : deploy.sh prend une branche (./frontend/scripts/deploy-dev.sh ou yarn deploy:dev), chaque branche publie sur son propre canal Expo Go — main reste la version stable
 // 1.78.0 — Retour d’un exercice : la liste (Explorer, S’exercer, Défis) défile jusqu’à l’exercice qu’on vient de quitter et le met en évidence (bordure jaune) — Explorer et les défis « Trouve le degré / la gamme / l’accord » compris (FS-58)
 // 1.77.2 — Rejoue la note : la note mystère de la première question est jouée dès le lancement du jeu (le micro attend qu’elle ait sonné ; web : l’audio est débloqué dès le tap) (FS-39)
 // 1.77.1 — Modes, tonique fixe : la guitare joue aussi la position depuis la tonique (la même ligne qu’en relatif, dans la position de chaque mode, avec ses notes) ; réglage Guitare dans les deux cas, activé par défaut
@@ -206,4 +207,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.78.0";
+export const APP_VERSION = "1.79.0";

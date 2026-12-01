@@ -1,21 +1,30 @@
 #!/usr/bin/env bash
-# Récupère la dernière version du code (git pull) puis la déploie :
+# Récupère la dernière version du code d'une branche (git pull) puis la déploie :
 #   expo   → publication dans Expo Go (EAS Update), message = numéro de version de l'appli
 #   local  → serveur Expo sur cette machine (simulateur, Expo Go sur le même réseau, ou la VM avec son nom DNS)
 #   both   → les deux : publication puis serveur local
 #
 # Usage, depuis n'importe quel dossier :
-#   ./frontend/scripts/deploy.sh [expo|local|both]     (sans argument : un menu demande le choix)
-#   yarn deploy [expo|local|both]                       (depuis frontend/)
+#   ./frontend/scripts/deploy.sh [expo|local|both] [branche]   (sans argument : un menu demande le choix)
+#   yarn deploy [expo|local|both] [branche]                     (depuis frontend/)
+#   ./frontend/scripts/deploy-dev.sh [expo|local|both]          (= la branche des évolutions « harmonisation »)
+#   yarn deploy:dev [expo|local|both]
+#
+# Branches :
+#   main           la version stable : canal Expo Go « main » et site web (GitHub Pages).
+#   harmonisation  les nouveaux développements (audit) : canal Expo Go « harmonisation », séparé de main —
+#                  publier ici ne change rien pour la version stable. Le script affiche l'adresse à ouvrir
+#                  dans Expo Go pour ce canal (à faire une fois ; ensuite Expo Go la garde dans « Récents »).
+#   Sans branche donnée, le script reste sur la branche en cours.
 #
 # Connexion GitHub : le git pull passe par la CLI « gh ». La première fois sur une machine (Mac ou VM),
 # le script lance github-login.sh qui connecte gh et le déclare à git ; ensuite plus aucun mot de passe.
 #
 # Options (variables d'environnement) :
-#   CHANNEL=main  PLATFORM=all|ios|android              publication Expo Go (défaut : all = iPhone + Android)
+#   CHANNEL=…  PLATFORM=all|ios|android                 publication Expo Go (canal par défaut : le nom de la
+#                                                        branche ; plateforme : all = iPhone + Android)
 #   SKIP_PULL=1                                          ne pas faire de git pull (ni de connexion GitHub)
 #   GH_TOKEN=ghp_…                                       première connexion GitHub sans interaction
-#   ALLOW_BRANCH=1                                       publier dans Expo Go depuis une autre branche que main
 #   HOST=fretstudio.<région>.cloudapp.azure.com         local : adresse que l'iPhone utilisera (VM Azure)
 #   PORT=8081                                            local : port du serveur
 #   OPEN=ios|android|web                                 local : ouvrir directement le simulateur / le navigateur
@@ -25,7 +34,7 @@ set -euo pipefail
 
 FRONT="$(cd "$(dirname "$0")/.." && pwd)"
 ROOT="$(cd "$FRONT/.." && pwd)"
-CHANNEL="${CHANNEL:-main}"
+PROJECT_ID="3609c71f-c800-4b1e-95d6-955bf824af69"
 PLATFORM="${PLATFORM:-all}"
 PORT="${PORT:-8081}"
 
@@ -49,6 +58,7 @@ case "$MODE" in
   both | les-deux | all) MODE=both ;;
   *) fail "Mode inconnu : $MODE (expo, local ou both)." ;;
 esac
+TARGET="${2:-${BRANCH:-}}"
 PUBLISH=0
 LOCAL=0
 [ "$MODE" != "local" ] && PUBLISH=1
@@ -67,19 +77,23 @@ if [ "$PUBLISH" = 1 ] && [ -n "$(git status --porcelain --untracked-files=no)" ]
   git status --short --untracked-files=no
   fail "Des fichiers suivis par git ont été modifiés (ci-dessus). Enregistre-les (commit) ou annule-les (git restore <fichier>) avant de publier."
 fi
-BRANCH="$(git rev-parse --abbrev-ref HEAD)"
-# Expo Go (canal main) et le site web (GitHub Pages) suivent la branche main : on publie depuis main.
-if [ "$PUBLISH" = 1 ] && [ "$BRANCH" != "main" ] && [ "${ALLOW_BRANCH:-0}" != "1" ]; then
-  if [ -t 0 ]; then
-    read -r -p "Tu es sur la branche « $BRANCH », pas sur main. Passer sur main avant de publier ? [O/n] " r
-    case "$r" in
-      n | N | non) printf 'Publication depuis « %s ».\n' "$BRANCH" ;;
-      *) git checkout main || fail "Impossible de passer sur main (voir ci-dessus)."; BRANCH=main ;;
-    esac
+# La branche demandée : on s'y place (créée depuis GitHub si elle n'existe pas encore sur cette machine).
+if [ -n "$TARGET" ] && [ "$TARGET" != "$(git rev-parse --abbrev-ref HEAD)" ]; then
+  if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+    git status --short --untracked-files=no
+    fail "Des fichiers suivis par git ont été modifiés (ci-dessus) : impossible de changer de branche. Enregistre-les ou annule-les."
+  fi
+  say "Passage sur la branche $TARGET"
+  if ! git rev-parse --verify -q "refs/heads/$TARGET" >/dev/null; then
+    git fetch origin "$TARGET" || fail "La branche « $TARGET » est introuvable sur GitHub."
+    git checkout -b "$TARGET" --track "origin/$TARGET" || fail "Impossible de créer la branche « $TARGET »."
   else
-    fail "Tu es sur la branche « $BRANCH ». Lance « git checkout main », ou ALLOW_BRANCH=1 pour publier quand même."
+    git checkout "$TARGET" || fail "Impossible de passer sur « $TARGET » (voir ci-dessus)."
   fi
 fi
+BRANCH="$(git rev-parse --abbrev-ref HEAD)"
+# Chaque branche a son canal Expo Go : main reste la version stable, les autres branches ne la touchent pas.
+CHANNEL="${CHANNEL:-$BRANCH}"
 
 # 2. Connexion GitHub (gh) puis git pull
 BEFORE="$(git rev-parse HEAD)"
@@ -115,7 +129,10 @@ if [ "$PUBLISH" = 1 ]; then
     --environment production \
     --message "v$VERSION ($BRANCH, $COMMIT)" \
     --non-interactive || fail "eas update a échoué (voir ci-dessus)."
-  printf '\n✔ v%s publiée. Dans Expo Go : ferme complètement l’appli puis rouvre le projet (parfois deux fois).\n' "$VERSION"
+  printf '\n✔ v%s publiée sur le canal « %s ». Dans Expo Go : ferme complètement l’appli puis rouvre le projet (parfois deux fois).\n' "$VERSION" "$CHANNEL"
+  if [ "$CHANNEL" != "main" ]; then
+    printf '  Première fois sur ce canal : dans Expo Go, ouvre l’adresse\n    exp://u.expo.dev/%s?channel-name=%s\n  (ou scanne-la en QR code). La version stable reste sur le canal main.\n' "$PROJECT_ID" "$CHANNEL"
+  fi
 fi
 
 # 6. Serveur local (reste ouvert : Ctrl-C pour l'arrêter)
