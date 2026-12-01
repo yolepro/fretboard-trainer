@@ -7,6 +7,7 @@ import { TempoButton } from "@/src/components/TempoSheet";
 import { KeyButton, KeySplit, KeyWheel, KeyWheelView, useSheetWheelSize } from "@/src/components/KeyWheel";
 import { NeckArrows } from "@/src/components/NeckArrows";
 import { ExerciseLibrary, PRESETS, type ExercisePreset } from "@/src/components/ExerciseLibrary";
+import { noteOpened, useOpenRequest } from "@/src/resume";
 import { shortName } from "@/src/music/shortNames";
 import { Pill, PillRow } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
@@ -344,6 +345,7 @@ export default function FingeringScreen() {
 
   const pickPreset = (p: ExercisePreset) => {
     stop();
+    noteOpened({ tab: "doigte", id: p.id, name: p.name }); // the Accueil's « Reprendre » (E10)
     if (p.subject === "modes" || p.subject === "guides" || p.subject === "shells") {
       setPresetId(p.id);
       setView(p.subject);
@@ -367,6 +369,11 @@ export default function FingeringScreen() {
     setView("library");
   };
   useTabReset("doigte", backToLibrary); // the S’exercer tab always opens on the library (FS-36)
+  // The Accueil's « Reprendre » (E10): opens the exercise it names.
+  useOpenRequest("doigte", (id) => {
+    const p = PRESETS.find((x) => x.id === id);
+    if (p) pickPreset(p);
+  });
 
 
   // iPhone / Android: the whole sequence is mixed ahead into one sound file (render.ts) — the rhythm no longer depends on

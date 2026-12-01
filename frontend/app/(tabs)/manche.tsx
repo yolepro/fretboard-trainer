@@ -17,6 +17,7 @@ import { useSettings } from "@/src/settings";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 import { useTabReset } from "@/src/tabNav";
+import { noteOpened, useOpenRequest } from "@/src/resume";
 
 type Filter = "all" | "chords" | "arps" | "harmony" | "scales";
 type Item = { id: string; name: string; meta: string; open?: { explore: ExploreMode } | { shape: ShapeKind } | { lesson: "degrees" } | { cadence: true } | { shells: true }; bible?: boolean; soon?: boolean };
@@ -90,6 +91,16 @@ export default function ExplorerTab() {
   const reveal = useRevealOnOpen(view ? null : lastId);
   const back = () => setView(null);
   useTabReset("manche", back); // the Explorer tab always opens on the families (FS-36)
+  const openItem = (it: Item) => {
+    if (!it.open) return;
+    noteOpened({ tab: "manche", id: it.id, name: it.name }); // the Accueil's « Reprendre » (E10)
+    setLastId(it.id);
+    setView(it.open);
+  };
+  useOpenRequest("manche", (id) => {
+    const it = GROUPS.flatMap((g) => g.items).find((x) => x.id === id);
+    if (it && !it.soon) openItem(it);
+  });
 
   if (view && "explore" in view) return <ExplorerScreen key={view.explore} initialMode={view.explore} onBack={back} />;
   if (view && "shape" in view) return <ChordShapeScreen key={view.shape} kind={view.shape} onBack={back} />;
@@ -132,11 +143,7 @@ export default function ExplorerTab() {
                   testID={`explorer-card-${it.id}`}
                   disabled={!it.open}
                   onLayout={reveal.at(it.id, `cards:${g.id}`)}
-                  onPress={() => {
-                    if (!it.open) return;
-                    setLastId(it.id);
-                    setView(it.open);
-                  }}
+                  onPress={() => openItem(it)}
                   style={({ pressed }) => [styles.card, landscape && styles.cardWide, it.bible && styles.cardBible, it.soon && styles.cardSoon, it.id === lastId && styles.cardCurrent, pressed && styles.pressed]}
                   accessibilityRole="button"
                 >

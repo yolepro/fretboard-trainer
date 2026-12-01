@@ -20,9 +20,11 @@ const idOf = (screen: string, key: string) => `${screen}|${key}`;
 export const SHARED = "shared";
 
 /** Called once at start-up (SettingsProvider). */
+let loaded = false;
 export async function loadPrefs() {
   const v = await storage.getItem(KEY, null);
   if (v && typeof v === "object" && !Array.isArray(v)) cache = { ...(v as Prefs), ...cache };
+  loaded = true;
   // 1.84: Jazz is the starting groove — the « none » kept by the exercises (the old default) is forgotten once.
   if (!cache._meta?.jazz) {
     Object.values(cache).forEach((p) => {
@@ -32,6 +34,12 @@ export async function loadPrefs() {
     cache._meta = { ...(cache._meta ?? {}), jazz: 1 };
     save();
   }
+  // The screens already open (the Accueil, at start-up) get the stored values now.
+  listeners.forEach((fns, id) => {
+    const [screen, key] = id.split("|");
+    const value = cache[screen]?.[key];
+    if (value !== undefined) fns.forEach((fn) => fn(value));
+  });
 }
 
 /** Forgets every exercise's choices (Réglages). */
@@ -66,6 +74,7 @@ export function usePref<T>(screen: string, key: string, def: T, ok?: (v: T) => b
     const id = idOf(screen, key);
     const fn = (v: unknown) => {
       if (Object.is(v, current.current)) return; // same value: no render, nothing to skip
+      if (!sameKind(v, def) || (ok && !ok(v as T))) return; // a stored value that no longer makes sense
       echo.current = true;
       setValue(v as T);
     };
@@ -81,11 +90,21 @@ export function usePref<T>(screen: string, key: string, def: T, ok?: (v: T) => b
       echo.current = false;
       return;
     }
+    if (!loaded) return; // before the stored values are read: nothing to store over them
     (cache[screen] ??= {})[key] = value;
     save();
     listeners.get(idOf(screen, key))?.forEach((fn) => fn !== own.current && fn(value)); // the others showing this choice
   }, [screen, key, value]);
   return [value, setValue];
+}
+
+/** Reads a choice outside React (the Accueil's recent exercises…). */
+export const readPref = (screen: string, key: string): unknown => cache[screen]?.[key];
+/** Writes a choice outside React: stored, and every screen showing it hears it. */
+export function writePref(screen: string, key: string, value: unknown) {
+  (cache[screen] ??= {})[key] = value;
+  save();
+  listeners.get(idOf(screen, key))?.forEach((fn) => fn(value));
 }
 
 /** A stored groove must be one the app knows. */

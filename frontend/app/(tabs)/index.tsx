@@ -1,14 +1,18 @@
 import React from "react";
-import { ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { useRouter } from "expo-router";
+import { CaretRight, Play } from "phosphor-react-native";
 import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Glass } from "@/src/components/Glass";
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { usesNativeTabs } from "@/src/navigation";
-import { useSettings } from "@/src/settings";
+import { useKeyName, useSettings } from "@/src/settings";
+import { SHARED, okPc, usePref } from "@/src/prefs";
+import { okRecent, requestOpen, type Recent } from "@/src/resume";
 import { APP_VERSION } from "@/src/version";
-import { fonts, makeStyles, spacing } from "@/src/theme";
+import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
 const FEATURES = [
@@ -34,6 +38,16 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const styles = useStyles();
   useSettings(); // re-render when the language changes
+  const { colors } = useTheme();
+  const router = useRouter();
+  const keyName = useKeyName();
+  // E10: the exercises opened last, with the working key — one touch opens them again, as they were left.
+  const [recent] = usePref<Recent[]>(SHARED, "recent", [], okRecent);
+  const [workKey] = usePref(SHARED, "key", 0, okPc);
+  const resume = (r: Recent) => {
+    requestOpen(r);
+    router.navigate(`/${r.tab}` as never);
+  };
   const { width, height } = useWindowDimensions();
   const logoSize = Math.min(width, height) * 0.5;
 
@@ -54,6 +68,29 @@ export default function HomeScreen() {
           {tr("Version")} {APP_VERSION}
         </Text>
         <Text style={styles.tagline}>{tr("Maîtrisez votre manche de guitare")}</Text>
+        {recent.length ? (
+          <Glass style={styles.card} testID="home-resume">
+            <Text style={styles.featureTitle}>{tr("Reprendre")}</Text>
+            {recent.map((r, i) => (
+              <Pressable key={`${r.tab}-${r.id}`} testID={`home-resume-${r.id}`} onPress={() => resume(r)} style={({ pressed }) => [styles.resumeRow, i === 0 && styles.resumeFirst, pressed && styles.pressed]} accessibilityRole="button">
+                {i === 0 ? (
+                  <View style={styles.resumePlay}>
+                    <Play size={16} color={colors.onBrandPrimary} weight="fill" />
+                  </View>
+                ) : null}
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={styles.resumeName} numberOfLines={1}>
+                    {tr(r.name)}
+                  </Text>
+                  <Text style={styles.resumeSub} numberOfLines={1}>
+                    {`${r.tab === "manche" ? tr("Explorer") : tr("S’exercer")} · ${tr("Tonalité de travail")} : ${keyName(workKey)}`}
+                  </Text>
+                </View>
+                <CaretRight size={16} color={colors.onSurfaceTertiary} weight="bold" />
+              </Pressable>
+            ))}
+          </Glass>
+        ) : null}
         <Glass style={styles.card} testID="home-description">
           {FEATURES.map((f) => (
             <View key={f.title} style={styles.feature}>
@@ -75,5 +112,11 @@ const useStyles = makeStyles((c) => ({
   feature: { gap: 2, alignItems: "flex-start" },
   featureTitle: { fontFamily: fonts.display, fontSize: 14, fontWeight: "700", color: c.brandPrimary, textAlign: "left" },
   featureText: { fontFamily: fonts.text, fontSize: 13, lineHeight: 18, color: c.onSurfaceSecondary, textAlign: "left" },
+  resumeRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm, paddingHorizontal: spacing.sm, borderRadius: radius.md },
+  resumeFirst: { backgroundColor: c.surfaceTertiary },
+  resumePlay: { width: 32, height: 32, borderRadius: 16, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },
+  resumeName: { fontFamily: fonts.display, fontSize: 15, fontWeight: "700", color: c.onSurface },
+  resumeSub: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary },
+  pressed: { opacity: 0.85 },
   version: { fontFamily: fonts.display, fontSize: 13, letterSpacing: 2, color: c.onSurfaceTertiary, textAlign: "center" },
 }));
