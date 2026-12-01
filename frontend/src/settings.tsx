@@ -3,6 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { storage } from "@/src/utils/storage";
 import { MAX_FRETS, MIN_FRETS, chordAccidental, isMinorSymbol, keyAccidental, noteName, setFretCount, type Accidental, type Formula, type Notation } from "@/src/music/theory";
 import { formulaAccidental } from "@/src/music/score";
+import { loadPrefs } from "@/src/prefs";
 import { deviceLang, setLang, type Lang } from "@/src/i18n";
 import { DEFAULT_FRETBOARD_STYLE, isFretboardStyle, type FretboardStyleId } from "@/src/fretboardStyles";
 
@@ -63,6 +64,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<Settings>(DEFAULTS);
 
   useEffect(() => {
+    loadPrefs(); // the exercises' remembered choices (E9), ready before a screen opens
     storage.getItem(KEY, null).then((raw) => {
       if (typeof raw === "string") {
         try {

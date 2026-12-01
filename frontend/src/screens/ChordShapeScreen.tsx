@@ -30,6 +30,7 @@ import {
 } from "@/src/music/chordShapes";
 import { usesNativeTabs } from "@/src/navigation";
 import { useSettings, useKeyNames, useChordRootName } from "@/src/settings";
+import { usePref, okPc, oneOf } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -88,12 +89,12 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
 
-  const [rootPc, setRootPc] = useState(kind === "barre" ? 5 : kind === "power" ? 4 : 0); // F barré, E5, C CAGED
-  const [typeId, setTypeId] = useState<ChordTypeId>("maj");
-  const [power8, setPower8] = useState(false);
-  const [minor, setMinor] = useState(false);
+  const [rootPc, setRootPc] = usePref(`shapes:${kind}`, "key", kind === "barre" ? 5 : kind === "power" ? 4 : 0, okPc); // F barré, E5, C CAGED
+  const [typeId, setTypeId] = usePref<ChordTypeId>(`shapes:${kind}`, "type", "maj", (t) => CHORD_TYPES.some((c) => c.id === t));
+  const [power8, setPower8] = usePref(`shapes:${kind}`, "octave", false);
+  const [minor, setMinor] = usePref(`shapes:${kind}`, "minor", false);
   const [idx, setIdx] = useState(0);
-  const [show, setShow] = useState<Show>("fingers");
+  const [show, setShow] = usePref<Show>(`shapes:${kind}`, "show", "fingers", oneOf<Show>(["fingers", "degrees"]));
   const wheelSize = useSheetWheelSize();
   const [keyOpen, setKeyOpen] = useState(false); // power chords: the key alone
   const [sheet, setSheet] = useState<SheetId>(null);

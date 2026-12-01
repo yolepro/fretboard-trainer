@@ -31,6 +31,7 @@ import type { Played, Voicing } from "@/src/music/chordShapes";
 import { TUNING, cellKey, degreeKeyFromNum, pcOf, type BoxWindow, type DegreeKey, type IntervalDef } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
 import { useSettings, useKeyNames } from "@/src/settings";
+import { usePref, okGroove, okPc, okTempo, oneOf } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -58,15 +59,15 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
 
-  const [keyPc, setKeyPc] = useState(7); // G
+  const [keyPc, setKeyPc] = usePref("progressions", "key", 7, okPc); // G
   const nameOf = useKeyNames(keyPc); // the notes spelled in the key (M1)
-  const [cadId, setCadId] = useState("pop4");
-  const [style, setStyle] = useState<ChordStyle>("simple");
+  const [cadId, setCadId] = usePref("progressions", "cadence", "pop4");
+  const [style, setStyle] = usePref<ChordStyle>("progressions", "style", "simple", oneOf<ChordStyle>(["simple", "triads", "four"]));
   const [idx, setIdx] = useState(0);
-  const [tempo, setTempo] = useState(70);
-  const [loop, setLoop] = useState(true);
+  const [tempo, setTempo] = usePref("progressions", "tempo", 70, okTempo);
+  const [loop, setLoop] = usePref("progressions", "loop", true);
   // The groove (rhythm pattern): Rock for the Pop & rock / minor progressions, Jazz for the jazz ones — changeable.
-  const [groove, setGroove] = useState<GrooveValue>({ style: "rock", guitar: true });
+  const [groove, setGroove] = usePref<GrooveValue>("progressions", "groove", { style: "rock", guitar: true }, okGroove);
   const g = useGroove();
   const [playing, setPlaying] = useState(false);
   useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays

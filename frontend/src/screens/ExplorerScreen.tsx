@@ -38,6 +38,7 @@ import {
 } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
 import { useSettings, useFormulaNames } from "@/src/settings";
+import { usePref, okPc, okTempo } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -53,9 +54,9 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
   const { settings, update } = useSettings();
 
   const [mode, setMode] = useState<Mode>(initialMode);
-  const [rootPc, setRootPc] = useState(0);
-  const [scaleId, setScaleId] = useState("major");
-  const [chordId, setChordId] = useState("maj7");
+  const [rootPc, setRootPc] = usePref(`explorer:${initialMode}`, "key", 0, okPc);
+  const [scaleId, setScaleId] = usePref(`explorer:${initialMode}`, "scale", "major", (id) => SCALES.some((s) => s.id === id));
+  const [chordId, setChordId] = usePref(`explorer:${initialMode}`, "chord", "maj7", (id) => CHORDS.some((c) => c.id === id));
   // All notes share one color; selected degrees get their own color (tonic by default)
   const [colored, setColored] = useState<Set<DegreeKey>>(new Set(["root"]));
   const [position, setPosition] = useState<number | null>(0); // scale mode opens on Pos. 1
@@ -65,14 +66,14 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
   const [playing, setPlaying] = useState(false);
   useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays
   const [stepIdx, setStepIdx] = useState<number | null>(null);
-  const [startOnRoot, setStartOnRoot] = useState(true);
+  const [startOnRoot, setStartOnRoot] = usePref(`explorer:${initialMode}`, "startOnRoot", true);
   // One focused sheet per pill, and the key wheel.
   const [sheet, setSheet] = useState<null | "formula" | "display">(null);
   const closeSheet = () => setSheet(null);
   // Listening: eighth notes at this tempo (quarter note), with the same options as the Doigté section.
-  const [bpm, setBpm] = useState(80);
-  const [loop, setLoop] = useState(false);
-  const [metronome, setMetronome] = useState(false);
+  const [bpm, setBpm] = usePref(`explorer:${initialMode}`, "tempo", 80, okTempo);
+  const [loop, setLoop] = usePref(`explorer:${initialMode}`, "loop", false);
+  const [metronome, setMetronome] = usePref(`explorer:${initialMode}`, "metronome", false);
   const [beat, setBeat] = useState<number | null>(null);
   const cancelRef = useRef<(() => void) | null>(null);
 

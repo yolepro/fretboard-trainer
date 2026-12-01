@@ -37,6 +37,7 @@ import {
 import { TUNING, cellKey, degreeKeyFromNum, type BoxWindow, type DegreeKey, type IntervalDef } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
 import { useSettings, useKeyNames } from "@/src/settings";
+import { usePref, okGroove, okPc, oneOf } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -54,18 +55,18 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
 
-  const [keyPc, setKeyPc] = useState(0); // C
+  const [keyPc, setKeyPc] = usePref("harmony", "key", 0, okPc); // C
   const nameOf = useKeyNames(keyPc); // the notes spelled in the key (M1)
   const [keyOpen, setKeyOpen] = useState(false);
   const [tab, setTab] = useState<"degrees" | "functions">("degrees");
   const [sel, setSel] = useState(0); // IΔ
-  const [bass, setBass] = useState<Bass>(6);
-  const [placement, setPlacement] = useState<Placement>("string");
+  const [bass, setBass] = usePref<Bass>("harmony", "bass", 6, oneOf<Bass>([6, 5, 4]));
+  const [placement, setPlacement] = usePref<Placement>("harmony", "placement", "string", oneOf<Placement>(["string", "zone"]));
   const [prog, setProg] = useState<number[]>(START);
   const [slot, setSlot] = useState(0);
   const [lastFn, setLastFn] = useState<Fn>("SD");
   const [playing, setPlaying] = useState(false);
-  const [groove, setGroove] = useState<GrooveValue>({ style: "none", guitar: true });
+  const [groove, setGroove] = usePref<GrooveValue>("harmony", "groove", { style: "none", guitar: true }, okGroove);
   const [tempo] = useState(100);
   const g = useGroove();
   useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays

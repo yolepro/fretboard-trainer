@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect } from "expo-router";
 import {
   CaretRight,
+  ArrowCounterClockwise,
   ChartBar,
   Check,
   Eye,
@@ -21,6 +22,7 @@ import {
   Trash,
   Waveform,
 } from "phosphor-react-native";
+import { clearPrefs } from "@/src/prefs";
 
 import { MicTester } from "@/src/components/MicTester";
 import { Chip } from "@/src/components/Chip";
@@ -90,6 +92,7 @@ export default function SettingsScreen() {
   const [resetOpen, setResetOpen] = React.useState(false);
   const [picked, setPicked] = React.useState<Family[]>(FAMILIES);
   const [doneText, setDoneText] = React.useState("");
+  const [prefsCleared, setPrefsCleared] = React.useState(false);
   const refreshSummary = React.useCallback(() => {
     resultsSummary().then(setSummary);
   }, []);
@@ -289,6 +292,27 @@ export default function SettingsScreen() {
               {doneText ? <Text style={[styles.rowSub, { color: colors.success }]}>{doneText}</Text> : null}
             </View>
             <CaretRight size={18} color={colors.onSurfaceTertiary} weight="bold" />
+          </Pressable>
+          <View style={styles.sep} />
+          {/* E9: each exercise keeps its key, tempo, groove… — back to the defaults here. */}
+          <Pressable
+            testID="prefs-reset"
+            onPress={() => {
+              clearPrefs();
+              setPrefsCleared(true);
+            }}
+            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+            accessibilityRole="button"
+          >
+            <View style={styles.iconBox}>
+              <ArrowCounterClockwise size={20} color={colors.onSurfaceSecondary} weight="bold" />
+            </View>
+            <View style={styles.rowText}>
+              <Text style={styles.rowTitle}>{tr("Réglages des exercices par défaut")}</Text>
+              <Text style={[styles.rowSub, prefsCleared && { color: colors.success }]}>
+                {prefsCleared ? tr("Fait : chaque exercice repart de ses réglages de départ.") : tr("Chaque exercice retient sa tonalité, son tempo, sa rythmique… Touche ici pour tout remettre comme au départ.")}
+              </Text>
+            </View>
           </Pressable>
         </Group>
 

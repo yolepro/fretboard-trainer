@@ -39,6 +39,7 @@ import {
 import { boxVariant, buildDegreeMap, cellKey, hasFullSecond, formulaDegrees, pcOf, scaleBoxes, SCALES, TUNING, type BoxWindow, type DegreeKey } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
 import { useSettings, useFormulaNames } from "@/src/settings";
+import { usePref, okPc, okTempo, oneOf } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -60,16 +61,16 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
 
-  const [rootPc, setRootPc] = useState(0); // C
+  const [rootPc, setRootPc] = usePref("modes", "key", 0, okPc); // C
   const [keyOpen, setKeyOpen] = useState(false);
-  const [order, setOrder] = useState<ModeOrder>("bright");
-  const [bars, setBars] = useState(4);
-  const [comp, setComp] = useState<Comp>("chord");
-  const [show, setShow] = useState<Show>("change");
+  const [order, setOrder] = usePref<ModeOrder>("modes", "order", "bright", oneOf<ModeOrder>(["bright", "scale", "random"]));
+  const [bars, setBars] = usePref("modes", "bars", 4, (n) => n >= 1 && n <= 8);
+  const [comp, setComp] = usePref<Comp>("modes", "comp", "chord", oneOf<Comp>(["chord", "bass", "none"]));
+  const [show, setShow] = usePref<Show>("modes", "show", "change", oneOf<Show>(["change", "chord", "scale"]));
   // Tonic: fixed (parallel modes, the notes change) or following the degrees (relative modes: same notes, the centre
   // moves). In relative modes the guitar can play a line through the position from each new tonic (tonicLine).
-  const [tonic, setTonic] = useState<Tonic>("fixed");
-  const [guitarLine, setGuitarLine] = useState(true);
+  const [tonic, setTonic] = usePref<Tonic>("modes", "tonic", "fixed", oneOf<Tonic>(["fixed", "relative"]));
+  const [guitarLine, setGuitarLine] = usePref("modes", "guitar", true);
   const relative = tonic === "relative";
   const withLine = guitarLine; // relative or fixed: the guitar plays the position from the tonic
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -78,8 +79,8 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
   const [bar, setBar] = useState(0); // within the mode, 0-based
   const [playing, setPlaying] = useState(false);
   useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays
-  const [loop, setLoop] = useState(true);
-  const [tempo, setTempo] = useState(90);
+  const [loop, setLoop] = usePref("modes", "loop", true);
+  const [tempo, setTempo] = usePref("modes", "tempo", 90, okTempo);
   const [posStep, setPosStep] = useState<number | null>(null); // null: the position with the root on the low E
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 

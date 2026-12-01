@@ -37,6 +37,7 @@ import {
 import { boxVariant, cellKey, hasFullSecond, pcOf, scaleBoxes, SCALES, TUNING, type BoxWindow, type DegreeKey } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
 import { useSettings, useKeyNames } from "@/src/settings";
+import { usePref, okGroove, okPc, okTempo, oneOf } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -59,20 +60,20 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
 
-  const [keyPc, setKeyPc] = useState(0); // C
+  const [keyPc, setKeyPc] = usePref("guides", "key", 0, okPc); // C
   const nameOf = useKeyNames(keyPc); // the notes spelled in the key (M1)
   const [keyOpen, setKeyOpen] = useState(false);
-  const [progId, setProgId] = useState("251");
-  const [voice, setVoice] = useState<Voice>("position");
-  const [bars, setBars] = useState(2);
-  const [show, setShow] = useState<GuideShow>("degree");
+  const [progId, setProgId] = usePref("guides", "prog", "251");
+  const [voice, setVoice] = usePref<Voice>("guides", "voice", "position", oneOf<Voice>(["two", "position", "line"]));
+  const [bars, setBars] = usePref("guides", "bars", 2, (n) => n >= 1 && n <= 4);
+  const [show, setShow] = usePref<GuideShow>("guides", "show", "degree", oneOf<GuideShow>(["degree", "note"]));
   const [sheet, setSheet] = useState<"prog" | "settings" | null>(null);
   const [at, setAt] = useState(0);
   const [bar, setBar] = useState(0);
   const [playing, setPlaying] = useState(false);
   useKeepAwakeWhile(playing); // FS-52
-  const [loop, setLoop] = useState(true);
-  const [tempo, setTempo] = useState(80);
+  const [loop, setLoop] = usePref("guides", "loop", true);
+  const [tempo, setTempo] = usePref("guides", "tempo", 80, okTempo);
   const [posStep, setPosStep] = useState<number | null>(null); // null: the position with the tonic on the low E
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
@@ -154,7 +155,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
   const token = useRef(0);
   const [preparing, setPreparing] = useState(false);
   // The groove: « Nappe » (the pad, default) or Rock / Jazz, the guitar playing the 3rd and the 7th (on D-G).
-  const [groove, setGroove] = useState<GrooveValue>({ style: "none", guitar: true });
+  const [groove, setGroove] = usePref<GrooveValue>("guides", "groove", { style: "none", guitar: true }, okGroove);
   const g = useGroove();
   const stop = () => {
     g.stop();

@@ -19,6 +19,7 @@ import { BASSES, SHELL_QUALITIES, firstShell, type Bass, type Shell, type ShellN
 import { cellKey, isMinorSymbol, type BoxWindow, type DegreeKey, type IntervalDef } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
 import { useSettings, useKeyNames } from "@/src/settings";
+import { usePref, okPc, oneOf } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -53,11 +54,11 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
 
-  const [rootPc, setRootPc] = useState(0); // C
+  const [rootPc, setRootPc] = usePref("shellForms", "key", 0, okPc); // C
   const [keyOpen, setKeyOpen] = useState(false);
-  const [quality, setQuality] = useState<ShellQuality>("∆7");
+  const [quality, setQuality] = usePref<ShellQuality>("shellForms", "quality", "∆7", oneOf<ShellQuality>(["∆7", "m7", "7", "ø"]));
   const nameOf = useKeyNames(isMinorSymbol(quality) ? rootPc + 3 : rootPc); // spelled as in the chord's key (M1)
-  const [bass, setBass] = useState<Bass>(6);
+  const [bass, setBass] = usePref<Bass>("shellForms", "bass", 6, oneOf<Bass>([6, 5]));
   const [playing, setPlaying] = useState(false);
   useKeepAwakeWhile(playing);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);

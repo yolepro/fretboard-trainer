@@ -60,6 +60,7 @@ import {
 } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
 import { useSettings, useFormulaNames } from "@/src/settings";
+import { usePref, okPc, okTempo } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 import { GuidesScreen } from "@/src/screens/GuidesScreen";
@@ -79,8 +80,8 @@ export default function FingeringScreen() {
   const { colors } = useTheme();
   const { settings, update } = useSettings();
 
-  const [rootPc, setRootPc] = useState(0);
-  const [scaleId, setScaleId] = useState("major");
+  const [rootPc, setRootPc] = usePref("practice", "key", 0, okPc);
+  const [scaleId, setScaleId] = usePref("practice", "scale", "major", (id) => SCALES.some((s) => s.id === id));
   const [position, setPosition] = useState(0);
   const [variants, setVariants] = useState<number[]>([]);
   const [exerciseId, setExerciseId] = useState<ExerciseId>("scale");
@@ -92,10 +93,10 @@ export default function FingeringScreen() {
   const [customs, setCustoms] = useState<Record<3 | 4, number[]>>({ 3: [0, 2, 1], 4: [0, 2, 1, 3] }); // 132, 1324
   const [draft, setDraft] = useState<number[] | null>(null); // a custom motif being typed (not full yet)
   const custom = customs[brokenSize];
-  const [bpm, setBpm] = useState(110);
-  const [bpmText, setBpmText] = useState("110");
-  const [metronome, setMetronome] = useState(false);
-  const [loop, setLoop] = useState(false);
+  const [bpm, setBpm] = usePref("practice", "tempo", 110, okTempo);
+  const [bpmText, setBpmText] = useState(String(bpm));
+  const [metronome, setMetronome] = usePref("practice", "metronome", false);
+  const [loop, setLoop] = usePref("practice", "loop", false);
   // Slow pace (default): a group of notes lasts 2 beats instead of 1, the BPM keeps a usual value.
   const [slow, setSlow] = useState(true);
   const [beat, setBeat] = useState<number | null>(null);
