@@ -52,6 +52,17 @@ export function spellFormula(rootPc: number, formula: Formula, pref: "sharp" | "
   return best!.map;
 }
 
+/**
+ * Sharps or flats for the notes of a scale / chord (M1): as its spelling has them (C phrygian → flats, D major → sharps),
+ * `pref` when it has none (C major) or as many of each.
+ */
+export function formulaAccidental(rootPc: number, formula: Formula, pref: "sharp" | "flat"): "sharp" | "flat" {
+  let sharps = 0;
+  let flats = 0;
+  spellFormula(rootPc, formula, pref).forEach((s) => (s.acc > 0 ? (sharps += s.acc) : (flats -= s.acc)));
+  return sharps > flats ? "sharp" : flats > sharps ? "flat" : pref;
+}
+
 export type KeySignature = { kind: "sharp" | "flat" | null; count: number };
 const SHARP_ORDER = [3, 0, 4, 1, 5, 2, 6]; // F C G D A E B
 const FLAT_ORDER = [6, 2, 5, 1, 4, 0, 3]; // B E A D G C F

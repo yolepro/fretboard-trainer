@@ -43,7 +43,7 @@ import { useResultsVersion } from "@/src/results";
 import type { PitchFrame } from "@/src/music/yin";
 import { DEGREE_META, degreeKeyFromNum, freqToMidiFloat } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
-import { useSettings } from "@/src/settings";
+import { useSettings, useChordRootName } from "@/src/settings";
 import { storage } from "@/src/utils/storage";
 import { tr } from "@/src/i18n";
 import { useLeaveGuard } from "@/src/tabNav";
@@ -69,6 +69,7 @@ export function FindChallenge({ kind, onBack, preset }: Props) {
   const navInset = landscape && !usesNativeTabs ? LANDSCAPE_NAV_W : 0;
   const bottom = usesNativeTabs ? insets.bottom : 0;
   const { settings, nameOf } = useSettings();
+  const rootName = useChordRootName(); // B♭m, not A♯m (M1)
 
   const [tab, setTab] = useState<"play" | "results">("play");
   const [phase, setPhase] = useState<Phase>("setup");
@@ -644,7 +645,7 @@ export function FindChallenge({ kind, onBack, preset }: Props) {
               </Text>
             </View>
             {kind === "chord" && round.chord && got >= goal ? (
-              <Text style={styles.sub}>{`${nameOf(round.chord.root)}${round.chord.quality}`}</Text>
+              <Text style={styles.sub}>{`${rootName(round.chord.root, round.chord.quality)}${round.chord.quality}`}</Text>
             ) : null}
           </View>
           )}

@@ -103,6 +103,21 @@ const NAMES: Record<Notation, Record<Accidental, string[]>> = {
 export const pcOf = (midi: number) => ((midi % 12) + 12) % 12;
 export const octaveOf = (midi: number) => Math.floor(midi / 12) - 1;
 export const noteName = (pc: number, notation: Notation, acc: Accidental) => NAMES[notation][acc][pcOf(pc)];
+
+/**
+ * The accidentals of a MAJOR key (M1): G D A E B → sharps, F B♭ E♭ A♭ D♭ → flats. C (none) and F♯ / G♭ (6 either way):
+ * `pref`, the user's setting — which also names the notes outside any key.
+ */
+export function keyAccidental(majorPc: number, pref: Accidental): Accidental {
+  const p = pcOf(majorPc);
+  if (p === 7 || p === 2 || p === 9 || p === 4 || p === 11) return "sharp";
+  if (p === 5 || p === 10 || p === 3 || p === 8 || p === 1) return "flat";
+  return pref;
+}
+/** A chord's root, spelled as in its own key: a minor chord as its relative major (B♭m, not A♯m; G♯m, not A♭m). */
+export const chordAccidental = (rootPc: number, minor: boolean, pref: Accidental): Accidental => keyAccidental(minor ? rootPc + 3 : rootPc, pref);
+/** Whether a chord symbol is minor (m, m7, m7♭5, ø, °…) — not maj7 / ∆. */
+export const isMinorSymbol = (symbol: string) => /^(m(?!aj)|ø|°|dim)/.test(symbol);
 export const midiToFreq = (midi: number, a4 = 440) => a4 * Math.pow(2, (midi - 69) / 12);
 export const freqToMidiFloat = (freq: number, a4 = 440) => 69 + 12 * Math.log2(freq / a4);
 

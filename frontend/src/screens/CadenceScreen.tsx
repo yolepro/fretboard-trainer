@@ -30,7 +30,7 @@ import {
 import type { Played, Voicing } from "@/src/music/chordShapes";
 import { TUNING, cellKey, degreeKeyFromNum, pcOf, type BoxWindow, type DegreeKey, type IntervalDef } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
-import { useSettings } from "@/src/settings";
+import { useSettings, useKeyNames } from "@/src/settings";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -54,11 +54,12 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
   const insets = useSafeAreaInsets();
   const styles = useStyles();
   const { colors } = useTheme();
-  const { settings, nameOf } = useSettings();
+  const { settings } = useSettings();
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
 
   const [keyPc, setKeyPc] = useState(7); // G
+  const nameOf = useKeyNames(keyPc); // the notes spelled in the key (M1)
   const [cadId, setCadId] = useState("pop4");
   const [style, setStyle] = useState<ChordStyle>("simple");
   const [idx, setIdx] = useState(0);

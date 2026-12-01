@@ -315,6 +315,7 @@ const EN: Record<string, string> = {
   "sur la corde {s} ({l})": "on string {s} ({l})",
   "C’est ça !": "That’s it!",
   "Résultats": "Results",
+  "Dans une tonalité, les notes suivent son armure (B♭ en Fa, F♯ en Ré). Ce choix vaut pour les notes isolées et les tonalités de Do et de F♯ / G♭.": "In a key, notes follow its signature (B♭ in F, F♯ in D). This choice applies to single notes and to the keys of C and F♯ / G♭.",
   "Fixe (modes parallèles)": "Fixed (parallel modes)",
   "Suit les degrés (modes relatifs)": "Follows the degrees (relative modes)",
   "Toujours la même tonique : ce sont les notes qui changent d’un mode à l’autre.": "Always the same tonic: the notes change from one mode to the next.",

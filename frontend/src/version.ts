@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.80.0 — Orthographe des notes selon la tonalité (FS-59 / M1) : manche, cercle des tonalités, noms d’accords et explications suivent l’armure — B♭ en Fa, F♯ en Ré, C phrygien en bémols, C lydien avec F♯, B♭m et non A♯m — quel que soit le réglage ♯/♭, qui ne sert plus qu’aux notes isolées et aux tonalités de Do et F♯/G♭ ; 12 tonalités des Shell voicings : chaque II–V–I dans sa propre armure
 // 1.79.0 — Branche « harmonisation » (évolutions issues de l’audit) : deploy.sh prend une branche (./frontend/scripts/deploy-dev.sh ou yarn deploy:dev), chaque branche publie sur son propre canal Expo Go — main reste la version stable
 // 1.78.0 — Retour d’un exercice : la liste (Explorer, S’exercer, Défis) défile jusqu’à l’exercice qu’on vient de quitter et le met en évidence (bordure jaune) — Explorer et les défis « Trouve le degré / la gamme / l’accord » compris (FS-58)
 // 1.77.2 — Rejoue la note : la note mystère de la première question est jouée dès le lancement du jeu (le micro attend qu’elle ait sonné ; web : l’audio est débloqué dès le tap) (FS-39)
@@ -207,4 +208,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.79.0";
+export const APP_VERSION = "1.80.0";

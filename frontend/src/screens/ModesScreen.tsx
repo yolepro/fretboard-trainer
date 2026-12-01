@@ -38,7 +38,7 @@ import {
 } from "@/src/music/modes";
 import { boxVariant, buildDegreeMap, cellKey, hasFullSecond, formulaDegrees, pcOf, scaleBoxes, SCALES, TUNING, type BoxWindow, type DegreeKey } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
-import { useSettings } from "@/src/settings";
+import { useSettings, useFormulaNames } from "@/src/settings";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -56,7 +56,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
   const insets = useSafeAreaInsets();
   const styles = useStyles();
   const { colors } = useTheme();
-  const { settings, nameOf } = useSettings();
+  const { settings } = useSettings();
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
 
@@ -88,6 +88,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
   const prev = at > 0 ? run[at - 1] : null;
   const formula = formulaOf(cur.id);
   const modeRoot = modeRootOf(rootPc, cur.id, tonic); // the centre of the mode being played
+  const nameOf = useFormulaNames(modeRoot, formula); // the notes spelled as in the mode (C phrygien : D♭ E♭ A♭ B♭) (M1)
   const changed = useMemo(() => (relative ? [] : changedDegrees(prev, cur)), [prev, cur, relative]);
   const chordName = (m: ModeStep) => `${nameOf(modeRootOf(rootPc, m.id, tonic))}${m.chord}`;
 

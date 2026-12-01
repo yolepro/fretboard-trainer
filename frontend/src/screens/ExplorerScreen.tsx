@@ -37,7 +37,7 @@ import {
   type DegreeKey,
 } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
-import { useSettings } from "@/src/settings";
+import { useSettings, useFormulaNames } from "@/src/settings";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -50,7 +50,7 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
   const bottomChrome = usesNativeTabs ? insets.bottom : 0;
   const styles = useStyles();
   const { colors } = useTheme();
-  const { settings, update, nameOf } = useSettings();
+  const { settings, update } = useSettings();
 
   const [mode, setMode] = useState<Mode>(initialMode);
   const [rootPc, setRootPc] = useState(0);
@@ -93,6 +93,7 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
     () => (mode === "scale" ? SCALES.find((s) => s.id === scaleId)! : CHORDS.find((c) => c.id === chordId)!),
     [mode, scaleId, chordId],
   );
+  const nameOf = useFormulaNames(rootPc, formula); // the notes spelled as in the scale / chord (M1)
   const degreeMap = useMemo(() => buildDegreeMap(rootPc, formula), [rootPc, formula]);
   const degrees = useMemo(() => formulaDegrees(formula), [formula]);
   const visibleLayers = useMemo(() => new Set(degrees), [degrees]);

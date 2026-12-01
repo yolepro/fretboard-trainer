@@ -16,9 +16,9 @@ import { chordOnce } from "@/src/audio/chordPlay";
 import { resumeWebAudio } from "@/src/audio/webAudio";
 import type { Voicing } from "@/src/music/chordShapes";
 import { BASSES, SHELL_QUALITIES, firstShell, type Bass, type Shell, type ShellNote, type ShellQuality } from "@/src/music/shells";
-import { cellKey, type BoxWindow, type DegreeKey, type IntervalDef } from "@/src/music/theory";
+import { cellKey, isMinorSymbol, type BoxWindow, type DegreeKey, type IntervalDef } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
-import { useSettings } from "@/src/settings";
+import { useSettings, useKeyNames } from "@/src/settings";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -49,13 +49,14 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
   const insets = useSafeAreaInsets();
   const styles = useStyles();
   const { colors } = useTheme();
-  const { settings, nameOf } = useSettings();
+  const { settings } = useSettings();
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
 
   const [rootPc, setRootPc] = useState(0); // C
   const [keyOpen, setKeyOpen] = useState(false);
   const [quality, setQuality] = useState<ShellQuality>("∆7");
+  const nameOf = useKeyNames(isMinorSymbol(quality) ? rootPc + 3 : rootPc); // spelled as in the chord's key (M1)
   const [bass, setBass] = useState<Bass>(6);
   const [playing, setPlaying] = useState(false);
   useKeepAwakeWhile(playing);

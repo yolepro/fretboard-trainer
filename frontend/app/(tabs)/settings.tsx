@@ -208,7 +208,7 @@ export default function SettingsScreen() {
             <Chip testID="notation-latin" label="Do Ré Mi" selected={settings.notation === "latin"} onPress={() => update({ notation: "latin" })} />
           </View>
           <View style={styles.sep} />
-          <Row testID="setting-accidental" icon={Hash} title={tr("Altérations")} />
+          <Row testID="setting-accidental" icon={Hash} title={tr("Altérations")} subtitle={tr("Dans une tonalité, les notes suivent son armure (B♭ en Fa, F♯ en Ré). Ce choix vaut pour les notes isolées et les tonalités de Do et de F♯ / G♭.")} />
           <View style={styles.inlineChips}>
             <Chip testID="accidental-sharp" label={tr("Dièses #")} selected={settings.accidental === "sharp"} onPress={() => update({ accidental: "sharp" })} />
             <Chip testID="accidental-flat" label={tr("Bémols b")} selected={settings.accidental === "flat"} onPress={() => update({ accidental: "flat" })} />

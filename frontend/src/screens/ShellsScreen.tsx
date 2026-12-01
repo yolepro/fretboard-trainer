@@ -22,7 +22,7 @@ import { GroovePicker, grooveLabel, type GrooveValue } from "@/src/components/Gr
 import { playPads, type PadPlayback } from "@/src/audio/pad";
 import { cellKey, pcOf, type BoxWindow, type DegreeKey } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
-import { useSettings } from "@/src/settings";
+import { useSettings, useKeyNames } from "@/src/settings";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -44,7 +44,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
   const insets = useSafeAreaInsets();
   const styles = useStyles();
   const { colors } = useTheme();
-  const { settings, nameOf } = useSettings();
+  const { settings } = useSettings();
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
 
@@ -92,6 +92,8 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
   const i0 = Math.min(at, n - 1);
   const cur = chords[i0];
   const prevChord = chords[(i0 - 1 + n) % n];
+  // The notes spelled in the key being played (M1) — the 12 keys: the key of the current II–V–I.
+  const nameOf = useKeyNames(twelve ? keyOfChord(i0) : keyPc);
   const shells = useMemo(
     () =>
       twelve

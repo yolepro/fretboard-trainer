@@ -14,7 +14,7 @@ import { Sheet } from "@/src/components/Sheet";
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { chordOnce } from "@/src/audio/chordPlay";
 import { initAudio, playChordNotes, playNote, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
-import { cellKey, type BoxWindow, type DegreeKey, type IntervalDef } from "@/src/music/theory";
+import { cellKey, isMinorSymbol, type BoxWindow, type DegreeKey, type IntervalDef } from "@/src/music/theory";
 import { resumeWebAudio } from "@/src/audio/webAudio";
 import {
   CHORD_TYPES,
@@ -29,7 +29,7 @@ import {
   type Voicing,
 } from "@/src/music/chordShapes";
 import { usesNativeTabs } from "@/src/navigation";
-import { useSettings } from "@/src/settings";
+import { useSettings, useKeyNames, useChordRootName } from "@/src/settings";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -83,7 +83,8 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
   const insets = useSafeAreaInsets();
   const styles = useStyles();
   const { colors } = useTheme();
-  const { settings, nameOf } = useSettings();
+  const { settings } = useSettings();
+  const rootName = useChordRootName(); // each chord's root in its own key: B♭m, F♯ (M1)
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
 
@@ -111,6 +112,7 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
   }, [kind, rootPc, typeId, power8, minor]);
   const at = Math.min(idx, list.length - 1);
   const v = list[at];
+  const nameOf = useKeyNames(isMinorSymbol(v.symbol) ? v.rootPc + 3 : v.rootPc); // the chord's notes, spelled in its key (M1)
   const chordName = `${nameOf(v.rootPc)}${v.symbol}`;
   const [lo, hi] = fretSpan(v);
   const hasOpen = v.strings.some((s) => s?.fret === 0);
@@ -252,7 +254,7 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
               <Text style={styles.sheetLabel}>{tr(t)}</Text>
               <View style={styles.wrap}>
                 {OPEN_CHORDS.map((c, i) =>
-                  c.type === t ? <Chip key={i} testID={`open-${i}`} label={`${nameOf(c.root)}${c.symbol}`} selected={i === at} onPress={() => { select(i); setSheet(null); }} /> : null,
+                  c.type === t ? <Chip key={i} testID={`open-${i}`} label={`${rootName(c.root, c.symbol)}${c.symbol}`} selected={i === at} onPress={() => { select(i); setSheet(null); }} /> : null,
                 )}
               </View>
             </View>

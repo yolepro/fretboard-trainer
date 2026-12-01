@@ -1,7 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import { storage } from "@/src/utils/storage";
-import { MAX_FRETS, MIN_FRETS, noteName, setFretCount, type Accidental, type Notation } from "@/src/music/theory";
+import { MAX_FRETS, MIN_FRETS, chordAccidental, isMinorSymbol, keyAccidental, noteName, setFretCount, type Accidental, type Formula, type Notation } from "@/src/music/theory";
+import { formulaAccidental } from "@/src/music/score";
 import { deviceLang, setLang, type Lang } from "@/src/i18n";
 import { DEFAULT_FRETBOARD_STYLE, isFretboardStyle, type FretboardStyleId } from "@/src/fretboardStyles";
 
@@ -114,4 +115,37 @@ export function useSettings() {
   const ctx = useContext(SettingsContext);
   if (!ctx) throw new Error("useSettings outside SettingsProvider");
   return ctx;
+}
+
+/**
+ * Note names spelled for a key (M1): in F the B♭ is « B♭ » whatever the ♯ / ♭ setting, in E the G♯ is « G♯ ».
+ * `majorPc`: the MAJOR key (a minor key: its relative major). The setting only names notes outside any key.
+ */
+export function useKeyNames(majorPc: number) {
+  const { settings } = useSettings();
+  const acc = keyAccidental(majorPc, settings.accidental);
+  return useCallback((pc: number) => noteName(pc, settings.notation, acc), [settings.notation, acc]);
+}
+/** Note names spelled for a scale or a chord (its own notes decide: C phrygian → D♭ E♭ A♭ B♭, D lydian → G♯). */
+export function useFormulaNames(rootPc: number, formula: Formula) {
+  const { settings } = useSettings();
+  const acc = formulaAccidental(rootPc, formula, settings.accidental);
+  return useCallback((pc: number) => noteName(pc, settings.notation, acc), [settings.notation, acc]);
+}
+/** A chord's root name spelled in its own key (B♭m, E♭7, F♯m), for lists of chords of different roots. */
+export function useChordRootName() {
+  const { settings } = useSettings();
+  return useCallback(
+    (rootPc: number, symbol: string) => noteName(rootPc, settings.notation, chordAccidental(rootPc, isMinorSymbol(symbol), settings.accidental)),
+    [settings.notation, settings.accidental],
+  );
+}
+/** A key's name (the circle of fifths): each key spelled with its own signature — B♭, E♭, F♯… */
+export function useKeyName() {
+  const { settings } = useSettings();
+  return useCallback(
+    (majorPc: number, minor = false) =>
+      minor ? noteName(majorPc + 9, settings.notation, keyAccidental(majorPc, settings.accidental)) : noteName(majorPc, settings.notation, keyAccidental(majorPc, settings.accidental)),
+    [settings.notation, settings.accidental],
+  );
 }

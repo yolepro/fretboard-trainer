@@ -59,7 +59,7 @@ import {
   type DegreeKey,
 } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
-import { useSettings } from "@/src/settings";
+import { useSettings, useFormulaNames } from "@/src/settings";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 import { GuidesScreen } from "@/src/screens/GuidesScreen";
@@ -77,7 +77,7 @@ export default function FingeringScreen() {
   const bottomChrome = usesNativeTabs ? insets.bottom : 0;
   const styles = useStyles();
   const { colors } = useTheme();
-  const { settings, update, nameOf } = useSettings();
+  const { settings, update } = useSettings();
 
   const [rootPc, setRootPc] = useState(0);
   const [scaleId, setScaleId] = useState("major");
@@ -154,6 +154,7 @@ export default function FingeringScreen() {
   const formula = useMemo(() => SCALES.find((s) => s.id === scaleId)!, [scaleId]);
   // What is shown on the neck and written on the score: the scale, or the chord of the arpeggio.
   const shown = useMemo(() => (pairs ? PAIR_FORMULA : arp ? arpFormula(arpType) : formula), [pairs, arp, arpType, formula]);
+  const nameOf = useFormulaNames(rootPc, shown); // the notes spelled as in the scale / chord (M1)
   // The score spells the notes from a 7-note scale (key signature): the major scale for the triad pairs.
   const scoreFormula = pairs ? MAJOR : shown;
   // Arpeggios are played 4 notes per beat (like the seventh arpeggios): same pulse, tempo and groups.

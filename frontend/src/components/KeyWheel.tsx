@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Path, Text as SvgText } from "react-native-svg";
 
 import { tr } from "@/src/i18n";
+import { useKeyName } from "@/src/settings";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 
 /** The 12 keys in circle-of-fifths order, clockwise from the top: C G D A E B F# Db Ab Eb Bb F. */
@@ -13,9 +14,10 @@ type ButtonProps = { rootPc: number; nameOf: (pc: number) => string; onChange: (
 
 /** Round header button showing the current key; opens the key wheel. */
 export function KeyButton({ rootPc, nameOf, onChange, testID = "key-button" }: ButtonProps) {
+  const keyName = useKeyName(); // each key with its own signature (M1)
   const styles = useStyles();
   const [open, setOpen] = useState(false);
-  const name = nameOf(rootPc);
+  const name = keyName(rootPc);
   const at = CIRCLE.indexOf(((rootPc % 12) + 12) % 12);
   return (
     <>
@@ -77,8 +79,9 @@ export function KeyWheel({ visible, rootPc, nameOf, onClose, onChange }: WheelPr
  * The wheel itself, to place anywhere (FS-42: at the top of the « tonalité + gamme / accord » sheet, where choosing a
  * key keeps the sheet open so the colour can be chosen right after).
  */
-export function KeyWheelView({ rootPc, nameOf, onChange, size }: { rootPc: number; nameOf: (pc: number) => string; onChange: (pc: number) => void; size: number }) {
+export function KeyWheelView({ rootPc, onChange, size }: { rootPc: number; nameOf: (pc: number) => string; onChange: (pc: number) => void; size: number }) {
   const { colors } = useTheme();
+  const keyName = useKeyName(); // each key with its own signature: B♭, E♭, F♯… and its relative minor (M1)
   const c = size / 2;
   const rOut = c - 2;
   const rMid = rOut * 0.655;
@@ -126,18 +129,18 @@ export function KeyWheelView({ rootPc, nameOf, onChange, size }: { rootPc: numbe
             <React.Fragment key={pc}>
               <Path d={sector(c, rMid + 2, rOut, a0, a1)} fill={fill} stroke={colors.borderStrong} strokeWidth={1} />
               <SvgText x={c + rk * Math.cos(am)} y={c + rk * Math.sin(am) + size * 0.02} fill={ink} fontSize={size * 0.058} fontWeight="700" fontFamily={fonts.display} textAnchor="middle">
-                {nameOf(pc)}
+                {keyName(pc)}
               </SvgText>
               <Path d={sector(c, rIn + 2, rMid - 2, a0, a1)} fill={colors.surfaceTertiary} stroke={on ? colors.brandPrimary : colors.borderStrong} strokeWidth={on ? 2 : 1} />
               <SvgText x={c + rm * Math.cos(am)} y={c + rm * Math.sin(am) + size * 0.012} fill={on ? colors.brandPrimary : colors.onSurface} fontSize={size * 0.034} fontFamily={fonts.text} textAnchor="middle">
-                {`${nameOf(pc + 9)}m`}
+                {`${keyName(pc, true)}m`}
               </SvgText>
             </React.Fragment>
           );
         })}
         <Circle cx={c} cy={c} r={rIn - 4} fill={colors.surface} stroke={colors.brandPrimary} strokeWidth={2} />
         <SvgText x={c} y={c + size * 0.012} fill={colors.onSurface} fontSize={size * 0.1} fontWeight="700" fontFamily={fonts.display} textAnchor="middle">
-          {nameOf(rootPc)}
+          {keyName(rootPc)}
         </SvgText>
         <SvgText x={c} y={c + size * 0.078} fill={colors.brandPrimary} fontSize={size * 0.038} fontFamily={fonts.text} textAnchor="middle">
           {sig}
