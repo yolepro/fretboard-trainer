@@ -10,6 +10,7 @@ import { PositionChips } from "@/src/components/PositionChips";
 import { CHORDS, DEGREE_META, SCALES, degreeKeyFromNum, type BoxWindow, type Formula } from "@/src/music/theory";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
+import { useChordSym } from "@/src/settings";
 
 export type PickerMode = "scale" | "chord";
 
@@ -85,6 +86,7 @@ export function ScalePicker({
   aside,
 }: Props) {
   const styles = useStyles();
+  const sym = useChordSym(); // ∆7 / ø or maj7 / m7♭5 (M2)
   const { colors } = useTheme();
   const groups = groupBy(mode === "scale" ? SCALES : CHORDS);
 
@@ -160,7 +162,7 @@ export function ScalePicker({
                     >
                       <View style={styles.itemText}>
                         <Text style={[styles.itemName, selected && styles.itemNameSelected]}>
-                          {mode === "chord" ? `${nameOf(rootPc)}${f.symbol} · ` : `${nameOf(rootPc)} `}
+                          {mode === "chord" ? `${nameOf(rootPc)}${sym(f.symbol ?? "")} · ` : `${nameOf(rootPc)} `}
                           {tr(f.name)}
                         </Text>
                         <View style={styles.ivRow}>

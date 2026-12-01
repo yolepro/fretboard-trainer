@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import { storage } from "@/src/utils/storage";
-import { MAX_FRETS, MIN_FRETS, chordAccidental, isMinorSymbol, keyAccidental, noteName, setFretCount, type Accidental, type Formula, type Notation } from "@/src/music/theory";
+import { MAX_FRETS, MIN_FRETS, chordAccidental, chordSym, type ChordSymbols, isMinorSymbol, keyAccidental, noteName, setFretCount, type Accidental, type Formula, type Notation } from "@/src/music/theory";
 import { formulaAccidental } from "@/src/music/score";
 import { loadPrefs } from "@/src/prefs";
 import { deviceLang, setLang, type Lang } from "@/src/i18n";
@@ -28,6 +28,14 @@ export type Settings = {
   chordStyle: "both" | "block" | "arp";
   /** Number of frets of the neck (20–24). */
   fretCount: number;
+  /** Chord symbols: jazz (∆7, ø, °, +) or classic (maj7, m7♭5, dim, aug) — everywhere (M2). */
+  chordSymbols: ChordSymbols;
+  /** E6 — how an exercise starts the first time (or after « Réglages des exercices par défaut »). */
+  startTempo: number;
+  startGroove: "none" | "rock" | "jazz";
+  startMetronome: boolean;
+  /** Bars counted in before an exercise plays (0, 1 or 2) — every exercise (E2). */
+  countIn: 0 | 1 | 2;
   /** Set once the 1.20 defaults (score + tab shown in both orientations) were applied to saved settings. */
   scoreDefaultsV: number;
 };
@@ -47,6 +55,11 @@ const DEFAULTS: Settings = {
   challengeInput: "both",
   chordStyle: "both",
   fretCount: 22,
+  chordSymbols: "jazz",
+  startTempo: 80,
+  startGroove: "none",
+  startMetronome: false,
+  countIn: 1,
   scoreDefaultsV: 1,
 };
 
@@ -150,4 +163,10 @@ export function useKeyName() {
       minor ? noteName(majorPc + 9, settings.notation, keyAccidental(majorPc, settings.accidental)) : noteName(majorPc, settings.notation, keyAccidental(majorPc, settings.accidental)),
     [settings.notation, settings.accidental],
   );
+}
+
+/** A chord symbol (what follows the root) in the user's spelling: jazz ∆7 / ø, or classic maj7 / m7♭5 (M2). */
+export function useChordSym() {
+  const { settings } = useSettings();
+  return useCallback((symbol: string) => chordSym(symbol, settings.chordSymbols), [settings.chordSymbols]);
 }

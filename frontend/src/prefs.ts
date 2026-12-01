@@ -3,7 +3,7 @@
  * One JSON object in storage, read once when the app starts; a screen reads it synchronously when it opens, so its
  * first render already has the user's values. Writes are grouped (one save 400 ms after the last change).
  */
-import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 
 import { storage } from "@/src/utils/storage";
 
@@ -11,6 +11,13 @@ const KEY = "exercisePrefs.v1";
 type Prefs = Record<string, Record<string, unknown>>;
 let cache: Prefs = {};
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
+// The screens showing the same choice (the shared working key: Réglages and every exercise, all mounted in their
+// tabs) hear each other's changes.
+const listeners = new Map<string, Set<(v: unknown) => void>>();
+const idOf = (screen: string, key: string) => `${screen}|${key}`;
+
+/** The shared choices (E8): the working key, read and changed by Réglages and every exercise. */
+export const SHARED = "shared";
 
 /** Called once at start-up (SettingsProvider). */
 export async function loadPrefs() {
@@ -20,8 +27,9 @@ export async function loadPrefs() {
 
 /** Forgets every exercise's choices (Réglages). */
 export function clearPrefs() {
-  cache = {};
-  storage.setItem(KEY, {});
+  const shared = cache[SHARED];
+  cache = shared ? { [SHARED]: shared } : {}; // the working key is a setting of its own (Réglages), not an exercise's
+  storage.setItem(KEY, cache as never);
 }
 
 const save = () => {
@@ -41,9 +49,32 @@ export function usePref<T>(screen: string, key: string, def: T, ok?: (v: T) => b
     const s = cache[screen]?.[key];
     return s !== undefined && sameKind(s, def) && (!ok || ok(s as T)) ? (s as T) : def;
   });
+  const echo = useRef(false); // a value heard from another screen: stored already, not sent back
+  const current = useRef(value);
+  current.current = value;
+  const own = useRef<((v: unknown) => void) | null>(null);
   useEffect(() => {
+    const id = idOf(screen, key);
+    const fn = (v: unknown) => {
+      if (Object.is(v, current.current)) return; // same value: no render, nothing to skip
+      echo.current = true;
+      setValue(v as T);
+    };
+    own.current = fn;
+    if (!listeners.has(id)) listeners.set(id, new Set());
+    listeners.get(id)!.add(fn);
+    return () => {
+      listeners.get(id)?.delete(fn);
+    };
+  }, [screen, key]);
+  useEffect(() => {
+    if (echo.current) {
+      echo.current = false;
+      return;
+    }
     (cache[screen] ??= {})[key] = value;
     save();
+    listeners.get(idOf(screen, key))?.forEach((fn) => fn !== own.current && fn(value)); // the others showing this choice
   }, [screen, key, value]);
   return [value, setValue];
 }

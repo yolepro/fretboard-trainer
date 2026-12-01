@@ -36,8 +36,8 @@ import {
 } from "@/src/music/harmony";
 import { TUNING, cellKey, degreeKeyFromNum, type BoxWindow, type DegreeKey, type IntervalDef } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
-import { useSettings, useKeyNames } from "@/src/settings";
-import { usePref, okGroove, okPc, oneOf } from "@/src/prefs";
+import { useSettings, useKeyNames, useChordSym } from "@/src/settings";
+import { SHARED, usePref, okGroove, okPc, oneOf } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -52,10 +52,11 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const { settings } = useSettings();
+  const sym = useChordSym(); // ∆7 / ø or maj7 / m7♭5 (M2)
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
 
-  const [keyPc, setKeyPc] = usePref("harmony", "key", 0, okPc); // C
+  const [keyPc, setKeyPc] = usePref(SHARED, "key", 0, okPc); // C
   const nameOf = useKeyNames(keyPc); // the notes spelled in the key (M1)
   const [keyOpen, setKeyOpen] = useState(false);
   const [tab, setTab] = useState<"degrees" | "functions">("degrees");
@@ -66,14 +67,14 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
   const [slot, setSlot] = useState(0);
   const [lastFn, setLastFn] = useState<Fn>("SD");
   const [playing, setPlaying] = useState(false);
-  const [groove, setGroove] = usePref<GrooveValue>("harmony", "groove", { style: "none", guitar: true }, okGroove);
+  const [groove, setGroove] = usePref<GrooveValue>("harmony", "groove", { style: settings.startGroove, guitar: true }, okGroove);
   const [tempo] = useState(100);
   const g = useGroove();
   useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   const chords = useMemo(() => degreeChords(keyPc), [keyPc]);
-  const nameOfChord = (ch: DegreeChord) => `${nameOf(ch.root)}${SYMBOL[ch.quality]}`;
+  const nameOfChord = (ch: DegreeChord) => `${nameOf(ch.root)}${sym(ch.quality)}`;
   const notesOf = (pcs: number[]) => pcs.map((p) => nameOf(p)).join(" ");
   const shown = tab === "degrees" ? chords[sel] : chords[prog[slot]];
   const voicings = useMemo(() => keyVoicings(chords, bass, placement), [chords, bass, placement]);

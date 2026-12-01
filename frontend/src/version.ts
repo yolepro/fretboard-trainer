@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.82.0 — Réglages (FS-75 E8, FS-70 M2, FS-66 E6) : tonalité de travail commune à tous les exercices (Réglages › Exercices, ou depuis n’importe quel exercice) ; symboles d’accords Jazz (∆7 ø ° +) ou Classique (maj7 m7♭5 dim aug), appliqués partout ; tempo, rythmique et métronome de départ des exercices (80, Sans, coupé) et décompte (1 mesure) ; S’exercer (FS-69 E11) : familles Gammes · Gammes brisées · Arpèges & triades · Modes · Harmonie jazz
 // 1.81.0 — Mémoire des réglages (FS-60 / E9) : chaque exercice retient d’une visite à l’autre sa tonalité, son tempo, sa rythmique, sa boucle, son métronome et ses options (Progressions, Notes guides, Shell voicings × 2, Modes, Harmonie, Gammes / accords d’Explorer, formes d’accords, S’exercer) ; Réglages › Mes résultats : « Réglages des exercices par défaut » pour tout remettre comme au départ
 // 1.80.2 — Cartes « À venir » (FS-64 / E12) : Explorer et Défis les regroupent en bas, dans « Bientôt », au lieu de les mêler aux cartes jouables ; le défi désactivé « Trouve le degré » devient « Les degrés d’une position » (plus de confusion avec « Trouve le degré de l’accord »)
 // 1.80.1 — Formules (FS-76 / M3) : l’accord de onzième sans la tierce (1 5 ♭7 9 11, comme on le joue), la sixte (6, m6) numérotée 6 et non 13, le ♯4 de la gamme demi-ton / ton rangé en 4 (couleur de la 11) et non en quinte
@@ -211,4 +212,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.81.0";
+export const APP_VERSION = "1.82.0";

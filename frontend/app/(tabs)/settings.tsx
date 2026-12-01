@@ -22,7 +22,8 @@ import {
   Trash,
   Waveform,
 } from "phosphor-react-native";
-import { clearPrefs } from "@/src/prefs";
+import { clearPrefs, okPc, SHARED, usePref } from "@/src/prefs";
+import { KeyButton } from "@/src/components/KeyWheel";
 
 import { MicTester } from "@/src/components/MicTester";
 import { Chip } from "@/src/components/Chip";
@@ -86,13 +87,14 @@ export default function SettingsScreen() {
   const bottomChrome = usesNativeTabs ? insets.bottom : 0;
   const styles = useStyles();
   const { colors } = useTheme();
-  const { settings, update } = useSettings();
+  const { settings, update, nameOf } = useSettings();
   // Mes résultats: what is recorded per family, and a sheet to erase the chosen families.
   const [summary, setSummary] = React.useState<Record<Family, FamilySummary> | null>(null);
   const [resetOpen, setResetOpen] = React.useState(false);
   const [picked, setPicked] = React.useState<Family[]>(FAMILIES);
   const [doneText, setDoneText] = React.useState("");
   const [prefsCleared, setPrefsCleared] = React.useState(false);
+  const [workKey, setWorkKey] = usePref(SHARED, "key", 0, okPc); // E8: the key every exercise opens in
   const refreshSummary = React.useCallback(() => {
     resultsSummary().then(setSummary);
   }, []);
@@ -215,6 +217,62 @@ export default function SettingsScreen() {
           <View style={styles.inlineChips}>
             <Chip testID="accidental-sharp" label={tr("Dièses #")} selected={settings.accidental === "sharp"} onPress={() => update({ accidental: "sharp" })} />
             <Chip testID="accidental-flat" label={tr("Bémols b")} selected={settings.accidental === "flat"} onPress={() => update({ accidental: "flat" })} />
+          </View>
+          <View style={styles.sep} />
+          <Row testID="setting-chord-symbols" icon={TextAa} title={tr("Symboles d’accords")} subtitle={tr("Partout dans l’application")} />
+          <View style={styles.inlineChips}>
+            <Chip testID="chord-symbols-jazz" label={tr("Jazz : ∆7 · ø · °")} selected={settings.chordSymbols === "jazz"} onPress={() => update({ chordSymbols: "jazz" })} />
+            <Chip testID="chord-symbols-classic" label={tr("Classique : maj7 · m7♭5 · dim")} selected={settings.chordSymbols === "classic"} onPress={() => update({ chordSymbols: "classic" })} />
+          </View>
+        </Group>
+
+        <Group title={tr("Exercices")}>
+          <Row
+            testID="setting-work-key"
+            icon={MusicNotes}
+            title={tr("Tonalité de travail")}
+            subtitle={tr("Les exercices s’ouvrent dans cette tonalité ; la changer dans un exercice la change partout")}
+            right={<KeyButton rootPc={workKey} nameOf={nameOf} onChange={setWorkKey} testID="work-key" />}
+          />
+          <View style={styles.sep} />
+          <Row
+            testID="setting-start-tempo"
+            icon={Target}
+            title={tr("Tempo de départ")}
+            subtitle={tr("Un exercice jamais ouvert démarre à ce tempo ; ensuite il garde le sien")}
+            right={
+              <View style={styles.stepper}>
+                <Pressable testID="start-tempo-decrease" onPress={() => update({ startTempo: Math.max(40, settings.startTempo - 5) })} style={styles.stepBtn}>
+                  <Minus size={16} color={colors.onSurface} />
+                </Pressable>
+                <Text style={styles.stepValue} testID="start-tempo-value">{`♩ ${settings.startTempo}`}</Text>
+                <Pressable testID="start-tempo-increase" onPress={() => update({ startTempo: Math.min(200, settings.startTempo + 5) })} style={styles.stepBtn}>
+                  <Plus size={16} color={colors.onSurface} />
+                </Pressable>
+              </View>
+            }
+          />
+          <View style={styles.sep} />
+          <Row testID="setting-start-groove" icon={MusicNotes} title={tr("Rythmique de départ")} subtitle={tr("Pour les progressions d’accords, tant que l’exercice n’a pas la sienne")} />
+          <View style={styles.inlineChips}>
+            {(["none", "rock", "jazz"] as const).map((g) => (
+              <Chip key={g} testID={`start-groove-${g}`} label={tr(g === "none" ? "Sans rythmique" : g === "rock" ? "Rock" : "Jazz")} selected={settings.startGroove === g} onPress={() => update({ startGroove: g })} />
+            ))}
+          </View>
+          <View style={styles.sep} />
+          <Row
+            testID="setting-start-metronome"
+            icon={Waveform}
+            title={tr("Métronome au départ")}
+            subtitle={tr("Allumé dans un exercice jamais ouvert")}
+            right={sw(settings.startMetronome, (v) => update({ startMetronome: v }), "switch-start-metronome")}
+          />
+          <View style={styles.sep} />
+          <Row testID="setting-count-in" icon={Waveform} title={tr("Décompte")} subtitle={tr("Les mesures comptées avant que l’exercice ne joue")} />
+          <View style={styles.inlineChips}>
+            {([0, 1, 2] as const).map((n) => (
+              <Chip key={n} testID={`count-in-${n}`} label={n === 0 ? tr("Aucun") : n === 1 ? tr("1 mesure") : tr("2 mesures")} selected={settings.countIn === n} onPress={() => update({ countIn: n })} />
+            ))}
           </View>
         </Group>
 

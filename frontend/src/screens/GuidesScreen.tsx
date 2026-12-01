@@ -36,8 +36,8 @@ import {
 } from "@/src/music/guides";
 import { boxVariant, cellKey, hasFullSecond, pcOf, scaleBoxes, SCALES, TUNING, type BoxWindow, type DegreeKey } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
-import { useSettings, useKeyNames } from "@/src/settings";
-import { usePref, okGroove, okPc, okTempo, oneOf } from "@/src/prefs";
+import { useSettings, useKeyNames, useChordSym } from "@/src/settings";
+import { SHARED, usePref, okGroove, okPc, okTempo, oneOf } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -57,10 +57,11 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const { settings } = useSettings();
+  const sym = useChordSym(); // ∆7 / ø or maj7 / m7♭5 (M2)
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
 
-  const [keyPc, setKeyPc] = usePref("guides", "key", 0, okPc); // C
+  const [keyPc, setKeyPc] = usePref(SHARED, "key", 0, okPc); // C
   const nameOf = useKeyNames(keyPc); // the notes spelled in the key (M1)
   const [keyOpen, setKeyOpen] = useState(false);
   const [progId, setProgId] = usePref("guides", "prog", "251");
@@ -73,7 +74,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
   const [playing, setPlaying] = useState(false);
   useKeepAwakeWhile(playing); // FS-52
   const [loop, setLoop] = usePref("guides", "loop", true);
-  const [tempo, setTempo] = usePref("guides", "tempo", 80, okTempo);
+  const [tempo, setTempo] = usePref("guides", "tempo", settings.startTempo, okTempo);
   const [posStep, setPosStep] = useState<number | null>(null); // null: the position with the tonic on the low E
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
@@ -82,7 +83,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
   const n = chords.length;
   const cur = chords[Math.min(at, n - 1)];
   const prevChord = chords[(at - 1 + n) % n];
-  const nameOfChord = (ch: GuideChord) => `${nameOf(ch.root)}${ch.quality}`;
+  const nameOfChord = (ch: GuideChord) => `${nameOf(ch.root)}${sym(ch.quality)}`;
 
   // The position: the major scale's (Pos. 1–5, 1/2 and 2/2), in the order of the neck, as in the modes.
   const majorBoxes = useMemo(() => scaleBoxes(keyPc, MAJOR, true), [keyPc, settings.fretCount]);
@@ -155,7 +156,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
   const token = useRef(0);
   const [preparing, setPreparing] = useState(false);
   // The groove: « Nappe » (the pad, default) or Rock / Jazz, the guitar playing the 3rd and the 7th (on D-G).
-  const [groove, setGroove] = usePref<GrooveValue>("guides", "groove", { style: "none", guitar: true }, okGroove);
+  const [groove, setGroove] = usePref<GrooveValue>("guides", "groove", { style: settings.startGroove, guitar: true }, okGroove);
   const g = useGroove();
   const stop = () => {
     g.stop();

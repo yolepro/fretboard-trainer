@@ -26,15 +26,16 @@ export type ExercisePreset = {
   pattern?: string; // Gammes brisées: the first motif shown (BROKEN_PATTERNS id); the card shows the motifs of its size
 };
 
-type Family = "Arpèges" | "Triades" | "Gammes" | "Gammes brisées" | "Modes";
+type Family = "Gammes" | "Gammes brisées" | "Arpèges & triades" | "Modes" | "Harmonie jazz";
 // The progressions (ex-cadences) moved to Explorer › Accords.
-const FAMILIES: Family[] = ["Arpèges", "Triades", "Gammes", "Gammes brisées", "Modes"];
+// E11 (FS-69): the voicings of a progression (notes guides, shells) are harmony, not arpeggios.
+const FAMILIES: Family[] = ["Gammes", "Gammes brisées", "Arpèges & triades", "Modes", "Harmonie jazz"];
 const LEADS: Record<Family, string> = {
   Gammes: "La gamme en position ou le long du manche, note à note ou par intervalles.",
   "Gammes brisées": "La gamme par petits motifs qui avancent d’une note : fluidité, changements de corde, phrasé.",
   Modes: "Les modes de la gamme majeure joués sur leur accord, avec un accompagnement en boucle.",
-  Arpèges: "Les arpèges à 4 sons, leurs schémas et leurs enchaînements.",
-  Triades: "Deux triades voisines de la tonalité, en alternance.",
+  "Arpèges & triades": "Les arpèges à 4 sons et leurs enchaînements, les triades sur 2 cordes et les paires de triades.",
+  "Harmonie jazz": "Les accords d’une progression joués comme en jazz : notes guides (3ce et 7e) et shell voicings (1 – 3 – 7).",
 };
 
 /** S’exercer: one card per exercise, grouped by family. Edit names here. */
@@ -46,15 +47,15 @@ export const PRESETS: ExercisePreset[] = [
   { id: "triads-h", family: "Gammes", name: "Gamme par triades horizontales", meta: "Sur 2 ou 3 cordes, le long du manche", subject: "scale", exerciseId: "triads", horizontal: true },
   { id: "sevenths", family: "Gammes", name: "Gamme par arpèges 7e diatoniques", meta: "Sur une position · 1-3-5-7 sur chaque degré", subject: "scale", exerciseId: "sevenths", horizontal: false },
   { id: "sevenths-h", family: "Gammes", name: "Gamme par arpèges 7e horizontaux", meta: "Sur 2 à 4 cordes, le long du manche", subject: "scale", exerciseId: "sevenths", horizontal: true },
-  { id: "arp", family: "Arpèges", name: "Arpèges à 4 sons", meta: "5 schémas · ∆7, 7, m7, Ø", subject: "arp", horizontal: false, arpKind: "shapes" },
-  { id: "arp-h", family: "Arpèges", name: "Enchaînement d’arpèges", meta: "D’un schéma au voisin, vers la caisse ou le sillet", subject: "arp", horizontal: true, arpKind: "shapes" },
-  { id: "arp-2", family: "Arpèges", name: "Triades sur 2 cordes", meta: "Mi-La, Ré-Sol, Si-Mi · avec ou sans la 7e", subject: "arp", horizontal: true, arpKind: "twoStrings" },
-  { id: "guides", family: "Arpèges", name: "Les notes guides", meta: "La 3ce et la 7e de chaque accord : une progression d’accords qui avance d’une case à la fois", subject: "guides", horizontal: false },
-  { id: "shells", family: "Arpèges", name: "Shell voicings", meta: "Une progression d’accords en 1 – 3 – 7, la basse entre Mi et La · rythme Charleston", subject: "shells", horizontal: false },
+  { id: "arp", family: "Arpèges & triades", name: "Arpèges à 4 sons", meta: "5 schémas · ∆7, 7, m7, Ø", subject: "arp", horizontal: false, arpKind: "shapes" },
+  { id: "arp-h", family: "Arpèges & triades", name: "Enchaînement d’arpèges", meta: "D’un schéma au voisin, vers la caisse ou le sillet", subject: "arp", horizontal: true, arpKind: "shapes" },
+  { id: "arp-2", family: "Arpèges & triades", name: "Triades sur 2 cordes", meta: "Mi-La, Ré-Sol, Si-Mi · avec ou sans la 7e", subject: "arp", horizontal: true, arpKind: "twoStrings" },
+  { id: "pairs", family: "Arpèges & triades", name: "Paires de triades", meta: "IV et V de la tonalité · Up, Down, Alterné", subject: "pairs", horizontal: false },
+  { id: "guides", family: "Harmonie jazz", name: "Les notes guides", meta: "La 3ce et la 7e de chaque accord : une progression d’accords qui avance d’une case à la fois", subject: "guides", horizontal: false },
+  { id: "shells", family: "Harmonie jazz", name: "Shell voicings", meta: "Une progression d’accords en 1 – 3 – 7, la basse entre Mi et La · rythme Charleston", subject: "shells", horizontal: false },
   { id: "broken-3", family: "Gammes brisées", name: "Gammes brisées par 3", meta: "123 · 234 · 345, 321 · 432 · 543, 124 · 235… ou ton motif · en triolets", subject: "scale", exerciseId: "broken", pattern: "p3", horizontal: false },
   { id: "broken-4", family: "Gammes brisées", name: "Gammes brisées par 4", meta: "1234 · 2345, 4321 · 5432, 3135 · 4246… ou ton motif · en doubles croches", subject: "scale", exerciseId: "broken", pattern: "p4", horizontal: false },
   { id: "modes", family: "Modes", name: "Les modes sur une tonique", meta: "Lydien → Locrien sur la même tonique : une note change à chaque accord", subject: "modes", horizontal: false },
-  { id: "pairs", family: "Triades", name: "Paires de triades", meta: "IV et V de la tonalité · Up, Down, Alterné", subject: "pairs", horizontal: false },
 ];
 
 type Props = { currentId: string | null; onPick: (p: ExercisePreset) => void };

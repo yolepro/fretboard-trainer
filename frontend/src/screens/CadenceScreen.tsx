@@ -30,8 +30,8 @@ import {
 import type { Played, Voicing } from "@/src/music/chordShapes";
 import { TUNING, cellKey, degreeKeyFromNum, pcOf, type BoxWindow, type DegreeKey, type IntervalDef } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
-import { useSettings, useKeyNames } from "@/src/settings";
-import { usePref, okGroove, okPc, okTempo, oneOf } from "@/src/prefs";
+import { useSettings, useKeyNames, useChordSym } from "@/src/settings";
+import { SHARED, usePref, okGroove, okPc, okTempo, oneOf } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -56,18 +56,19 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const { settings } = useSettings();
+  const sym = useChordSym(); // ∆7 / ø or maj7 / m7♭5 (M2)
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
 
-  const [keyPc, setKeyPc] = usePref("progressions", "key", 7, okPc); // G
+  const [keyPc, setKeyPc] = usePref(SHARED, "key", 7, okPc); // G
   const nameOf = useKeyNames(keyPc); // the notes spelled in the key (M1)
   const [cadId, setCadId] = usePref("progressions", "cadence", "pop4");
   const [style, setStyle] = usePref<ChordStyle>("progressions", "style", "simple", oneOf<ChordStyle>(["simple", "triads", "four"]));
   const [idx, setIdx] = useState(0);
-  const [tempo, setTempo] = usePref("progressions", "tempo", 70, okTempo);
+  const [tempo, setTempo] = usePref("progressions", "tempo", settings.startTempo, okTempo);
   const [loop, setLoop] = usePref("progressions", "loop", true);
   // The groove (rhythm pattern): Rock for the Pop & rock / minor progressions, Jazz for the jazz ones — changeable.
-  const [groove, setGroove] = usePref<GrooveValue>("progressions", "groove", { style: "rock", guitar: true }, okGroove);
+  const [groove, setGroove] = usePref<GrooveValue>("progressions", "groove", { style: settings.startGroove, guitar: true }, okGroove);
   const g = useGroove();
   const [playing, setPlaying] = useState(false);
   useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays
@@ -81,7 +82,7 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
   // A chord per step; 4-note chords are chosen for the whole progression (the voices move as little as possible).
   const voicings = useMemo(() => progressionVoicings(chords, style, keyPc, position), [chords, style, keyPc]);
   const at = Math.min(idx, chords.length - 1);
-  const nameOfChord = (ch: Chord) => `${nameOf(ch.root)}${ch.quality}`;
+  const nameOfChord = (ch: Chord) => `${nameOf(ch.root)}${sym(ch.quality)}`;
   const cur = chords[at];
   const v = voicings[at];
   const keyLabel = cad.minor ? tr("{k} · en {m}", { k: nameOf(keyPc), m: `${nameOf(pcOf(keyPc + 9))}m` }) : tr("{k} majeur", { k: nameOf(keyPc) });

@@ -10,7 +10,7 @@ import { bestKey, formatTime, type Best, type Section } from "@/src/ear/question
 import { CHORD_LEVELS, type ChordLevel } from "@/src/ear/games";
 import { saveAttempt, saveSession } from "@/src/ear/stats";
 import { useResultsVersion } from "@/src/results";
-import { useSettings, useChordRootName } from "@/src/settings";
+import { useSettings, useChordRootName, useChordSym } from "@/src/settings";
 import { storage } from "@/src/utils/storage";
 import { tr } from "@/src/i18n";
 import { useLeaveGuard } from "@/src/tabNav";
@@ -57,6 +57,7 @@ export function ChordQuiz({ level, count, onPhase, onExit, onResults, bottomPad,
   const styles = useStyles();
   const { colors } = useTheme();
   const { settings, nameOf } = useSettings();
+  const sym = useChordSym(); // ∆7 / ø or maj7 / m7♭5 (M2)
   const rootName = useChordRootName(); // B♭m, not A♯m (M1)
   // The choice grid is rebuilt when the screen turns: its wrapped rows kept the old width otherwise (iOS).
   const { width: winW } = useWindowDimensions();
@@ -265,7 +266,7 @@ export function ChordQuiz({ level, count, onPhase, onExit, onResults, bottomPad,
             <SpeakerHigh size={40} color={colors.onBrandPrimary} weight="fill" />
           </Pressable>
           <Text style={styles.question}>{answer ? (answer === q.chord.id ? tr("Bravo !") : tr("C’était : {name}", { name: tr(q.chord.name) })) : tr("Quel accord entends-tu ?")}</Text>
-          <Text style={styles.hint}>{answer ? `${rootName(q.root % 12, q.chord.symbol)}${q.chord.symbol} · ${q.chord.formula}` : tr("Touche le haut-parleur pour réécouter")}</Text>
+          <Text style={styles.hint}>{answer ? `${rootName(q.root % 12, q.chord.symbol)}${sym(q.chord.symbol)} · ${q.chord.formula}` : tr("Touche le haut-parleur pour réécouter")}</Text>
           <View style={styles.grid}>
             {choices.map((c) => {
               const isRight = answer && c.id === q.chord.id;

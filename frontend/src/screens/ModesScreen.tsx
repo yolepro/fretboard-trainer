@@ -38,8 +38,8 @@ import {
 } from "@/src/music/modes";
 import { boxVariant, buildDegreeMap, cellKey, hasFullSecond, formulaDegrees, pcOf, scaleBoxes, SCALES, TUNING, type BoxWindow, type DegreeKey } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
-import { useSettings, useFormulaNames } from "@/src/settings";
-import { usePref, okPc, okTempo, oneOf } from "@/src/prefs";
+import { useSettings, useFormulaNames, useChordSym } from "@/src/settings";
+import { SHARED, usePref, okPc, okTempo, oneOf } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -58,10 +58,11 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const { settings } = useSettings();
+  const sym = useChordSym(); // ∆7 / ø or maj7 / m7♭5 (M2)
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
 
-  const [rootPc, setRootPc] = usePref("modes", "key", 0, okPc); // C
+  const [rootPc, setRootPc] = usePref(SHARED, "key", 0, okPc); // C
   const [keyOpen, setKeyOpen] = useState(false);
   const [order, setOrder] = usePref<ModeOrder>("modes", "order", "bright", oneOf<ModeOrder>(["bright", "scale", "random"]));
   const [bars, setBars] = usePref("modes", "bars", 4, (n) => n >= 1 && n <= 8);
@@ -80,7 +81,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
   const [playing, setPlaying] = useState(false);
   useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays
   const [loop, setLoop] = usePref("modes", "loop", true);
-  const [tempo, setTempo] = usePref("modes", "tempo", 90, okTempo);
+  const [tempo, setTempo] = usePref("modes", "tempo", settings.startTempo, okTempo);
   const [posStep, setPosStep] = useState<number | null>(null); // null: the position with the root on the low E
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
@@ -91,7 +92,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
   const modeRoot = modeRootOf(rootPc, cur.id, tonic); // the centre of the mode being played
   const nameOf = useFormulaNames(modeRoot, formula); // the notes spelled as in the mode (C phrygien : D♭ E♭ A♭ B♭) (M1)
   const changed = useMemo(() => (relative ? [] : changedDegrees(prev, cur)), [prev, cur, relative]);
-  const chordName = (m: ModeStep) => `${nameOf(modeRootOf(rootPc, m.id, tonic))}${m.chord}`;
+  const chordName = (m: ModeStep) => `${nameOf(modeRootOf(rootPc, m.id, tonic))}${sym(m.chord)}`;
 
   // The position: one of the major scale's (Pos. 1–5, numbered as everywhere else), as 1/2 and, where it fits on the
   // neck, 2/2 an octave away — all in the order of the neck (arrows). A 1/2 cut by the nut thus has its full 2/2.
@@ -375,7 +376,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
         return (
           <Pressable key={`${m.id}-${i}`} testID={`modes-step-${i}`} onPress={() => pick(i)} style={({ pressed }) => [column ? styles.stepRow : styles.step, on && styles.stepOn, pressed && styles.pressed]}>
             <Text style={[styles.stepChord, column && styles.stepChordRow]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-              {chordName(m).replace("maj7", "Δ")}
+              {chordName(m)}
             </Text>
             <Text style={styles.stepMode} numberOfLines={1}>
               {column ? tr(m.name) : `${tr(m.name).slice(0, 4)}.`}

@@ -117,6 +117,25 @@ export function keyAccidental(majorPc: number, pref: Accidental): Accidental {
 }
 /** A chord's root, spelled as in its own key: a minor chord as its relative major (B♭m, not A♯m; G♯m, not A♭m). */
 export const chordAccidental = (rootPc: number, minor: boolean, pref: Accidental): Accidental => keyAccidental(minor ? rootPc + 3 : rootPc, pref);
+export type ChordSymbols = "jazz" | "classic";
+// The chord symbols' two spellings (M2): jazz ∆7 · ø · ° · + — classic maj7 · m7♭5 · dim · aug. Every way the app writes
+// them (maj7, ∆7, Δ, m7b5, ø, Ø, dim, °, aug, +…) is read; only the start of the symbol changes (« maj7(♯11) » keeps its tension).
+const SYMBOL_FORMS: [RegExp, string, string][] = [
+  [/^(maj9|∆9|Δ9)/, "∆9", "maj9"],
+  [/^(maj7|∆7|Δ7|∆|Δ)/, "∆7", "maj7"],
+  [/^(m7b5|m7♭5|ø7|Ø7|ø|Ø)/, "ø", "m7♭5"],
+  [/^(dim7|°7)/, "°7", "dim7"],
+  [/^(dim|°)/, "°", "dim"],
+  [/^(aug|\+)/, "+", "aug"],
+];
+/** A chord symbol (what follows the root) in the chosen spelling. */
+export function chordSym(symbol: string, style: ChordSymbols): string {
+  for (const [re, jazz, classic] of SYMBOL_FORMS) {
+    const m = symbol.match(re);
+    if (m) return (style === "jazz" ? jazz : classic) + symbol.slice(m[0].length);
+  }
+  return symbol;
+}
 /** Whether a chord symbol is minor (m, m7, m7♭5, ø, °…) — not maj7 / ∆. */
 export const isMinorSymbol = (symbol: string) => /^(m(?!aj)|ø|°|dim)/.test(symbol);
 export const midiToFreq = (midi: number, a4 = 440) => a4 * Math.pow(2, (midi - 69) / 12);

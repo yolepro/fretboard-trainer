@@ -37,8 +37,8 @@ import {
   type DegreeKey,
 } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
-import { useSettings, useFormulaNames } from "@/src/settings";
-import { usePref, okPc, okTempo } from "@/src/prefs";
+import { useSettings, useFormulaNames, useChordSym } from "@/src/settings";
+import { SHARED, usePref, okPc, okTempo } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -52,9 +52,10 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
   const styles = useStyles();
   const { colors } = useTheme();
   const { settings, update } = useSettings();
+  const sym = useChordSym(); // ∆7 / ø or maj7 / m7♭5 (M2)
 
   const [mode, setMode] = useState<Mode>(initialMode);
-  const [rootPc, setRootPc] = usePref(`explorer:${initialMode}`, "key", 0, okPc);
+  const [rootPc, setRootPc] = usePref(SHARED, "key", 0, okPc);
   const [scaleId, setScaleId] = usePref(`explorer:${initialMode}`, "scale", "major", (id) => SCALES.some((s) => s.id === id));
   const [chordId, setChordId] = usePref(`explorer:${initialMode}`, "chord", "maj7", (id) => CHORDS.some((c) => c.id === id));
   // All notes share one color; selected degrees get their own color (tonic by default)
@@ -71,9 +72,9 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
   const [sheet, setSheet] = useState<null | "formula" | "display">(null);
   const closeSheet = () => setSheet(null);
   // Listening: eighth notes at this tempo (quarter note), with the same options as the Doigté section.
-  const [bpm, setBpm] = usePref(`explorer:${initialMode}`, "tempo", 80, okTempo);
+  const [bpm, setBpm] = usePref(`explorer:${initialMode}`, "tempo", settings.startTempo, okTempo);
   const [loop, setLoop] = usePref(`explorer:${initialMode}`, "loop", false);
-  const [metronome, setMetronome] = usePref(`explorer:${initialMode}`, "metronome", false);
+  const [metronome, setMetronome] = usePref(`explorer:${initialMode}`, "metronome", settings.startMetronome);
   const [beat, setBeat] = useState<number | null>(null);
   const cancelRef = useRef<(() => void) | null>(null);
 
@@ -334,8 +335,8 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
     mode === "scale"
       ? `${nameOf(rootPc)} · ${isLandscape ? shortName(formula) : tr(formula.name)}`
       : isLandscape
-        ? `${nameOf(rootPc)}${formula.symbol ?? ""}`
-        : `${nameOf(rootPc)}${formula.symbol ?? ""} · ${tr(formula.name)}`;
+        ? `${nameOf(rootPc)}${sym(formula.symbol ?? "")}`
+        : `${nameOf(rootPc)}${sym(formula.symbol ?? "")} · ${tr(formula.name)}`;
   const wheelSize = useSheetWheelSize();
 
   const legend = (

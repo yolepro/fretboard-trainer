@@ -59,8 +59,8 @@ import {
   type DegreeKey,
 } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
-import { useSettings, useFormulaNames } from "@/src/settings";
-import { usePref, okPc, okTempo } from "@/src/prefs";
+import { useSettings, useFormulaNames, useChordSym } from "@/src/settings";
+import { SHARED, usePref, okPc, okTempo } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 import { GuidesScreen } from "@/src/screens/GuidesScreen";
@@ -79,8 +79,9 @@ export default function FingeringScreen() {
   const styles = useStyles();
   const { colors } = useTheme();
   const { settings, update } = useSettings();
+  const sym = useChordSym(); // ∆7 / ø or maj7 / m7♭5 (M2)
 
-  const [rootPc, setRootPc] = usePref("practice", "key", 0, okPc);
+  const [rootPc, setRootPc] = usePref(SHARED, "key", 0, okPc);
   const [scaleId, setScaleId] = usePref("practice", "scale", "major", (id) => SCALES.some((s) => s.id === id));
   const [position, setPosition] = useState(0);
   const [variants, setVariants] = useState<number[]>([]);
@@ -93,9 +94,9 @@ export default function FingeringScreen() {
   const [customs, setCustoms] = useState<Record<3 | 4, number[]>>({ 3: [0, 2, 1], 4: [0, 2, 1, 3] }); // 132, 1324
   const [draft, setDraft] = useState<number[] | null>(null); // a custom motif being typed (not full yet)
   const custom = customs[brokenSize];
-  const [bpm, setBpm] = usePref("practice", "tempo", 110, okTempo);
+  const [bpm, setBpm] = usePref("practice", "tempo", settings.startTempo, okTempo);
   const [bpmText, setBpmText] = useState(String(bpm));
-  const [metronome, setMetronome] = usePref("practice", "metronome", false);
+  const [metronome, setMetronome] = usePref("practice", "metronome", settings.startMetronome);
   const [loop, setLoop] = usePref("practice", "loop", false);
   // Slow pace (default): a group of notes lasts 2 beats instead of 1, the BPM keeps a usual value.
   const [slow, setSlow] = useState(true);
@@ -477,7 +478,7 @@ export default function FingeringScreen() {
       setArpVariant(0);
     }
   };
-  const arpSymbol = ARP_TYPES.find((t) => t.id === arpType)!.symbol;
+  const arpSymbol = sym(ARP_TYPES.find((t) => t.id === arpType)!.symbol);
   const empty = sequence.length === 0;
 
   const modeChips = (
@@ -491,7 +492,7 @@ export default function FingeringScreen() {
   ));
 
   const arpTypeChips = ARP_TYPES.map((t) => (
-    <Chip key={t.id} testID={`arp-type-${t.id}`} label={`${nameOf(rootPc)}${t.symbol}`} selected={arpType === t.id} onPress={() => setArpType(t.id)} />
+    <Chip key={t.id} testID={`arp-type-${t.id}`} label={`${nameOf(rootPc)}${sym(t.symbol)}`} selected={arpType === t.id} onPress={() => setArpType(t.id)} />
   ));
   const arpShapeChips = ARP_SHAPES.map((name, i) => (
     <Chip

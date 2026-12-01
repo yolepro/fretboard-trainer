@@ -18,8 +18,8 @@ import type { Voicing } from "@/src/music/chordShapes";
 import { BASSES, SHELL_QUALITIES, firstShell, type Bass, type Shell, type ShellNote, type ShellQuality } from "@/src/music/shells";
 import { cellKey, isMinorSymbol, type BoxWindow, type DegreeKey, type IntervalDef } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
-import { useSettings, useKeyNames } from "@/src/settings";
-import { usePref, okPc, oneOf } from "@/src/prefs";
+import { useSettings, useKeyNames, useChordSym } from "@/src/settings";
+import { SHARED, usePref, okPc, oneOf } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -51,10 +51,11 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const { settings } = useSettings();
+  const sym = useChordSym(); // ∆7 / ø or maj7 / m7♭5 (M2)
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
 
-  const [rootPc, setRootPc] = usePref("shellForms", "key", 0, okPc); // C
+  const [rootPc, setRootPc] = usePref(SHARED, "key", 0, okPc); // C
   const [keyOpen, setKeyOpen] = useState(false);
   const [quality, setQuality] = usePref<ShellQuality>("shellForms", "quality", "∆7", oneOf<ShellQuality>(["∆7", "m7", "7", "ø"]));
   const nameOf = useKeyNames(isMinorSymbol(quality) ? rootPc + 3 : rootPc); // spelled as in the chord's key (M1)
@@ -67,7 +68,7 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
   const cur = shellOf(quality, bass);
   const other = shellOf(quality, bass === 6 ? 5 : 6);
   const qIdx = SHELL_QUALITIES.findIndex((q) => q.id === quality);
-  const chordName = (q: ShellQuality) => `${nameOf(rootPc)}${q}`;
+  const chordName = (q: ShellQuality) => `${nameOf(rootPc)}${sym(q)}`;
 
   const neck = useMemo(() => {
     const marks = new Map<string, ChordMark>();

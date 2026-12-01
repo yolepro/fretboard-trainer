@@ -29,7 +29,7 @@ import {
   type Voicing,
 } from "@/src/music/chordShapes";
 import { usesNativeTabs } from "@/src/navigation";
-import { useSettings, useKeyNames, useChordRootName } from "@/src/settings";
+import { useSettings, useKeyNames, useChordRootName, useChordSym } from "@/src/settings";
 import { usePref, okPc, oneOf } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
@@ -85,6 +85,7 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
   const styles = useStyles();
   const { colors } = useTheme();
   const { settings } = useSettings();
+  const sym = useChordSym(); // ∆7 / ø or maj7 / m7♭5 (M2)
   const rootName = useChordRootName(); // each chord's root in its own key: B♭m, F♯ (M1)
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
@@ -114,7 +115,7 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
   const at = Math.min(idx, list.length - 1);
   const v = list[at];
   const nameOf = useKeyNames(isMinorSymbol(v.symbol) ? v.rootPc + 3 : v.rootPc); // the chord's notes, spelled in its key (M1)
-  const chordName = `${nameOf(v.rootPc)}${v.symbol}`;
+  const chordName = `${nameOf(v.rootPc)}${sym(v.symbol)}`;
   const [lo, hi] = fretSpan(v);
   const hasOpen = v.strings.some((s) => s?.fret === 0);
   const sameChord = kind !== "open"; // the other shapes of the list are the same chord: ghosts on the neck, positions
@@ -255,7 +256,7 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
               <Text style={styles.sheetLabel}>{tr(t)}</Text>
               <View style={styles.wrap}>
                 {OPEN_CHORDS.map((c, i) =>
-                  c.type === t ? <Chip key={i} testID={`open-${i}`} label={`${rootName(c.root, c.symbol)}${c.symbol}`} selected={i === at} onPress={() => { select(i); setSheet(null); }} /> : null,
+                  c.type === t ? <Chip key={i} testID={`open-${i}`} label={`${rootName(c.root, c.symbol)}${sym(c.symbol)}`} selected={i === at} onPress={() => { select(i); setSheet(null); }} /> : null,
                 )}
               </View>
             </View>

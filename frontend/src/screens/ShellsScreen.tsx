@@ -22,8 +22,8 @@ import { GroovePicker, grooveLabel, type GrooveValue } from "@/src/components/Gr
 import { playPads, type PadPlayback } from "@/src/audio/pad";
 import { cellKey, pcOf, type BoxWindow, type DegreeKey } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
-import { useSettings, useKeyNames } from "@/src/settings";
-import { usePref, okGroove, okPc, okTempo, oneOf } from "@/src/prefs";
+import { useSettings, useKeyNames, useChordSym } from "@/src/settings";
+import { SHARED, usePref, okGroove, okPc, okTempo, oneOf } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -46,10 +46,11 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const { settings } = useSettings();
+  const sym = useChordSym(); // ∆7 / ø or maj7 / m7♭5 (M2)
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
 
-  const [keyPc, setKeyPc] = usePref("shells", "key", 0, okPc); // C
+  const [keyPc, setKeyPc] = usePref(SHARED, "key", 0, okPc); // C
   const [keyOpen, setKeyOpen] = useState(false);
   const [progId, setProgId] = usePref("shells", "prog", "251");
   const [startBass, setStartBass] = usePref<Bass>("shells", "bass", 5, oneOf<Bass>([6, 5]));
@@ -61,12 +62,12 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
   const [playing, setPlaying] = useState(false);
   useKeepAwakeWhile(playing);
   const [loop, setLoop] = usePref("shells", "loop", true);
-  const [tempo, setTempo] = usePref("shells", "tempo", 90, okTempo);
+  const [tempo, setTempo] = usePref("shells", "tempo", settings.startTempo, okTempo);
   // The groove (shared rhythm patterns): Jazz by default (the guitar in the chosen comping rhythm), Rock (its own strum),
   // or none (the guitar alone, with the metronome); with or without the guitar.
-  const [groove, setGroove] = usePref<GrooveValue>("shells", "groove", { style: "jazz", guitar: true }, okGroove);
+  const [groove, setGroove] = usePref<GrooveValue>("shells", "groove", { style: settings.startGroove, guitar: true }, okGroove);
   const backing = groove.style;
-  const [metronome, setMetronome] = usePref("shells", "metronome", false); // the swing backing keeps the time
+  const [metronome, setMetronome] = usePref("shells", "metronome", settings.startMetronome); // the swing backing keeps the time
   const metroRef = useRef(metronome);
   metroRef.current = metronome;
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -106,7 +107,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
   );
   const shell = shells[i0];
   const nextShell = shells[(i0 + 1) % n];
-  const nameOfChord = (ch: GuideChord) => `${nameOf(ch.root)}${ch.quality}`;
+  const nameOfChord = (ch: GuideChord) => `${nameOf(ch.root)}${sym(ch.quality)}`;
 
   const marks = useMemo(() => {
     const m = new Map<string, ChordMark>();
