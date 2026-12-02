@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.88.0 — Les modes sur une tonique : l’ordre de la gamme par défaut (une fois aussi pour qui était resté sur l’ordre par défaut), la note que joue la guitare s’allume sur le manche ; Réglages › Mixage : trois curseurs (guitare, basse-batterie, métronome) au lieu des boutons
 // 1.87.0 — Speed trainer (FS-72 / M5) : S’exercer › feuille tempo, « Accélérer à chaque passage » (+2, +4 ou +8 après chaque passage joué jusqu’au bout, sans décompte entre deux, jusqu’au maximum de l’exercice) ; record du meilleur tempo par exercice, tonalité et débit, affiché dans la feuille et sur l’Accueil (Reprendre)
 // 1.86.0 — Accueil « Reprendre » (FS-68 / E10) : les 3 derniers exercices ouverts (Explorer, S’exercer), un toucher les rouvre tels qu’ils ont été laissés, dans la tonalité de travail ; les choix mémorisés sont relus correctement même par un écran ouvert dès le démarrage
 // 1.85.0 — Walking bass variée (FS-78 / M7) : d’un accord à l’autre, 1-3-5, pas de gamme 1-2-3, descente depuis l’octave 1-8-7, et les approches de la fondamentale suivante — demi-ton dessous ou dessus, sa quinte, ou un encerclement (un ton au-dessus, un demi-ton dessous) ; Mixage (FS-74 / E7) : Réglages › Audio, niveaux séparés de la guitare, de la basse-batterie-nappe et du métronome-décompte, partout
@@ -218,4 +219,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.87.0";
+export const APP_VERSION = "1.88.0";

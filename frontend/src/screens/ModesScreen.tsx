@@ -67,7 +67,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
 
   const [rootPc, setRootPc] = usePref(SHARED, "key", 0, okPc); // C
   const [keyOpen, setKeyOpen] = useState(false);
-  const [order, setOrder] = usePref<ModeOrder>("modes", "order", "bright", oneOf<ModeOrder>(["bright", "scale", "random"]));
+  const [order, setOrder] = usePref<ModeOrder>("modes", "order", "scale", oneOf<ModeOrder>(["bright", "scale", "random"]));
   const [bars, setBars] = usePref("modes", "bars", 4, (n) => n >= 1 && n <= 8);
   const [comp, setComp] = usePref<Comp>("modes", "comp", "chord", oneOf<Comp>(["chord", "bass", "none"]));
   const [show, setShow] = usePref<Show>("modes", "show", "change", oneOf<Show>(["change", "chord", "scale"]));
@@ -81,6 +81,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
   const [run, setRun] = useState<ModeStep[]>(MODES_BRIGHT);
   const [at, setAt] = useState(0);
   const [bar, setBar] = useState(0); // within the mode, 0-based
+  const [playedCell, setPlayedCell] = useState<{ string: number; fret: number } | null>(null); // the guitar's note now
   const [playing, setPlaying] = useState(false);
   useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays
   const [loop, setLoop] = usePref("modes", "loop", true);
@@ -151,6 +152,14 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     const r = modeRootOf(rootPc, m.id, tonic);
     return tonicLine(positionLadder(r, formulaOf(m.id), w).map((x) => x.midi), r);
   };
+  /** Where each note of a mode's line is played: midi → its place in the position (to light it up). */
+  const cellsOf = (m: ModeStep): Map<number, { string: number; fret: number }> => {
+    const w = windowOf(m.id);
+    const out = new Map<number, { string: number; fret: number }>();
+    if (!w) return out;
+    positionLadder(modeRootOf(rootPc, m.id, tonic), formulaOf(m.id), w).forEach((x) => out.set(x.midi, { string: x.string, fret: x.fret }));
+    return out;
+  };
   const lines = useMemo(() => run.map(lineOf), [run, withLine, rootPc, tonic, base, relative, settings.fretCount]); // eslint-disable-line react-hooks/exhaustive-deps
   const stepBars = useMemo(() => lines.map((l) => Math.max(bars, Math.ceil(l.reduce((t, x) => t + x[1], 0) / 4))), [lines, bars]);
   const barsBefore = (i: number) => stepBars.slice(0, i).reduce((t, b) => t + b, 0);
@@ -183,6 +192,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     setPreparing(false);
     setPlaying(false);
     setCount(null);
+    setPlayedCell(null);
   };
   useEffect(
     () => () => {
@@ -224,7 +234,12 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
         while (i + 1 < starts.length && starts[i + 1] <= t) i++;
         setAt(from + i);
         setBar(Math.min(partBars[i] - 1, Math.floor((t - starts[i]) / (4 * beat))));
-      }, 100);
+        // The note the guitar plays now, lit up on the neck.
+        let n = -1;
+        while (n + 1 < notes.length && notes[n + 1][1] <= t) n++;
+        const cell = n >= 0 && t < notes[n][1] + notes[n][2] ? noteCells[n] : null;
+        setPlayedCell((prev) => (prev?.string === cell?.string && prev?.fret === cell?.fret ? prev : cell));
+      }, 50);
     };
     const onEnd = () => {
       if (my !== token.current) return;
@@ -235,10 +250,13 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     };
     // The guitar line, as notes: [midi, start ms, length ms].
     const notes: [number, number, number][] = [];
+    const noteCells: ({ string: number; fret: number } | null)[] = [];
     partLines.forEach((l, k) => {
+      const cells = cellsOf(part[k]);
       let b = 0;
       l.forEach(([m, d]) => {
         notes.push([m, starts[k] + b * beat, d * beat]);
+        noteCells.push(cells.get(m) ?? null);
         b += d;
       });
     });
@@ -341,6 +359,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
         labelMode="degree"
         showNeutral={false}
         nameOf={nameOf}
+        activeMidi={playedCell}
         onNotePress={onNotePress}
       />
       {step ? (

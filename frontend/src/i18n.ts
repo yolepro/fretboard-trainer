@@ -315,6 +315,7 @@ const EN: Record<string, string> = {
   "sur la corde {s} ({l})": "on string {s} ({l})",
   "C’est ça !": "That’s it!",
   "Résultats": "Results",
+  "Basse, batterie": "Bass, drums",
   "Speed trainer": "Speed trainer",
   "Accélérer à chaque passage": "Speed up on each pass",
   "Le tempo monte après chaque passage joué jusqu’au bout, jusqu’au maximum de l’exercice": "The tempo goes up after each pass played through, up to the exercise’s maximum",

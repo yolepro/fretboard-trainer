@@ -34,6 +34,12 @@ export async function loadPrefs() {
     cache._meta = { ...(cache._meta ?? {}), jazz: 1 };
     save();
   }
+  // 1.88: Modes starts in the order of the scale — the « bright » kept from the old default is forgotten once.
+  if (!cache._meta?.modesScale) {
+    if (cache.modes?.order === "bright") delete cache.modes.order;
+    cache._meta = { ...(cache._meta ?? {}), modesScale: 1 };
+    save();
+  }
   // The screens already open (the Accueil, at start-up) get the stored values now.
   listeners.forEach((fns, id) => {
     const [screen, key] = id.split("|");
