@@ -166,11 +166,10 @@ export default function SettingsScreen() {
             right={sw(settings.soundOnTap, (v) => update({ soundOnTap: v }), "switch-sound-on-tap")}
           />
           <View style={styles.sep} />
-          <Row testID="setting-volume" icon={Waveform} title={tr("Volume")} subtitle={`${Math.round(settings.volume * 100)} %`} />
-          <View style={styles.inlineChips}>
-            {[0.25, 0.5, 0.8, 1].map((v) => (
-              <Chip key={v} testID={`volume-${Math.round(v * 100)}`} label={`${Math.round(v * 100)}%`} selected={settings.volume === v} onPress={() => update({ volume: v })} />
-            ))}
+          <Row testID="setting-volume" icon={Waveform} title={tr("Volume")} subtitle={tr("Le volume général de l’application")} />
+          <View style={styles.mixRow}>
+            <Slider testID="volume-slider" value={settings.volume} onChange={(v) => update({ volume: v })} accessibilityLabel={tr("Volume")} />
+            <Text style={styles.mixValue}>{settings.volume === 0 ? tr("Coupé") : `${Math.round(settings.volume * 100)} %`}</Text>
           </View>
           <View style={styles.sep} />
           <Row testID="setting-mix" icon={Waveform} title={tr("Mixage")} subtitle={tr("Le niveau de chaque partie, dans le volume général")} />

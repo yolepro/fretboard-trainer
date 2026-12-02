@@ -315,6 +315,7 @@ const EN: Record<string, string> = {
   "sur la corde {s} ({l})": "on string {s} ({l})",
   "C’est ça !": "That’s it!",
   "Résultats": "Results",
+  "Le volume général de l’application": "The app’s overall volume",
   "Basse, batterie": "Bass, drums",
   "Speed trainer": "Speed trainer",
   "Accélérer à chaque passage": "Speed up on each pass",

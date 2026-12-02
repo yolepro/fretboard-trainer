@@ -16,7 +16,9 @@ import { playChordNotes, playNote, stopChordNotes } from "@/src/audio/sampler";
 import { mixNoteInto, pcmRate } from "@/src/audio/render";
 import { positionLadder } from "@/src/music/exercises";
 import { RATE as PAD_RATE, playPads, synthPads, type PadPlayback } from "@/src/audio/pad";
-import { addMetronome, withCountIn } from "@/src/audio/backing";
+import { addMetronome, renderSwing, withCountIn } from "@/src/audio/backing";
+import { grooveHits, tonesOf } from "@/src/audio/groove";
+import { GroovePicker, grooveLabel, type GrooveValue } from "@/src/components/GroovePicker";
 import { mixLevels } from "@/src/audio/mix";
 import { PlayTempo } from "@/src/components/PlayTempo";
 import { resumeWebAudio } from "@/src/audio/webAudio";
@@ -42,7 +44,7 @@ import {
 import { boxVariant, buildDegreeMap, cellKey, hasFullSecond, formulaDegrees, pcOf, scaleBoxes, SCALES, TUNING, type BoxWindow, type DegreeKey } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
 import { useSettings, useFormulaNames, useChordSym } from "@/src/settings";
-import { SHARED, usePref, okPc, okTempo, oneOf } from "@/src/prefs";
+import { SHARED, usePref, okGroove, okPc, okTempo, oneOf } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -87,6 +89,8 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
   const [loop, setLoop] = usePref("modes", "loop", true);
   const [tempo, setTempo] = usePref("modes", "tempo", settings.startTempo, okTempo);
   const [metronome, setMetronome] = usePref("modes", "metronome", settings.startMetronome);
+  // FS-67: Rock or Jazz under the modes (or the synth pad: « Nappe »), as in the other exercises.
+  const [groove, setGroove] = usePref<GrooveValue>("modes", "groove", { style: settings.startGroove, guitar: true }, okGroove);
   const [count, setCount] = useState<number | null>(null); // the count-in beat
   const [posStep, setPosStep] = useState<number | null>(null); // null: the position with the root on the low E
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -203,7 +207,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     },
     [],
   );
-  useEffect(stop, [rootPc, order, bars, comp, tempo, tonic, guitarLine, pIdx, metronome]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(stop, [rootPc, order, bars, comp, tempo, tonic, guitarLine, pIdx, metronome, groove]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Plays the run from mode `from`; at the end, loops from the first mode (a new draw in random order). */
   const startRun = async (steps: ModeStep[], from: number, first = true) => {
@@ -254,7 +258,9 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     partLines.forEach((l, k) => {
       const cells = cellsOf(part[k]);
       let b = 0;
-      l.forEach(([m, d]) => {
+      l.forEach(([m, d], j) => {
+        // The last tonic rings to the end of the mode's bars (the next mode starts on a bar).
+        if (j === l.length - 1) d = Math.max(d, partBars[k] * 4 - b);
         notes.push([m, starts[k] + b * beat, d * beat]);
         noteCells.push(cells.get(m) ?? null);
         b += d;
@@ -262,7 +268,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     });
     const countBars = first ? settings.countIn : 0;
     let preMs = 0;
-    if (comp === "none" && !notes.length && !metronome && !countBars) {
+    if (groove.style === "none" && comp === "none" && !notes.length && !metronome && !countBars) {
       // No sound: the screen still follows the tempo.
       const t0 = Date.now();
       follow(() => Date.now() - t0);
@@ -272,8 +278,34 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     setPreparing(true);
     await new Promise((r) => setTimeout(r, 30)); // let the screen show « Préparation… »
     if (my !== token.current) return;
-    const samplesRate = notes.length ? pcmRate() : 0; // iOS / Android: the guitar is mixed into the same sound
-    const rate = samplesRate || undefined;
+    const samplesRate = pcmRate(); // iOS / Android: the guitar is mixed into the same sound
+    const live: { midi: number; at: number }[] = []; // web: the guitar played live, on the same clock
+    let mix: Float32Array;
+    let rate: number | undefined;
+    if (groove.style !== "none") {
+      // FS-67: a groove (Rock, Jazz) under the modes — bass and drums, and the guitar comping each mode's chord.
+      const chords = part.map((m, k) => {
+        const r = modeRootOf(rootPc, m.id, tonic);
+        let chordRoot = 48 + r;
+        if (chordRoot < 52) chordRoot += 12;
+        const beats = partBars[k] * 4;
+        return {
+          root: pcOf(r),
+          tones: tonesOf(pcOf(r), m.tones.map((t) => pcOf(r + t))),
+          beats,
+          hits: grooveHits(groove.style as "rock" | "jazz", beats),
+          comp: groove.guitar ? m.tones.slice(0, 4).map((t) => chordRoot + t).sort((a, b) => a - b) : null,
+        };
+      });
+      const r = renderSwing({ style: groove.style === "rock" ? "rock" : "swing", chords, tempo, metronome, volume: settings.volume, countIn: countBars });
+      mix = r.mix;
+      rate = r.rate;
+      preMs = r.countInMs;
+      if (!r.guitarMixed) chords.forEach((c, k) => c.comp && c.hits.forEach(([a]) => c.comp!.forEach((m, s) => live.push({ midi: m, at: preMs + starts[k] + a * beat + s * 18 }))));
+      const lineGain = 0.55 * settings.volume * mixLevels.guitar; // the line over the comping
+      if (samplesRate) notes.forEach(([m, t, d]) => mixNoteInto(mix, m, Math.round(((preMs + t) * samplesRate) / 1000), lineGain, Math.round((d * samplesRate) / 1000)));
+    } else {
+    rate = notes.length && samplesRate ? samplesRate : undefined;
     const pads = synthPads(
       part.map((m, k) => {
         const r = modeRootOf(rootPc, m.id, tonic);
@@ -284,15 +316,17 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
       comp === "none" ? 0 : settings.volume,
       rate,
     );
-    if (samplesRate) notes.forEach(([m, t, d]) => mixNoteInto(pads, m, Math.round((t * samplesRate) / 1000), 0.7 * settings.volume * mixLevels.guitar, Math.round((d * samplesRate) / 1000)));
+    if (rate) notes.forEach(([m, t, d]) => mixNoteInto(pads, m, Math.round((t * rate!) / 1000), 0.7 * settings.volume * mixLevels.guitar, Math.round((d * rate!) / 1000)));
     // The metronome and the count-in (E2), in the sound: they cannot drift. The count-in: first pass only.
     if (metronome) addMetronome(pads, rate ?? PAD_RATE, beat, settings.volume);
     const counted = withCountIn(pads, rate ?? PAD_RATE, beat, countBars, settings.volume);
-    const mix = counted.mix;
+    mix = counted.mix;
     preMs = counted.preMs;
+    }
+    if (notes.length && !(samplesRate && (rate === samplesRate))) notes.forEach(([m, t]) => live.push({ midi: m, at: preMs + t }));
     // The whole run from the start, looping, and the same each time: the player loops it itself (no gap). On the web
     // the guitar is played live, so each pass is started again.
-    const nativeLoop = loop && from === 0 && order !== "random" && (!notes.length || !!samplesRate) && !preMs;
+    const nativeLoop = loop && from === 0 && order !== "random" && !live.length && !preMs;
     const p = await playPads(mix, nativeLoop, onEnd, rate);
     if (my !== token.current) {
       p?.stop();
@@ -302,7 +336,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     if (!p) return stop();
     pad.current?.stop();
     pad.current = p;
-    if (notes.length && !samplesRate) playChordNotes(notes.map(([m, t]) => ({ midi: m, at: preMs + t })), settings.volume * 0.85);
+    if (live.length) playChordNotes(live, settings.volume * 0.85);
     follow(() => (nativeLoop ? p.positionMs() % durationMs : p.positionMs()));
   };
   const play = () => {
@@ -496,8 +530,9 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
         metronome={metronome}
         onMetronome={setMetronome}
         count={count}
-        sub={preparing ? tr("Préparation…") : comp === "none" ? tr(COMPS.find((c) => c.id === comp)!.name) : tr("Nappe de synthé")}
+        sub={preparing ? tr("Préparation…") : groove.style !== "none" ? grooveLabel(groove) : comp === "none" ? tr(COMPS.find((c) => c.id === comp)!.name) : tr("Nappe de synthé")}
       />
+      <GroovePicker value={groove} onChange={setGroove} noneName="Nappe" testID="modes-groove" variant={landscape ? "compact" : "button"} />
     </View>
   );
 

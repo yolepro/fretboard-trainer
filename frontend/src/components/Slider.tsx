@@ -23,16 +23,20 @@ export function Slider({ value, onChange, step = 0.05, testID, accessibilityLabe
 
   const pan = useMemo(() => {
     const at = (e: GestureResponderEvent) => (width.current ? (e.nativeEvent.locationX - THUMB / 2) / Math.max(1, width.current - THUMB) : 0);
+    let last = -1;
     const set = (v: number) => {
-      const r = round(v);
+      const r = Number(round(v).toFixed(2));
+      if (r === last) return; // only when the value changes a step: no flood of saves while dragging
+      last = r;
       setDrag(r);
-      send.current(Number(r.toFixed(2)));
+      send.current(r);
     };
     return PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
       onPanResponderTerminationRequest: () => false, // the page does not scroll while the thumb is dragged
       onPanResponderGrant: (e) => {
+        last = -1;
         start.current = at(e);
         set(start.current);
       },

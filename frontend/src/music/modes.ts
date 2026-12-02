@@ -118,8 +118,9 @@ export function tonicLine(ladder: number[], tonicPc: number): [number, number][]
   path.forEach((m, k) => {
     const last = k === path.length - 1;
     if (k > 0 && isT(m) && !last) {
-      out.push([m, 1]); // the tonic rings a beat…
-      out.push([m, 0.5]); // …and is played again to go on
+      // The tonic is played twice, straight on (two eighths, no pause): the line stays in even eighths, on the bars.
+      out.push([m, 0.5]);
+      out.push([m, 0.5]);
     } else out.push([m, last ? 1 : 0.5]);
   });
   return out;
