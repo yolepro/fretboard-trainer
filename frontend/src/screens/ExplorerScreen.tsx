@@ -55,7 +55,7 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
   const sym = useChordSym(); // ∆7 / ø or maj7 / m7♭5 (M2)
 
   const [mode, setMode] = useState<Mode>(initialMode);
-  const [rootPc, setRootPc] = usePref(SHARED, "key", 0, okPc);
+  const [rootPc, setRootPc] = usePref<number>(SHARED, "key", 0, okPc);
   const [scaleId, setScaleId] = usePref(`explorer:${initialMode}`, "scale", "major", (id) => SCALES.some((s) => s.id === id));
   const [chordId, setChordId] = usePref(`explorer:${initialMode}`, "chord", "maj7", (id) => CHORDS.some((c) => c.id === id));
   // All notes share one color; selected degrees get their own color (tonic by default)

@@ -134,6 +134,7 @@ export function buildExerciseGroups(
   rootPc: number,
   startOnRoot: boolean,
   broken?: number[],
+  loop = false,
 ): PathStep[][] {
   const def = defOf(id, broken);
   let ladder = ladderIn;
@@ -149,12 +150,22 @@ export function buildExerciseGroups(
   const down = [...up]
     .reverse()
     .map((g) => [...g].reverse());
+  // FS-84 — the scale from the position's lowest note: the top note is not played twice, the descent starts right
+  // under it; looping, the lowest note is not played twice either (the next pass starts on it). Except on an E string
+  // holding only 2 notes of the position (high E at the top, low E at the bottom): there the turning note is repeated.
+  if (id === "scale" && !startOnRoot) {
+    const onString = (str: number) => ladder.filter((p) => p.loc?.string === str).length;
+    let d = down;
+    if (onString(0) !== 2) d = d.slice(1);
+    if (loop && onString(5) !== 2) d = d.slice(0, -1);
+    return [...up, ...d];
+  }
   return [...up, ...down];
 }
 
 /** Flat list of the notes of the exercise (see buildExerciseGroups). */
-export function buildExercise(ladder: PathStep[], id: ExerciseId, rootPc: number, startOnRoot: boolean, broken?: number[]): PathStep[] {
-  return buildExerciseGroups(ladder, id, rootPc, startOnRoot, broken).flat();
+export function buildExercise(ladder: PathStep[], id: ExerciseId, rootPc: number, startOnRoot: boolean, broken?: number[], loop = false): PathStep[] {
+  return buildExerciseGroups(ladder, id, rootPc, startOnRoot, broken, loop).flat();
 }
 
 // ---------------------------------------------------------------------------------------------------------------

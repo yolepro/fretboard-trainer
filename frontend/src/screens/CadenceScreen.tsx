@@ -62,7 +62,7 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
 
-  const [keyPc, setKeyPc] = usePref(SHARED, "key", 7, okPc); // G
+  const [keyPc, setKeyPc] = usePref<number>(SHARED, "key", 7, okPc); // G
   const nameOf = useKeyNames(keyPc); // the notes spelled in the key (M1)
   const [cadId, setCadId] = usePref("progressions", "cadence", "pop4");
   const [style, setStyle] = usePref<ChordStyle>("progressions", "style", "simple", oneOf<ChordStyle>(["simple", "triads", "four"]));

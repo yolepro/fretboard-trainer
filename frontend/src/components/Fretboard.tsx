@@ -55,6 +55,8 @@ type Props = {
   nextCells?: Set<string> | null;
   /** Chord shapes: draw these cells (key `string:fret`) instead of every note of `degreeMap`. */
   marks?: Map<string, ChordMark> | null;
+  /** Text shown in some notes instead of their degree / name (the fingers of a scale: « I », « M »…), by cellKey. */
+  labels?: Map<string, string> | null;
   /** Chord shapes: the index finger lying across strings `from`–`to` (0 = high e) at `fret`. */
   barre?: { fret: number; from: number; to: number } | null;
 };
@@ -78,6 +80,8 @@ type ColumnProps = {
   nextMask: number;
   /** Chord shapes: the marks of this fret, by string (undefined: draw the scale notes). */
   colMarks?: (ChordMark | undefined)[];
+  /** This fret's label overrides, by string. */
+  colLabels?: (string | undefined)[];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   styles: any;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -100,6 +104,7 @@ const NoteColumn = memo(function NoteColumn({
   activeString,
   nextMask,
   colMarks,
+  colLabels,
   styles,
   colors,
 }: ColumnProps) {
@@ -163,7 +168,7 @@ const NoteColumn = memo(function NoteColumn({
                 ]}
               >
                 <Text style={[styles.nodeText, { color: fg }]} numberOfLines={1}>
-                  {labelMode === "degree" ? iv!.label : nameOf(pc)}
+                  {colLabels?.[s] ?? (labelMode === "degree" ? iv!.label : nameOf(pc))}
                 </Text>
               </View>
             ) : showNeutral || isActive ? (
@@ -195,6 +200,7 @@ function FretboardImpl({
   windowRange = null,
   nextCells = null,
   marks = null,
+  labels = null,
   barre = null,
 }: Props) {
   const styles = useStyles();
@@ -231,6 +237,15 @@ function FretboardImpl({
     });
     return m;
   }, [nextCells, FRETS]);
+  const labelsByFret = useMemo(() => {
+    if (!labels) return null;
+    const out: (string | undefined)[][] = FRETS.map(() => new Array(6).fill(undefined));
+    labels.forEach((l, k) => {
+      const [st, fr] = k.split(":").map(Number);
+      if (out[fr]) out[fr][st] = l;
+    });
+    return out;
+  }, [labels, FRETS]);
   const marksByFret = useMemo(() => {
     if (!marks) return null;
     const out: (ChordMark | undefined)[][] = FRETS.map(() => new Array(6).fill(undefined));
@@ -386,6 +401,7 @@ function FretboardImpl({
                 windowRange={windowRange}
                 nextMask={nextMasks[f]}
                 colMarks={marksByFret ? marksByFret[f] : undefined}
+                colLabels={labelsByFret ? labelsByFret[f] : undefined}
                 activeString={activeMidi && activeMidi.fret === f ? activeMidi.string : -1}
                 styles={styles}
                 colors={colors}

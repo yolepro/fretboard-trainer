@@ -67,10 +67,10 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
 
-  const [rootPc, setRootPc] = usePref(SHARED, "key", 0, okPc); // C
+  const [rootPc, setRootPc] = usePref<number>(SHARED, "key", 0, okPc); // C
   const [keyOpen, setKeyOpen] = useState(false);
   const [order, setOrder] = usePref<ModeOrder>("modes", "order", "scale", oneOf<ModeOrder>(["bright", "scale", "random"]));
-  const [bars, setBars] = usePref("modes", "bars", 4, (n) => n >= 1 && n <= 8);
+  const [bars, setBars] = usePref<number>("modes", "bars", 4, (n) => n >= 1 && n <= 8);
   const [comp, setComp] = usePref<Comp>("modes", "comp", "chord", oneOf<Comp>(["chord", "bass", "none"]));
   const [show, setShow] = usePref<Show>("modes", "show", "change", oneOf<Show>(["change", "chord", "scale"]));
   // Tonic: fixed (parallel modes, the notes change) or following the degrees (relative modes: same notes, the centre
@@ -161,7 +161,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     const w = windowOf(m.id);
     const out = new Map<number, { string: number; fret: number }>();
     if (!w) return out;
-    positionLadder(modeRootOf(rootPc, m.id, tonic), formulaOf(m.id), w).forEach((x) => out.set(x.midi, { string: x.string, fret: x.fret }));
+    positionLadder(modeRootOf(rootPc, m.id, tonic), formulaOf(m.id), w).forEach((x) => x.loc && out.set(x.midi, { string: x.loc.string, fret: x.loc.fret }));
     return out;
   };
   const lines = useMemo(() => run.map(lineOf), [run, withLine, rootPc, tonic, base, relative, settings.fretCount]); // eslint-disable-line react-hooks/exhaustive-deps

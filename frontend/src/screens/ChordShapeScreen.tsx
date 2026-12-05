@@ -90,7 +90,7 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
 
-  const [rootPc, setRootPc] = usePref(`shapes:${kind}`, "key", kind === "barre" ? 5 : kind === "power" ? 4 : 0, okPc); // F barré, E5, C CAGED
+  const [rootPc, setRootPc] = usePref<number>(`shapes:${kind}`, "key", kind === "barre" ? 5 : kind === "power" ? 4 : 0, okPc); // F barré, E5, C CAGED
   const [typeId, setTypeId] = usePref<ChordTypeId>(`shapes:${kind}`, "type", "maj", (t) => CHORD_TYPES.some((c) => c.id === t));
   const [power8, setPower8] = usePref(`shapes:${kind}`, "octave", false);
   const [minor, setMinor] = usePref(`shapes:${kind}`, "minor", false);

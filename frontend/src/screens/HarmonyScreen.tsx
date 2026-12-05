@@ -58,7 +58,7 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
 
-  const [keyPc, setKeyPc] = usePref(SHARED, "key", 0, okPc); // C
+  const [keyPc, setKeyPc] = usePref<number>(SHARED, "key", 0, okPc); // C
   const nameOf = useKeyNames(keyPc); // the notes spelled in the key (M1)
   const [keyOpen, setKeyOpen] = useState(false);
   const [tab, setTab] = useState<"degrees" | "functions">("degrees");

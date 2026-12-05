@@ -20,6 +20,7 @@ export function useScore(
   slow = false,
   tempoBpm: number | null = null,
   tempoHalf = false,
+  picks: ("down" | "up")[] | null = null,
 ): { model: ScoreModel; layout: ScoreLayout } {
   const { settings } = useSettings();
   const model = useMemo(
@@ -27,8 +28,8 @@ export function useScore(
     [steps, kind, perBeat, slow, rootPc, formula, settings.accidental, settings.notation],
   );
   const layout = useMemo(
-    () => layoutScore(model, { showTab, tempo: tempoBpm ? { bpm: tempoBpm, half: tempoHalf } : null }),
-    [model, showTab, tempoBpm, tempoHalf],
+    () => layoutScore(model, { showTab, tempo: tempoBpm ? { bpm: tempoBpm, half: tempoHalf } : null, picks }),
+    [model, showTab, tempoBpm, tempoHalf, picks],
   );
   return { model, layout };
 }

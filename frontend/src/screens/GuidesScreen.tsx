@@ -63,12 +63,12 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
 
-  const [keyPc, setKeyPc] = usePref(SHARED, "key", 0, okPc); // C
+  const [keyPc, setKeyPc] = usePref<number>(SHARED, "key", 0, okPc); // C
   const nameOf = useKeyNames(keyPc); // the notes spelled in the key (M1)
   const [keyOpen, setKeyOpen] = useState(false);
   const [progId, setProgId] = usePref("guides", "prog", "251");
   const [voice, setVoice] = usePref<Voice>("guides", "voice", "position", oneOf<Voice>(["two", "position", "line"]));
-  const [bars, setBars] = usePref("guides", "bars", 2, (n) => n >= 1 && n <= 4);
+  const [bars, setBars] = usePref<number>("guides", "bars", 2, (n) => n >= 1 && n <= 4);
   // Notes or degrees: the app's one setting (Réglages › Manche › Étiquettes), changed here for every screen (E3).
   const show = settings.labelMode;
   const setShow = (v: "degree" | "note") => update({ labelMode: v });

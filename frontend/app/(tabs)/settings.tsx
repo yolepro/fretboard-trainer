@@ -95,7 +95,7 @@ export default function SettingsScreen() {
   const [picked, setPicked] = React.useState<Family[]>(FAMILIES);
   const [doneText, setDoneText] = React.useState("");
   const [prefsCleared, setPrefsCleared] = React.useState(false);
-  const [workKey, setWorkKey] = usePref(SHARED, "key", 0, okPc); // E8: the key every exercise opens in
+  const [workKey, setWorkKey] = usePref<number>(SHARED, "key", 0, okPc); // E8: the key every exercise opens in
   const refreshSummary = React.useCallback(() => {
     resultsSummary().then(setSummary);
   }, []);

@@ -38,7 +38,7 @@ const noteWidth = (perBeat: number) => (perBeat >= 4 ? 22 : perBeat === 3 ? 27 :
 
 export type ScoreTempo = { bpm: number; half: boolean };
 
-export function layoutScore(model: ScoreModel, opts: { showTab: boolean; tempo?: ScoreTempo | null }): ScoreLayout {
+export function layoutScore(model: ScoreModel, opts: { showTab: boolean; tempo?: ScoreTempo | null; picks?: ("down" | "up")[] | null }): ScoreLayout {
   const { events, groups, perBeat, keySig, slow, groupsPerBar, timeSig } = model;
   // Slow pace: quarter notes (no beam), quarter-note triplets (no beam, bracket), eighth notes (one beam).
   const beams = slow ? (perBeat >= 4 ? 1 : 0) : perBeat >= 4 ? 2 : 1;
@@ -188,7 +188,10 @@ export function layoutScore(model: ScoreModel, opts: { showTab: boolean; tempo?:
   // No chord / interval symbol above the staff (plain scales, listening): don't reserve the row.
   const CHORD_H = groups.some((g) => g.label) || opts.tempo ? 22 : 2;
   const y0 = CHORD_H + 6 - minY; // y of the staff bottom line in the final picture
-  const staffBottom = y0 + maxY + 4;
+  const staffBottom0 = y0 + maxY + 4;
+  // Pick strokes (FS-85): a row under the staff — ⊓ down, V up.
+  const pickY = staffBottom0 + 9;
+  const staffBottom = opts.picks ? staffBottom0 + 18 : staffBottom0;
   const tabTop = staffBottom + 8;
   const tabY = (string: number) => tabTop + 10 + string * TAB_GAP;
   const height = opts.showTab ? tabTop + 10 + 5 * TAB_GAP + 14 : staffBottom + 4;
@@ -210,6 +213,13 @@ export function layoutScore(model: ScoreModel, opts: { showTab: boolean; tempo?:
     shapes.push({ t: "line", x1: 14.9, y1: 12, x2: 14.9, y2: 0.5, w: 1.2, c: "ink" });
     shapes.push({ t: "text", x: 20, y: 16.5, s: `= ${opts.tempo.bpm}`, size: 12, c: "ink", bold: true });
   }
+
+  if (opts.picks)
+    opts.picks.forEach((p, i) => {
+      if (i >= events.length) return;
+      const d = p === "down" ? "M -4,4 L -4,-3.5 L 4,-3.5 L 4,4" : "M -4,-4 L 0,4 L 4,-4";
+      shapes.push({ t: "path", d, tx: nx[i], ty: pickY, c: "muted", w: p === "down" ? 1.8 : 1.5 });
+    });
 
   // chord / interval labels
   groups.forEach((g) => {

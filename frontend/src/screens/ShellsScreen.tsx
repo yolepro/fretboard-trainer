@@ -52,12 +52,12 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
 
-  const [keyPc, setKeyPc] = usePref(SHARED, "key", 0, okPc); // C
+  const [keyPc, setKeyPc] = usePref<number>(SHARED, "key", 0, okPc); // C
   const [keyOpen, setKeyOpen] = useState(false);
   const [progId, setProgId] = usePref("shells", "prog", "251");
   const [startBass, setStartBass] = usePref<Bass>("shells", "bass", 5, oneOf<Bass>([6, 5]));
   const [rhythm, setRhythm] = usePref<ShellRhythm>("shells", "rhythm", "charleston", oneOf<ShellRhythm>(["charleston", "whole", "doubled"]));
-  const [bars, setBars] = usePref("shells", "bars", 1, (n) => n >= 1 && n <= 4);
+  const [bars, setBars] = usePref<number>("shells", "bars", 1, (n) => n >= 1 && n <= 4);
   // Notes or degrees: the app's one setting (Réglages › Manche › Étiquettes), changed here for every screen (E3).
   const show = settings.labelMode;
   const setShow = (v: "degree" | "note") => update({ labelMode: v });

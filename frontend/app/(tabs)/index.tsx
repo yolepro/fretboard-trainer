@@ -43,7 +43,7 @@ export default function HomeScreen() {
   const keyName = useKeyName();
   // E10: the exercises opened last, with the working key — one touch opens them again, as they were left.
   const [recent] = usePref<Recent[]>(SHARED, "recent", [], okRecent);
-  const [workKey] = usePref(SHARED, "key", 0, okPc);
+  const [workKey] = usePref<number>(SHARED, "key", 0, okPc);
   // M5: the best tempo held in S’exercer, in the working key (normal pace, else slow).
   const [records] = usePref<Record<string, number>>(SHARED, "records", {}, (r) => typeof r === "object" && !Array.isArray(r));
   const recordOf = (r: Recent) => (r.tab === "doigte" ? (records[`${r.id}|${workKey}|n`] ?? records[`${r.id}|${workKey}|s`] ?? null) : null);

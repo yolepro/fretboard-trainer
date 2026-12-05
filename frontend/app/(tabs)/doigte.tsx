@@ -61,13 +61,14 @@ import {
 } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
 import { useSettings, useFormulaNames, useChordSym } from "@/src/settings";
-import { SHARED, usePref, okPc, okTempo } from "@/src/prefs";
+import { SHARED, usePref, okPc, okTempo, oneOf } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 import { GuidesScreen } from "@/src/screens/GuidesScreen";
 import { ShellsScreen } from "@/src/screens/ShellsScreen";
 import { ModesScreen } from "@/src/screens/ModesScreen";
 import { useTabReset } from "@/src/tabNav";
+import { fingerLabel, pickStrokes, placedNotes, scaleFingering, type FingerStyle } from "@/src/music/fingering";
 
 const LANDSCAPE_ROW_MIN = 22;
 
@@ -82,7 +83,7 @@ export default function FingeringScreen() {
   const { settings, update } = useSettings();
   const sym = useChordSym(); // ∆7 / ø or maj7 / m7♭5 (M2)
 
-  const [rootPc, setRootPc] = usePref(SHARED, "key", 0, okPc);
+  const [rootPc, setRootPc] = usePref<number>(SHARED, "key", 0, okPc);
   const [scaleId, setScaleId] = usePref("practice", "scale", "major", (id) => SCALES.some((s) => s.id === id));
   const [position, setPosition] = useState(0);
   const [variants, setVariants] = useState<number[]>([]);
@@ -101,7 +102,8 @@ export default function FingeringScreen() {
   const [loop, setLoop] = usePref("practice", "loop", false);
   // Speed trainer (M5 / FS-72): after each pass played through, the tempo goes up by `speedStep` (no count-in between).
   const [speedOn, setSpeedOn] = usePref("practice", "speed", false);
-  const [speedStep, setSpeedStep] = usePref("practice", "speedStep", 4, (n) => [2, 4, 8].includes(n));
+  const [fingerStyle, setFingerStyle] = usePref<FingerStyle>("practice", "fingers", "initials", oneOf<FingerStyle>(["initials", "numbers", "none"]));
+  const [speedStep, setSpeedStep] = usePref<number>("practice", "speedStep", 4, (n) => [2, 4, 8].includes(n));
   const [records, setRecords] = usePref<Record<string, number>>(SHARED, "records", {}, (r) => typeof r === "object" && !Array.isArray(r));
   const noCount = useRef(false); // the next start goes on without a count-in (speed trainer)
   const autoStart = useRef(false); // start again once the new tempo is set
@@ -241,8 +243,8 @@ export default function FingeringScreen() {
 
   const ladder = useMemo(() => positionLadder(rootPc, formula, positionWindow), [rootPc, formula, positionWindow]);
   const sequence = useMemo(
-    () => (pairs ? pairSequence(rootPc, positionWindow, pairStyle) : twoStrings ? arpGroupsUpDown(twoStringGroups) : arp ? arpUpDown(arpNotes, !horizontal && startOnRoot) : horizontal ? hGroups.flat() : buildExercise(ladder, exerciseId, rootPc, startOnRoot, brokenOffsets)),
-    [pairs, positionWindow, pairStyle, twoStrings, twoStringGroups, arp, arpNotes, horizontal, hGroups, ladder, exerciseId, rootPc, startOnRoot, brokenOffsets],
+    () => (pairs ? pairSequence(rootPc, positionWindow, pairStyle) : twoStrings ? arpGroupsUpDown(twoStringGroups) : arp ? arpUpDown(arpNotes, !horizontal && startOnRoot) : horizontal ? hGroups.flat() : buildExercise(ladder, exerciseId, rootPc, startOnRoot, brokenOffsets, loop && !speedOn)),
+    [pairs, positionWindow, pairStyle, twoStrings, twoStringGroups, arp, arpNotes, horizontal, hGroups, ladder, exerciseId, rootPc, startOnRoot, brokenOffsets, loop, speedOn],
   );
   const exercise = defOf(rhythmId, brokenOffsets);
 
@@ -263,7 +265,17 @@ export default function FingeringScreen() {
   // Landscape: the tablature is shown only when the screen is tall enough (tablets); phones keep the staff alone.
   const landscapeRoom = height - insets.top - tabBarH - bottomChrome - 52 - 22 - 8 - 6 * LANDSCAPE_ROW_MIN - 6;
   const tabOn = settings.showTab && (!isLandscape || landscapeRoom >= 214);
-  const { layout } = useScore(sequence, pairs ? "triads" : arp ? "path" : exerciseId, exercise.perBeat, rootPc, scoreFormula, tabOn, slow, bpm, pulseOf(rhythmId, slow, brokenOffsets).half);
+  // FS-85 — the scale up and down in a position: the fingers on the neck, the pick strokes on the score.
+  const fingerable = exerciseId === "scale" && !arp && !pairs && !twoStrings && !horizontal;
+  const showFingers = fingerable && fingerStyle !== "none";
+  const fingerLabels = useMemo(() => {
+    if (!showFingers) return null;
+    const out = new Map<string, string>();
+    scaleFingering(placedNotes(ladder)).forEach((f, k) => out.set(k, fingerLabel(f, fingerStyle as "initials" | "numbers")));
+    return out;
+  }, [showFingers, ladder, fingerStyle]);
+  const picks = useMemo(() => (showFingers ? pickStrokes(sequence.length) : null), [showFingers, sequence.length]);
+  const { layout } = useScore(sequence, pairs ? "triads" : arp ? "path" : exerciseId, exercise.perBeat, rootPc, scoreFormula, tabOn, slow, bpm, pulseOf(rhythmId, slow, brokenOffsets).half, picks);
   const rowH = isLandscape
     ? Math.max(
         showScore ? LANDSCAPE_ROW_MIN : 26,
@@ -717,6 +729,19 @@ export default function FingeringScreen() {
           <Chip testID={arp ? "arp-start-lowest" : "start-lowest"} label={tr("Note la plus grave")} selected={!startOnRoot} onPress={() => setStartOnRoot(false)} />
           <Chip testID={arp ? "arp-start-root" : "start-root"} label={tr("Tonique")} selected={startOnRoot} onPress={() => setStartOnRoot(true)} />
         </ChipRow>
+        {fingerable ? (
+          <>
+            <SectionLabel>{tr("Doigts et médiator")}</SectionLabel>
+            <ChipRow testID="fingers-selector">
+              <Chip testID="fingers-initials" label={tr("Initiales : I M A Au")} selected={fingerStyle === "initials"} onPress={() => setFingerStyle("initials")} />
+              <Chip testID="fingers-numbers" label={tr("Numéros : 1 2 3 4")} selected={fingerStyle === "numbers"} onPress={() => setFingerStyle("numbers")} />
+              <Chip testID="fingers-none" label={tr("Masqués")} selected={fingerStyle === "none"} onPress={() => setFingerStyle("none")} />
+            </ChipRow>
+            <Text style={styles.hint}>
+              {tr("Sur le manche : I index, M majeur, A annulaire, Au auriculaire (ou 1 à 4), 0 corde à vide. Sur la partition : ⊓ aller (vers le bas), V retour — en aller-retour strict.")}
+            </Text>
+          </>
+        ) : null}
       </>
     ) : null;
   const hasWhere = !!whereSheet; // 2 cordes (7e), horizontal (cordes, déplacement)
@@ -914,6 +939,7 @@ export default function FingeringScreen() {
           showNeutral={false}
           nameOf={nameOf}
           activeMidi={active}
+          labels={fingerLabels}
           onNotePress={onNotePress}
         />
         {arrows ? <NeckArrows label={positionBadge} onPrev={() => stepBy(-1)} onNext={() => stepBy(1)} hasPrev={hasPrev} hasNext={hasNext} testID="fingering-position-arrows" /> : null}
