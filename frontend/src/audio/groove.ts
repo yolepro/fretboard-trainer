@@ -82,7 +82,7 @@ export function useGroove() {
     chords: GrooveChord[],
     from: number,
     o: GrooveOptions,
-    onIndex: (i: number) => void,
+    onIndex: (i: number, beat?: number) => void, // beat: the beat within chord i (from 0), once it is heard
     onEnd?: () => void,
     onCount?: (n: number | null) => void,
     ready?: ReturnType<typeof renderSwing>, // the loop, mixed during the first pass (after a count-in): no gap
@@ -158,7 +158,7 @@ export function useGroove() {
       const b = (nativeLoop ? pos % durationMs : pos - pre) / beat;
       let k = 0;
       while (k + 1 < starts.length && starts[k + 1] <= b) k++;
-      onIndex(from + k);
+      onIndex(from + k, Math.floor(b - starts[k]));
     }, 100);
   };
 

@@ -33,7 +33,14 @@ export function fitScale(available: number, lastFret: number) {
 }
 
 /** A chord shape drawn note by note (Explorer › formes): played notes filled, the other shapes as rings, × = muted. */
-export type ChordMark = { kind: "played" | "ghost" | "muted"; degree: DegreeKey; label: string; ring?: boolean }; // ring: a turquoise ring (Notes guides: the voice that just moved)
+export type ChordMark = {
+  kind: "played" | "ghost" | "muted" | "scale" | "incoming"; // scale: a note of the scale (neutral); incoming: a note about to come in (dashed amber ring) — Impro (FS-43)
+  degree: DegreeKey;
+  label: string;
+  ring?: boolean; // a turquoise ring (Notes guides: the voice that just moved)
+  next?: boolean; // an amber ring: a target of the next chord (Impro)
+  fade?: boolean; // a note about to leave the scale (Impro)
+};
 
 type Props = {
   degreeMap: Map<number, IntervalDef>;
@@ -118,8 +125,20 @@ const NoteColumn = memo(function NoteColumn({
           return (
             <Pressable key={s} testID={`note-s${s}-f${f}`} onPress={() => onNotePress(open + f, s, f)} style={[styles.slot, { height: rowH }]} hitSlop={2}>
               {m && meta && m.kind === "played" ? (
-                <View style={[styles.node, { backgroundColor: colors[meta.color], width: node, height: node, borderRadius: node / 2 }, m.ring && styles.movedNode, activeString === s && styles.activeNode]}>
+                <View style={[styles.node, { backgroundColor: colors[meta.color], width: node, height: node, borderRadius: node / 2 }, m.ring && styles.movedNode, m.next && styles.nextNode, activeString === s && styles.activeNode]}>
                   <Text style={[styles.nodeText, { color: colors[meta.on] }]} numberOfLines={1}>
+                    {m.label}
+                  </Text>
+                </View>
+              ) : m && m.kind === "scale" ? (
+                <View style={[styles.neutral, m.next && styles.nextScale, m.fade && styles.faded, activeString === s && styles.activeNode]}>
+                  <Text style={styles.neutralText} numberOfLines={1}>
+                    {m.label}
+                  </Text>
+                </View>
+              ) : m && m.kind === "incoming" ? (
+                <View style={[styles.incoming, m.next && styles.incomingTarget]}>
+                  <Text style={styles.incomingText} numberOfLines={1}>
                     {m.label}
                   </Text>
                 </View>
@@ -474,6 +493,10 @@ const useStyles = makeStyles((c) => ({
     backgroundColor: c.degreeNeutral,
     opacity: 0.75,
   },
+  nextScale: { borderWidth: 2, borderColor: "#FFB020", opacity: 1 },
+  incoming: { width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center", borderWidth: 2, borderStyle: "dashed", borderColor: "#FFB020" },
+  incomingTarget: { width: 24, height: 24, borderRadius: 12, borderStyle: "solid", borderWidth: 3 },
+  incomingText: { fontFamily: fonts.display, fontSize: 8, fontWeight: "700", color: "#FFB020" },
   mutedMark: { fontFamily: fonts.display, fontSize: 15, fontWeight: "700", color: "#F87171" },
   neutralText: { fontFamily: fonts.display, fontSize: 8, color: c.onDegreeNeutral },
   fretNumCell: { height: 22, alignItems: "center", justifyContent: "center" },

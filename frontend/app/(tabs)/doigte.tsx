@@ -67,6 +67,7 @@ import { tr } from "@/src/i18n";
 import { GuidesScreen } from "@/src/screens/GuidesScreen";
 import { ShellsScreen } from "@/src/screens/ShellsScreen";
 import { ModesScreen } from "@/src/screens/ModesScreen";
+import { ImproScreen } from "@/src/screens/ImproScreen";
 import { useTabReset } from "@/src/tabNav";
 import { FINGER_LEGEND, fingerLabel, pickSequence, placedNotes, scaleFingering, type PickMode } from "@/src/music/fingering";
 
@@ -133,7 +134,7 @@ export default function FingeringScreen() {
   }, [subject, exerciseId, brokenId, custom]);
   // The tab opens on the exercise library; a card opens the exercise screen, set for that exercise.
   // S’exercer: the library or an exercise.
-  const [view, setView] = useState<"library" | "exercise" | "modes" | "guides" | "shells">("library");
+  const [view, setView] = useState<"library" | "exercise" | "modes" | "guides" | "shells" | "impro">("library");
   const [presetId, setPresetId] = useState<string | null>(null);
   const arp = subject === "arp";
   // Triad pairs (IV & V of the key, through a position of the major scale), played in triplets.
@@ -378,7 +379,7 @@ export default function FingeringScreen() {
   const pickPreset = (p: ExercisePreset) => {
     stop();
     noteOpened({ tab: "doigte", id: p.id, name: p.name }); // the Accueil's « Reprendre » (E10)
-    if (p.subject === "modes" || p.subject === "guides" || p.subject === "shells") {
+    if (p.subject === "modes" || p.subject === "guides" || p.subject === "shells" || p.subject === "impro") {
       setPresetId(p.id);
       setView(p.subject);
       return;
@@ -874,6 +875,7 @@ export default function FingeringScreen() {
   if (view === "modes") return <ModesScreen onBack={backToLibrary} />;
   if (view === "guides") return <GuidesScreen onBack={backToLibrary} />;
   if (view === "shells") return <ShellsScreen onBack={backToLibrary} />;
+  if (view === "impro") return <ImproScreen onBack={backToLibrary} />;
 
   return (
     <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="fingering-screen">

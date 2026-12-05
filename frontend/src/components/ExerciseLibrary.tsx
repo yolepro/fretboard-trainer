@@ -19,7 +19,7 @@ export type ExercisePreset = {
   family: Family;
   name: string;
   meta: string;
-  subject: "scale" | "arp" | "pairs" | "modes" | "guides" | "shells"; // modes, guides: their own screens (ModesScreen, GuidesScreen)
+  subject: "scale" | "arp" | "pairs" | "modes" | "guides" | "shells" | "impro"; // modes, guides, shells, impro: their own screens
   exerciseId?: ExerciseId;
   horizontal: boolean;
   arpKind?: "shapes" | "twoStrings";
@@ -35,7 +35,7 @@ const LEADS: Record<Family, string> = {
   "Gammes brisées": "La gamme par petits motifs qui avancent d’une note : fluidité, changements de corde, phrasé.",
   Modes: "Les modes de la gamme majeure joués sur leur accord, avec un accompagnement en boucle.",
   "Arpèges & triades": "Les arpèges à 4 sons et leurs enchaînements, les triades sur 2 cordes et les paires de triades.",
-  "Harmonie jazz": "Les accords d’une progression joués comme en jazz : notes guides (3ce et 7e) et shell voicings (1 – 3 – 7).",
+  "Harmonie jazz": "Les accords d’une progression joués comme en jazz : notes guides (3ce et 7e), shell voicings (1 – 3 – 7) et impro sur la progression.",
 };
 
 /** S’exercer: one card per exercise, grouped by family. Edit names here. */
@@ -53,6 +53,7 @@ export const PRESETS: ExercisePreset[] = [
   { id: "pairs", family: "Arpèges & triades", name: "Paires de triades", meta: "IV et V de la tonalité · Up, Down, Alterné", subject: "pairs", horizontal: false },
   { id: "guides", family: "Harmonie jazz", name: "Les notes guides", meta: "La 3ce et la 7e de chaque accord : une progression d’accords qui avance d’une case à la fois", subject: "guides", horizontal: false },
   { id: "shells", family: "Harmonie jazz", name: "Shell voicings", meta: "Une progression d’accords en 1 – 3 – 7, la basse entre Mi et La · rythme Charleston", subject: "shells", horizontal: false },
+  { id: "impro", family: "Harmonie jazz", name: "Impro sur une cadence", meta: "Les accords en boucle, la gamme en position : les notes cibles de chaque accord et celles du suivant en avance", subject: "impro", horizontal: false },
   { id: "broken-3", family: "Gammes brisées", name: "Gammes brisées par 3", meta: "123 · 234 · 345, 321 · 432 · 543, 124 · 235… ou ton motif · en triolets", subject: "scale", exerciseId: "broken", pattern: "p3", horizontal: false },
   { id: "broken-4", family: "Gammes brisées", name: "Gammes brisées par 4", meta: "1234 · 2345, 4321 · 5432, 3135 · 4246… ou ton motif · en doubles croches", subject: "scale", exerciseId: "broken", pattern: "p4", horizontal: false },
   { id: "modes", family: "Modes", name: "Les modes sur une tonique", meta: "Lydien → Locrien sur la même tonique : une note change à chaque accord", subject: "modes", horizontal: false },
