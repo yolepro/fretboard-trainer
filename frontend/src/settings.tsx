@@ -39,8 +39,6 @@ export type Settings = {
   countIn: 0 | 1 | 2;
   /** Étiquettes › Doigtés (FS-85): the fingers instead of names / degrees where an exercise has them. */
   showFingers: boolean;
-  /** How the fingers are written: initials (I M A Au) or numbers (1 2 3 4). */
-  fingerNames: "initials" | "numbers";
   /** E7 — the mix: guitar, band (bass, drums, pads), clicks (metronome, count-in); 0…1, on top of `volume`. */
   mixGuitar: number;
   mixBand: number;
@@ -75,7 +73,6 @@ const DEFAULTS: Settings = {
   grooveDefaultV: 1,
   mixGuitar: 1,
   showFingers: false,
-  fingerNames: "initials",
   mixBand: 1,
   mixClick: 1,
 };

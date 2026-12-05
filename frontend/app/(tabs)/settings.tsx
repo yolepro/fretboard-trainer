@@ -303,12 +303,6 @@ export default function SettingsScreen() {
           </View>
           {settings.showFingers ? <Text style={styles.inlineHint}>{tr("Les doigts là où l’exercice les propose (S’exercer › Montée & descente de gamme) ; ailleurs, les noms ou les degrés comme avant.")}</Text> : null}
           <View style={styles.sep} />
-          <Row testID="setting-finger-names" icon={Stack} title={tr("Noms des doigts")} subtitle={tr("Sur le manche, avec les doigtés")} />
-          <View style={styles.inlineChips}>
-            <Chip testID="finger-names-initials" label={tr("Initiales : I M A Au")} selected={settings.fingerNames === "initials"} onPress={() => update({ fingerNames: "initials" })} />
-            <Chip testID="finger-names-numbers" label={tr("Numéros : 1 2 3 4")} selected={settings.fingerNames === "numbers"} onPress={() => update({ fingerNames: "numbers" })} />
-          </View>
-          <View style={styles.sep} />
           <Row
             testID="setting-show-neutral"
             icon={Eye}

@@ -68,7 +68,7 @@ import { GuidesScreen } from "@/src/screens/GuidesScreen";
 import { ShellsScreen } from "@/src/screens/ShellsScreen";
 import { ModesScreen } from "@/src/screens/ModesScreen";
 import { useTabReset } from "@/src/tabNav";
-import { fingerLabel, fingerLegend, pickStrokes, placedNotes, scaleFingering } from "@/src/music/fingering";
+import { FINGER_LEGEND, fingerLabel, pickStrokes, placedNotes, scaleFingering } from "@/src/music/fingering";
 
 const LANDSCAPE_ROW_MIN = 22;
 
@@ -270,9 +270,9 @@ export default function FingeringScreen() {
   const fingerLabels = useMemo(() => {
     if (!showFingers) return null;
     const out = new Map<string, string>();
-    scaleFingering(placedNotes(ladder)).forEach((f, k) => out.set(k, fingerLabel(f, settings.fingerNames)));
+    scaleFingering(placedNotes(ladder)).forEach((f, k) => out.set(k, fingerLabel(f)));
     return out;
-  }, [showFingers, ladder, settings.fingerNames]);
+  }, [showFingers, ladder]);
   const picks = useMemo(() => (showFingers ? pickStrokes(sequence.length) : null), [showFingers, sequence.length]);
   const { layout } = useScore(sequence, pairs ? "triads" : arp ? "path" : exerciseId, exercise.perBeat, rootPc, scoreFormula, tabOn, slow, bpm, pulseOf(rhythmId, slow, brokenOffsets).half, picks);
   const rowH = isLandscape
@@ -936,7 +936,7 @@ export default function FingeringScreen() {
       {showFingers ? (
         // FS-85: what the letters on the neck and the strokes on the score mean.
         <Text style={styles.legend} testID="fingers-legend" numberOfLines={2}>
-          {`${tr(fingerLegend(settings.fingerNames))}${showScore ? `  —  ${tr("médiator : ⊓ aller · V retour")}` : ""}`}
+          {`${tr(FINGER_LEGEND)}${showScore ? `  —  ${tr("médiator : ⊓ aller · V retour")}` : ""}`}
         </Text>
       ) : null}
 

@@ -14,16 +14,15 @@
 import { cellKey, type PathStep } from "@/src/music/theory";
 
 export type Finger = 0 | 1 | 2 | 3 | 4; // 0: open string
-export type FingerStyle = "none" | "initials" | "numbers";
 type Note = { midi: number; string: number; fret: number };
 /** The notes of a position's ladder that have a place on the neck. */
 export const placedNotes = (ladder: PathStep[]): Note[] => ladder.flatMap((s) => (s.loc ? [{ midi: s.midi, string: s.loc.string, fret: s.loc.fret }] : []));
 
-/** The name of a finger: initials (Index, Majeur, Annulaire, Auriculaire) or numbers (1 = index … 4 = pinky). */
-export function fingerLabel(f: Finger, style: Exclude<FingerStyle, "none">): string {
-  if (f === 0) return "0";
-  return style === "numbers" ? String(f) : (["", "I", "M", "A", "Au"] as const)[f];
-}
+/**
+ * The name of a finger of the left hand: its number, 1 = index … 4 = pinky, 0 = open string (letters — p i m a — are
+ * the right hand's).
+ */
+export const fingerLabel = (f: Finger): string => String(f);
 
 /** The fingers of a position's notes (its ladder), by cellKey. */
 export function scaleFingering(notes: Note[]): Map<string, Finger> {
@@ -75,7 +74,5 @@ export function scaleFingering(notes: Note[]): Map<string, Finger> {
 /** Alternate picking along the notes: "down" on the first. */
 export const pickStrokes = (count: number): ("down" | "up")[] => Array.from({ length: count }, (_, i) => (i % 2 === 0 ? "down" : "up"));
 
-/** The legend of the fingers and the pick strokes (FS-85). */
-export function fingerLegend(names: "initials" | "numbers"): string {
-  return names === "numbers" ? "1 index · 2 majeur · 3 annulaire · 4 auriculaire · 0 à vide" : "I index · M majeur · A annulaire · Au auriculaire · 0 à vide";
-}
+/** The legend of the fingers (FS-85). */
+export const FINGER_LEGEND = "1 index · 2 majeur · 3 annulaire · 4 auriculaire · 0 à vide";
