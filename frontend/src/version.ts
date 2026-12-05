@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.93.2 — Défis : « Trouve le degré de l’accord » désactivé (rangé dans « Bientôt », grisé)
 // 1.93.1 — Web : Reconnais l’intervalle en paysage affiche de nouveau ses boutons de choix (la colonne avait une largeur nulle sur le web : « flex: 0 » y annule la largeur) ; même correction pour les titres en paysage de Modes, Notes guides, Shell voicings, Progressions, Harmonie et formes d’accords
 // 1.93.0 — Défis › Trouve la gamme : ses réglages (tonalité, gammes, ordre, position, tours) dans sa carte de la page des défis, comme les autres jeux — Démarrer lance directement le jeu, et en sortir ramène aux défis ; réglages mémorisés et communs avec la page du défi
 // 1.92.0 — Médiator et doigtés (FS-85) dans tous les exercices de S’exercer : sens du médiator partout (aller-retour strict) ; Arpèges à 4 sons : doigtés de la position et trois jeux de médiator au choix — aller-retour strict, sweep, économie ; les exercices qui se déplacent le long du manche (horizontaux, triades sur 2 cordes, paires de triades) : médiator seulement, sans « Doigtés »
@@ -228,4 +229,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.93.1";
+export const APP_VERSION = "1.93.2";

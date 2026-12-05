@@ -79,7 +79,7 @@ export const EAR_GAMES: EarGame[] = [
   { id: "find-degree", off: true, family: "neck", kind: "challenge", challenge: "degree", name: "Les degrés d’une position", meta: "Les degrés d’une tonalité, position par position · débutant à expert", input: ["mic", "touch"] },
   { id: "find-scale", family: "neck", kind: "challenge", challenge: "scale", name: "Trouve la gamme", meta: "Toutes les notes d’une gamme dans une position", input: ["mic", "touch"] },
   { id: "find-chord", off: true, family: "neck", kind: "challenge", challenge: "chord", name: "Trouve l’accord de la tonalité", meta: "Le IV de G, le ii de C… dans les progressions d’accords choisies · débutant à expert", input: ["mic", "touch"] },
-  { id: "degree", family: "neck", kind: "mic", section: "degree", name: "Trouve le degré de l’accord", meta: "Joue le degré demandé d’un accord, à n’importe quelle octave.", input: ["mic"] },
+  { id: "degree", off: true, family: "neck", kind: "mic", section: "degree", name: "Trouve le degré de l’accord", meta: "Joue le degré demandé d’un accord, à n’importe quelle octave.", input: ["mic"] },
   // ----- Entraîner l’oreille -----
   { id: "listen", family: "ear", kind: "mic", section: "listen", name: "Rejoue la note", meta: "Écoute une note et rejoue-la à la bonne octave.", input: ["mic"] },
   // FS-38: replaces « Rejoue l’intervalle » (micro). Its results stay in the same section.
