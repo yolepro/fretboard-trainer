@@ -507,7 +507,7 @@ const useStyles = makeStyles((c) => ({
   headerLand: { gap: spacing.sm, paddingBottom: spacing.xs },
   backBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   title: { flex: 1, fontFamily: fonts.display, fontSize: 21, fontWeight: "700", color: c.onSurface },
-  titleLand: { flex: 0, flexShrink: 1, fontSize: 16 },
+  titleLand: { flexGrow: 0, flexShrink: 1, flexBasis: "auto", fontSize: 16 },
   content: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.lg, gap: spacing.sm },
   bleed: { marginHorizontal: -spacing.lg },
   body: { flex: 1, flexDirection: "row", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.xs },

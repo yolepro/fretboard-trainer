@@ -435,7 +435,7 @@ const useStyles = makeStyles((c) => ({
   headerPills: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center" },
   backBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   title: { flex: 1, fontFamily: fonts.display, fontSize: 24, fontWeight: "700", color: c.onSurface },
-  titleLandscape: { flex: 0, flexShrink: 1, fontSize: 17, maxWidth: 128 },
+  titleLandscape: { flexGrow: 0, flexShrink: 1, flexBasis: "auto", fontSize: 17, maxWidth: 128 },
   showToggle: { height: 40, paddingHorizontal: spacing.md, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   showToggleText: { fontFamily: fonts.text, fontSize: 13, fontWeight: "600", color: c.onSurface },
   transportPill: { flexDirection: "row", alignItems: "center", gap: 4, padding: 4, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceTertiary, flexShrink: 0 },

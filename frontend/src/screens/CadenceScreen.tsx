@@ -425,7 +425,7 @@ const useStyles = makeStyles((c) => ({
   screen: { flex: 1, backgroundColor: c.surface },
   header: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.md, minHeight: 48 },
   headerLand: { gap: spacing.sm, paddingBottom: spacing.xs },
-  titleLand: { flex: 0, flexShrink: 1, fontSize: 17 },
+  titleLand: { flexGrow: 0, flexShrink: 1, flexBasis: "auto", fontSize: 17 },
   body: { flex: 1, flexDirection: "row", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
   sidePills: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
   chipsCol: { flexDirection: "row", flexWrap: "wrap", gap: 4 },

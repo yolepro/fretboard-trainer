@@ -353,7 +353,7 @@ export function IntervalQuiz({ level, count, onPhase, onExit, onResults, bottomP
               {askRow}
               {review}
             </View>
-            <View style={{ width: sideW, flex: 0 }} onLayout={(e) => setSideH(e.nativeEvent.layout.height)} testID="interval-choices-side">
+            <View style={{ width: sideW, flexGrow: 0, flexShrink: 0 }} onLayout={(e) => setSideH(e.nativeEvent.layout.height)} testID="interval-choices-side">
               <ScrollView showsVerticalScrollIndicator={false} bounces={false}>
                 {grid}
               </ScrollView>
