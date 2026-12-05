@@ -265,7 +265,9 @@ export default function FingeringScreen() {
   const landscapeRoom = height - insets.top - tabBarH - bottomChrome - 52 - 22 - 8 - 6 * LANDSCAPE_ROW_MIN - 6;
   const tabOn = settings.showTab && (!isLandscape || landscapeRoom >= 214);
   // FS-85 — the scale up and down in a position: the fingers on the neck, the pick strokes on the score.
-  const fingerable = exerciseId === "scale" && !arp && !pairs && !twoStrings && !horizontal;
+  // Every scale exercise played in one position (up & down, thirds, triads, 7th arpeggios, broken scales): the
+  // position's fingers, alternate picking (each loop has an even number of notes: it comes back on a down stroke).
+  const fingerable = !arp && !pairs && !twoStrings && !horizontal;
   const showFingers = fingerable && settings.showFingers; // Étiquettes › Doigtés (Réglages, or the display sheet)
   const fingerLabels = useMemo(() => {
     if (!showFingers) return null;

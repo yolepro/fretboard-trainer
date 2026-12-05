@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.91.1 — Doigtés et sens du médiator (FS-85) étendus à toutes les gammes sur une position : par tierces, par triades, par arpèges 7e diatoniques, gammes brisées par 3 et par 4 (et ton motif) — mêmes doigts que la position, aller-retour strict (chaque boucle a un nombre pair de notes) ; répétitions de notes inchangées
 // 1.91.0 — Sens du médiator (FS-85) : séparé des doigtés — affiché avec les noms, les degrés ou les doigts, en portrait comme en paysage (sous la portée, sans tablature) ; réglage « Sens du médiator » dans Réglages › Exercices et dans la feuille d’affichage de S’exercer ; la légende ne montre que ce qui est affiché
 // 1.90.2 — Doigtés (FS-85) : les doigts de la main gauche en numéros seulement (1 index … 4 auriculaire, 0 corde à vide) — les lettres p i m a sont celles de la main droite ; « Noms des doigts » retiré des Réglages
 // 1.90.1 — Doigtés (FS-85) : un choix « Doigtés » dans Étiquettes (Réglages et feuille d’affichage de S’exercer) — les doigts là où l’exercice les propose, ailleurs les noms ou degrés ; Réglages › Noms des doigts : initiales (I M A Au) ou numéros (1 2 3 4) ; une légende sous la partition (doigts, et médiator ⊓ aller · V retour)
@@ -224,4 +225,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.91.0";
+export const APP_VERSION = "1.91.1";

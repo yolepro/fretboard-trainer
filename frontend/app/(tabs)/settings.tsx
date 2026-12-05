@@ -294,7 +294,7 @@ export default function SettingsScreen() {
             testID="setting-show-picks"
             icon={MusicNotes}
             title={tr("Sens du médiator")}
-            subtitle={tr("⊓ aller · V retour sous la partition (Montée & descente de gamme), en portrait comme en paysage")}
+            subtitle={tr("⊓ aller · V retour sous la partition (S’exercer › les gammes sur une position), en portrait comme en paysage")}
             right={sw(settings.showPicks, (v) => update({ showPicks: v }), "switch-show-picks")}
           />
         </Group>
@@ -309,7 +309,7 @@ export default function SettingsScreen() {
             <Chip testID="settings-label-degree" label={tr("Degrés")} selected={!settings.showFingers && settings.labelMode === "degree"} onPress={() => update({ labelMode: "degree", showFingers: false })} />
             <Chip testID="settings-label-fingers" label={tr("Doigtés")} selected={settings.showFingers} onPress={() => update({ showFingers: true })} />
           </View>
-          {settings.showFingers ? <Text style={styles.inlineHint}>{tr("Les doigts là où l’exercice les propose (S’exercer › Montée & descente de gamme) ; ailleurs, les noms ou les degrés comme avant.")}</Text> : null}
+          {settings.showFingers ? <Text style={styles.inlineHint}>{tr("Les doigts là où l’exercice les propose (S’exercer › les gammes sur une position) ; ailleurs, les noms ou les degrés comme avant.")}</Text> : null}
           <View style={styles.sep} />
           <Row
             testID="setting-show-neutral"
