@@ -289,6 +289,14 @@ export default function SettingsScreen() {
               <Chip key={n} testID={`count-in-${n}`} label={n === 0 ? tr("Aucun") : n === 1 ? tr("1 mesure") : tr("2 mesures")} selected={settings.countIn === n} onPress={() => update({ countIn: n })} />
             ))}
           </View>
+          <View style={styles.sep} />
+          <Row
+            testID="setting-show-picks"
+            icon={MusicNotes}
+            title={tr("Sens du médiator")}
+            subtitle={tr("⊓ aller · V retour sous la partition (Montée & descente de gamme), en portrait comme en paysage")}
+            right={sw(settings.showPicks, (v) => update({ showPicks: v }), "switch-show-picks")}
+          />
         </Group>
 
         <Group title={tr("Manche")}>

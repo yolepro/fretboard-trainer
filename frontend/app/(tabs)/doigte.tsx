@@ -273,7 +273,9 @@ export default function FingeringScreen() {
     scaleFingering(placedNotes(ladder)).forEach((f, k) => out.set(k, fingerLabel(f)));
     return out;
   }, [showFingers, ladder]);
-  const picks = useMemo(() => (showFingers ? pickStrokes(sequence.length) : null), [showFingers, sequence.length]);
+  // The pick strokes: their own setting, with names, degrees or fingers alike — portrait and landscape (staff only).
+  const showPicks = fingerable && settings.showPicks;
+  const picks = useMemo(() => (showPicks ? pickStrokes(sequence.length) : null), [showPicks, sequence.length]);
   const { layout } = useScore(sequence, pairs ? "triads" : arp ? "path" : exerciseId, exercise.perBeat, rootPc, scoreFormula, tabOn, slow, bpm, pulseOf(rhythmId, slow, brokenOffsets).half, picks);
   const rowH = isLandscape
     ? Math.max(
@@ -789,6 +791,15 @@ export default function FingeringScreen() {
         <Chip testID="label-degree" label={tr("Degrés")} selected={!showFingers && settings.labelMode === "degree"} onPress={() => update({ labelMode: "degree", showFingers: false })} />
         {fingerable ? <Chip testID="label-fingers" label={tr("Doigtés")} selected={settings.showFingers} onPress={() => update({ showFingers: true })} /> : null}
       </ChipRow>
+      {fingerable ? (
+        <>
+          <SectionLabel>{tr("Sens du médiator")}</SectionLabel>
+          <ChipRow testID="picks-selector">
+            <Chip testID="picks-on" label={tr("Affiché")} selected={settings.showPicks} onPress={() => update({ showPicks: true })} />
+            <Chip testID="picks-off" label={tr("Masqué")} selected={!settings.showPicks} onPress={() => update({ showPicks: false })} />
+          </ChipRow>
+        </>
+      ) : null}
     </>
   );
 
@@ -933,10 +944,10 @@ export default function FingeringScreen() {
       </View>
 
       {showScore ? <Score layout={layout} activeIndex={stepIdx} onNotePress={tapNote} testID="fingering-score" /> : null}
-      {showFingers ? (
-        // FS-85: what the letters on the neck and the strokes on the score mean.
+      {showFingers || (showPicks && showScore) ? (
+        // FS-85: what the numbers on the neck and the strokes on the score mean.
         <Text style={styles.legend} testID="fingers-legend" numberOfLines={2}>
-          {`${tr(FINGER_LEGEND)}${showScore ? `  —  ${tr("médiator : ⊓ aller · V retour")}` : ""}`}
+          {[showFingers ? tr(FINGER_LEGEND) : null, showPicks && showScore ? tr("médiator : ⊓ aller · V retour") : null].filter(Boolean).join("  —  ")}
         </Text>
       ) : null}
 
