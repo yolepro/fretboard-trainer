@@ -297,8 +297,16 @@ export default function SettingsScreen() {
           <View style={styles.sep} />
           <Row testID="setting-label-mode" icon={Stack} title={tr("Étiquettes des notes")} />
           <View style={styles.inlineChips}>
-            <Chip testID="settings-label-note" label={tr("Noms")} selected={settings.labelMode === "note"} onPress={() => update({ labelMode: "note" })} />
-            <Chip testID="settings-label-degree" label={tr("Degrés")} selected={settings.labelMode === "degree"} onPress={() => update({ labelMode: "degree" })} />
+            <Chip testID="settings-label-note" label={tr("Noms")} selected={!settings.showFingers && settings.labelMode === "note"} onPress={() => update({ labelMode: "note", showFingers: false })} />
+            <Chip testID="settings-label-degree" label={tr("Degrés")} selected={!settings.showFingers && settings.labelMode === "degree"} onPress={() => update({ labelMode: "degree", showFingers: false })} />
+            <Chip testID="settings-label-fingers" label={tr("Doigtés")} selected={settings.showFingers} onPress={() => update({ showFingers: true })} />
+          </View>
+          {settings.showFingers ? <Text style={styles.inlineHint}>{tr("Les doigts là où l’exercice les propose (S’exercer › Montée & descente de gamme) ; ailleurs, les noms ou les degrés comme avant.")}</Text> : null}
+          <View style={styles.sep} />
+          <Row testID="setting-finger-names" icon={Stack} title={tr("Noms des doigts")} subtitle={tr("Sur le manche, avec les doigtés")} />
+          <View style={styles.inlineChips}>
+            <Chip testID="finger-names-initials" label={tr("Initiales : I M A Au")} selected={settings.fingerNames === "initials"} onPress={() => update({ fingerNames: "initials" })} />
+            <Chip testID="finger-names-numbers" label={tr("Numéros : 1 2 3 4")} selected={settings.fingerNames === "numbers"} onPress={() => update({ fingerNames: "numbers" })} />
           </View>
           <View style={styles.sep} />
           <Row
@@ -435,6 +443,7 @@ export default function SettingsScreen() {
 }
 
 const useStyles = makeStyles((c) => ({
+  inlineHint: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
   mixRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.lg },
   mixLabel: { fontFamily: fonts.text, fontSize: 13, color: c.onSurfaceSecondary, width: 112 },
   mixValue: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary, width: 44, textAlign: "right", fontVariant: ["tabular-nums"] },

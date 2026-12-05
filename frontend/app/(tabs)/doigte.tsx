@@ -61,14 +61,14 @@ import {
 } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
 import { useSettings, useFormulaNames, useChordSym } from "@/src/settings";
-import { SHARED, usePref, okPc, okTempo, oneOf } from "@/src/prefs";
+import { SHARED, usePref, okPc, okTempo } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 import { GuidesScreen } from "@/src/screens/GuidesScreen";
 import { ShellsScreen } from "@/src/screens/ShellsScreen";
 import { ModesScreen } from "@/src/screens/ModesScreen";
 import { useTabReset } from "@/src/tabNav";
-import { fingerLabel, pickStrokes, placedNotes, scaleFingering, type FingerStyle } from "@/src/music/fingering";
+import { fingerLabel, fingerLegend, pickStrokes, placedNotes, scaleFingering } from "@/src/music/fingering";
 
 const LANDSCAPE_ROW_MIN = 22;
 
@@ -102,7 +102,6 @@ export default function FingeringScreen() {
   const [loop, setLoop] = usePref("practice", "loop", false);
   // Speed trainer (M5 / FS-72): after each pass played through, the tempo goes up by `speedStep` (no count-in between).
   const [speedOn, setSpeedOn] = usePref("practice", "speed", false);
-  const [fingerStyle, setFingerStyle] = usePref<FingerStyle>("practice", "fingers", "initials", oneOf<FingerStyle>(["initials", "numbers", "none"]));
   const [speedStep, setSpeedStep] = usePref<number>("practice", "speedStep", 4, (n) => [2, 4, 8].includes(n));
   const [records, setRecords] = usePref<Record<string, number>>(SHARED, "records", {}, (r) => typeof r === "object" && !Array.isArray(r));
   const noCount = useRef(false); // the next start goes on without a count-in (speed trainer)
@@ -267,13 +266,13 @@ export default function FingeringScreen() {
   const tabOn = settings.showTab && (!isLandscape || landscapeRoom >= 214);
   // FS-85 — the scale up and down in a position: the fingers on the neck, the pick strokes on the score.
   const fingerable = exerciseId === "scale" && !arp && !pairs && !twoStrings && !horizontal;
-  const showFingers = fingerable && fingerStyle !== "none";
+  const showFingers = fingerable && settings.showFingers; // Étiquettes › Doigtés (Réglages, or the display sheet)
   const fingerLabels = useMemo(() => {
     if (!showFingers) return null;
     const out = new Map<string, string>();
-    scaleFingering(placedNotes(ladder)).forEach((f, k) => out.set(k, fingerLabel(f, fingerStyle as "initials" | "numbers")));
+    scaleFingering(placedNotes(ladder)).forEach((f, k) => out.set(k, fingerLabel(f, settings.fingerNames)));
     return out;
-  }, [showFingers, ladder, fingerStyle]);
+  }, [showFingers, ladder, settings.fingerNames]);
   const picks = useMemo(() => (showFingers ? pickStrokes(sequence.length) : null), [showFingers, sequence.length]);
   const { layout } = useScore(sequence, pairs ? "triads" : arp ? "path" : exerciseId, exercise.perBeat, rootPc, scoreFormula, tabOn, slow, bpm, pulseOf(rhythmId, slow, brokenOffsets).half, picks);
   const rowH = isLandscape
@@ -729,19 +728,6 @@ export default function FingeringScreen() {
           <Chip testID={arp ? "arp-start-lowest" : "start-lowest"} label={tr("Note la plus grave")} selected={!startOnRoot} onPress={() => setStartOnRoot(false)} />
           <Chip testID={arp ? "arp-start-root" : "start-root"} label={tr("Tonique")} selected={startOnRoot} onPress={() => setStartOnRoot(true)} />
         </ChipRow>
-        {fingerable ? (
-          <>
-            <SectionLabel>{tr("Doigts et médiator")}</SectionLabel>
-            <ChipRow testID="fingers-selector">
-              <Chip testID="fingers-initials" label={tr("Initiales : I M A Au")} selected={fingerStyle === "initials"} onPress={() => setFingerStyle("initials")} />
-              <Chip testID="fingers-numbers" label={tr("Numéros : 1 2 3 4")} selected={fingerStyle === "numbers"} onPress={() => setFingerStyle("numbers")} />
-              <Chip testID="fingers-none" label={tr("Masqués")} selected={fingerStyle === "none"} onPress={() => setFingerStyle("none")} />
-            </ChipRow>
-            <Text style={styles.hint}>
-              {tr("Sur le manche : I index, M majeur, A annulaire, Au auriculaire (ou 1 à 4), 0 corde à vide. Sur la partition : ⊓ aller (vers le bas), V retour — en aller-retour strict.")}
-            </Text>
-          </>
-        ) : null}
       </>
     ) : null;
   const hasWhere = !!whereSheet; // 2 cordes (7e), horizontal (cordes, déplacement)
@@ -799,8 +785,9 @@ export default function FingeringScreen() {
       </ChipRow>
       <SectionLabel>{tr("Étiquettes")}</SectionLabel>
       <ChipRow testID="label-selector">
-        <Chip testID="label-note" label={tr("Noms des notes")} selected={settings.labelMode === "note"} onPress={() => update({ labelMode: "note" })} />
-        <Chip testID="label-degree" label={tr("Degrés")} selected={settings.labelMode === "degree"} onPress={() => update({ labelMode: "degree" })} />
+        <Chip testID="label-note" label={tr("Noms des notes")} selected={!showFingers && settings.labelMode === "note"} onPress={() => update({ labelMode: "note", showFingers: false })} />
+        <Chip testID="label-degree" label={tr("Degrés")} selected={!showFingers && settings.labelMode === "degree"} onPress={() => update({ labelMode: "degree", showFingers: false })} />
+        {fingerable ? <Chip testID="label-fingers" label={tr("Doigtés")} selected={settings.showFingers} onPress={() => update({ showFingers: true })} /> : null}
       </ChipRow>
     </>
   );
@@ -946,6 +933,12 @@ export default function FingeringScreen() {
       </View>
 
       {showScore ? <Score layout={layout} activeIndex={stepIdx} onNotePress={tapNote} testID="fingering-score" /> : null}
+      {showFingers ? (
+        // FS-85: what the letters on the neck and the strokes on the score mean.
+        <Text style={styles.legend} testID="fingers-legend" numberOfLines={2}>
+          {`${tr(fingerLegend(settings.fingerNames))}${showScore ? `  —  ${tr("médiator : ⊓ aller · V retour")}` : ""}`}
+        </Text>
+      ) : null}
 
       {!isLandscape ? (
         <View style={[styles.bottom, { paddingBottom: bottomChrome + spacing.sm }]}>
@@ -1079,6 +1072,7 @@ const useStyles = makeStyles((c) => ({
   bpmInput: { width: 72, height: 40, borderRadius: radius.md, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surfaceTertiary, textAlign: "center", fontFamily: fonts.display, fontSize: 18, fontWeight: "700", color: c.onSurface },
   bpmHint: { flex: 1, fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary },
   divider: { width: 1, height: 24, backgroundColor: c.borderStrong, marginHorizontal: spacing.xs },
+  legend: { fontFamily: fonts.text, fontSize: 11, color: c.onSurfaceTertiary, textAlign: "center", paddingHorizontal: spacing.lg, marginTop: 2 },
   hint: { fontFamily: fonts.text, fontSize: 13, color: c.onSurfaceTertiary, paddingHorizontal: spacing.lg, marginTop: spacing.xs },
   motifRow: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: spacing.lg, marginTop: spacing.sm },
   motifSlot: { width: 34, height: 38, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center" },

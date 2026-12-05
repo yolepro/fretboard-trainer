@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.90.1 — Doigtés (FS-85) : un choix « Doigtés » dans Étiquettes (Réglages et feuille d’affichage de S’exercer) — les doigts là où l’exercice les propose, ailleurs les noms ou degrés ; Réglages › Noms des doigts : initiales (I M A Au) ou numéros (1 2 3 4) ; une légende sous la partition (doigts, et médiator ⊓ aller · V retour)
 // 1.90.0 — S’exercer › Montée & descente de gamme : doigts et médiator (FS-85) — les doigts sur le manche (initiales I M A Au ou numéros 1-4, au choix dans Départ), un doigt par case, l’index qui s’écarte vers l’arrière, l’auriculaire quand l’index doit s’écarter sur la corde suivante ; le médiator sur la partition en aller-retour strict (⊓ V) ; symétrie (FS-84) — en partant de la note la plus grave, la note du haut n’est plus répétée, ni celle du bas en boucle (sauf si la corde de Mi n’a que 2 notes) : le nombre de notes d’une boucle reste pair, le médiator retombe sur un aller ; correctif : la note jouée dans Les modes s’allume bien sur le manche
 // 1.89.0 — Les modes sur une tonique (FS-67) : rythmique Rock ou Jazz (ou la nappe) avec le bouton Rythmique de la barre de lecture, comme les autres exercices — basse, batterie et la guitare qui accompagne l’accord de chaque mode, sous la ligne de guitare ; la ligne rejoue la tonique d’une octave à l’autre sans pause (deux croches) et la dernière tonique sonne jusqu’à la fin de la mesure ; Réglages : le volume général en curseur
 // 1.88.0 — Les modes sur une tonique : l’ordre de la gamme par défaut (une fois aussi pour qui était resté sur l’ordre par défaut), la note que joue la guitare s’allume sur le manche ; Réglages › Mixage : trois curseurs (guitare, basse-batterie, métronome) au lieu des boutons
@@ -221,4 +222,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.90.0";
+export const APP_VERSION = "1.90.1";

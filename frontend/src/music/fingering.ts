@@ -74,3 +74,8 @@ export function scaleFingering(notes: Note[]): Map<string, Finger> {
 
 /** Alternate picking along the notes: "down" on the first. */
 export const pickStrokes = (count: number): ("down" | "up")[] => Array.from({ length: count }, (_, i) => (i % 2 === 0 ? "down" : "up"));
+
+/** The legend of the fingers and the pick strokes (FS-85). */
+export function fingerLegend(names: "initials" | "numbers"): string {
+  return names === "numbers" ? "1 index · 2 majeur · 3 annulaire · 4 auriculaire · 0 à vide" : "I index · M majeur · A annulaire · Au auriculaire · 0 à vide";
+}
