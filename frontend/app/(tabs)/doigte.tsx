@@ -68,7 +68,7 @@ import { GuidesScreen } from "@/src/screens/GuidesScreen";
 import { ShellsScreen } from "@/src/screens/ShellsScreen";
 import { ModesScreen } from "@/src/screens/ModesScreen";
 import { useTabReset } from "@/src/tabNav";
-import { FINGER_LEGEND, fingerLabel, pickStrokes, placedNotes, scaleFingering } from "@/src/music/fingering";
+import { FINGER_LEGEND, fingerLabel, pickSequence, placedNotes, scaleFingering, type PickMode } from "@/src/music/fingering";
 
 const LANDSCAPE_ROW_MIN = 22;
 
@@ -102,6 +102,7 @@ export default function FingeringScreen() {
   const [loop, setLoop] = usePref("practice", "loop", false);
   // Speed trainer (M5 / FS-72): after each pass played through, the tempo goes up by `speedStep` (no count-in between).
   const [speedOn, setSpeedOn] = usePref("practice", "speed", false);
+  const [pickMode, setPickMode] = usePref<PickMode>("practice", "pickMode", "alternate", (m) => ["alternate", "sweep", "economy"].includes(m));
   const [speedStep, setSpeedStep] = usePref<number>("practice", "speedStep", 4, (n) => [2, 4, 8].includes(n));
   const [records, setRecords] = usePref<Record<string, number>>(SHARED, "records", {}, (r) => typeof r === "object" && !Array.isArray(r));
   const noCount = useRef(false); // the next start goes on without a count-in (speed trainer)
@@ -264,20 +265,24 @@ export default function FingeringScreen() {
   // Landscape: the tablature is shown only when the screen is tall enough (tablets); phones keep the staff alone.
   const landscapeRoom = height - insets.top - tabBarH - bottomChrome - 52 - 22 - 8 - 6 * LANDSCAPE_ROW_MIN - 6;
   const tabOn = settings.showTab && (!isLandscape || landscapeRoom >= 214);
-  // FS-85 — the scale up and down in a position: the fingers on the neck, the pick strokes on the score.
-  // Every scale exercise played in one position (up & down, thirds, triads, 7th arpeggios, broken scales): the
-  // position's fingers, alternate picking (each loop has an even number of notes: it comes back on a down stroke).
-  const fingerable = !arp && !pairs && !twoStrings && !horizontal;
+  // FS-85 — fingers on the neck: every exercise played in ONE position (the scales — up & down, thirds, triads, 7th
+  // arpeggios, broken — and the 4-note arpeggios). Not the ones that travel along the neck (horizontal, triads on two
+  // strings, triad pairs): no « Doigtés » there.
+  const fingerable = !pairs && !twoStrings && !horizontal;
   const showFingers = fingerable && settings.showFingers; // Étiquettes › Doigtés (Réglages, or the display sheet)
   const fingerLabels = useMemo(() => {
     if (!showFingers) return null;
     const out = new Map<string, string>();
-    scaleFingering(placedNotes(ladder)).forEach((f, k) => out.set(k, fingerLabel(f)));
+    const cells = new Map<string, { midi: number; string: number; fret: number }>();
+    placedNotes(sequence).forEach((n) => cells.set(`${n.string}:${n.fret}`, n)); // the notes the exercise plays
+    scaleFingering([...cells.values()]).forEach((f, k) => out.set(k, fingerLabel(f)));
     return out;
-  }, [showFingers, ladder]);
-  // The pick strokes: their own setting, with names, degrees or fingers alike — portrait and landscape (staff only).
-  const showPicks = fingerable && settings.showPicks;
-  const picks = useMemo(() => (showPicks ? pickStrokes(sequence.length) : null), [showPicks, sequence.length]);
+  }, [showFingers, sequence]);
+  // The pick strokes, on every exercise: their own setting, with names, degrees or fingers alike — portrait and
+  // landscape (staff only). Strict alternate picking, carried on from one loop to the next; the 4-note arpeggios
+  // offer sweep and economy picking too.
+  const showPicks = settings.showPicks;
+  const picks = useMemo(() => (showPicks ? pickSequence(sequence, arp && !horizontal ? pickMode : "alternate") : null), [showPicks, sequence, arp, horizontal, pickMode]);
   const { layout } = useScore(sequence, pairs ? "triads" : arp ? "path" : exerciseId, exercise.perBeat, rootPc, scoreFormula, tabOn, slow, bpm, pulseOf(rhythmId, slow, brokenOffsets).half, picks);
   const rowH = isLandscape
     ? Math.max(
@@ -793,13 +798,26 @@ export default function FingeringScreen() {
         <Chip testID="label-degree" label={tr("Degrés")} selected={!showFingers && settings.labelMode === "degree"} onPress={() => update({ labelMode: "degree", showFingers: false })} />
         {fingerable ? <Chip testID="label-fingers" label={tr("Doigtés")} selected={settings.showFingers} onPress={() => update({ showFingers: true })} /> : null}
       </ChipRow>
-      {fingerable ? (
+      <SectionLabel>{tr("Sens du médiator")}</SectionLabel>
+      <ChipRow testID="picks-selector">
+        <Chip testID="picks-on" label={tr("Affiché")} selected={settings.showPicks} onPress={() => update({ showPicks: true })} />
+        <Chip testID="picks-off" label={tr("Masqué")} selected={!settings.showPicks} onPress={() => update({ showPicks: false })} />
+      </ChipRow>
+      {arp && !horizontal && settings.showPicks ? (
         <>
-          <SectionLabel>{tr("Sens du médiator")}</SectionLabel>
-          <ChipRow testID="picks-selector">
-            <Chip testID="picks-on" label={tr("Affiché")} selected={settings.showPicks} onPress={() => update({ showPicks: true })} />
-            <Chip testID="picks-off" label={tr("Masqué")} selected={!settings.showPicks} onPress={() => update({ showPicks: false })} />
+          <SectionLabel>{tr("Jeu de médiator")}</SectionLabel>
+          <ChipRow testID="pick-mode-selector">
+            <Chip testID="pick-mode-alternate" label={tr("Aller-retour strict")} selected={pickMode === "alternate"} onPress={() => setPickMode("alternate")} />
+            <Chip testID="pick-mode-sweep" label={tr("Sweep")} selected={pickMode === "sweep"} onPress={() => setPickMode("sweep")} />
+            <Chip testID="pick-mode-economy" label={tr("Économie")} selected={pickMode === "economy"} onPress={() => setPickMode("economy")} />
           </ChipRow>
+          <Text style={styles.hint}>
+            {pickMode === "sweep"
+              ? tr("Le médiator suit la ligne : aller en montant, retour en descendant, d’une corde à l’autre d’un seul geste.")
+              : pickMode === "economy"
+                ? tr("Aller-retour sur une même corde ; au changement de corde, le médiator continue vers la nouvelle corde.")
+                : tr("Aller, retour, aller… note après note, sans exception.")}
+          </Text>
         </>
       ) : null}
     </>

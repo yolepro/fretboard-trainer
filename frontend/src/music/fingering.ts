@@ -74,5 +74,37 @@ export function scaleFingering(notes: Note[]): Map<string, Finger> {
 /** Alternate picking along the notes: "down" on the first. */
 export const pickStrokes = (count: number): ("down" | "up")[] => Array.from({ length: count }, (_, i) => (i % 2 === 0 ? "down" : "up"));
 
+export type PickMode = "alternate" | "sweep" | "economy";
+type Picked = { midi: number; loc?: { string: number } | null };
+/**
+ * The pick strokes of a sequence (the arpeggios offer the three ways):
+ * - alternate: down, up, down… strictly, note after note;
+ * - sweep: the pick follows the line — down while it goes up, up while it comes down, even on one string;
+ * - economy: alternate on one string; on a change of string, the stroke that goes towards the new string (down
+ *   towards a higher string, up towards a lower one).
+ */
+export function pickSequence(steps: Picked[], mode: PickMode): ("down" | "up")[] {
+  if (mode === "alternate") return pickStrokes(steps.length);
+  const out: ("down" | "up")[] = [];
+  const dirOf = (i: number): "down" | "up" => {
+    const j = i > 0 ? i - 1 : 1;
+    if (j >= steps.length) return "down";
+    const up = i > 0 ? steps[i].midi >= steps[j].midi : steps[j].midi >= steps[i].midi;
+    return up ? "down" : "up";
+  };
+  steps.forEach((st, i) => {
+    if (i === 0) return out.push(dirOf(0));
+    const prev = steps[i - 1];
+    const sameString = st.loc && prev.loc && st.loc.string === prev.loc.string;
+    if (mode === "sweep") {
+      const d = dirOf(i);
+      // A turn on the same string (the top of the arpeggio): the next stroke goes the other way.
+      out.push(sameString && d === out[i - 1] && st.midi === prev.midi ? (d === "down" ? "up" : "down") : d);
+    } else if (sameString || !st.loc || !prev.loc) out.push(out[i - 1] === "down" ? "up" : "down");
+    else out.push(st.loc.string < prev.loc.string ? "down" : "up"); // string 0 = high E: a lower index is a higher string
+  });
+  return out;
+}
+
 /** The legend of the fingers (FS-85). */
 export const FINGER_LEGEND = "1 index · 2 majeur · 3 annulaire · 4 auriculaire · 0 à vide";
