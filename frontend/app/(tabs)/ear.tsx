@@ -98,6 +98,7 @@ export default function EarScreen() {
   const [quizLevels, setQuizLevels] = useState<Record<string, ChordLevel>>({});
   const levelOf = (g: EarGame) => quizLevels[g.id] ?? g.levels?.[0] ?? CHORD_LEVELS[0];
   const [challenge, setChallenge] = useState<"degree" | "scale" | "chord" | null>(null);
+  const [challengeAuto, setChallengeAuto] = useState(false); // set up on the library card: straight into the game
   const [lastDefi, setLastDefi] = useState<string | null>(null); // the challenge just left: the list shows it
   // The micro game being played (its record key).
   const gameRef = useRef<EarGame>(EAR_GAMES[0]);
@@ -543,7 +544,7 @@ export default function EarScreen() {
   });
 
   // Trouve le degré / Trouve la gamme: their own screen (levels, records, results), back to Défis with its arrow.
-  if (challenge) return <FindChallenge key={challenge} kind={challenge} onBack={() => setChallenge(null)} />;
+  if (challenge) return <FindChallenge key={challenge} kind={challenge} autoStart={challengeAuto} onBack={() => setChallenge(null)} />;
 
   return (
     <View style={styles.screen} testID="ear-screen">
@@ -682,8 +683,9 @@ export default function EarScreen() {
                 g.kind === "mic" ? setGameOpts((m) => ({ ...m, [g.id]: { ...optsOf(g), count: n } })) : setGameCounts((m) => ({ ...m, [g.id]: n }))
               }
               onStart={startGame}
-              onChallenge={(c, id) => {
+              onChallenge={(c, id, auto) => {
                 setLastDefi(id);
+                setChallengeAuto(!!auto);
                 setChallenge(c);
               }}
               levelOf={levelOf}

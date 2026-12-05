@@ -31,7 +31,7 @@ import {
 } from "@/src/challenge/rounds";
 import { LEVELS, levelOptions, neckRounds, type LevelId } from "@/src/challenge/levels";
 import { CUSTOM_GAMES, type ChallengeSetting, type CustomGame } from "@/src/challenge/games";
-import { CADENCES, cadenceById } from "@/src/music/cadences";
+import { customPill as customPillOf, customSheet } from "@/src/challenge/customSettings";
 import { GameCard, OptionSheet, type OptionSheetDef, type Pill } from "@/src/components/GameCard";
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { StudioBackground } from "@/src/components/StudioBackground";
@@ -44,13 +44,20 @@ import type { PitchFrame } from "@/src/music/yin";
 import { DEGREE_META, degreeKeyFromNum, freqToMidiFloat } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
 import { useSettings, useChordRootName, useChordSym } from "@/src/settings";
+import { usePref } from "@/src/prefs";
 import { storage } from "@/src/utils/storage";
 import { tr } from "@/src/i18n";
 import { useLeaveGuard } from "@/src/tabNav";
 import { useRevealOnOpen } from "@/src/components/useRevealOnOpen";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 
-type Props = { kind: ChallengeKind; onBack: () => void; preset?: "neck" };
+type Props = {
+  kind: ChallengeKind;
+  onBack: () => void;
+  preset?: "neck";
+  /** Set up on the Défis card (Trouve la gamme): the game starts at once, and leaving it goes back to the library. */
+  autoStart?: boolean;
+};
 type Phase = "setup" | "rotate" | "running" | "done"; // rotate: whole-neck game waiting for landscape
 
 const TITLES: Record<ChallengeKind, string> = { degree: "Trouve le degré", scale: "Trouve la gamme", chord: "Trouve l’accord de la tonalité" };
@@ -58,7 +65,7 @@ const TITLES: Record<ChallengeKind, string> = { degree: "Trouve le degré", scal
 const degreesFound = (cells: Cell[]) => new Set(cells.map((c) => c.label)).size;
 
 /** “Trouve le degré” / “Trouve la gamme”: fill a position by playing (mic) or touching the notes. */
-export function FindChallenge({ kind, onBack, preset }: Props) {
+export function FindChallenge({ kind, onBack, preset, autoStart }: Props) {
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -106,7 +113,8 @@ export function FindChallenge({ kind, onBack, preset }: Props) {
   // Games with the player's own settings (src/challenge/games.ts): Trouve la gamme, Perso.
   const customGames = CUSTOM_GAMES[kind];
   const [customId, setCustomId] = useState<string | null>(null);
-  const [customOpts, setCustomOpts] = useState<Record<string, ChallengeOptions>>({});
+  // Remembered (E9) and shared with the Défis library card, which opens with the same settings.
+  const [customOpts, setCustomOpts] = usePref<Record<string, ChallengeOptions>>(`challenge:${kind}`, "custom", {}, (v) => typeof v === "object" && !Array.isArray(v));
   const customOf = (g: CustomGame): ChallengeOptions => customOpts[g.id] ?? { ...DEFAULT_CHALLENGE, rounds: g.defaultRounds, ...g.preset };
   const setCustom = (g: CustomGame, o: ChallengeOptions) => setCustomOpts((m) => ({ ...m, [g.id]: o }));
   // A single game is always open; with several, none until one is chosen.
@@ -381,13 +389,21 @@ export function FindChallenge({ kind, onBack, preset }: Props) {
     else start();
   };
 
+  // Back to the game's settings: on its own page — or, set up on the Défis card, back to the library.
+  const backRef = useRef(onBack);
+  backRef.current = onBack;
+  const toSetup = useCallback(() => (autoStart ? backRef.current() : setPhase("setup")), [autoStart]);
   const stop = useCallback(() => {
     timers.current.forEach(clearTimeout);
     timers.current = [];
     pausedAtRef.current = null;
     setSuspended(false);
-    setPhase("setup");
-  }, []);
+    toSetup();
+  }, [toSetup]);
+  // Started from the Défis card: straight into the game.
+  useEffect(() => {
+    if (autoStart) requestStart();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // FS-36: pressing a tab during a round pauses it (the pause screen) and asks before leaving.
   useLeaveGuard(phase === "running", { pause: goAway, resume: comeBack, quit: stop });
 
@@ -547,7 +563,7 @@ export function FindChallenge({ kind, onBack, preset }: Props) {
           </View>
           <Text style={styles.rotateTitle}>{tr("Tourne ton téléphone")}</Text>
           <Text style={styles.rotateText}>{tr("Ce jeu affiche tout le manche : il démarre dès que l’écran est à l’horizontale.")}</Text>
-          <Pressable testID="challenge-rotate-cancel" onPress={() => setPhase("setup")} style={({ pressed }) => [styles.secondary, styles.rotateCancel, pressed && styles.pressed]}>
+          <Pressable testID="challenge-rotate-cancel" onPress={toSetup} style={({ pressed }) => [styles.secondary, styles.rotateCancel, pressed && styles.pressed]}>
             <Text style={styles.secondaryText}>{tr("Annuler")}</Text>
           </Pressable>
         </View>
@@ -702,7 +718,7 @@ export function FindChallenge({ kind, onBack, preset }: Props) {
             <ArrowClockwise size={20} color={colors.onBrandPrimary} weight="bold" />
             <Text style={styles.primaryText}>{tr("Rejouer")}</Text>
           </Pressable>
-          <Pressable testID="challenge-setup" onPress={() => setPhase("setup")} style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}>
+          <Pressable testID="challenge-setup" onPress={toSetup} style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}>
             <CaretLeft size={20} color={colors.onSurface} weight="bold" />
             <Text style={styles.secondaryText}>{tr("Retour aux jeux")}</Text>
           </Pressable>
@@ -736,168 +752,13 @@ export function FindChallenge({ kind, onBack, preset }: Props) {
     const g = sheet.target === "level" ? null : customGames.find((x) => x.id === sheet.target) ?? null;
     const o = g ? customOf(g) : opts;
     const set = (patch: Partial<ChallengeOptions>) => (g ? setCustom(g, { ...o, ...patch }) : setOpts({ ...opts, ...patch }));
-    switch (sheet.id) {
-      case "key":
-        return {
-          title: tr("Tonalité"),
-          hint: g ? tr("Une tonalité fixe sur la rosace, ou une nouvelle à chaque tour.") : undefined,
-          // FS-47: the key on the circle of fifths (like everywhere else), « Au hasard » below.
-          wheel: { rootPc: o.rootPc, nameOf, onPick: (pc) => set({ randomKey: false, rootPc: pc }) },
-          options: g
-            ? [
-                { id: "random", label: tr("Au hasard"), selected: o.randomKey && !o.naturalKeys },
-                { id: "random-nat", label: tr("Au hasard, sans ♯ ni ♭"), selected: o.randomKey && o.naturalKeys },
-              ]
-            : [],
-          onPick: (id) =>
-            id === "random"
-              ? set({ randomKey: true, naturalKeys: false })
-              : id === "random-nat"
-                ? set({ randomKey: true, naturalKeys: true })
-                : set({ randomKey: false, rootPc: Number(id.slice(3)) }),
-        };
-      case "natural":
-        return {
-          title: tr("Tonalité au hasard"),
-          options: [
-            { id: "all", label: tr("Les 12 tonalités"), selected: !o.naturalKeys },
-            { id: "nat", label: tr("Sans ♯ ni ♭ (C D E F G A B)"), selected: o.naturalKeys },
-          ],
-          onPick: (id) => set({ naturalKeys: id === "nat" }),
-        };
-      case "context":
-        return {
-          title: tr("Tonalité majeure ou mineure"),
-          options: [
-            ...DEGREE_SCALES.map((id) => ({ id, label: tr(scaleOf(id).name), selected: !o.contextRandom && o.scaleId === id })),
-            { id: "random", label: tr("Majeur / mineur au hasard"), selected: o.contextRandom },
-          ],
-          onPick: (id) => set(id === "random" ? { contextRandom: true } : { scaleId: id, contextRandom: false }),
-        };
-      case "degrees":
-        return {
-          title: tr("Degrés"),
-          hint: tr("Chaque tour demande un autre degré, tiré parmi ceux choisis."),
-          multi: true,
-          options: scaleOf(o.scaleId).intervals.map((iv) => {
-            const n = String(iv.num);
-            return { id: n, label: n === "1" ? tr("Tonique (1)") : o.contextRandom ? n : prettyLabel(labelOfNum(o.scaleId, n)), selected: o.degrees.includes(n) };
-          }),
-          onPick: (n) => {
-            const has = o.degrees.includes(n);
-            if (has && o.degrees.length === 1) return;
-            set({ degrees: has ? o.degrees.filter((x) => x !== n) : [...o.degrees, n] });
-          },
-        };
-      case "scope":
-        return {
-          title: tr("Zone"),
-          options: [
-            { id: "position", label: tr("Une position"), selected: o.scope === "position" },
-            { id: "neck", label: tr("Tout le manche"), selected: o.scope === "neck" },
-          ],
-          onPick: (id) => set({ scope: id as ChallengeOptions["scope"] }),
-        };
-      case "position":
-        return {
-          title: tr("Position"),
-          options: [
-            ...[0, 1, 2, 3, 4].map((p) => ({ id: String(p), label: tr("Pos. {n}", { n: p + 1 }), selected: o.position === p })),
-            { id: "-2", label: tr("1 → 5"), selected: o.position === -2 },
-            { id: "-1", label: tr("Au hasard"), selected: o.position === -1 },
-          ],
-          onPick: (id) => set({ position: Number(id) }),
-        };
-      case "hideTonic":
-        return {
-          title: tr("Tonique"),
-          hint: tr("Les toniques affichées servent de repère quand elles ne sont pas demandées."),
-          options: [
-            { id: "show", label: tr("Tonique affichée"), selected: !o.hideTonic },
-            { id: "hide", label: tr("Tonique cachée"), selected: o.hideTonic },
-          ],
-          onPick: (id) => set({ hideTonic: id === "hide" }),
-        };
-      case "scales":
-        return {
-          title: tr("Gammes"),
-          hint: o.rounds > 1 ? tr("Une gamme différente à chaque tour, tirée parmi celles choisies.") : tr("La gamme est tirée parmi celles choisies."),
-          multi: true,
-          options: SCALE_CHOICES.map((id) => ({ id, label: tr(scaleOf(id).name), selected: o.scales.includes(id) })),
-          onPick: (id) => {
-            const has = o.scales.includes(id);
-            if (has && o.scales.length === 1) return;
-            set({ scales: has ? o.scales.filter((x) => x !== id) : [...o.scales, id] });
-          },
-        };
-      case "cadences":
-        return {
-          title: tr("Progressions d’accords"),
-          hint: tr("Les accords sont tirés des progressions d’accords choisies."),
-          multi: true,
-          options: CADENCES.flatMap((grp) => grp.items.map((c) => ({ id: c.id, label: `${tr(c.name)} · ${c.roman}`, selected: o.cadences.includes(c.id) }))),
-          onPick: (id) => {
-            const has = o.cadences.includes(id);
-            if (has && o.cadences.length === 1) return;
-            set({ cadences: has ? o.cadences.filter((x) => x !== id) : [...o.cadences, id] });
-          },
-        };
-      case "cadenceOrder":
-        return {
-          title: tr("Ordre des accords"),
-          options: [
-            { id: "order", label: tr("Dans l’ordre de la progression"), selected: o.cadenceOrder === "order" },
-            { id: "mix", label: tr("Mélangés"), selected: o.cadenceOrder === "mix" },
-          ],
-          onPick: (id) => set({ cadenceOrder: id as ChallengeOptions["cadenceOrder"] }),
-        };
-      case "order":
-        return {
-          title: tr("Ordre"),
-          options: [
-            { id: "free", label: tr("Libre"), selected: o.order === "free" },
-            { id: "up", label: tr("Montant (grave → aigu)"), selected: o.order === "up" },
-          ],
-          onPick: (id) => set({ order: id as ChallengeOptions["order"] }),
-        };
-    }
+    if (g) return customSheet(sheet.id, o, set, nameOf);
+    // The level games: the key only (fixed on the wheel, or « Au hasard » without ♯ / ♭).
+    return customSheet(sheet.id, o, set, nameOf, false);
   };
 
   /** The pastille of a setting of a custom game. */
-  const customPill = (g: CustomGame, o: ChallengeOptions, id: ChallengeSetting): Pill | null => {
-    const open = () => setSheet({ target: g.id, id });
-    switch (id) {
-      case "key":
-        return { id, onPress: open, label: o.randomKey ? (o.naturalKeys ? tr("Tonalité : hasard, sans ♯ ni ♭") : tr("Tonalité : hasard")) : tr("Tonalité {k}", { k: nameOf(o.rootPc) }) };
-      case "context":
-        return { id, onPress: open, label: o.contextRandom ? tr("Majeur / mineur : hasard") : tr(scaleOf(o.scaleId).name) };
-      case "degrees":
-        return {
-          id,
-          onPress: open,
-          label: tr("Degrés {list}", { list: o.degrees.map((n) => (o.contextRandom ? n : prettyLabel(labelOfNum(o.scaleId, n)))).join(" · ") }),
-        };
-      case "scope":
-        return { id, onPress: open, label: o.scope === "neck" ? tr("Tout le manche") : tr("Une position") };
-      case "position":
-        if (kind === "degree" && o.scope === "neck") return null;
-        return {
-          id,
-          onPress: open,
-          label: o.position === -1 ? tr("Position : hasard") : o.position === -2 ? tr("Positions 1 → 5") : tr("Position {n}", { n: o.position + 1 }),
-        };
-      case "hideTonic":
-        return { id, onPress: open, label: o.hideTonic ? tr("Tonique cachée") : tr("Tonique affichée") };
-      case "scales":
-        return { id, onPress: open, label: o.scales.length === 1 ? tr(scaleOf(o.scales[0]).name) : tr("{n} gammes", { n: o.scales.length }) };
-      case "order":
-        return { id, onPress: open, label: o.order === "up" ? tr("Du grave à l’aigu") : tr("Ordre libre") };
-      case "cadences":
-        return { id, onPress: open, label: o.cadences.length === 1 ? tr(cadenceById(o.cadences[0]).name) : tr("{n} progressions", { n: o.cadences.length }) };
-      case "cadenceOrder":
-        return { id, onPress: open, label: o.cadenceOrder === "order" ? tr("Dans l’ordre") : tr("Mélangés") };
-    }
-  };
+  const customPill = (g: CustomGame, o: ChallengeOptions, id: ChallengeSetting): Pill | null => customPillOf(kind, o, id, () => setSheet({ target: g.id, id }), nameOf);
 
   // Levels: every game keeps its description; the selected one opens with its settings, its rounds and the Start button.
   const levelSetup = level ? (

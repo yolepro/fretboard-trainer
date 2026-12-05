@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.93.0 — Défis › Trouve la gamme : ses réglages (tonalité, gammes, ordre, position, tours) dans sa carte de la page des défis, comme les autres jeux — Démarrer lance directement le jeu, et en sortir ramène aux défis ; réglages mémorisés et communs avec la page du défi
 // 1.92.0 — Médiator et doigtés (FS-85) dans tous les exercices de S’exercer : sens du médiator partout (aller-retour strict) ; Arpèges à 4 sons : doigtés de la position et trois jeux de médiator au choix — aller-retour strict, sweep, économie ; les exercices qui se déplacent le long du manche (horizontaux, triades sur 2 cordes, paires de triades) : médiator seulement, sans « Doigtés »
 // 1.91.1 — Doigtés et sens du médiator (FS-85) étendus à toutes les gammes sur une position : par tierces, par triades, par arpèges 7e diatoniques, gammes brisées par 3 et par 4 (et ton motif) — mêmes doigts que la position, aller-retour strict (chaque boucle a un nombre pair de notes) ; répétitions de notes inchangées
 // 1.91.0 — Sens du médiator (FS-85) : séparé des doigtés — affiché avec les noms, les degrés ou les doigts, en portrait comme en paysage (sous la portée, sans tablature) ; réglage « Sens du médiator » dans Réglages › Exercices et dans la feuille d’affichage de S’exercer ; la légende ne montre que ce qui est affiché
@@ -226,4 +227,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.92.0";
+export const APP_VERSION = "1.93.0";

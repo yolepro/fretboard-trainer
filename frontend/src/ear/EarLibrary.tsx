@@ -10,6 +10,11 @@ import { SCALES, STRING_LABELS } from "@/src/music/theory";
 import { useResultsVersion } from "@/src/results";
 import { storage } from "@/src/utils/storage";
 import { tr } from "@/src/i18n";
+import { useSettings } from "@/src/settings";
+import { usePref } from "@/src/prefs";
+import { CUSTOM_GAMES, type ChallengeSetting } from "@/src/challenge/games";
+import { customPill, customSheet } from "@/src/challenge/customSettings";
+import { DEFAULT_CHALLENGE, challengeBestKey, type ChallengeBest, type ChallengeOptions } from "@/src/challenge/rounds";
 import { useRevealOnOpen } from "@/src/components/useRevealOnOpen";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 
@@ -46,7 +51,8 @@ type Props = {
   countOf: (g: EarGame) => number;
   setCountOf: (g: EarGame, n: number) => void;
   onStart: (g: EarGame) => void;
-  onChallenge: (c: "degree" | "scale" | "chord", gameId: string) => void; // Trouve le degré / Trouve la gamme: their own screen
+  /** Trouve le degré / l’accord: their own screen; Trouve la gamme: set up on its card, `auto` = straight into the game. */
+  onChallenge: (c: "degree" | "scale" | "chord", gameId: string, auto?: boolean) => void;
   levelOf: (g: EarGame) => ChordLevel; // quizzes (Reconnais l’accord, l’intervalle): the level chosen
   setLevelOf: (g: EarGame, l: ChordLevel) => void;
   perm: "unknown" | "granted" | "ask" | "blocked";
@@ -162,6 +168,15 @@ export function EarLibrary({ openId, focusId, onOpen, optsOf, setOptsOf, countOf
             {/* Landscape: 2 columns, like Explorer. */}
             <View style={[styles.cards, landscape && styles.cardsWide]} onLayout={reveal.at(`cards:${fam.id}`, `fam:${fam.id}`)}>
             {EAR_GAMES.filter((g) => g.family === fam.id && !g.off).map((g) => {
+              if (g.kind === "challenge" && g.challenge === "scale") {
+                // Trouve la gamme: its settings in its card, like the other games (no page of its own before playing).
+                const on = g.id === openId;
+                return (
+                  <View key={g.id} style={landscape && styles.cardWide} onLayout={reveal.at(g.id, `cards:${fam.id}`)}>
+                    <ScaleChallengeCard testID={`defi-${g.id}`} name={tr(g.name)} meta={tr(g.meta)} aside={<InputIcons input={g.input} />} open={on} onToggle={() => onOpen(on ? null : g.id)} onStart={() => onChallenge("scale", g.id, true)} />
+                  </View>
+                );
+              }
               if (g.kind === "challenge") {
                 return (
                   <View key={g.id} style={landscape && styles.cardWide} onLayout={reveal.at(g.id, `cards:${fam.id}`)}>
@@ -282,3 +297,53 @@ const useStyles = makeStyles((c) => ({
   permBtn: { marginTop: spacing.sm, height: 44, borderRadius: radius.pill, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },
   permBtnText: { fontFamily: fonts.display, fontSize: 14, fontWeight: "700", color: c.onBrandPrimary },
 }));
+
+/**
+ * The « Trouve la gamme » card: key, scales, order, position and rounds set right here (the same settings, remembered,
+ * as on the challenge's own page), then Démarrer goes straight into the game.
+ */
+function ScaleChallengeCard({ testID, name, meta, aside, open, onToggle, onStart }: { testID: string; name: string; meta: string; aside: React.ReactNode; open: boolean; onToggle: () => void; onStart: () => void }) {
+  const styles = useStyles();
+  const { nameOf } = useSettings();
+  const game = CUSTOM_GAMES.scale[0];
+  const [all, setAll] = usePref<Record<string, ChallengeOptions>>("challenge:scale", "custom", {}, (v) => typeof v === "object" && !Array.isArray(v));
+  const o: ChallengeOptions = all[game.id] ?? { ...DEFAULT_CHALLENGE, rounds: game.defaultRounds, ...game.preset };
+  const set = (patch: Partial<ChallengeOptions>) => setAll((m) => ({ ...m, [game.id]: { ...o, ...patch } }));
+  const [sheetId, setSheetId] = useState<ChallengeSetting | null>(null);
+  const [best, setBest] = useState<ChallengeBest | null>(null);
+  const resultsV = useResultsVersion();
+  useEffect(() => {
+    if (!open) return;
+    storage.getItem(challengeBestKey("scale", game.id, o.rounds), null).then((v) => {
+      try {
+        setBest(typeof v === "string" ? (JSON.parse(v) as ChallengeBest) : null);
+      } catch {
+        setBest(null);
+      }
+    });
+  }, [open, o.rounds, resultsV, game.id]);
+  const pills = open ? game.edit.map((id) => customPill("scale", o, id, () => setSheetId(id), nameOf)).filter((p): p is Pill => !!p) : [];
+  return (
+    <>
+      <GameCard
+        testID={testID}
+        name={name}
+        meta={meta}
+        aside={aside}
+        open={open}
+        onToggle={onToggle}
+        pills={pills}
+        countLabel={tr("Tours")}
+        counts={game.rounds}
+        count={o.rounds}
+        onCount={(n) => set({ rounds: n })}
+        extra={o.rounds > 1 && o.scales.length < 2 ? <Text style={styles.small}>{tr("Choisis au moins 2 gammes pour qu’elles changent à chaque tour.")}</Text> : null}
+        record={open && best ? tr("Record ({n} tours) : {time}", { n: o.rounds, time: formatTime(best.timeMs) }) : null}
+        startTestID="challenge-start"
+        startLabel={tr("Démarrer · {name}", { name })}
+        onStart={onStart}
+      />
+      <OptionSheet def={sheetId ? customSheet(sheetId, o, set, nameOf) : null} onClose={() => setSheetId(null)} />
+    </>
+  );
+}
