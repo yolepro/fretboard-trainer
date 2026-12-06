@@ -1,23 +1,19 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CaretLeft, Play, Repeat, Stop } from "phosphor-react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { useKeepAwakeWhile } from "@/src/keepAwake";
-import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { Chip, ChipRow, SectionLabel } from "@/src/components/Chip";
 import { Fretboard, fitScale, type ChordMark } from "@/src/components/Fretboard";
 import { KeyWheel } from "@/src/components/KeyWheel";
 import { NeckArrows } from "@/src/components/NeckArrows";
-import { Pill, PillRow } from "@/src/components/Pill";
+import { Pill } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
-import { StudioBackground } from "@/src/components/StudioBackground";
+import { ExerciseFrame } from "@/src/components/ExerciseFrame";
 import { playNote } from "@/src/audio/sampler";
 import { RATE as PAD_RATE, playPads, synthPads, type PadPlayback } from "@/src/audio/pad";
 import { useGroove } from "@/src/audio/groove";
 import { addMetronome, withCountIn } from "@/src/audio/backing";
-import { PlayTempo } from "@/src/components/PlayTempo";
-import { GroovePicker, grooveLabel, type GrooveValue } from "@/src/components/GroovePicker";
+import { grooveLabel, type GrooveValue } from "@/src/components/GroovePicker";
 import { resumeWebAudio } from "@/src/audio/webAudio";
 import { CADENCES } from "@/src/music/cadences";
 import { guideChords, guideProgById, twoStringVoicings } from "@/src/music/guides";
@@ -36,7 +32,6 @@ import {
   type ImproTargets,
 } from "@/src/music/impro";
 import { boxVariant, cellKey, hasFullSecond, pcOf, scaleBoxes, SCALES, TUNING, type BoxWindow, type DegreeKey } from "@/src/music/theory";
-import { usesNativeTabs } from "@/src/navigation";
 import { useSettings, useKeyNames, useChordSym } from "@/src/settings";
 import { SHARED, usePref, okGroove, okPc, okTempo, oneOf } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
@@ -54,13 +49,10 @@ const ROLE_COLOR: Record<string, "degreeRoot" | "degree3rd" | "degree5th" | "deg
  * chord's targets ringed in amber, the notes that come in (dashed) and the ones that go (faded).
  */
 export function ImproScreen({ onBack }: { onBack: () => void }) {
-  const insets = useSafeAreaInsets();
   const styles = useStyles();
   const { colors } = useTheme();
-  const { settings, update } = useSettings();
+  const { settings } = useSettings();
   const sym = useChordSym();
-  const { width, height } = useWindowDimensions();
-  const landscape = width > height;
 
   const [keyPc, setKeyPc] = usePref<number>(SHARED, "key", 0, okPc);
   const nameOf = useKeyNames(keyPc);
@@ -70,8 +62,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   const [targets, setTargets] = usePref<ImproTargets>("impro", "targets", "arp", oneOf<ImproTargets>(["arp", "guides"]));
   const [antic, setAntic] = usePref<number>("impro", "antic", 1, (n) => (ANTICIPATIONS as readonly number[]).includes(n));
   const [bars, setBars] = usePref<number>("impro", "bars", 2, (n) => IMPRO_BARS.includes(n));
-  const show = settings.labelMode;
-  const setShow = (v: "degree" | "note") => update({ labelMode: v });
+  const show = settings.labelMode; // Affichage (« Aa ») or Réglages
   const [sheet, setSheet] = useState<"prog" | "settings" | null>(null);
   const [at, setAt] = useState(0);
   const [left, setLeft] = useState(99); // the beats left in the chord heard (this one included)
@@ -264,11 +255,6 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   const progPill = <Pill testID="pill-impro-prog" label={tr(prog.name)} onPress={() => setSheet("prog")} />;
   const settingsLabel = [mode === "chord" ? tr("Gamme par accord") : tr("Gamme parente"), targets === "arp" ? tr("Arpège") : tr("Notes guides"), tr("{n} mes.", { n: bars })].join(" · ");
   const settingsPill = <Pill testID="pill-impro-settings" label={settingsLabel} onPress={() => setSheet("settings")} />;
-  const playBtn = (small: boolean) => (
-    <Pressable testID="impro-play" onPress={play} style={({ pressed }) => [styles.playRound, small && styles.playSmall, pressed && styles.pressed]} accessibilityLabel={playing ? tr("Arrêter") : tr("Écouter")}>
-      {playing ? <Stop size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" /> : <Play size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" />}
-    </Pressable>
-  );
   const targetText = (c: ImproChord) => {
     const t = targetsOf(c, targets);
     return [...t.entries()].map(([pc, role]) => (
@@ -293,10 +279,11 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
         <Text style={styles.small}>{tr("Cibles")} : </Text>
         {targetText(cur)}
       </Text>
-      {mode === "chord" && avoid.length ? (
+      {mode === "chord" ? (
+        // Always there in « Par accord » (« aucune » when none): the neck does not jump from chord to chord.
         <Text style={styles.curTargets}>
           <Text style={styles.small}>{tr("À éviter")} : </Text>
-          <Text style={styles.avoid}>{avoid.map((pc) => `${nameOf(pc)} (${degreeOver(cur, pc)})`).join("  ")}</Text>
+          {avoid.length ? <Text style={styles.avoid}>{avoid.map((pc) => `${nameOf(pc)} (${degreeOver(cur, pc)})`).join("  ")}</Text> : <Text style={styles.small}>{tr("aucune")}</Text>}
         </Text>
       ) : null}
       <Text style={styles.hintInline}>
@@ -443,123 +430,70 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
             <Chip key={b} testID={`impro-bars-${b}`} label={String(b)} selected={bars === b} onPress={() => setBars(b)} />
           ))}
         </ChipRow>
-        <SectionLabel>{tr("Sur le manche")}</SectionLabel>
-        <ChipRow testID="impro-show">
-          <Chip testID="impro-show-degree" label={tr("Degrés (3, ♭7…)")} selected={show === "degree"} onPress={() => setShow("degree")} />
-          <Chip testID="impro-show-note" label={tr("Noms des notes")} selected={show === "note"} onPress={() => setShow("note")} />
-        </ChipRow>
         <Text style={styles.hint}>{tr("Les cibles en couleur, les autres notes de la gamme en gris avec leur nom sur l’accord (9, 11, 13…).")}</Text>
       </Sheet>
     </>
   );
-  const back = (
-    <Pressable testID="impro-back" onPress={onBack} style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]} accessibilityLabel={tr("S’exercer")} hitSlop={6}>
-      <CaretLeft size={20} color={colors.onSurface} weight="bold" />
-    </Pressable>
-  );
-  const transport = (
-    <View style={styles.transport}>
-      <Pressable testID="impro-loop" onPress={() => setLoop(!loop)} style={[styles.smallBtn, loop && styles.smallBtnOn]} accessibilityLabel={tr("Boucle")}>
-        <Repeat size={18} color={loop ? colors.brandPrimary : colors.onSurfaceTertiary} weight="bold" />
-      </Pressable>
-      <PlayTempo
-        testID="impro-tempo"
-        compact={landscape}
-        bpm={tempo}
-        onBpm={setTempo}
-        loop={loop}
-        onLoop={setLoop}
-        metronome={metronome}
-        onMetronome={setMetronome}
-        count={count}
-        sub={preparing || g.preparing ? tr("Préparation…") : groove.style !== "none" ? grooveLabel(groove) : tr("Basse + 3ce et 7e")}
-      />
-      <GroovePicker value={groove} onChange={setGroove} noneName="Nappe" testID="impro-groove" variant={landscape ? "compact" : "button"} />
-    </View>
-  );
-  const title = tr("Impro sur une cadence");
-
-  if (landscape) {
-    const availW = width - insets.left - insets.right - 2 * spacing.lg;
-    const sideW = Math.round(Math.max(230, availW * 0.3));
-    const leftW = availW - sideW - spacing.md;
-    return (
-      <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="impro-screen">
-        <StudioBackground />
-        <View style={[styles.header, styles.headerLand, { paddingTop: insets.top + spacing.xs, paddingRight: LANDSCAPE_NAV_W + spacing.md }]}>
-          {back}
-          <Text style={[styles.title, styles.titleLand]} numberOfLines={1}>
-            {title}
-          </Text>
-          <View style={{ flex: 1 }} />
-          {transport}
-          {playBtn(true)}
-        </View>
-        <View style={[styles.body, { paddingBottom: insets.bottom + spacing.sm }]}>
-          <View style={{ width: leftW, gap: spacing.sm }}>
+  return (
+    <ExerciseFrame
+      testID="impro"
+      title={tr("Impro sur une cadence")}
+      onBack={onBack}
+      backLabel={tr("S’exercer")}
+      display={{ labels: true, symbols: true }}
+      transport={{
+        tempo,
+        onTempo: setTempo,
+        loop,
+        onLoop: setLoop,
+        metronome,
+        onMetronome: setMetronome,
+        count,
+        sub: preparing || g.preparing ? tr("Préparation…") : groove.style !== "none" ? grooveLabel(groove) : tr("Basse + 3ce et 7e"),
+        groove,
+        onGroove: setGroove,
+        noneName: "Nappe",
+        playing,
+        onPlay: play,
+        testID: "impro",
+      }}
+      pills={
+        <>
+          {keyPill}
+          {progPill}
+          {settingsPill}
+        </>
+      }
+      portrait={(contentW) => (
+        <>
+          {timeline(contentW, false)}
+          {current}
+          <View style={styles.bleed}>{fretboard(1, 30)}</View>
+          {nextBox}
+        </>
+      )}
+      landscape={(leftW, sideW) => ({
+        left: (
+          <>
             {current}
             {fretboard(fitScale(leftW, 12), 26)}
-            <View style={styles.sidePills}>
-              {keyPill}
-              {progPill}
-              {settingsPill}
-            </View>
-          </View>
-          <ScrollView style={{ width: sideW }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
+          </>
+        ),
+        side: (
+          <>
             {timeline(sideW, true)}
             {nextBox}
-          </ScrollView>
-        </View>
-        {sheets}
-      </View>
-    );
-  }
-
-  const contentW = width - insets.left - insets.right - 2 * spacing.lg;
-  return (
-    <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="impro-screen">
-      <StudioBackground />
-      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-        {back}
-        <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-          {title}
-        </Text>
-      </View>
-      <PillRow testID="impro-pills">
-        {keyPill}
-        {progPill}
-        {settingsPill}
-      </PillRow>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {timeline(contentW, false)}
-        {current}
-        <View style={styles.bleed}>{fretboard(1, 30)}</View>
-        {nextBox}
-      </ScrollView>
-      <View style={[styles.bottom, { paddingBottom: (usesNativeTabs ? insets.bottom : 0) + spacing.sm }]}>
-        <View style={styles.playbar}>
-          {transport}
-          <View style={{ flex: 1 }} />
-          {playBtn(false)}
-        </View>
-      </View>
-      {sheets}
-    </View>
+          </>
+        ),
+      })}
+      sheets={sheets}
+    />
   );
 }
 
 const useStyles = makeStyles((c) => ({
-  screen: { flex: 1, backgroundColor: c.surface },
-  header: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.md, minHeight: 48 },
-  headerLand: { gap: spacing.sm, paddingBottom: spacing.xs },
-  backBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
-  title: { flex: 1, fontFamily: fonts.display, fontSize: 21, fontWeight: "700", color: c.onSurface },
-  titleLand: { flexGrow: 0, flexShrink: 1, flexBasis: "auto", fontSize: 16 },
-  content: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.lg, gap: spacing.sm },
   bleed: { marginHorizontal: -spacing.lg },
-  body: { flex: 1, flexDirection: "row", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
   timeline: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
-  sidePills: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
   step: { minWidth: 0, height: 58, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 2 },
   stepRow: { height: 34, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 6, gap: 4 },
   stepOn: { borderColor: c.brandPrimary, borderWidth: 2, backgroundColor: "#2A2215" },
@@ -583,12 +517,5 @@ const useStyles = makeStyles((c) => ({
   hintStrong: { color: c.onSurfaceSecondary },
   avoid: { color: "#FF8A8D" },
   hintInline: { fontFamily: fonts.text, fontSize: 11.5, color: c.onSurfaceTertiary, lineHeight: 16 },
-  bottom: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
-  playbar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(28,30,36,0.80)" },
-  transport: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  smallBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "transparent" },
-  smallBtnOn: { borderColor: c.brandPrimary },
-  playRound: { width: 48, height: 48, borderRadius: 24, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },
-  playSmall: { width: 40, height: 40, borderRadius: 20 },
   pressed: { opacity: 0.85 },
 }));
