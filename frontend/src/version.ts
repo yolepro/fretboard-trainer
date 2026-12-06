@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.96.1 — Socle d’exercice (FS-61) : en paysage, les pastilles de réglage restent visibles sous le manche — c’est le contenu au-dessus qui défile quand la colonne est trop haute (Impro les faisait passer sous l’écran)
 // 1.96.0 — Socle d’exercice commun (FS-61, étape 1) : en-tête, barre de lecture et cadre d’écran partagés, d’abord sur Impro sur une cadence et Les notes guides ; le titre s’affiche de nouveau en paysage ; nouveau bouton « Aa » (Affichage) dans l’en-tête : Noms / Degrés et notation des accords sans quitter l’exercice (réglages globaux) ; Impro : la ligne « À éviter » garde sa place, le manche ne saute plus d’un accord à l’autre
 // 1.95.1 — Rythmiques Jazz / Rock en boucle : la guitare d’accompagnement ne s’arrête plus après quelques tours quand elle est jouée en direct (web, ou échantillons pas encore prêts) — chaque tour est relancé avec elle au lieu de laisser basse et batterie boucler seules (Impro, Notes guides, Progressions, Shell voicings…)
 // 1.95.0 — Impro sur une cadence (FS-43) : la note de départ de la gamme cerclée de blanc (le mode de l’accord, ou la tonique de la gamme parente) ; « Par accord » : les notes à éviter en rouge sur le manche et sous l’accord (un demi-ton au-dessus d’une note de l’accord ; le dominant garde ♭9, ♯9, ♭13) ; message dans les réglages quand les modes ont les notes de la gamme parente (II-V-I majeur…)
@@ -233,4 +234,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.96.0";
+export const APP_VERSION = "1.96.1";

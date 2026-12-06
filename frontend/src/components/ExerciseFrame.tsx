@@ -228,10 +228,13 @@ export function ExerciseFrame({ testID, title, onBack, backLabel, display, trans
         <StudioBackground />
         {header(transport ? <PlayBar landscape {...transport} /> : null)}
         <View style={[styles.body, { paddingBottom: insets.bottom + spacing.sm }]}>
-          <ScrollView style={{ width: leftW, flexGrow: 0 }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
-            {left}
+          {/* The left column scrolls when it is too tall; its pills stay in view under it. */}
+          <View style={{ width: leftW, gap: spacing.sm }}>
+            <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
+              {left}
+            </ScrollView>
             <View style={styles.sidePills}>{pills}</View>
-          </ScrollView>
+          </View>
           <ScrollView style={{ width: sideW, flexGrow: 0 }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
             {side}
           </ScrollView>
