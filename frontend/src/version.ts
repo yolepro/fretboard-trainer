@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.95.1 — Rythmiques Jazz / Rock en boucle : la guitare d’accompagnement ne s’arrête plus après quelques tours quand elle est jouée en direct (web, ou échantillons pas encore prêts) — chaque tour est relancé avec elle au lieu de laisser basse et batterie boucler seules (Impro, Notes guides, Progressions, Shell voicings…)
 // 1.95.0 — Impro sur une cadence (FS-43) : la note de départ de la gamme cerclée de blanc (le mode de l’accord, ou la tonique de la gamme parente) ; « Par accord » : les notes à éviter en rouge sur le manche et sous l’accord (un demi-ton au-dessus d’une note de l’accord ; le dominant garde ♭9, ♯9, ♭13) ; message dans les réglages quand les modes ont les notes de la gamme parente (II-V-I majeur…)
 // 1.94.0 — S’exercer › Harmonie jazz › Impro sur une cadence (FS-43) : les accords d’une progression en boucle (Jazz, Rock ou nappe), la gamme sur une position, les notes cibles de l’accord en couleur ; gamme par accord (modes, mixolydien ♭9 ♭13 sur le V mineur) ou gamme parente ; cibles arpège 1-3-5-7 ou notes guides 3-7 ; anticipation réglable (1, 2 temps, 1 mesure) : cibles suivantes cerclées en orange, notes qui arrivent en pointillés, celles qui partent estompées
 // 1.93.2 — Défis : « Trouve le degré de l’accord » désactivé (rangé dans « Bientôt », grisé)
@@ -231,4 +232,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.95.0";
+export const APP_VERSION = "1.95.1";

@@ -201,7 +201,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
     // The count-in (Réglages › Exercices), mixed into the sound: first pass only — the loop then starts on the chords.
     const r = renderSwing({ style: backing === "rock" ? "rock" : "swing", chords: part, tempo, metronome, volume: settings.volume, countIn: first ? settings.countIn : 0 });
     const pre = r.countInMs;
-    const nativeLoop = loop && from === 0 && !pre;
+    const nativeLoop = loop && from === 0 && !pre && (r.guitarMixed || !groove.guitar); // the live guitar (web): each pass restarted
     const durationMs = Math.ceil(total / 4) * barMs;
     const p = await playPads(r.mix, nativeLoop, () => {
       if (my !== token.current) return;

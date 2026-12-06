@@ -107,8 +107,10 @@ export function useGroove() {
     const r = ready ?? swingSpec(o.countIn ?? 0);
     let loopMix: ReturnType<typeof renderSwing> | undefined;
     const pre = r.countInMs;
-    // Looping natively only without a count-in: the count-in is heard once, the next passes start on the chords.
-    const nativeLoop = o.loop && from === 0 && !pre;
+    // Looping natively only without a count-in (it is heard once, the next passes start on the chords), and only when
+    // the guitar is in the mix: played live (web, or the samples not decoded yet), it is scheduled one pass at a time,
+    // so each pass is started again — else the bass and drums looped on alone after the first passes.
+    const nativeLoop = o.loop && from === 0 && !pre && (r.guitarMixed || !o.guitar);
     const durationMs = Math.ceil(total / 4) * 4 * beat;
     const p = await playPads(
       r.mix,
