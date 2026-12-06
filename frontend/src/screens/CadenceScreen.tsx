@@ -372,7 +372,7 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
         <View style={[styles.body, { paddingBottom: insets.bottom + spacing.sm }]}>
           <ScrollView style={{ width: leftW, flexGrow: 0 }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
             {fretboard(fitScale(leftW, 15), 26)}
-            <View style={styles.sidePills}>{pills}</View>
+            <PillRow inset={false} testID="pills-land">{pills}</PillRow>
             {chordInfo}
             <Text style={styles.muted}>
               {cad.roman} · {tr(styleDef.meta)}
@@ -427,7 +427,6 @@ const useStyles = makeStyles((c) => ({
   headerLand: { gap: spacing.sm, paddingBottom: spacing.xs },
   titleLand: { flexGrow: 0, flexShrink: 1, flexBasis: "auto", fontSize: 17 },
   body: { flex: 1, flexDirection: "row", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
-  sidePills: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
   chipsCol: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
   chordRow: { height: 36, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.sm },
   chordNameRow: { fontSize: 15 },

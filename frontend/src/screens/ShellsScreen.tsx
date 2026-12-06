@@ -452,11 +452,11 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
           <View style={{ width: leftW, gap: spacing.sm }}>
             {current}
             {fretboard(fitScale(leftW, 15), 26)}
-            <View style={styles.sidePills}>
+            <PillRow inset={false} testID="pills-land">
               {keyPill}
               {progPill}
               {settingsPill}
-            </View>
+            </PillRow>
           </View>
           <ScrollView style={{ width: sideW }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
             {timeline(sideW, true)}
@@ -512,7 +512,6 @@ const useStyles = makeStyles((c) => ({
   bleed: { marginHorizontal: -spacing.lg },
   body: { flex: 1, flexDirection: "row", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
   timeline: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
-  sidePills: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
   step: { minWidth: 0, height: 52, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 2 },
   stepRow: { height: 34, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 6, gap: 4 },
   stepOn: { borderColor: c.brandPrimary, borderWidth: 2, backgroundColor: "#2A2215" },

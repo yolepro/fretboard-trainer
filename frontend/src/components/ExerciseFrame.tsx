@@ -204,7 +204,7 @@ export function ExerciseFrame({ testID, title, onBack, backLabel, info, transpor
             <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
               {left}
             </ScrollView>
-            <View style={styles.sidePills}>{pills}</View>
+            <PillRow inset={false} testID="pills-land">{pills}</PillRow>
           </View>
           <ScrollView style={{ width: sideW, flexGrow: 0 }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
             {side}
@@ -243,7 +243,6 @@ const useStyles = makeStyles((c) => ({
   titleLand: { fontSize: 16 },
   content: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.lg, gap: spacing.sm },
   body: { flex: 1, flexDirection: "row", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
-  sidePills: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
   bottom: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
   bar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(28,30,36,0.80)" },
   inline: { flexDirection: "row", alignItems: "center", gap: spacing.sm, flexShrink: 0 },

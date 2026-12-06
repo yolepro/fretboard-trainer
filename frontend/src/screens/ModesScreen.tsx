@@ -559,10 +559,10 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
             {fretboard(fitScale(leftW, 12), 26)}
             {formulaRow}
             {/* The key and the settings, under the degrees. */}
-            <View style={styles.sidePills}>
+            <PillRow inset={false} testID="pills-land">
               {keyPill}
               {settingsPill}
-            </View>
+            </PillRow>
           </View>
           <ScrollView style={{ width: sideW }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
             {timeline(true)}
@@ -621,7 +621,6 @@ const useStyles = makeStyles((c) => ({
   body: { flex: 1, flexDirection: "row", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
   timeline: { flexDirection: "row", gap: 4 },
   timelineCol: { gap: 4 },
-  sidePills: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
   step: { flex: 1, minWidth: 0, height: 60, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 2 },
   stepRow: { height: 30, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.sm },
   stepOn: { borderColor: c.brandPrimary, borderWidth: 2, backgroundColor: "#2A2215" },
