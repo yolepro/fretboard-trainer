@@ -103,7 +103,8 @@ export function ExerciseHeader({ title, onBack, backLabel, info, landscape, righ
       <Text style={[styles.title, landscape && styles.titleLand]} numberOfLines={1} adjustsFontSizeToFit={!landscape} minimumFontScale={0.75}>
         {title}
       </Text>
-      {right}
+      {/* Landscape: the title keeps its width (up to 200), the rest goes to the pills and the play bar, pushed right. */}
+      {landscape && right ? <View style={styles.rightLand}>{right}</View> : right}
       {info ? <InfoButton on={info.on} onToggle={info.toggle} small={landscape} testID={`${testID}-info`} /> : null}
     </View>
   );
@@ -257,7 +258,8 @@ const useStyles = makeStyles((c) => ({
   roundOn: { borderWidth: 1.5, borderColor: c.brandPrimary },
   roundSmall: { width: 40, height: 40, borderRadius: 20 },
   title: { flex: 1, minWidth: 40, fontFamily: fonts.display, fontSize: 21, fontWeight: "700", color: c.onSurface },
-  titleLand: { fontSize: 16 },
+  titleLand: { fontSize: 16, flexGrow: 0, flexShrink: 0, flexBasis: "auto", maxWidth: 200 }, // no « flex: 0 » (width 0 on the web)
+  rightLand: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: spacing.sm },
   content: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.lg, gap: spacing.sm },
   body: { flex: 1, flexDirection: "row", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
   bottom: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },

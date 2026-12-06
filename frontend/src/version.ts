@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.99.1 — Socle d’exercice, retours du simulateur : S’exercer en portrait, les explications « i » rétrécissent et défilent au lieu de pousser la barre de lecture sous les onglets ; en paysage (pas de place sous la partition), « i » ouvre la feuille de l’exercice avec la description et la légende ; en-tête en paysage : le titre garde sa largeur (200 au plus), les pastilles et la lecture prennent le reste (Les gammes, Les degrés…)
 // 1.99.0 — Socle d’exercice (FS-61, étape 3) : bouton « i » et en-tête commun sur l’exercice de S’exercer (description de l’exercice et légende doigts / médiator derrière « i ») et sur Explorer — Les degrés de la gamme (rôle de la fonction, principe des substitutions), formes d’accords (conseil de la forme, désormais aussi en paysage), Shell voicings (squelette de l’accord, cordes étouffées), Les gammes (en-tête seul)
 // 1.98.0 — Socle d’exercice (FS-61, étape 2) : Les modes sur une tonique, Shell voicings et Progressions d’accords passent sur l’en-tête, la barre de lecture et le cadre communs ; bouton « i » pour leurs explications (couleur des modes, description du style de jeu)
 // 1.97.1 — Paysage : les pastilles de réglage restent sur une seule ligne et défilent de côté au lieu de passer à la ligne (Impro, Notes guides, Modes, Shell voicings, Progressions — ex. « Cycle des quintes »)
@@ -238,4 +239,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.99.0";
+export const APP_VERSION = "1.99.1";

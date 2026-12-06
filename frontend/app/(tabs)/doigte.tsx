@@ -12,7 +12,7 @@ import { shortName } from "@/src/music/shortNames";
 import { Pill, PillRow } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
 import { ARP_SHAPES, ARP_TYPES, arpFormula, arpGroupsUpDown, arpTwoStringGroups, arpRoutes, arpShapePlacements, arpUpDown, arpWindow, type ArpNote, type ArpTypeId } from "@/src/music/arpeggios";
-import { Pressable, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { CaretDown, CaretLeft, Metronome, Play, Repeat, Stop } from "phosphor-react-native";
@@ -22,7 +22,7 @@ import { ScalePicker } from "@/src/components/ScalePicker";
 import { Chip, ChipRow, SectionLabel } from "@/src/components/Chip";
 import { Score, useScore } from "@/src/components/Score";
 import { StudioBackground } from "@/src/components/StudioBackground";
-import { InfoButton, InfoNote, InfoScope } from "@/src/components/ExerciseFrame";
+import { InfoButton, InfoNote, InfoScope, useInfoShown } from "@/src/components/ExerciseFrame";
 import { playClick, playNote, preloadClicks, preloadNotes, initAudio } from "@/src/audio/sampler";
 import { runSequence } from "@/src/audio/sequencer";
 import { playRendered, prerender, renderedPlayback, type RenderSpec } from "@/src/audio/render";
@@ -663,6 +663,7 @@ export default function FingeringScreen() {
 
   // ---- Sheet contents ----
   // Title sheet: what the exercise is (and, in landscape, the display settings).
+  const infoShown = useInfoShown();
   // What the exercise is: in its sheet, and on the screen behind the « i » of the header.
   const exerciseHint = (
     <>
@@ -682,6 +683,9 @@ export default function FingeringScreen() {
   const exerciseSheet = (
     <>
       <Text style={styles.hint}>{exerciseHint}</Text>
+      {isLandscape && (showFingers || showPicks) ? (
+        <Text style={styles.hint}>{[showFingers ? tr(FINGER_LEGEND) : null, showPicks && showScore ? tr("médiator : ⊓ aller · V retour") : null].filter(Boolean).join("  —  ")}</Text>
+      ) : null}
       {brokenOffsets ? brokenSheet : null}
     </>
   );
@@ -909,7 +913,8 @@ export default function FingeringScreen() {
             </PillRow>
             {infoContent}
           </View>
-          <InfoButton small testID="fingering-info-btn" />
+          {/* Landscape: no room under the score — the « i » opens the sheet with the description and the legend. */}
+          <InfoButton small on={false} onToggle={() => setSheet("exercise")} testID="fingering-info-btn" />
           <View style={styles.transportPill} testID="transport-pill">
             <TempoButton
               count={beat}
@@ -975,13 +980,18 @@ export default function FingeringScreen() {
 
       {showScore ? <Score layout={layout} activeIndex={stepIdx} onNotePress={tapNote} testID="fingering-score" /> : null}
       {/* Behind the « i »: what the exercise is, and (FS-85) what the numbers on the neck and the strokes on the score mean. */}
-      <InfoNote style={styles.legend} testID="exercise-hint">
-        {exerciseHint}
-      </InfoNote>
-      {showFingers || (showPicks && showScore) ? (
-        <InfoNote style={styles.legend} testID="fingers-legend">
-          {[showFingers ? tr(FINGER_LEGEND) : null, showPicks && showScore ? tr("médiator : ⊓ aller · V retour") : null].filter(Boolean).join("  —  ")}
-        </InfoNote>
+      {/* They give way to the play bar: the zone shrinks and scrolls when the screen is full. */}
+      {!isLandscape && infoShown ? (
+        <ScrollView style={styles.infoZone} showsVerticalScrollIndicator={false}>
+          <InfoNote style={styles.legend} testID="exercise-hint">
+            {exerciseHint}
+          </InfoNote>
+          {showFingers || (showPicks && showScore) ? (
+            <InfoNote style={styles.legend} testID="fingers-legend">
+              {[showFingers ? tr(FINGER_LEGEND) : null, showPicks && showScore ? tr("médiator : ⊓ aller · V retour") : null].filter(Boolean).join("  —  ")}
+            </InfoNote>
+          ) : null}
+        </ScrollView>
       ) : null}
 
       {!isLandscape ? (
@@ -1117,6 +1127,7 @@ const useStyles = makeStyles((c) => ({
   bpmInput: { width: 72, height: 40, borderRadius: radius.md, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surfaceTertiary, textAlign: "center", fontFamily: fonts.display, fontSize: 18, fontWeight: "700", color: c.onSurface },
   bpmHint: { flex: 1, fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary },
   divider: { width: 1, height: 24, backgroundColor: c.borderStrong, marginHorizontal: spacing.xs },
+  infoZone: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
   legend: { fontFamily: fonts.text, fontSize: 11, color: c.onSurfaceTertiary, textAlign: "center", paddingHorizontal: spacing.lg, marginTop: 2 },
   hint: { fontFamily: fonts.text, fontSize: 13, color: c.onSurfaceTertiary, paddingHorizontal: spacing.lg, marginTop: spacing.xs },
   motifRow: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: spacing.lg, marginTop: spacing.sm },
