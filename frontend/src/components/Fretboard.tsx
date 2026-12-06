@@ -33,6 +33,11 @@ export function fitScale(available: number, lastFret: number) {
 }
 
 /** A chord shape drawn note by note (Explorer › formes): played notes filled, the other shapes as rings, × = muted. */
+/** A white ring around a mark: the starting note of the scale shown (Impro, FS-43). */
+function TonicWrap({ on, color, children }: { on: boolean; color: string; children: React.ReactNode }) {
+  return on ? <View style={{ padding: 1.5, borderRadius: 99, borderWidth: 2, borderColor: color }}>{children}</View> : <>{children}</>;
+}
+
 export type ChordMark = {
   kind: "played" | "ghost" | "muted" | "scale" | "incoming"; // scale: a note of the scale (neutral); incoming: a note about to come in (dashed amber ring) — Impro (FS-43)
   degree: DegreeKey;
@@ -40,6 +45,8 @@ export type ChordMark = {
   ring?: boolean; // a turquoise ring (Notes guides: the voice that just moved)
   next?: boolean; // an amber ring: a target of the next chord (Impro)
   fade?: boolean; // a note about to leave the scale (Impro)
+  avoid?: boolean; // a note to avoid over the chord (Impro: a half step above a chord tone)
+  tonic?: boolean; // the starting note of the scale shown, ringed in white (Impro)
 };
 
 type Props = {
@@ -124,6 +131,7 @@ const NoteColumn = memo(function NoteColumn({
           const meta = m ? DEGREE_META[m.degree] : null;
           return (
             <Pressable key={s} testID={`note-s${s}-f${f}`} onPress={() => onNotePress(open + f, s, f)} style={[styles.slot, { height: rowH }]} hitSlop={2}>
+              <TonicWrap on={!!m?.tonic} color={colors.onSurface}>
               {m && meta && m.kind === "played" ? (
                 <View style={[styles.node, { backgroundColor: colors[meta.color], width: node, height: node, borderRadius: node / 2 }, m.ring && styles.movedNode, m.next && styles.nextNode, activeString === s && styles.activeNode]}>
                   <Text style={[styles.nodeText, { color: colors[meta.on] }]} numberOfLines={1}>
@@ -131,8 +139,8 @@ const NoteColumn = memo(function NoteColumn({
                   </Text>
                 </View>
               ) : m && m.kind === "scale" ? (
-                <View style={[styles.neutral, m.next && styles.nextScale, m.fade && styles.faded, activeString === s && styles.activeNode]}>
-                  <Text style={styles.neutralText} numberOfLines={1}>
+                <View style={[styles.neutral, m.avoid && styles.avoidNode, m.next && styles.nextScale, m.fade && styles.faded, activeString === s && styles.activeNode]}>
+                  <Text style={[styles.neutralText, m.avoid && styles.avoidText]} numberOfLines={1}>
                     {m.label}
                   </Text>
                 </View>
@@ -147,6 +155,7 @@ const NoteColumn = memo(function NoteColumn({
               ) : m && m.kind === "muted" ? (
                 <Text style={styles.mutedMark}>×</Text>
               ) : null}
+              </TonicWrap>
             </Pressable>
           );
         })}
@@ -493,6 +502,8 @@ const useStyles = makeStyles((c) => ({
     backgroundColor: c.degreeNeutral,
     opacity: 0.75,
   },
+  avoidNode: { borderWidth: 1.5, borderColor: "#E5484D", backgroundColor: "rgba(229,72,77,0.15)" },
+  avoidText: { color: "#FF8A8D" },
   nextScale: { borderWidth: 2, borderColor: "#FFB020", opacity: 1 },
   incoming: { width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center", borderWidth: 2, borderStyle: "dashed", borderColor: "#FFB020" },
   incomingTarget: { width: 24, height: 24, borderRadius: 12, borderStyle: "solid", borderWidth: 3 },

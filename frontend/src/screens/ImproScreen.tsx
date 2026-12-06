@@ -28,6 +28,8 @@ import {
   improCells,
   improChords,
   scaleChange,
+  avoidNotes,
+  modesShareParent,
   targetsOf,
   type ImproChord,
   type ImproScaleMode,
@@ -84,6 +86,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   const prog = guideProgById(progId);
   const chords = useMemo(() => improChords(prog, keyPc), [prog, keyPc]);
   const n = chords.length;
+  const shared = useMemo(() => modesShareParent(chords), [chords]);
   const cur = chords[Math.min(at, n - 1)];
   const nextIdx = (at + 1) % n;
   const next = chords[nextIdx];
@@ -134,8 +137,8 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
       const over = c.incoming && shownNext ? shownNext : cur;
       const label = show === "note" ? nameOf(c.pc) : degreeOver(over, c.pc);
       const k = cellKey(c.string, c.fret);
-      if (c.role) m.set(k, { kind: "played", degree: c.role, label, next: !!c.nextRole });
-      else if (c.inScale) m.set(k, { kind: "scale", degree: "root", label, next: !!c.nextRole, fade: c.leaving });
+      if (c.role) m.set(k, { kind: "played", degree: c.role, label, next: !!c.nextRole, tonic: c.tonic });
+      else if (c.inScale) m.set(k, { kind: "scale", degree: "root", label, next: !!c.nextRole, fade: c.leaving, avoid: c.avoid, tonic: c.tonic });
       else m.set(k, { kind: "incoming", degree: c.nextRole ?? "root", label, next: !!c.nextRole });
     });
     return m;
@@ -275,6 +278,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
       </Text>
     ));
   };
+  const avoid = [...avoidNotes(cur, cur.scale.pcs)];
   const current = (
     <View style={styles.curBox} testID="impro-current">
       <View style={styles.curRow}>
@@ -288,6 +292,17 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
       <Text style={styles.curTargets}>
         <Text style={styles.small}>{tr("Cibles")} : </Text>
         {targetText(cur)}
+      </Text>
+      {mode === "chord" && avoid.length ? (
+        <Text style={styles.curTargets}>
+          <Text style={styles.small}>{tr("À éviter")} : </Text>
+          <Text style={styles.avoid}>{avoid.map((pc) => `${nameOf(pc)} (${degreeOver(cur, pc)})`).join("  ")}</Text>
+        </Text>
+      ) : null}
+      <Text style={styles.hintInline}>
+        {mode === "chord"
+          ? tr("Cerclée de blanc : la note de départ du mode. En rouge : les notes à éviter (un demi-ton au-dessus d’une note de l’accord) — à jouer en passage, pas en appui.")
+          : tr("Cerclée de blanc : la tonique de la gamme parente.")}
       </Text>
     </View>
   );
@@ -406,6 +421,11 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
             ? tr("Le mode de chaque accord : dorien sur le II, mixolydien sur le V, ionien sur le I… En mineur, le V prend le mixolydien ♭9 ♭13.")
             : tr("Une seule gamme pour toute la progression : {s}.", { s: `${nameOf(cur.parent.root)} ${tr(cur.parent.name)}` })}
         </Text>
+        {shared ? (
+          <Text style={[styles.hint, styles.hintStrong]} testID="impro-shared">
+            {tr("Sur cette progression, les modes partagent les notes de la gamme parente ({s}) : « Par accord » change la note de départ (cerclée) et les notes à éviter, pas les notes affichées.", { s: `${nameOf(cur.parent.root)} ${tr(cur.parent.name)}` })}
+          </Text>
+        ) : null}
         <SectionLabel>{tr("Notes cibles")}</SectionLabel>
         <ChipRow testID="impro-targets">
           <Chip testID="impro-targets-arp" label={tr("Arpège 1 – 3 – 5 – 7")} selected={targets === "arp"} onPress={() => setTargets("arp")} />
@@ -560,6 +580,8 @@ const useStyles = makeStyles((c) => ({
   explainLine: { fontFamily: fonts.text, fontSize: 13, lineHeight: 19, color: c.onSurfaceSecondary },
   tag: { fontWeight: "700", color: c.onSurfaceTertiary },
   hint: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary, lineHeight: 17, paddingHorizontal: spacing.lg },
+  hintStrong: { color: c.onSurfaceSecondary },
+  avoid: { color: "#FF8A8D" },
   hintInline: { fontFamily: fonts.text, fontSize: 11.5, color: c.onSurfaceTertiary, lineHeight: 16 },
   bottom: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
   playbar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(28,30,36,0.80)" },

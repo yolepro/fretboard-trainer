@@ -106,6 +106,26 @@ export function degreeOver(c: ImproChord, pc: number): string {
   return T[i];
 }
 
+/**
+ * The notes to avoid over a chord in its scale: a note that is not in the chord and lies a half step above a chord tone
+ * (the 4th over a major chord or a dominant, the ♭6 over a minor one, the ♭2 over a half-diminished…). A dominant
+ * keeps its altered tensions (♭9, ♯9, ♭13): they are its colours, not notes to avoid.
+ */
+export function avoidNotes(c: ImproChord, scalePcs: number[]): Set<number> {
+  const tones = new Set([c.root, c.third, c.fifth, c.seventh]);
+  const out = new Set<number>();
+  scalePcs.forEach((pc) => {
+    if (tones.has(pc) || !tones.has(pcOf(pc - 1))) return;
+    if (c.quality === "7" && [1, 3, 8].includes(pcOf(pc - c.root))) return;
+    out.add(pc);
+  });
+  return out;
+}
+
+/** True when every chord's mode has the parent scale's notes (a major II–V–I): « par accord » changes only the start and the notes to avoid. */
+export const modesShareParent = (chords: ImproChord[]) =>
+  chords.every((c) => c.scale.pcs.length === c.parent.pcs.length && c.scale.pcs.every((p) => c.parent.pcs.includes(p)));
+
 export type ImproCell = {
   string: number;
   fret: number;
@@ -116,6 +136,8 @@ export type ImproCell = {
   inScale: boolean; // in the current scale (or one of its targets)
   incoming: boolean; // not in the current scale, in the next one: it is coming
   leaving: boolean; // in the current scale, not in the next one: it is going
+  avoid: boolean; // a note to avoid over the current chord (« par accord » only)
+  tonic: boolean; // the starting note of the scale shown (the mode's, or the parent scale's)
 };
 
 /**
@@ -128,6 +150,8 @@ export function improCells(cur: ImproChord, next: ImproChord | null, o: { mode: 
   const curT = targetsOf(cur, o.targets);
   const nextScale = next ? scaleOf(next) : null;
   const nextT = next ? targetsOf(next, o.targets) : null;
+  const avoid = o.mode === "chord" ? avoidNotes(cur, cur.scale.pcs) : new Set<number>();
+  const tonicPc = o.mode === "chord" ? cur.scale.root : cur.parent.root;
   const out: ImproCell[] = [];
   for (let s = 0; s < 6; s++)
     for (let f = Math.max(0, o.lo); f <= o.hi; f++) {
@@ -138,7 +162,7 @@ export function improCells(cur: ImproChord, next: ImproChord | null, o: { mode: 
       const inNext = !!nextScale && (nextScale.has(pc) || nextT!.has(pc));
       const incoming = !!next && !inScale && inNext;
       if (!inScale && !incoming) continue;
-      out.push({ string: s, fret: f, midi, pc, role, nextRole: nextT?.get(pc) ?? null, inScale, incoming, leaving: !!next && inScale && role === null && !inNext });
+      out.push({ string: s, fret: f, midi, pc, role, nextRole: nextT?.get(pc) ?? null, inScale, incoming, leaving: !!next && inScale && role === null && !inNext, avoid: avoid.has(pc), tonic: inScale && pc === tonicPc });
     }
   return out;
 }
