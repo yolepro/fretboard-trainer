@@ -40,7 +40,11 @@ export function InfoScope({ children }: { children: ReactNode }) {
   return <InfoShown.Provider value={useInfoShown()}>{children}</InfoShown.Provider>;
 }
 
-/** The « i » button: shows / hides the comments of every exercise (one choice, kept). */
+/**
+ * The « i » button: shows / hides the comments of every exercise (one choice, kept).
+ * - Landscape (`small`): a button like the others of the bar — ringed in orange (it can open the exercise's sheet).
+ * - Portrait: a plain white « i », discreet — filled while the comments are shown.
+ */
 export function InfoButton({ on, onToggle, small, testID }: { on?: boolean; onToggle?: () => void; small?: boolean; testID: string }) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -50,12 +54,12 @@ export function InfoButton({ on, onToggle, small, testID }: { on?: boolean; onTo
     <Pressable
       testID={testID}
       onPress={onToggle ?? (() => setStored(!stored))}
-      style={({ pressed }) => [styles.round, small && styles.roundSmall, shown && styles.roundOn, pressed && styles.pressed]}
+      style={({ pressed }) => [small ? styles.infoLand : styles.infoPortrait, pressed && styles.pressed]}
       accessibilityLabel={shown ? tr("Masquer les explications") : tr("Afficher les explications")}
       accessibilityState={{ selected: shown }}
       hitSlop={6}
     >
-      <Info size={22} color={shown ? colors.brandPrimary : colors.onSurface} weight={shown ? "fill" : "bold"} />
+      <Info size={small ? 20 : 24} color={small ? colors.brandPrimary : colors.onSurface} weight={shown ? "fill" : small ? "bold" : "regular"} />
     </Pressable>
   );
 }
@@ -257,8 +261,8 @@ const useStyles = makeStyles((c) => ({
   screen: { flex: 1, backgroundColor: c.surface },
   header: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.md, minHeight: 48 },
   round: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
-  roundOn: { borderWidth: 1.5, borderColor: c.brandPrimary },
-  roundSmall: { width: 40, height: 40, borderRadius: 20 },
+  infoLand: { width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: c.brandPrimary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  infoPortrait: { width: 44, height: 44, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   title: { fontFamily: fonts.display, fontSize: 21, fontWeight: "700", color: c.onSurface },
   titlePortrait: { flex: 1, minWidth: 40 },
   titleLand: { fontSize: 16, flexShrink: 0, maxWidth: 200 }, // its own width (no flex: 1 — on iOS it beat flexShrink 0); a long title gives a `landTitle`
