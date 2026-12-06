@@ -414,6 +414,7 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
         <StudioBackground />
         <ExerciseHeader
         title={tr("Les degrés de la gamme")}
+        landTitle={tr("Les degrés")}
         onBack={onBack}
         backLabel={tr("Explorer")}
         landscape

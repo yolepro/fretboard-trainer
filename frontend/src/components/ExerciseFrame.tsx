@@ -77,6 +77,7 @@ export function InfoNote({ children, style, testID }: { children: ReactNode; sty
 
 type HeaderProps = {
   title: string;
+  landTitle?: string; // landscape: a shorter title, when the controls on its right need the room
   onBack: () => void;
   backLabel?: string;
   info?: { on: boolean; toggle: () => void }; // the « i » button (absent: no button)
@@ -85,7 +86,7 @@ type HeaderProps = {
   testID: string;
 };
 
-export function ExerciseHeader({ title, onBack, backLabel, info, landscape, right, testID }: HeaderProps) {
+export function ExerciseHeader({ title, landTitle, onBack, backLabel, info, landscape, right, testID }: HeaderProps) {
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -101,7 +102,7 @@ export function ExerciseHeader({ title, onBack, backLabel, info, landscape, righ
       </Pressable>
       {/* The title takes the room left (flex: 1 on both platforms — a shrinking width of « auto » vanished on iOS). */}
       <Text style={[styles.title, landscape ? styles.titleLand : styles.titlePortrait]} numberOfLines={1} adjustsFontSizeToFit={!landscape} minimumFontScale={0.75}>
-        {title}
+        {landscape && landTitle ? landTitle : title}
       </Text>
       {/* Landscape: the title keeps its width (up to 200), the rest goes to the pills and the play bar, pushed right. */}
       {landscape && right ? <View style={styles.rightLand}>{right}</View> : right}
@@ -259,7 +260,7 @@ const useStyles = makeStyles((c) => ({
   roundSmall: { width: 40, height: 40, borderRadius: 20 },
   title: { fontFamily: fonts.display, fontSize: 21, fontWeight: "700", color: c.onSurface },
   titlePortrait: { flex: 1, minWidth: 40 },
-  titleLand: { fontSize: 16, flexShrink: 0, maxWidth: 200 }, // its own width (no flex: 1 — on iOS it beat flexShrink 0)
+  titleLand: { fontSize: 16, flexShrink: 0, maxWidth: 200 }, // its own width (no flex: 1 — on iOS it beat flexShrink 0); a long title gives a `landTitle`
   rightLand: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: spacing.sm },
   content: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.lg, gap: spacing.sm },
   body: { flex: 1, flexDirection: "row", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
