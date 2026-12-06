@@ -100,7 +100,7 @@ export function ExerciseHeader({ title, onBack, backLabel, info, landscape, righ
         <CaretLeft size={20} color={colors.onSurface} weight="bold" />
       </Pressable>
       {/* The title takes the room left (flex: 1 on both platforms — a shrinking width of « auto » vanished on iOS). */}
-      <Text style={[styles.title, landscape && styles.titleLand]} numberOfLines={1} adjustsFontSizeToFit={!landscape} minimumFontScale={0.75}>
+      <Text style={[styles.title, landscape ? styles.titleLand : styles.titlePortrait]} numberOfLines={1} adjustsFontSizeToFit={!landscape} minimumFontScale={0.75}>
         {title}
       </Text>
       {/* Landscape: the title keeps its width (up to 200), the rest goes to the pills and the play bar, pushed right. */}
@@ -257,8 +257,9 @@ const useStyles = makeStyles((c) => ({
   round: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   roundOn: { borderWidth: 1.5, borderColor: c.brandPrimary },
   roundSmall: { width: 40, height: 40, borderRadius: 20 },
-  title: { flex: 1, minWidth: 40, fontFamily: fonts.display, fontSize: 21, fontWeight: "700", color: c.onSurface },
-  titleLand: { fontSize: 16, flexGrow: 0, flexShrink: 0, flexBasis: "auto", maxWidth: 200 }, // no « flex: 0 » (width 0 on the web)
+  title: { fontFamily: fonts.display, fontSize: 21, fontWeight: "700", color: c.onSurface },
+  titlePortrait: { flex: 1, minWidth: 40 },
+  titleLand: { fontSize: 16, flexShrink: 0, maxWidth: 200 }, // its own width (no flex: 1 — on iOS it beat flexShrink 0)
   rightLand: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: spacing.sm },
   content: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.lg, gap: spacing.sm },
   body: { flex: 1, flexDirection: "row", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
