@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useKeepAwakeWhile } from "@/src/keepAwake";
 import { shortName } from "@/src/music/shortNames";
-import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { resumeWebAudio, stopWebNotes, webAudioScheduling } from "@/src/audio/webAudio";
 import { KeyWheelView, useSheetWheelSize } from "@/src/components/KeyWheel";
 import { NeckArrows } from "@/src/components/NeckArrows";
@@ -10,7 +9,7 @@ import { Sheet } from "@/src/components/Sheet";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
-import { CaretLeft, Metronome, Play, Repeat, Stop } from "phosphor-react-native";
+import { Metronome, Play, Repeat, Stop } from "phosphor-react-native";
 
 import { Fretboard, fitScale } from "@/src/components/Fretboard";
 import { ScalePicker } from "@/src/components/ScalePicker";
@@ -19,6 +18,7 @@ import { Score, useScore } from "@/src/components/Score";
 import { runSequence } from "@/src/audio/sequencer";
 import { playRendered, prerender, renderedPlayback, type RenderSpec } from "@/src/audio/render";
 import { StudioBackground } from "@/src/components/StudioBackground";
+import { ExerciseHeader } from "@/src/components/ExerciseFrame";
 import { playClick, playNote, preloadClicks, preloadNotes, initAudio } from "@/src/audio/sampler";
 import { TempoButton } from "@/src/components/TempoSheet";
 import { positionLadder, windowNotes } from "@/src/music/exercises";
@@ -430,13 +430,14 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
       <StudioBackground />
       {isLandscape ? (
         // Landscape: one row aligned with the tab bar — like S'exercer.
-        <View style={[styles.header, styles.headerLandscape, { paddingTop: insets.top + spacing.xs, paddingRight: LANDSCAPE_NAV_W + spacing.md }]}>
-          <Pressable testID="explorer-back" onPress={onBack} style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]} accessibilityLabel={tr("Explorer")} hitSlop={6}>
-            <CaretLeft size={20} color={colors.onSurface} weight="bold" />
-          </Pressable>
-          <Text style={[styles.title, styles.titleCompact]} testID="fretboard-title" numberOfLines={1}>
-            {mode === "scale" ? tr("Les gammes") : tr("Les arpèges")}
-          </Text>
+        <ExerciseHeader
+          title={mode === "scale" ? tr("Les gammes") : tr("Les arpèges")}
+          onBack={onBack}
+          backLabel={tr("Explorer")}
+          landscape
+          testID="explorer"
+          right={
+            <>
           <View style={styles.headerPills}>
             <PillRow inset={false}>
               <Pill testID="pill-formula" label={formulaPillLabel} accent onPress={() => setSheet("formula")} />
@@ -447,20 +448,13 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
             <TempoButton count={beat} bpm={bpm} min={30} max={200} defaultBpm={80} onBpm={setBpm} loop={loop} onLoop={setLoop} metronome={metronome} onMetronome={setMetronome} />
             {playButton(true)}
           </View>
-        </View>
+            </>
+          }
+        />
       ) : (
         <>
-          <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-            <Pressable testID="explorer-back" onPress={onBack} style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]} accessibilityLabel={tr("Explorer")} hitSlop={6}>
-              <CaretLeft size={20} color={colors.onSurface} weight="bold" />
-            </Pressable>
-            <View style={styles.headerText}>
-              {/* The key, the scale / chord and the position are on the pills just below. */}
-              <Text style={styles.title} testID="fretboard-title" numberOfLines={1}>
-                {mode === "scale" ? tr("Les gammes") : tr("Les arpèges")}
-              </Text>
-            </View>
-          </View>
+          {/* The key, the scale / chord and the position are on the pills just below. */}
+          <ExerciseHeader title={mode === "scale" ? tr("Les gammes") : tr("Les arpèges")} onBack={onBack} backLabel={tr("Explorer")} landscape={false} testID="explorer" />
           <PillRow testID="manche-pills">
             <Pill testID="pill-formula" label={formulaPillLabel} accent onPress={() => setSheet("formula")} />
             <Pill testID="pill-display" label={tr("Affichage")} onPress={() => setSheet("display")} />
@@ -567,8 +561,6 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
 
 const useStyles = makeStyles((c) => ({
   screen: { flex: 1, backgroundColor: c.surface },
-  kicker: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary },
-  headerLandscape: { gap: spacing.sm, paddingBottom: spacing.xs, minHeight: 48 },
   headerPills: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: spacing.sm },
   playRound: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },
   playBig: { width: 56, height: 56, borderRadius: 28, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
@@ -587,17 +579,7 @@ const useStyles = makeStyles((c) => ({
     paddingBottom: spacing.sm,
     gap: spacing.md,
   },
-  headerText: { flex: 1, flexShrink: 1, minWidth: 0 },
-  backBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
-  kicker: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary },
   // Phones in portrait: 4 round buttons of the same size, closer together, that never shrink or get pushed out.
-  headerCompact: { gap: spacing.sm },
-  playBtnRound: { width: 44, paddingHorizontal: 0, justifyContent: "center", flexShrink: 0 },
-  legendDivider: { width: 1, height: 24, backgroundColor: c.borderStrong, marginHorizontal: spacing.xs },
-  headerTextCompact: { flexShrink: 0, maxWidth: 260 },
-  titleCompact: { fontSize: 20 },
-  infoInline: { flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.sm, minWidth: 0 },
-  roundMenuBtn: { flexShrink: 0, width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: c.borderStrong, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
   pickerBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -609,10 +591,6 @@ const useStyles = makeStyles((c) => ({
     borderColor: c.borderStrong,
     backgroundColor: c.surfaceTertiary,
   },
-  pickerText: { fontFamily: fonts.display, fontSize: 14, fontWeight: "700", color: c.onSurface },
-  brand: { fontFamily: fonts.display, fontSize: 12, letterSpacing: 3, color: c.brandPrimary },
-  title: { fontFamily: fonts.display, fontSize: 26, fontWeight: "700", color: c.onSurface },
-  titleSub: { fontFamily: fonts.text, fontSize: 15, fontWeight: "400", color: c.onSurfaceTertiary },
   playBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -622,7 +600,6 @@ const useStyles = makeStyles((c) => ({
     borderRadius: radius.pill,
     backgroundColor: c.brandPrimary,
   },
-  playText: { fontFamily: fonts.display, fontSize: 14, fontWeight: "700", color: c.onBrandPrimary },
   pressed: { opacity: 0.85, transform: [{ scale: 0.97 }] },
   infoBar: {
     flexDirection: "row",
@@ -631,13 +608,6 @@ const useStyles = makeStyles((c) => ({
     height: 40,
     paddingHorizontal: spacing.lg,
   },
-  infoDot: { width: 10, height: 10, borderRadius: 5 },
-  infoBottom: { marginTop: "auto", flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 36, paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
-  infoNote: { fontFamily: fonts.display, fontSize: 18, fontWeight: "700", color: c.onSurface },
-  infoMeta: { flex: 1, fontFamily: fonts.text, fontSize: 13, color: c.onSurfaceTertiary },
-  panelScroll: { flex: 1 },
-  panelContent: { paddingHorizontal: spacing.md, paddingTop: spacing.xs },
-  panel: { paddingVertical: spacing.md },
   segment: {
     flexDirection: "row",
     marginHorizontal: spacing.lg,
@@ -646,10 +616,6 @@ const useStyles = makeStyles((c) => ({
     borderRadius: radius.pill,
     backgroundColor: c.surfaceTertiary,
   },
-  segBtn: { flex: 1, height: 40, alignItems: "center", justifyContent: "center", borderRadius: radius.pill },
-  segBtnActive: { backgroundColor: c.brandPrimary },
-  segText: { fontFamily: fonts.display, fontSize: 14, color: c.onSurfaceTertiary },
-  segTextActive: { color: c.onBrandPrimary, fontWeight: "700" },
   formulaRow: {
     flexDirection: "row",
     flexWrap: "wrap",

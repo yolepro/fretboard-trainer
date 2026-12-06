@@ -1,16 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CaretLeft, Play, Stop } from "phosphor-react-native";
+import { Play, Stop } from "phosphor-react-native";
 
 import { useKeepAwakeWhile } from "@/src/keepAwake";
-import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { ChordScore, fitCount, windowOf } from "@/src/components/ChordScore";
-import { Chip, ChipRow, SectionLabel } from "@/src/components/Chip";
+import { Chip, ChipRow } from "@/src/components/Chip";
 import { Fretboard, fitScale, type ChordMark } from "@/src/components/Fretboard";
 import { KeyWheel } from "@/src/components/KeyWheel";
 import { Pill, PillRow } from "@/src/components/Pill";
 import { StudioBackground } from "@/src/components/StudioBackground";
+import { ExerciseHeader, InfoButton, InfoNote, InfoScope } from "@/src/components/ExerciseFrame";
 import { initAudio, playChordNotes, playNote, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
 import { chordOnce } from "@/src/audio/chordPlay";
 import { resumeWebAudio } from "@/src/audio/webAudio";
@@ -130,11 +130,6 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
   };
 
   // ---------- pieces ----------
-  const back = (
-    <Pressable testID="shells-back" onPress={onBack} style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]} accessibilityLabel={tr("Explorer")} hitSlop={6}>
-      <CaretLeft size={20} color={colors.onSurface} weight="bold" />
-    </Pressable>
-  );
   const keyPill = <Pill testID="pill-key" label={nameOf(rootPc)} accent onPress={() => setKeyOpen(true)} />;
   const qualityChips = (
     <ChipRow testID="shells-quality">
@@ -166,9 +161,12 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
   );
   const info = (
     <Text style={styles.muted}>
-      {chordName(quality)} = {cur.notes.map((n) => nameOf(n.midi % 12)).join(" ")} ·{" "}
-      {quality === "ø" ? tr("la ♭5 reste : sans elle, plus de couleur demi-diminuée.") : tr("la 5te n’est pas jouée.")}{" "}
-      {tr("Étouffe les cordes marquées × avec les doigts posés : tu peux gratter toutes les cordes.")}
+      {chordName(quality)} = {cur.notes.map((n) => nameOf(n.midi % 12)).join(" ")}
+      <InfoNote>
+        {" · "}
+        {quality === "ø" ? tr("la ♭5 reste : sans elle, plus de couleur demi-diminuée.") : tr("la 5te n’est pas jouée.")}{" "}
+        {tr("Étouffe les cordes marquées × avec les doigts posés : tu peux gratter toutes les cordes.")}
+      </InfoNote>
     </Text>
   );
   const score = (w: number) => (
@@ -205,15 +203,22 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
     const sideW = Math.round(Math.max(240, availW * 0.32));
     const leftW = availW - sideW - spacing.md;
     return (
+      <InfoScope>
       <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="shells-screen">
         <StudioBackground />
-        <View style={[styles.header, styles.headerLand, { paddingTop: insets.top + spacing.xs, paddingRight: LANDSCAPE_NAV_W + spacing.md }]}>
-          {back}
-          <Text style={[styles.title, styles.titleLand]} numberOfLines={1}>
-            {tr("Shell voicings")}
-          </Text>
-          {keyPill}
-        </View>
+        <ExerciseHeader
+          title={tr("Shell voicings")}
+          onBack={onBack}
+          backLabel={tr("Explorer")}
+          landscape
+          testID="shells"
+          right={
+            <>
+              {keyPill}
+              <InfoButton small testID="shells-info" />
+            </>
+          }
+        />
         <View style={[styles.body, { paddingBottom: insets.bottom + spacing.sm }]}>
           <ScrollView style={{ width: leftW, flexGrow: 0 }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
             {fretboard(fitScale(leftW, 15), 26)}
@@ -228,22 +233,19 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
         </View>
         {keyWheel}
       </View>
+      </InfoScope>
     );
   }
 
   const contentW = width - insets.left - insets.right - 2 * spacing.lg;
   return (
+    <InfoScope>
     <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="shells-screen">
       <StudioBackground />
-      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-        {back}
-        <Text style={styles.title} numberOfLines={1}>
-          {tr("Shell voicings")}
-        </Text>
-      </View>
+      <ExerciseHeader title={tr("Shell voicings")} onBack={onBack} backLabel={tr("Explorer")} landscape={false} testID="shells" right={<InfoButton testID="shells-info" />} />
       <PillRow testID="shells-pills">{keyPill}</PillRow>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.muted}>{tr("Le squelette d’un accord : la fondamentale à la basse, la 3ce et la 7e. Deux formes à connaître par type d’accord.")}</Text>
+        <InfoNote style={styles.muted}>{tr("Le squelette d’un accord : la fondamentale à la basse, la 3ce et la 7e. Deux formes à connaître par type d’accord.")}</InfoNote>
         <View style={styles.bleed}>{qualityChips}</View>
         <View style={styles.bleed}>{bassChips}</View>
         <View style={styles.bleed}>{fretboard(1, 34)}</View>
@@ -253,16 +255,12 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
       <View style={[styles.bottom, { paddingBottom: (usesNativeTabs ? insets.bottom : 0) + spacing.sm }]}>{playBar(false)}</View>
       {keyWheel}
     </View>
+    </InfoScope>
   );
 }
 
 const useStyles = makeStyles((c) => ({
   screen: { flex: 1, backgroundColor: c.surface },
-  header: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.md, minHeight: 48 },
-  headerLand: { gap: spacing.sm, paddingBottom: spacing.xs },
-  backBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
-  title: { flex: 1, fontFamily: fonts.display, fontSize: 24, fontWeight: "700", color: c.onSurface },
-  titleLand: { fontSize: 17 },
   content: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.lg, gap: spacing.md },
   body: { flex: 1, flexDirection: "row", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
   bleed: { marginHorizontal: -spacing.lg },

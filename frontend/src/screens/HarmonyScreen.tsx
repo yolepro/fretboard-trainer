@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ArrowClockwise, CaretLeft, Play, Stop } from "phosphor-react-native";
+import { ArrowClockwise, Play, Stop } from "phosphor-react-native";
 
 import { useKeepAwakeWhile } from "@/src/keepAwake";
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
@@ -9,6 +9,7 @@ import { Fretboard, fitScale, type ChordMark } from "@/src/components/Fretboard"
 import { KeyWheel } from "@/src/components/KeyWheel";
 import { Pill, PillRow } from "@/src/components/Pill";
 import { StudioBackground } from "@/src/components/StudioBackground";
+import { ExerciseHeader, InfoButton, InfoNote, InfoScope } from "@/src/components/ExerciseFrame";
 import { initAudio, playChordNotes, playClick, playNote, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
 import { startCountIn } from "@/src/audio/countIn";
 import { PlayTempo } from "@/src/components/PlayTempo";
@@ -196,11 +197,6 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
   const tag = (f: Fn) => <Text style={[styles.tag, { backgroundColor: FUNCTIONS[f].color }]}>{f}</Text>;
 
   // ---------- Pieces shared by portrait and landscape ----------
-  const backBtn = (
-    <Pressable testID="harmony-back" onPress={onBack} style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]} accessibilityLabel={tr("Explorer")} hitSlop={6}>
-      <CaretLeft size={20} color={colors.onSurface} weight="bold" />
-    </Pressable>
-  );
   const pills = (
     <>
       <Pill testID="pill-key" label={tr("{k} majeur", { k: nameOf(keyPc) })} accent onPress={() => setKeyOpen(true)} />
@@ -297,7 +293,7 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
   );
   const swaps = (
     <>
-      <Text style={styles.body}>{tr(fn.role)}</Text>
+      <InfoNote style={styles.body}>{tr(fn.role)}</InfoNote>
       <View style={{ gap: spacing.sm }}>
         <Text style={styles.sectionTitle}>{tr("Interchangeable avec")}</Text>
         {same.map((c) => {
@@ -343,9 +339,9 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
     </View>
   );
   const principle = (
-    <Text style={styles.body}>
+    <InfoNote style={styles.body}>
       {tr("Deux accords de la même fonction partagent 2 ou 3 notes : on peut remplacer l’un par l’autre sans casser la progression. C’est le principe des relatifs (VIm7 pour IΔ, IIm7 pour IVΔ) et du VIIø qui remplace V7.")}
-    </Text>
+    </InfoNote>
   );
   const slots = (h: number) => (
     <View style={styles.slots}>
@@ -371,7 +367,7 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
     </View>
   );
   const progLine = <Text style={styles.progName}>{name ? tr(name) : prog.map((d) => chords[d].roman).join(" – ")}</Text>;
-  const swapNote = <Text style={styles.body}>{tr(SWAP_NOTE[lastFn])}</Text>;
+  const swapNote = <InfoNote style={styles.body}>{tr(SWAP_NOTE[lastFn])}</InfoNote>;
   const reset = (
     <Pressable
       testID="harmony-reset"
@@ -413,16 +409,19 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
     const bodyH = height - insets.top - insets.bottom - 48 - spacing.xs - spacing.sm - bottomH;
     const rowH = Math.floor(Math.max(20, Math.min(32, (bodyH - spacing.sm - 26 - 24) / 6)));
     return (
+      <InfoScope>
       <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="harmony-screen">
         <StudioBackground />
-        <View style={[styles.header, styles.headerLandscape, { paddingTop: insets.top + spacing.xs, paddingRight: LANDSCAPE_NAV_W + spacing.md }]}>
-          {backBtn}
-          <Text style={[styles.title, styles.titleLandscape]} numberOfLines={1}>
-            {tr("Les degrés de la gamme")}
-          </Text>
+        <ExerciseHeader
+        title={tr("Les degrés de la gamme")}
+        onBack={onBack}
+        backLabel={tr("Explorer")}
+        landscape
+        testID="harmony"
+        right={
+          <>
           {/* Only the key up here: the other settings are in the bar at the bottom. */}
           {pills}
-          <View style={{ flex: 1 }} />
           <View style={styles.transportPill}>
             <PlayTempo testID="harmony-tempo" compact bpm={tempo} onBpm={setTempo} loop={loop} onLoop={setLoop} metronome={metronome} onMetronome={setMetronome} count={count} />
             <GroovePicker value={groove} onChange={setGroove} noneName="Sans rythmique" testID="harmony-groove" variant="compact" />
@@ -430,7 +429,10 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
               {playIcon}
             </Pressable>
           </View>
-        </View>
+          <InfoButton small testID="harmony-info" />
+          </>
+        }
+        />
         <View style={[styles.bodyRow, { paddingBottom: spacing.xs }]}>
           <View style={{ width: leftW, gap: spacing.sm }}>
             {fretboard(fitScale(leftW, 12), rowH)}
@@ -468,19 +470,16 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
         </View>
         {keyWheel}
       </View>
+      </InfoScope>
     );
   }
 
   // ---------- Portrait ----------
   return (
+    <InfoScope>
     <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="harmony-screen">
       <StudioBackground />
-      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-        {backBtn}
-        <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-          {tr("Les degrés de la gamme")}
-        </Text>
-      </View>
+      <ExerciseHeader title={tr("Les degrés de la gamme")} onBack={onBack} backLabel={tr("Explorer")} landscape={false} testID="harmony" right={<InfoButton testID="harmony-info" />} />
       <PillRow testID="harmony-pills">
         {pills}
         {placementPicker}
@@ -530,16 +529,12 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
       </View>
       {keyWheel}
     </View>
+    </InfoScope>
   );
 }
 
 const useStyles = makeStyles((c) => ({
   screen: { flex: 1, backgroundColor: c.surface },
-  header: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.md, minHeight: 48 },
-  backBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
-  title: { flex: 1, fontFamily: fonts.display, fontSize: 22, fontWeight: "700", color: c.onSurface },
-  headerLandscape: { gap: spacing.sm, paddingBottom: spacing.xs },
-  titleLandscape: { flexGrow: 0, flexShrink: 1, flexBasis: "auto", fontSize: 17 },
   transportPill: { flexDirection: "row", alignItems: "center", gap: 4, padding: 4, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceTertiary, flexShrink: 0 },
   segmentCompact: { marginHorizontal: 0, marginTop: 0, padding: 2, alignSelf: "flex-start" },
   segBtnCompact: { flexGrow: 0, flexShrink: 0, flexBasis: "auto", height: 26, paddingHorizontal: 8 },

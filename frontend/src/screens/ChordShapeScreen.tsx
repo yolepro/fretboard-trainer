@@ -4,14 +4,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CaretLeft, CaretRight, Play, Stop } from "phosphor-react-native";
 
 import { useKeepAwakeWhile } from "@/src/keepAwake";
-import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
-import { Chip, SectionLabel } from "@/src/components/Chip";
+import { Chip } from "@/src/components/Chip";
 import { ChordScore, fitCount, windowOf } from "@/src/components/ChordScore";
 import { Fretboard, fitScale, type ChordMark } from "@/src/components/Fretboard";
 import { KeySplit, KeyWheel, KeyWheelView, useSheetWheelSize } from "@/src/components/KeyWheel";
 import { Pill, PillRow } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
 import { StudioBackground } from "@/src/components/StudioBackground";
+import { ExerciseHeader, InfoButton, InfoNote, InfoScope } from "@/src/components/ExerciseFrame";
 import { chordOnce } from "@/src/audio/chordPlay";
 import { initAudio, playChordNotes, playNote, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
 import { cellKey, isMinorSymbol, type BoxWindow, type DegreeKey, type IntervalDef } from "@/src/music/theory";
@@ -267,11 +267,6 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
   );
 
   const playIcon = playing ? <Stop size={18} color={colors.onBrandPrimary} weight="fill" /> : <Play size={18} color={colors.onBrandPrimary} weight="fill" />;
-  const backBtn = (
-    <Pressable testID="shape-back" onPress={onBack} style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]} accessibilityLabel={tr("Explorer")} hitSlop={6}>
-      <CaretLeft size={20} color={colors.onSurface} weight="bold" />
-    </Pressable>
-  );
 
   // ---------- Landscape: the whole neck on the left, the score on the side ----------
   if (landscape) {
@@ -285,13 +280,17 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
     const idxs = pin ?? windowOf(at, k, list.length);
     shown.current = idxs;
     return (
+      <InfoScope>
       <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="chord-shape-screen">
         <StudioBackground />
-        <View style={[styles.header, styles.headerLandscape, { paddingTop: insets.top + spacing.xs, paddingRight: LANDSCAPE_NAV_W + spacing.md }]}>
-          {backBtn}
-          <Text style={[styles.title, styles.titleLandscape]} numberOfLines={1} testID="shape-title">
-            {tr(SHAPE_TITLES[kind])}
-          </Text>
+        <ExerciseHeader
+          title={tr(SHAPE_TITLES[kind])}
+          onBack={onBack}
+          backLabel={tr("Explorer")}
+          landscape
+          testID="shape"
+          right={
+            <>
           <View style={styles.headerPills}>
             <PillRow inset={false}>{pills}</PillRow>
           </View>
@@ -304,7 +303,10 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
               {playIcon}
             </Pressable>
           </View>
-        </View>
+          <InfoButton small testID="shape-info" />
+            </>
+          }
+        />
         <View style={[styles.body, { paddingBottom: insets.bottom + spacing.sm }]}>
           <View style={{ width: leftW, gap: spacing.sm }}>
             {fretboard(fitScale(leftW, 15), rowH)}
@@ -312,6 +314,7 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
             <Text style={styles.muted} numberOfLines={1}>
               {chordName} · {desc}
             </Text>
+            {v.note ? <InfoNote style={styles.note}>{tr(v.note)}</InfoNote> : null}
           </View>
           <View style={[styles.panel, { width: panelW }]} testID="shape-score-panel">
             <View style={styles.panelHead}>
@@ -342,6 +345,7 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
         </View>
         {sheets}
       </View>
+      </InfoScope>
     );
   }
 
@@ -352,14 +356,10 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
   shown.current = idxs;
 
   return (
+    <InfoScope>
     <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="chord-shape-screen">
       <StudioBackground />
-      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-        {backBtn}
-        <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} testID="shape-title">
-          {tr(SHAPE_TITLES[kind])}
-        </Text>
-      </View>
+      <ExerciseHeader title={tr(SHAPE_TITLES[kind])} onBack={onBack} backLabel={tr("Explorer")} landscape={false} testID="shape" right={<InfoButton testID="shape-info" />} />
       <PillRow testID="shape-pills">{pills}</PillRow>
       <ScrollView style={styles.middle} contentContainerStyle={styles.middleContent} showsVerticalScrollIndicator={false}>
         <View style={styles.nameRow}>
@@ -371,9 +371,9 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
               {desc}
             </Text>
             {v.note ? (
-              <Text style={styles.note} testID="shape-note">
+              <InfoNote style={styles.note} testID="shape-note">
                 {tr(v.note)}
-              </Text>
+              </InfoNote>
             ) : null}
           </View>
           <View style={styles.formula}>
@@ -418,6 +418,7 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
       </View>
       {sheets}
     </View>
+    </InfoScope>
   );
 }
 
@@ -430,12 +431,7 @@ function degColor(d: string, c: ReturnType<typeof useTheme>["colors"]) {
 
 const useStyles = makeStyles((c) => ({
   screen: { flex: 1, backgroundColor: c.surface },
-  header: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.md, minHeight: 48 },
-  headerLandscape: { gap: spacing.sm, paddingBottom: spacing.xs },
   headerPills: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center" },
-  backBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
-  title: { flex: 1, fontFamily: fonts.display, fontSize: 24, fontWeight: "700", color: c.onSurface },
-  titleLandscape: { flexGrow: 0, flexShrink: 1, flexBasis: "auto", fontSize: 17, maxWidth: 128 },
   showToggle: { height: 40, paddingHorizontal: spacing.md, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   showToggleText: { fontFamily: fonts.text, fontSize: 13, fontWeight: "600", color: c.onSurface },
   transportPill: { flexDirection: "row", alignItems: "center", gap: 4, padding: 4, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceTertiary, flexShrink: 0 },
@@ -467,10 +463,6 @@ const useStyles = makeStyles((c) => ({
   navRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   navText: { flex: 1, textAlign: "center" },
   arrow: { width: 36, height: 44, borderRadius: radius.md, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
-  mark: { position: "absolute", width: 20, textAlign: "center", fontFamily: fonts.text, lineHeight: 18 },
-  dotText: { fontFamily: fonts.display, fontWeight: "700", color: "#FFFFFF" },
-  fretNum: { position: "absolute", width: 24, textAlign: "center", fontFamily: fonts.text, fontSize: 10, color: c.onSurfaceTertiary },
-  fretNumOn: { color: c.brandPrimary, fontWeight: "700" },
   bottom: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
   playbar: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(28,30,36,0.80)" },
   playRound: { width: 40, height: 40, borderRadius: 20, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },

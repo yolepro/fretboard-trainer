@@ -15,13 +15,14 @@ import { ARP_SHAPES, ARP_TYPES, arpFormula, arpGroupsUpDown, arpTwoStringGroups,
 import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
-import { CaretDown, CaretLeft, Info, Metronome, Play, Repeat, Stop } from "phosphor-react-native";
+import { CaretDown, CaretLeft, Metronome, Play, Repeat, Stop } from "phosphor-react-native";
 
 import { Fretboard, fitScale } from "@/src/components/Fretboard";
 import { ScalePicker } from "@/src/components/ScalePicker";
 import { Chip, ChipRow, SectionLabel } from "@/src/components/Chip";
 import { Score, useScore } from "@/src/components/Score";
 import { StudioBackground } from "@/src/components/StudioBackground";
+import { InfoButton, InfoNote, InfoScope } from "@/src/components/ExerciseFrame";
 import { playClick, playNote, preloadClicks, preloadNotes, initAudio } from "@/src/audio/sampler";
 import { runSequence } from "@/src/audio/sequencer";
 import { playRendered, prerender, renderedPlayback, type RenderSpec } from "@/src/audio/render";
@@ -662,9 +663,9 @@ export default function FingeringScreen() {
 
   // ---- Sheet contents ----
   // Title sheet: what the exercise is (and, in landscape, the display settings).
-  const exerciseSheet = (
+  // What the exercise is: in its sheet, and on the screen behind the « i » of the header.
+  const exerciseHint = (
     <>
-      <Text style={styles.hint}>
         {pairs
           ? tr("Les triades majeures des degrés IV et V de la tonalité ({a} et {b}), à travers les renversements, dans une position de la gamme majeure. Aussi valable en mineur mélodique.", { a: nameOf(pairA), b: nameOf(pairB) })
           : twoStrings
@@ -676,7 +677,11 @@ export default function FingeringScreen() {
               : horizontal
                 ? `${tr(scaleExercise.description)} ${tr("Les groupes restent sur les mêmes cordes et montent le long du manche.")}`
                 : tr(scaleExercise.description)}
-      </Text>
+    </>
+  );
+  const exerciseSheet = (
+    <>
+      <Text style={styles.hint}>{exerciseHint}</Text>
       {brokenOffsets ? brokenSheet : null}
     </>
   );
@@ -878,6 +883,7 @@ export default function FingeringScreen() {
   if (view === "impro") return <ImproScreen onBack={backToLibrary} />;
 
   return (
+    <InfoScope>
     <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="fingering-screen">
       <StudioBackground />
       {isLandscape ? (
@@ -890,7 +896,7 @@ export default function FingeringScreen() {
             <Text style={[styles.title, styles.titleCompact]} testID="fingering-title" numberOfLines={1}>
               {exerciseShort}
             </Text>
-            {brokenOffsets ? <CaretDown size={14} color={colors.brandPrimary} weight="bold" /> : <Info size={14} color={colors.onSurfaceTertiary} weight="bold" />}
+            {brokenOffsets ? <CaretDown size={14} color={colors.brandPrimary} weight="bold" /> : null}
           </Pressable>
           {pairs ? <KeyButton rootPc={rootPc} nameOf={nameOf} onChange={setRootPc} /> : null}
           <View style={styles.headerPills}>
@@ -903,6 +909,7 @@ export default function FingeringScreen() {
             </PillRow>
             {infoContent}
           </View>
+          <InfoButton small testID="fingering-info-btn" />
           <View style={styles.transportPill} testID="transport-pill">
             <TempoButton
               count={beat}
@@ -937,10 +944,11 @@ export default function FingeringScreen() {
               <Text style={[styles.title, brokenOffsets && styles.titleInButton]} testID="fingering-title" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
                 {exerciseTitle}
               </Text>
-              {brokenOffsets ? <CaretDown size={18} color={colors.brandPrimary} weight="bold" /> : <Info size={18} color={colors.onSurfaceTertiary} weight="bold" />}
+              {brokenOffsets ? <CaretDown size={18} color={colors.brandPrimary} weight="bold" /> : null}
             </View>
             {pairs ? <Text style={styles.titleSub}>{tr("Paire {a} & {b}", { a: nameOf(pairA), b: nameOf(pairB) })}</Text> : null}
           </Pressable>
+          <InfoButton testID="fingering-info-btn" />
         </View>
       )}
 
@@ -966,11 +974,14 @@ export default function FingeringScreen() {
       </View>
 
       {showScore ? <Score layout={layout} activeIndex={stepIdx} onNotePress={tapNote} testID="fingering-score" /> : null}
+      {/* Behind the « i »: what the exercise is, and (FS-85) what the numbers on the neck and the strokes on the score mean. */}
+      <InfoNote style={styles.legend} testID="exercise-hint">
+        {exerciseHint}
+      </InfoNote>
       {showFingers || (showPicks && showScore) ? (
-        // FS-85: what the numbers on the neck and the strokes on the score mean.
-        <Text style={styles.legend} testID="fingers-legend" numberOfLines={2}>
+        <InfoNote style={styles.legend} testID="fingers-legend">
           {[showFingers ? tr(FINGER_LEGEND) : null, showPicks && showScore ? tr("médiator : ⊓ aller · V retour") : null].filter(Boolean).join("  —  ")}
-        </Text>
+        </InfoNote>
       ) : null}
 
       {!isLandscape ? (
@@ -1026,6 +1037,7 @@ export default function FingeringScreen() {
         {displaySheet}
       </Sheet>
     </View>
+    </InfoScope>
   );
 }
 

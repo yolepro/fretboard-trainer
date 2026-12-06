@@ -35,6 +35,31 @@ const InfoShown = createContext(false);
 /** Whether the comments are shown, for the screen around the frame (to leave out a box empty without them). */
 export const useInfoShown = () => usePref(SHARED, "showInfo", false)[0];
 
+/** Gives the screen's comments (InfoNote) the « i » choice — for a screen not built on ExerciseFrame. */
+export function InfoScope({ children }: { children: ReactNode }) {
+  return <InfoShown.Provider value={useInfoShown()}>{children}</InfoShown.Provider>;
+}
+
+/** The « i » button: shows / hides the comments of every exercise (one choice, kept). */
+export function InfoButton({ on, onToggle, small, testID }: { on?: boolean; onToggle?: () => void; small?: boolean; testID: string }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const [stored, setStored] = usePref(SHARED, "showInfo", false);
+  const shown = on ?? stored;
+  return (
+    <Pressable
+      testID={testID}
+      onPress={onToggle ?? (() => setStored(!stored))}
+      style={({ pressed }) => [styles.round, small && styles.roundSmall, shown && styles.roundOn, pressed && styles.pressed]}
+      accessibilityLabel={shown ? tr("Masquer les explications") : tr("Afficher les explications")}
+      accessibilityState={{ selected: shown }}
+      hitSlop={6}
+    >
+      <Info size={22} color={shown ? colors.brandPrimary : colors.onSurface} weight={shown ? "fill" : "bold"} />
+    </Pressable>
+  );
+}
+
 /** A comment of the screen: shown only once the « i » of the header is on (nothing, no room taken, otherwise). */
 export function InfoNote({ children, style, testID }: { children: ReactNode; style?: object; testID?: string }) {
   const styles = useStyles();
@@ -79,18 +104,7 @@ export function ExerciseHeader({ title, onBack, backLabel, info, landscape, righ
         {title}
       </Text>
       {right}
-      {info ? (
-        <Pressable
-          testID={`${testID}-info`}
-          onPress={info.toggle}
-          style={({ pressed }) => [styles.round, landscape && styles.roundSmall, info.on && styles.roundOn, pressed && styles.pressed]}
-          accessibilityLabel={info.on ? tr("Masquer les explications") : tr("Afficher les explications")}
-          accessibilityState={{ selected: info.on }}
-          hitSlop={6}
-        >
-          <Info size={22} color={info.on ? colors.brandPrimary : colors.onSurface} weight={info.on ? "fill" : "bold"} />
-        </Pressable>
-      ) : null}
+      {info ? <InfoButton on={info.on} onToggle={info.toggle} small={landscape} testID={`${testID}-info`} /> : null}
     </View>
   );
 }
