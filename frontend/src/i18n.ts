@@ -315,6 +315,8 @@ const EN: Record<string, string> = {
   "sur la corde {s} ({l})": "on string {s} ({l})",
   "C’est ça !": "That’s it!",
   "Résultats": "Results",
+  "Masquer les explications": "Hide the explanations",
+  "Afficher les explications": "Show the explanations",
   "Notation des accords": "Chord symbols",
   "Jazz (C∆7, Cø)": "Jazz (C∆7, Cø)",
   "Classique (Cmaj7, Cm7♭5)": "Classic (Cmaj7, Cm7♭5)",

@@ -8,7 +8,7 @@ import { KeyWheel } from "@/src/components/KeyWheel";
 import { NeckArrows } from "@/src/components/NeckArrows";
 import { Pill } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
-import { ExerciseFrame } from "@/src/components/ExerciseFrame";
+import { ExerciseFrame, InfoNote } from "@/src/components/ExerciseFrame";
 import { playNote } from "@/src/audio/sampler";
 import { RATE as PAD_RATE, playPads, synthPads, type PadPlayback } from "@/src/audio/pad";
 import { useGroove } from "@/src/audio/groove";
@@ -324,6 +324,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
           </Text>
         );
       })}
+      <InfoNote testID="guides-legend">{tr("La 3ce et la 7e en couleur ; la voix qui vient de bouger est entourée en turquoise, les notes de l’accord suivant en anneaux.")}</InfoNote>
     </View>
   );
   const chip = (ch: GuideChord, i: number, w: number | undefined, compact: boolean) => {
@@ -385,7 +386,6 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
             <Chip key={b} testID={`guides-bars-${b}`} label={String(b)} selected={bars === b} onPress={() => setBars(b)} />
           ))}
         </ChipRow>
-        <Text style={styles.hint}>{tr("La 3ce et la 7e en couleur ; la voix qui vient de bouger est entourée en turquoise, les notes de l’accord suivant en anneaux.")}</Text>
       </Sheet>
     </>
   );
@@ -395,7 +395,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
       title={tr("Les notes guides")}
       onBack={onBack}
       backLabel={tr("S’exercer")}
-      display={{ labels: true, symbols: true }}
+      info
       transport={{
         tempo,
         onTempo: setTempo,

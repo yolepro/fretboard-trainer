@@ -8,7 +8,7 @@ import { KeyWheel } from "@/src/components/KeyWheel";
 import { NeckArrows } from "@/src/components/NeckArrows";
 import { Pill } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
-import { ExerciseFrame } from "@/src/components/ExerciseFrame";
+import { ExerciseFrame, InfoNote } from "@/src/components/ExerciseFrame";
 import { playNote } from "@/src/audio/sampler";
 import { RATE as PAD_RATE, playPads, synthPads, type PadPlayback } from "@/src/audio/pad";
 import { useGroove } from "@/src/audio/groove";
@@ -286,11 +286,12 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
           {avoid.length ? <Text style={styles.avoid}>{avoid.map((pc) => `${nameOf(pc)} (${degreeOver(cur, pc)})`).join("  ")}</Text> : <Text style={styles.small}>{tr("aucune")}</Text>}
         </Text>
       ) : null}
-      <Text style={styles.hintInline}>
+      <InfoNote testID="impro-legend">
+        {tr("Les cibles en couleur, les autres notes de la gamme en gris avec leur nom sur l’accord (9, 11, 13…).")}{" "}
         {mode === "chord"
           ? tr("Cerclée de blanc : la note de départ du mode. En rouge : les notes à éviter (un demi-ton au-dessus d’une note de l’accord) — à jouer en passage, pas en appui.")
           : tr("Cerclée de blanc : la tonique de la gamme parente.")}
-      </Text>
+      </InfoNote>
     </View>
   );
   const change = n > 1 ? scaleChange(cur, next, mode) : { gone: [], come: [] };
@@ -311,9 +312,9 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
             : tr("Mêmes notes : seules les cibles changent.")}
         </Text>
         {antic > 0 ? (
-          <Text style={styles.hintInline}>
+          <InfoNote>
             {tr("{n} temps avant le changement : les cibles suivantes cerclées en orange, les notes qui arrivent en pointillés, celles qui partent estompées.", { n: antic })}
-          </Text>
+          </InfoNote>
         ) : null}
       </View>
     ) : null;
@@ -430,7 +431,6 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
             <Chip key={b} testID={`impro-bars-${b}`} label={String(b)} selected={bars === b} onPress={() => setBars(b)} />
           ))}
         </ChipRow>
-        <Text style={styles.hint}>{tr("Les cibles en couleur, les autres notes de la gamme en gris avec leur nom sur l’accord (9, 11, 13…).")}</Text>
       </Sheet>
     </>
   );
@@ -440,7 +440,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
       title={tr("Impro sur une cadence")}
       onBack={onBack}
       backLabel={tr("S’exercer")}
-      display={{ labels: true, symbols: true }}
+      info
       transport={{
         tempo,
         onTempo: setTempo,
@@ -516,6 +516,5 @@ const useStyles = makeStyles((c) => ({
   hint: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary, lineHeight: 17, paddingHorizontal: spacing.lg },
   hintStrong: { color: c.onSurfaceSecondary },
   avoid: { color: "#FF8A8D" },
-  hintInline: { fontFamily: fonts.text, fontSize: 11.5, color: c.onSurfaceTertiary, lineHeight: 16 },
   pressed: { opacity: 0.85 },
 }));

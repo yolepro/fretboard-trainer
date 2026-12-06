@@ -2,80 +2,44 @@
  * The common frame of an exercise screen (FS-61 / audit E5): the same header, play bar and « Affichage » sheet
  * everywhere, so a fix is made once.
  *
- * - ExerciseHeader: back, title (it takes the room left), the « Aa » button (Affichage); in landscape the play bar,
+ * - ExerciseHeader: back, title (it takes the room left), the « i » button (the screen's comments); in landscape the play bar,
  *   compact, after the title.
  * - PlayBar: loop · tempo (metronome, count-in) · rhythm · play, always in this order. Portrait: the bar at the
  *   bottom; landscape: inline in the header. A screen without rhythm leaves `groove` out.
- * - DisplaySheet: the label choices that are global settings (Réglages), reachable without leaving the exercise —
- *   names / degrees (/ fingers), chord symbols, pick strokes: each screen says which ones apply to it.
+ * - InfoNote: a comment of the screen (how to read the neck…), hidden until the « i » of the header is pressed —
+ *   the choice is kept for every exercise.
  * - ExerciseFrame: the screen itself — background, safe areas, header, pills, content (portrait: a scrolling column
  *   over the play bar; landscape: a left column and a side column).
  */
-import React, { useState, type ReactNode } from "react";
+import React, { createContext, useContext, type ReactNode } from "react";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CaretLeft, Play, Repeat, Stop, TextAa } from "phosphor-react-native";
+import { CaretLeft, Info, Play, Repeat, Stop } from "phosphor-react-native";
 
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
-import { Chip, ChipRow, SectionLabel } from "@/src/components/Chip";
 import { GroovePicker, type GrooveValue } from "@/src/components/GroovePicker";
 import { PillRow } from "@/src/components/Pill";
 import { PlayTempo } from "@/src/components/PlayTempo";
-import { Sheet } from "@/src/components/Sheet";
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { usesNativeTabs } from "@/src/navigation";
-import { useSettings } from "@/src/settings";
+import { SHARED, usePref } from "@/src/prefs";
 import { fonts, makeStyles, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
 // ---------------------------------------------------------------------------------------------------------------
-// Affichage
+// Comments (« i »)
 // ---------------------------------------------------------------------------------------------------------------
 
-/** What the « Affichage » sheet offers on a screen. */
-export type DisplayOptions = {
-  labels?: boolean; // names / degrees of the notes on the neck
-  fingers?: boolean; // + fingers (the exercises in one position)
-  symbols?: boolean; // chord symbols: jazz (∆7, ø) / classic (maj7, m7♭5)
-  picks?: boolean; // pick strokes
-};
+const InfoShown = createContext(false);
 
-export function DisplaySheet({ visible, onClose, options, testID = "display-sheet" }: { visible: boolean; onClose: () => void; options: DisplayOptions; testID?: string }) {
+/** A comment of the screen: shown only once the « i » of the header is on (nothing, no room taken, otherwise). */
+export function InfoNote({ children, style, testID }: { children: ReactNode; style?: object; testID?: string }) {
   const styles = useStyles();
-  const { settings, update } = useSettings();
-  const fingersOn = !!options.fingers && settings.showFingers;
+  if (!useContext(InfoShown)) return null;
   return (
-    <Sheet visible={visible} onClose={onClose} title={tr("Affichage")} testID={testID}>
-      {options.labels ? (
-        <>
-          <SectionLabel>{tr("Étiquettes des notes")}</SectionLabel>
-          <ChipRow testID="display-labels">
-            <Chip testID="display-label-note" label={tr("Noms")} selected={!fingersOn && settings.labelMode === "note"} onPress={() => update({ labelMode: "note", showFingers: false })} />
-            <Chip testID="display-label-degree" label={tr("Degrés")} selected={!fingersOn && settings.labelMode === "degree"} onPress={() => update({ labelMode: "degree", showFingers: false })} />
-            {options.fingers ? <Chip testID="display-label-fingers" label={tr("Doigtés")} selected={fingersOn} onPress={() => update({ showFingers: true })} /> : null}
-          </ChipRow>
-        </>
-      ) : null}
-      {options.symbols ? (
-        <>
-          <SectionLabel>{tr("Notation des accords")}</SectionLabel>
-          <ChipRow testID="display-symbols">
-            <Chip testID="display-symbols-jazz" label={tr("Jazz (C∆7, Cø)")} selected={settings.chordSymbols === "jazz"} onPress={() => update({ chordSymbols: "jazz" })} />
-            <Chip testID="display-symbols-classic" label={tr("Classique (Cmaj7, Cm7♭5)")} selected={settings.chordSymbols === "classic"} onPress={() => update({ chordSymbols: "classic" })} />
-          </ChipRow>
-        </>
-      ) : null}
-      {options.picks ? (
-        <>
-          <SectionLabel>{tr("Sens du médiator")}</SectionLabel>
-          <ChipRow testID="display-picks">
-            <Chip testID="display-picks-on" label={tr("Affiché")} selected={settings.showPicks} onPress={() => update({ showPicks: true })} />
-            <Chip testID="display-picks-off" label={tr("Masqué")} selected={!settings.showPicks} onPress={() => update({ showPicks: false })} />
-          </ChipRow>
-        </>
-      ) : null}
-      <Text style={styles.hint}>{tr("Ces choix valent pour toute l’application (Réglages).")}</Text>
-    </Sheet>
+    <Text style={[styles.info, style]} testID={testID}>
+      {children}
+    </Text>
   );
 }
 
@@ -87,13 +51,13 @@ type HeaderProps = {
   title: string;
   onBack: () => void;
   backLabel?: string;
-  onDisplay?: () => void; // the « Aa » button (absent: no button)
+  info?: { on: boolean; toggle: () => void }; // the « i » button (absent: no button)
   landscape: boolean;
   right?: ReactNode; // landscape: the play bar
   testID: string;
 };
 
-export function ExerciseHeader({ title, onBack, backLabel, onDisplay, landscape, right, testID }: HeaderProps) {
+export function ExerciseHeader({ title, onBack, backLabel, info, landscape, right, testID }: HeaderProps) {
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -112,9 +76,16 @@ export function ExerciseHeader({ title, onBack, backLabel, onDisplay, landscape,
         {title}
       </Text>
       {right}
-      {onDisplay ? (
-        <Pressable testID={`${testID}-display`} onPress={onDisplay} style={({ pressed }) => [styles.round, landscape && styles.roundSmall, pressed && styles.pressed]} accessibilityLabel={tr("Affichage")} hitSlop={6}>
-          <TextAa size={20} color={colors.onSurface} weight="bold" />
+      {info ? (
+        <Pressable
+          testID={`${testID}-info`}
+          onPress={info.toggle}
+          style={({ pressed }) => [styles.round, landscape && styles.roundSmall, info.on && styles.roundOn, pressed && styles.pressed]}
+          accessibilityLabel={info.on ? tr("Masquer les explications") : tr("Afficher les explications")}
+          accessibilityState={{ selected: info.on }}
+          hitSlop={6}
+        >
+          <Info size={22} color={info.on ? colors.brandPrimary : colors.onSurface} weight={info.on ? "fill" : "bold"} />
         </Pressable>
       ) : null}
     </View>
@@ -199,7 +170,7 @@ type FrameProps = {
   title: string;
   onBack: () => void;
   backLabel?: string;
-  display?: DisplayOptions; // the « Aa » button and what its sheet offers (absent: no button)
+  info?: boolean; // the screen has comments (InfoNote): the « i » button
   transport?: TransportProps | null; // the play bar (absent: none)
   pills: ReactNode; // the exercise's setting pills (key, progression, settings…)
   portrait: (contentW: number) => ReactNode; // the scrolling column
@@ -207,16 +178,15 @@ type FrameProps = {
   sheets?: ReactNode;
 };
 
-export function ExerciseFrame({ testID, title, onBack, backLabel, display, transport, pills, portrait, landscape: land, sheets }: FrameProps) {
+export function ExerciseFrame({ testID, title, onBack, backLabel, info, transport, pills, portrait, landscape: land, sheets }: FrameProps) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
-  const [displayOpen, setDisplayOpen] = useState(false);
+  const [infoOn, setInfoOn] = usePref(SHARED, "showInfo", false); // one choice for every exercise
   const header = (right?: ReactNode) => (
-    <ExerciseHeader title={title} onBack={onBack} backLabel={backLabel} onDisplay={display ? () => setDisplayOpen(true) : undefined} landscape={landscape} right={right} testID={testID} />
+    <ExerciseHeader title={title} onBack={onBack} backLabel={backLabel} info={info ? { on: infoOn, toggle: () => setInfoOn(!infoOn) } : undefined} landscape={landscape} right={right} testID={testID} />
   );
-  const displaySheet = display ? <DisplaySheet visible={displayOpen} onClose={() => setDisplayOpen(false)} options={display} testID={`${testID}-display-sheet`} /> : null;
 
   if (landscape) {
     const availW = width - insets.left - insets.right - 2 * spacing.lg;
@@ -224,6 +194,7 @@ export function ExerciseFrame({ testID, title, onBack, backLabel, display, trans
     const leftW = availW - sideW - spacing.md;
     const { left, side } = land(leftW, sideW);
     return (
+      <InfoShown.Provider value={!!info && infoOn}>
       <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID={`${testID}-screen`}>
         <StudioBackground />
         {header(transport ? <PlayBar landscape {...transport} /> : null)}
@@ -240,13 +211,14 @@ export function ExerciseFrame({ testID, title, onBack, backLabel, display, trans
           </ScrollView>
         </View>
         {sheets}
-        {displaySheet}
       </View>
+      </InfoShown.Provider>
     );
   }
 
   const contentW = width - insets.left - insets.right - 2 * spacing.lg;
   return (
+    <InfoShown.Provider value={!!info && infoOn}>
     <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID={`${testID}-screen`}>
       <StudioBackground />
       {header()}
@@ -256,8 +228,8 @@ export function ExerciseFrame({ testID, title, onBack, backLabel, display, trans
       </ScrollView>
       {transport ? <PlayBar landscape={false} {...transport} /> : null}
       {sheets}
-      {displaySheet}
     </View>
+    </InfoShown.Provider>
   );
 }
 
@@ -265,6 +237,7 @@ const useStyles = makeStyles((c) => ({
   screen: { flex: 1, backgroundColor: c.surface },
   header: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.md, minHeight: 48 },
   round: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  roundOn: { borderWidth: 1.5, borderColor: c.brandPrimary },
   roundSmall: { width: 40, height: 40, borderRadius: 20 },
   title: { flex: 1, minWidth: 40, fontFamily: fonts.display, fontSize: 21, fontWeight: "700", color: c.onSurface },
   titleLand: { fontSize: 16 },
@@ -278,6 +251,6 @@ const useStyles = makeStyles((c) => ({
   smallBtnOn: { borderColor: c.brandPrimary },
   play: { width: 48, height: 48, borderRadius: 24, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },
   playSmall: { width: 40, height: 40, borderRadius: 20 },
-  hint: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary, lineHeight: 17, paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
+  info: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary, lineHeight: 17 },
   pressed: { opacity: 0.85 },
 }));
