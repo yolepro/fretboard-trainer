@@ -502,6 +502,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     <ExerciseFrame
       testID="modes"
       title={tr("Les modes sur une tonique")}
+      landTitle={tr("Les modes")}
       onBack={onBack}
       backLabel={tr("S’exercer")}
       info

@@ -185,6 +185,7 @@ export function PlayBar({ landscape, ...t }: TransportProps & { landscape: boole
 // ---------------------------------------------------------------------------------------------------------------
 
 type FrameProps = {
+  landTitle?: string; // landscape: a shorter title
   testID: string; // the screen's id: « impro » → impro-screen, impro-back, impro-play…
   title: string;
   onBack: () => void;
@@ -197,14 +198,14 @@ type FrameProps = {
   sheets?: ReactNode;
 };
 
-export function ExerciseFrame({ testID, title, onBack, backLabel, info, transport, pills, portrait, landscape: land, sheets }: FrameProps) {
+export function ExerciseFrame({ landTitle, testID, title, onBack, backLabel, info, transport, pills, portrait, landscape: land, sheets }: FrameProps) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
   const [infoOn, setInfoOn] = usePref(SHARED, "showInfo", false); // one choice for every exercise (useInfoShown)
   const header = (right?: ReactNode) => (
-    <ExerciseHeader title={title} onBack={onBack} backLabel={backLabel} info={info ? { on: infoOn, toggle: () => setInfoOn(!infoOn) } : undefined} landscape={landscape} right={right} testID={testID} />
+    <ExerciseHeader title={title} landTitle={landTitle} onBack={onBack} backLabel={backLabel} info={info ? { on: infoOn, toggle: () => setInfoOn(!infoOn) } : undefined} landscape={landscape} right={right} testID={testID} />
   );
 
   if (landscape) {
