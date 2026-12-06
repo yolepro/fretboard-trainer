@@ -1,26 +1,22 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CaretLeft, Play, Repeat, Stop } from "phosphor-react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { useKeepAwakeWhile } from "@/src/keepAwake";
-import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { Chip, ChipRow, SectionLabel } from "@/src/components/Chip";
 import { Fretboard, fitScale } from "@/src/components/Fretboard";
 import { KeyWheel } from "@/src/components/KeyWheel";
 import { NeckArrows } from "@/src/components/NeckArrows";
-import { Pill, PillRow } from "@/src/components/Pill";
+import { Pill } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
-import { StudioBackground } from "@/src/components/StudioBackground";
+import { ExerciseFrame, InfoNote, useInfoShown } from "@/src/components/ExerciseFrame";
 import { playChordNotes, playNote, stopChordNotes } from "@/src/audio/sampler";
 import { mixNoteInto, pcmRate } from "@/src/audio/render";
 import { positionLadder } from "@/src/music/exercises";
 import { RATE as PAD_RATE, playPads, synthPads, type PadPlayback } from "@/src/audio/pad";
 import { addMetronome, renderSwing, withCountIn } from "@/src/audio/backing";
 import { grooveHits, tonesOf } from "@/src/audio/groove";
-import { GroovePicker, grooveLabel, type GrooveValue } from "@/src/components/GroovePicker";
+import { grooveLabel, type GrooveValue } from "@/src/components/GroovePicker";
 import { mixLevels } from "@/src/audio/mix";
-import { PlayTempo } from "@/src/components/PlayTempo";
 import { resumeWebAudio } from "@/src/audio/webAudio";
 import {
   BARS,
@@ -42,10 +38,9 @@ import {
   type Tonic,
 } from "@/src/music/modes";
 import { boxVariant, buildDegreeMap, cellKey, hasFullSecond, formulaDegrees, pcOf, scaleBoxes, SCALES, TUNING, type BoxWindow, type DegreeKey } from "@/src/music/theory";
-import { usesNativeTabs } from "@/src/navigation";
 import { useSettings, useFormulaNames, useChordSym } from "@/src/settings";
 import { SHARED, usePref, okGroove, okPc, okTempo, oneOf } from "@/src/prefs";
-import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
+import { fonts, makeStyles, radius, spacing } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
 const TEMPOS = [70, 80, 90, 100, 120];
@@ -59,13 +54,9 @@ const MAJOR = SCALES.find((f) => f.id === "major")!;
  * (4 bars by default), the note that changes ringed on the neck, an accompaniment in a loop. Mockups 50 to 52.
  */
 export function ModesScreen({ onBack }: { onBack: () => void }) {
-  const insets = useSafeAreaInsets();
   const styles = useStyles();
-  const { colors } = useTheme();
   const { settings } = useSettings();
   const sym = useChordSym(); // ∆7 / ø or maj7 / m7♭5 (M2)
-  const { width, height } = useWindowDimensions();
-  const landscape = width > height;
 
   const [rootPc, setRootPc] = usePref<number>(SHARED, "key", 0, okPc); // C
   const [keyOpen, setKeyOpen] = useState(false);
@@ -367,11 +358,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
         : tr("Un degré tiré au sort à chaque accord : pour reconnaître la couleur sans s’y attendre.")
     : tr(orderMeta.hint);
   const settingsPill = <Pill testID="pill-modes-settings" label={settingsLabel} onPress={() => setSheetOpen(true)} />;
-  const playBtn = (small: boolean) => (
-    <Pressable testID="modes-play" onPress={play} style={({ pressed }) => [styles.playRound, small && styles.playSmall, pressed && styles.pressed]} accessibilityLabel={playing ? tr("Arrêter") : tr("Écouter")}>
-      {playing ? <Stop size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" /> : <Play size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" />}
-    </Pressable>
-  );
+
   const current = (
     <View style={styles.curRow}>
       <Text style={styles.curChord} numberOfLines={1}>
@@ -417,17 +404,18 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
       ))}
     </View>
   );
-  const changeText = relative ? (
+  const infoShown = useInfoShown();
+  const changeText = !relative && order !== "bright" && !prev && !infoShown ? null : relative ? (
     <Text style={styles.explain}>
       <Text style={styles.explainHead}>
         {tr("Même gamme de {k}, centrée sur {c} (degré {r}).", { k: nameOf(rootPc), c: nameOf(modeRoot), r: RELATIVE[cur.id].roman })}{" "}
       </Text>
-      {tr(RELATIVE[cur.id].color)}
+      <InfoNote>{tr(RELATIVE[cur.id].color)}</InfoNote>
     </Text>
   ) : order === "bright" ? (
       <Text style={styles.explain}>
         <Text style={styles.explainHead}>{tr(cur.change)} </Text>
-        {tr(cur.text)}
+        <InfoNote>{tr(cur.text)}</InfoNote>
       </Text>
     ) : (
       <Text style={styles.explain}>
@@ -437,7 +425,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
             {changed.map((i) => `${pretty(formulaOf(prev.id).intervals[i].label)} → ${pretty(formula.intervals[i].label)}`).join(", ") || tr("aucune note ne change")}
           </>
         ) : (
-          tr(orderMeta.hint)
+          <InfoNote>{tr(orderMeta.hint)}</InfoNote>
         )}
       </Text>
   );
@@ -510,115 +498,71 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
       <Text style={styles.hint}>{tr(SHOWS.find((s) => s.id === show)!.hint)}</Text>
     </Sheet>
   );
-  const back = (
-    <Pressable testID="modes-back" onPress={onBack} style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]} accessibilityLabel={tr("S’exercer")} hitSlop={6}>
-      <CaretLeft size={20} color={colors.onSurface} weight="bold" />
-    </Pressable>
-  );
-  const transport = (
-    <View style={styles.transport}>
-      <Pressable testID="modes-loop" onPress={() => setLoop(!loop)} style={[styles.smallBtn, loop && styles.smallBtnOn]} accessibilityLabel={tr("Boucle")}>
-        <Repeat size={18} color={loop ? colors.brandPrimary : colors.onSurfaceTertiary} weight="bold" />
-      </Pressable>
-      <PlayTempo
-        testID="modes-tempo"
-        compact={landscape}
-        bpm={tempo}
-        onBpm={setTempo}
-        loop={loop}
-        onLoop={setLoop}
-        metronome={metronome}
-        onMetronome={setMetronome}
-        count={count}
-        sub={preparing ? tr("Préparation…") : groove.style !== "none" ? grooveLabel(groove) : comp === "none" ? tr(COMPS.find((c) => c.id === comp)!.name) : tr("Nappe de synthé")}
-      />
-      <GroovePicker value={groove} onChange={setGroove} noneName="Nappe" testID="modes-groove" variant={landscape ? "compact" : "button"} />
-    </View>
-  );
-
-  // ---------- landscape: the neck on 2/3, the 7 chords on the right ----------
-  if (landscape) {
-    const availW = width - insets.left - insets.right - 2 * spacing.lg;
-    const sideW = Math.round(Math.max(230, availW * 0.3));
-    const leftW = availW - sideW - spacing.md;
-    return (
-      <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="modes-screen">
-        <StudioBackground />
-        <View style={[styles.header, styles.headerLand, { paddingTop: insets.top + spacing.xs, paddingRight: LANDSCAPE_NAV_W + spacing.md }]}>
-          {back}
-          <Text style={[styles.title, styles.titleLand]} numberOfLines={1}>
-            {tr("Les modes sur une tonique")}
-          </Text>
-          <View style={{ flex: 1 }} />
-          {transport}
-          {playBtn(true)}
-        </View>
-        <View style={[styles.body, { paddingBottom: insets.bottom + spacing.sm }]}>
-          <View style={{ width: leftW, gap: spacing.sm }}>
+  return (
+    <ExerciseFrame
+      testID="modes"
+      title={tr("Les modes sur une tonique")}
+      onBack={onBack}
+      backLabel={tr("S’exercer")}
+      info
+      transport={{
+        tempo,
+        onTempo: setTempo,
+        loop,
+        onLoop: setLoop,
+        metronome,
+        onMetronome: setMetronome,
+        count,
+        sub: preparing ? tr("Préparation…") : groove.style !== "none" ? grooveLabel(groove) : comp === "none" ? tr(COMPS.find((c) => c.id === comp)!.name) : tr("Nappe de synthé"),
+        groove,
+        onGroove: setGroove,
+        noneName: "Nappe",
+        playing,
+        onPlay: play,
+        testID: "modes",
+      }}
+      pills={
+        <>
+          {keyPill}
+          {settingsPill}
+        </>
+      }
+      portrait={() => (
+        <>
+          {timeline(false)}
+          {current}
+          <View style={styles.bleed}>{fretboard(1, 30)}</View>
+          {formulaRow}
+          {changeText}
+        </>
+      )}
+      landscape={(leftW) => ({
+        left: (
+          <>
             {current}
             {fretboard(fitScale(leftW, 12), 26)}
             {formulaRow}
-            {/* The key and the settings, under the degrees. */}
-            <PillRow inset={false} testID="pills-land">
-              {keyPill}
-              {settingsPill}
-            </PillRow>
-          </View>
-          <ScrollView style={{ width: sideW }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
+          </>
+        ),
+        side: (
+          <>
             {timeline(true)}
             {changeText}
-          </ScrollView>
-        </View>
-        <KeyWheel visible={keyOpen} rootPc={rootPc} nameOf={nameOf} onClose={() => setKeyOpen(false)} onChange={setRootPc} />
-        {sheet}
-      </View>
-    );
-  }
-
-  // ---------- portrait ----------
-  return (
-    <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="modes-screen">
-      <StudioBackground />
-      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-        {back}
-        <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-          {tr("Les modes sur une tonique")}
-        </Text>
-      </View>
-      <PillRow testID="modes-pills">
-        {keyPill}
-        {settingsPill}
-      </PillRow>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {timeline(false)}
-        {current}
-        <View style={styles.bleed}>{fretboard(1, 30)}</View>
-        {formulaRow}
-        {changeText}
-      </ScrollView>
-      <View style={[styles.bottom, { paddingBottom: (usesNativeTabs ? insets.bottom : 0) + spacing.sm }]}>
-        <View style={styles.playbar}>
-          {transport}
-          <View style={{ flex: 1 }} />
-          {playBtn(false)}
-        </View>
-      </View>
-      <KeyWheel visible={keyOpen} rootPc={rootPc} nameOf={nameOf} onClose={() => setKeyOpen(false)} onChange={setRootPc} />
-      {sheet}
-    </View>
+          </>
+        ),
+      })}
+      sheets={
+        <>
+          <KeyWheel visible={keyOpen} rootPc={rootPc} nameOf={nameOf} onClose={() => setKeyOpen(false)} onChange={setRootPc} />
+          {sheet}
+        </>
+      }
+    />
   );
 }
 
 const useStyles = makeStyles((c) => ({
-  screen: { flex: 1, backgroundColor: c.surface },
-  header: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.md, minHeight: 48 },
-  headerLand: { gap: spacing.sm, paddingBottom: spacing.xs },
-  backBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
-  title: { flex: 1, fontFamily: fonts.display, fontSize: 21, fontWeight: "700", color: c.onSurface },
-  titleLand: { flexGrow: 0, flexShrink: 1, flexBasis: "auto", fontSize: 16 },
-  content: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.lg, gap: spacing.sm },
   bleed: { marginHorizontal: -spacing.lg },
-  body: { flex: 1, flexDirection: "row", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
   timeline: { flexDirection: "row", gap: 4 },
   timelineCol: { gap: 4 },
   step: { flex: 1, minWidth: 0, height: 60, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 2 },
@@ -643,15 +587,5 @@ const useStyles = makeStyles((c) => ({
   explain: { fontFamily: fonts.text, fontSize: 13, lineHeight: 19, color: c.onSurfaceSecondary, padding: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary },
   explainHead: { fontWeight: "700", color: "#2DD4BF" },
   hint: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary, lineHeight: 17, paddingHorizontal: spacing.lg },
-  bottom: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
-  playbar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(28,30,36,0.80)" },
-  transport: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  smallBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "transparent" },
-  smallBtnOn: { borderColor: c.brandPrimary },
-  tempoBox: { paddingHorizontal: spacing.sm },
-  tempoText: { fontFamily: fonts.display, fontSize: 15, fontWeight: "700", color: c.onSurface },
-  tempoSub: { fontFamily: fonts.text, fontSize: 11, color: c.onSurfaceTertiary },
-  playRound: { width: 48, height: 48, borderRadius: 24, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },
-  playSmall: { width: 40, height: 40, borderRadius: 20 },
   pressed: { opacity: 0.85 },
 }));

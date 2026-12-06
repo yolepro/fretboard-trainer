@@ -1,32 +1,27 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CaretLeft, Metronome, Play, Repeat, Stop } from "phosphor-react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { useKeepAwakeWhile } from "@/src/keepAwake";
-import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { Chip, ChipRow, SectionLabel } from "@/src/components/Chip";
 import { Fretboard, fitScale, type ChordMark } from "@/src/components/Fretboard";
 import { KeyWheel } from "@/src/components/KeyWheel";
-import { Pill, PillRow } from "@/src/components/Pill";
+import { Pill } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
-import { StudioBackground } from "@/src/components/StudioBackground";
+import { ExerciseFrame } from "@/src/components/ExerciseFrame";
 import { initAudio, playChordNotes, playClick, playNote, preloadClicks, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
 import { resumeWebAudio, webAudioScheduling } from "@/src/audio/webAudio";
 import { startCountIn } from "@/src/audio/countIn";
-import { PlayTempo } from "@/src/components/PlayTempo";
 import { CADENCES } from "@/src/music/cadences";
 import { guideChords, guideProgById, moveTag, movesOf, type GuideChord } from "@/src/music/guides";
 import { BASSES, RHYTHMS, progressionShells, rhythmPlan, twelveKeys, type Bass, type ShellRhythm } from "@/src/music/shells";
 import { renderSwing } from "@/src/audio/backing";
 import { grooveHits } from "@/src/audio/groove";
-import { GroovePicker, grooveLabel, type GrooveValue } from "@/src/components/GroovePicker";
+import { grooveLabel, type GrooveValue } from "@/src/components/GroovePicker";
 import { playPads, type PadPlayback } from "@/src/audio/pad";
 import { cellKey, pcOf, type BoxWindow, type DegreeKey } from "@/src/music/theory";
-import { usesNativeTabs } from "@/src/navigation";
 import { useSettings, useKeyNames, useChordSym } from "@/src/settings";
 import { SHARED, usePref, okGroove, okPc, okTempo, oneOf } from "@/src/prefs";
-import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
+import { fonts, makeStyles, radius, spacing } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
 const TEMPOS = [60, 70, 80, 90, 100, 120];
@@ -44,13 +39,9 @@ const TWELVE_NAME = "II–V–I dans les 12 tonalités";
  * shown as rings. Played on the guitar samples in a Charleston rhythm (or one attack per bar), in a loop.
  */
 export function ShellsScreen({ onBack }: { onBack: () => void }) {
-  const insets = useSafeAreaInsets();
   const styles = useStyles();
-  const { colors } = useTheme();
   const { settings, update } = useSettings();
   const sym = useChordSym(); // ∆7 / ø or maj7 / m7♭5 (M2)
-  const { width, height } = useWindowDimensions();
-  const landscape = width > height;
 
   const [keyPc, setKeyPc] = usePref<number>(SHARED, "key", 0, okPc); // C
   const [keyOpen, setKeyOpen] = useState(false);
@@ -295,37 +286,6 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
   );
   const progPill = <Pill testID="pill-shells-prog" label={twelve ? tr(TWELVE_NAME) : tr(prog.name)} onPress={() => setSheet("prog")} />;
   const settingsPill = <Pill testID="pill-shells-settings" label={doubled ? tr(rhythmMeta.name) : `${tr(rhythmMeta.name)} · ${tr("{n} mes.", { n: bars })}`} onPress={() => setSheet("settings")} />;
-  const back = (
-    <Pressable testID="shells-ex-back" onPress={onBack} style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]} accessibilityLabel={tr("S’exercer")} hitSlop={6}>
-      <CaretLeft size={20} color={colors.onSurface} weight="bold" />
-    </Pressable>
-  );
-  const playBtn = (small: boolean) => (
-    <Pressable testID="shells-ex-play" onPress={play} style={({ pressed }) => [styles.playRound, small && styles.playSmall, pressed && styles.pressed]} accessibilityLabel={playing ? tr("Arrêter") : tr("Écouter")}>
-      {playing ? <Stop size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" /> : <Play size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" />}
-    </Pressable>
-  );
-  const transport = (
-    <View style={styles.transport}>
-      <Pressable testID="shells-ex-loop" onPress={() => setLoop(!loop)} style={[styles.smallBtn, loop && styles.smallBtnOn]} accessibilityLabel={tr("Boucle")}>
-        <Repeat size={18} color={loop ? colors.brandPrimary : colors.onSurfaceTertiary} weight="bold" />
-      </Pressable>
-      {/* The metronome is in the tempo sheet (as in every exercise): the room goes to the groove button. */}
-      <PlayTempo
-        testID="shells-ex-tempo"
-        compact={landscape}
-        bpm={tempo}
-        onBpm={setTempo}
-        loop={loop}
-        onLoop={setLoop}
-        metronome={metronome}
-        onMetronome={setMetronome}
-        count={count}
-        sub={preparing ? tr("Préparation…") : backing !== "none" ? grooveLabel(groove) : tr(rhythmMeta.name)}
-      />
-      <GroovePicker value={groove} onChange={setGroove} noneName="Guitare seule" testID="shells-groove" variant={landscape ? "compact" : "button"} />
-    </View>
-  );
   const current = (
     <View style={styles.curRow}>
       <Text style={styles.curChord} numberOfLines={1}>
@@ -432,85 +392,64 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
     </>
   );
 
-  if (landscape) {
-    const availW = width - insets.left - insets.right - 2 * spacing.lg;
-    const sideW = Math.round(Math.max(230, availW * 0.3));
-    const leftW = availW - sideW - spacing.md;
-    return (
-      <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="shells-ex-screen">
-        <StudioBackground />
-        <View style={[styles.header, styles.headerLand, { paddingTop: insets.top + spacing.xs, paddingRight: LANDSCAPE_NAV_W + spacing.md }]}>
-          {back}
-          <Text style={[styles.title, styles.titleLand]} numberOfLines={1}>
-            {tr("Shell voicings")}
-          </Text>
-          <View style={{ flex: 1 }} />
-          {transport}
-          {playBtn(true)}
-        </View>
-        <View style={[styles.body, { paddingBottom: insets.bottom + spacing.sm }]}>
-          <View style={{ width: leftW, gap: spacing.sm }}>
+  return (
+    <ExerciseFrame
+      testID="shells-ex"
+      title={tr("Shell voicings")}
+      onBack={onBack}
+      backLabel={tr("S’exercer")}
+      transport={{
+        tempo,
+        onTempo: setTempo,
+        loop,
+        onLoop: setLoop,
+        metronome,
+        onMetronome: setMetronome,
+        count,
+        sub: preparing ? tr("Préparation…") : backing !== "none" ? grooveLabel(groove) : tr(rhythmMeta.name),
+        groove,
+        onGroove: setGroove,
+        noneName: "Guitare seule",
+        playing,
+        onPlay: play,
+        testID: "shells-ex",
+      }}
+      pills={
+        <>
+          {keyPill}
+          {progPill}
+          {settingsPill}
+        </>
+      }
+      portrait={(contentW) => (
+        <>
+          {timeline(contentW, false)}
+          {current}
+          <View style={styles.bleed}>{fretboard(1, 30)}</View>
+          {movesBox}
+        </>
+      )}
+      landscape={(leftW, sideW) => ({
+        left: (
+          <>
             {current}
             {fretboard(fitScale(leftW, 15), 26)}
-            <PillRow inset={false} testID="pills-land">
-              {keyPill}
-              {progPill}
-              {settingsPill}
-            </PillRow>
-          </View>
-          <ScrollView style={{ width: sideW }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
+          </>
+        ),
+        side: (
+          <>
             {timeline(sideW, true)}
             {movesBox}
-          </ScrollView>
-        </View>
-        {sheets}
-      </View>
-    );
-  }
-
-  const contentW = width - insets.left - insets.right - 2 * spacing.lg;
-  return (
-    <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="shells-ex-screen">
-      <StudioBackground />
-      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-        {back}
-        <Text style={styles.title} numberOfLines={1}>
-          {tr("Shell voicings")}
-        </Text>
-      </View>
-      <PillRow testID="shells-pills">
-        {keyPill}
-        {progPill}
-        {settingsPill}
-      </PillRow>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {timeline(contentW, false)}
-        {current}
-        <View style={styles.bleed}>{fretboard(1, 30)}</View>
-        {movesBox}
-      </ScrollView>
-      <View style={[styles.bottom, { paddingBottom: (usesNativeTabs ? insets.bottom : 0) + spacing.sm }]}>
-        <View style={styles.playbar}>
-          {transport}
-          <View style={{ flex: 1 }} />
-          {playBtn(false)}
-        </View>
-      </View>
-      {sheets}
-    </View>
+          </>
+        ),
+      })}
+      sheets={sheets}
+    />
   );
 }
 
 const useStyles = makeStyles((c) => ({
-  screen: { flex: 1, backgroundColor: c.surface },
-  header: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.md, minHeight: 48 },
-  headerLand: { gap: spacing.sm, paddingBottom: spacing.xs },
-  backBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
-  title: { flex: 1, fontFamily: fonts.display, fontSize: 21, fontWeight: "700", color: c.onSurface },
-  titleLand: { flexGrow: 0, flexShrink: 1, flexBasis: "auto", fontSize: 16 },
-  content: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.lg, gap: spacing.sm },
   bleed: { marginHorizontal: -spacing.lg },
-  body: { flex: 1, flexDirection: "row", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
   timeline: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
   step: { minWidth: 0, height: 52, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 2 },
   stepRow: { height: 34, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 6, gap: 4 },
@@ -525,15 +464,5 @@ const useStyles = makeStyles((c) => ({
   tag: { fontWeight: "700", color: c.onSurfaceTertiary },
   tagMoved: { color: TURQUOISE },
   hint: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary, lineHeight: 17, paddingHorizontal: spacing.lg },
-  bottom: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
-  playbar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(28,30,36,0.80)" },
-  transport: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  smallBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "transparent" },
-  smallBtnOn: { borderColor: c.brandPrimary },
-  tempoBox: { paddingHorizontal: spacing.sm },
-  tempoText: { fontFamily: fonts.display, fontSize: 15, fontWeight: "700", color: c.onSurface },
-  tempoSub: { fontFamily: fonts.text, fontSize: 11, color: c.onSurfaceTertiary },
-  playRound: { width: 48, height: 48, borderRadius: 24, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },
-  playSmall: { width: 40, height: 40, borderRadius: 20 },
   pressed: { opacity: 0.85 },
 }));

@@ -1,5 +1,5 @@
 /**
- * The common frame of an exercise screen (FS-61 / audit E5): the same header, play bar and « Affichage » sheet
+ * The common frame of an exercise screen (FS-61 / audit E5): the same header, play bar and « i » button
  * everywhere, so a fix is made once.
  *
  * - ExerciseHeader: back, title (it takes the room left), the « i » button (the screen's comments); in landscape the play bar,
@@ -31,6 +31,9 @@ import { tr } from "@/src/i18n";
 // ---------------------------------------------------------------------------------------------------------------
 
 const InfoShown = createContext(false);
+
+/** Whether the comments are shown, for the screen around the frame (to leave out a box empty without them). */
+export const useInfoShown = () => usePref(SHARED, "showInfo", false)[0];
 
 /** A comment of the screen: shown only once the « i » of the header is on (nothing, no room taken, otherwise). */
 export function InfoNote({ children, style, testID }: { children: ReactNode; style?: object; testID?: string }) {
@@ -183,7 +186,7 @@ export function ExerciseFrame({ testID, title, onBack, backLabel, info, transpor
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
-  const [infoOn, setInfoOn] = usePref(SHARED, "showInfo", false); // one choice for every exercise
+  const [infoOn, setInfoOn] = usePref(SHARED, "showInfo", false); // one choice for every exercise (useInfoShown)
   const header = (right?: ReactNode) => (
     <ExerciseHeader title={title} onBack={onBack} backLabel={backLabel} info={info ? { on: infoOn, toggle: () => setInfoOn(!infoOn) } : undefined} landscape={landscape} right={right} testID={testID} />
   );

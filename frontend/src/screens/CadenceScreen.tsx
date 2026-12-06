@@ -1,23 +1,19 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CaretLeft, Play, Repeat, Stop } from "phosphor-react-native";
+import { Pressable, Text, View, useWindowDimensions } from "react-native";
 
 import { useKeepAwakeWhile } from "@/src/keepAwake";
-import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { ChordScore, fitCount, windowOf } from "@/src/components/ChordScore";
 import { Fretboard, fitScale, type ChordMark } from "@/src/components/Fretboard";
 import { KeyWheel } from "@/src/components/KeyWheel";
-import { Pill, PillRow } from "@/src/components/Pill";
+import { Pill } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
-import { StudioBackground } from "@/src/components/StudioBackground";
+import { ExerciseFrame, InfoNote } from "@/src/components/ExerciseFrame";
 import { initAudio, playChordNotes, playClick, playNote, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
 import { startCountIn } from "@/src/audio/countIn";
-import { PlayTempo } from "@/src/components/PlayTempo";
 import { chordOnce } from "@/src/audio/chordPlay";
 import { resumeWebAudio, webAudioScheduling } from "@/src/audio/webAudio";
 import { tonesOf, useGroove } from "@/src/audio/groove";
-import { GroovePicker, grooveLabel, type GrooveValue } from "@/src/components/GroovePicker";
+import { grooveLabel, type GrooveValue } from "@/src/components/GroovePicker";
 import {
   ALL_CADENCES,
   CADENCES,
@@ -31,7 +27,6 @@ import {
 } from "@/src/music/cadences";
 import type { Played, Voicing } from "@/src/music/chordShapes";
 import { TUNING, cellKey, degreeKeyFromNum, pcOf, type BoxWindow, type DegreeKey, type IntervalDef } from "@/src/music/theory";
-import { usesNativeTabs } from "@/src/navigation";
 import { useSettings, useKeyNames, useChordSym } from "@/src/settings";
 import { SHARED, usePref, okGroove, okPc, okTempo, oneOf } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
@@ -39,7 +34,6 @@ import { tr } from "@/src/i18n";
 
 const NO_DEGREES = new Map<number, IntervalDef>();
 const NO_LAYERS = new Set<DegreeKey>();
-const TEMPOS = [60, 70, 80, 100, 120];
 const pretty = (l: string) => l.replace(/^b/, "♭");
 
 /** A voicing as ChordScore reads it: strings 6 → 1, one note per string (the lowest of the position). */
@@ -54,13 +48,11 @@ function asScoreVoicing(v: ChordVoicing, ch: Chord, name: string): Voicing {
 
 /** Explorer › Accords › Progressions: a chord progression chosen by its name, played in a key, three ways to play it on the neck. */
 export function CadenceScreen({ onBack }: { onBack: () => void }) {
-  const insets = useSafeAreaInsets();
   const styles = useStyles();
   const { colors } = useTheme();
   const { settings } = useSettings();
   const sym = useChordSym(); // ∆7 / ø or maj7 / m7♭5 (M2)
   const { width, height } = useWindowDimensions();
-  const landscape = width > height;
 
   const [keyPc, setKeyPc] = usePref<number>(SHARED, "key", 7, okPc); // G
   const nameOf = useKeyNames(keyPc); // the notes spelled in the key (M1)
@@ -194,7 +186,6 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
     playNote(midi, settings.volume);
   };
 
-  const contentW = width - insets.left - insets.right - 2 * spacing.lg;
 
   // ---------- pieces ----------
   const pills = (
@@ -203,11 +194,6 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
       <Pill testID="pill-cadence" label={tr(cad.name)} onPress={() => setSheet("cadence")} />
       <Pill testID="pill-style" label={tr(styleDef.name)} onPress={() => setSheet("style")} />
     </>
-  );
-  const back = (
-    <Pressable testID="cadence-back" onPress={onBack} style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]} accessibilityLabel={tr("Explorer")} hitSlop={6}>
-      <CaretLeft size={20} color={colors.onSurface} weight="bold" />
-    </Pressable>
   );
   /** Portrait: a row of chips. Landscape (`colW`): a list, in 2 columns from 4 chords on (the score stays in view). */
   const chordChips = (colW?: number) => {
@@ -264,29 +250,11 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
       </View>
     );
   };
-  const loopBtn = (
-    <Pressable testID="cadence-loop" onPress={() => setLoop(!loop)} style={[styles.roundSmall, loop && styles.roundOn]} accessibilityLabel={tr("Boucle")}>
-      <Repeat size={18} color={loop ? colors.brandPrimary : colors.onSurfaceTertiary} weight="bold" />
-    </Pressable>
-  );
-  const tempoBtn = (compact: boolean) => (
-    <PlayTempo
-      testID="cadence-tempo"
-      compact={compact}
-      bpm={tempo}
-      onBpm={setTempo}
-      loop={loop}
-      onLoop={setLoop}
-      metronome={metronome}
-      onMetronome={setMetronome}
-      count={count}
-      sub={g.preparing ? tr("Préparation…") : groove.style !== "none" ? grooveLabel(groove) : tr("Tempo")}
-    />
-  );
-  const playBtn = (small: boolean) => (
-    <Pressable testID="cadence-play" onPress={play} style={({ pressed }) => [styles.playRound, small && styles.playSmall, pressed && styles.pressed]} accessibilityLabel={playing ? tr("Arrêter") : tr("Écouter")}>
-      {playing ? <Stop size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" /> : <Play size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" />}
-    </Pressable>
+  const romanLine = (
+    <Text style={styles.muted}>
+      {cad.roman}
+      <InfoNote> · {tr(styleDef.meta)}</InfoNote>
+    </Text>
   );
   const sheets = (
     <>
@@ -350,91 +318,63 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
     </>
   );
 
-  // ---------- landscape (FS-40): the neck on the left, the chords and the score on its right ----------
-  if (landscape) {
-    const availW = width - insets.left - insets.right - 2 * spacing.lg;
-    const sideW = Math.round(Math.max(240, availW * 0.32));
-    const leftW = availW - sideW - spacing.md;
-    return (
-      <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="cadence-screen">
-        <StudioBackground />
-        <View style={[styles.header, styles.headerLand, { paddingTop: insets.top + spacing.xs, paddingRight: LANDSCAPE_NAV_W + spacing.md }]}>
-          {back}
-          <Text style={[styles.title, styles.titleLand]} numberOfLines={1} testID="cadence-title">
-            {tr(cad.name)}
-          </Text>
-          <View style={{ flex: 1 }} />
-          {loopBtn}
-          {tempoBtn(true)}
-          <GroovePicker value={groove} onChange={setGroove} testID="cadence-groove" variant="compact" />
-          {playBtn(true)}
-        </View>
-        <View style={[styles.body, { paddingBottom: insets.bottom + spacing.sm }]}>
-          <ScrollView style={{ width: leftW, flexGrow: 0 }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
+  // Landscape (FS-40): the neck on the left, the chords and the score on its right.
+  return (
+    <ExerciseFrame
+      testID="cadence"
+      title={tr(cad.name)}
+      onBack={onBack}
+      backLabel={tr("Explorer")}
+      info
+      transport={{
+        tempo,
+        onTempo: setTempo,
+        loop,
+        onLoop: setLoop,
+        metronome,
+        onMetronome: setMetronome,
+        count,
+        sub: g.preparing ? tr("Préparation…") : groove.style !== "none" ? grooveLabel(groove) : tr("Tempo"),
+        groove,
+        onGroove: setGroove,
+        playing,
+        onPlay: play,
+        testID: "cadence",
+      }}
+      pills={pills}
+      portrait={(contentW) => (
+        <>
+          {romanLine}
+          {chordChips()}
+          <View style={styles.bleed}>{fretboard(1, 34)}</View>
+          {chordInfo}
+          {score(Math.min(contentW, 600))}
+        </>
+      )}
+      landscape={(leftW, sideW) => ({
+        left: (
+          <>
             {fretboard(fitScale(leftW, 15), 26)}
-            <PillRow inset={false} testID="pills-land">{pills}</PillRow>
             {chordInfo}
-            <Text style={styles.muted}>
-              {cad.roman} · {tr(styleDef.meta)}
-            </Text>
-          </ScrollView>
-          <ScrollView style={{ width: sideW }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
+            {romanLine}
+          </>
+        ),
+        side: (
+          <>
             {chordChips(sideW)}
             {score(sideW)}
-          </ScrollView>
-        </View>
-        {sheets}
-      </View>
-    );
-  }
-
-  // ---------- portrait ----------
-  return (
-    <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="cadence-screen">
-      <StudioBackground />
-      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-        {back}
-        <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} testID="cadence-title">
-          {tr(cad.name)}
-        </Text>
-      </View>
-      <PillRow testID="cadence-pills">{pills}</PillRow>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.muted}>
-          {cad.roman} · {tr(styleDef.meta)}
-        </Text>
-        {chordChips()}
-        <View style={styles.bleed}>{fretboard(1, 34)}</View>
-        {chordInfo}
-        {score(Math.min(contentW, 600))}
-      </ScrollView>
-      <View style={[styles.bottom, { paddingBottom: (usesNativeTabs ? insets.bottom : 0) + spacing.sm }]}>
-        <View style={styles.playbar}>
-          {loopBtn}
-          {tempoBtn(false)}
-          <GroovePicker value={groove} onChange={setGroove} testID="cadence-groove" variant="button" />
-          {playBtn(false)}
-        </View>
-      </View>
-      {sheets}
-    </View>
+          </>
+        ),
+      })}
+      sheets={sheets}
+    />
   );
 }
 
 const useStyles = makeStyles((c) => ({
-  screen: { flex: 1, backgroundColor: c.surface },
-  header: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.md, minHeight: 48 },
-  headerLand: { gap: spacing.sm, paddingBottom: spacing.xs },
-  titleLand: { flexGrow: 0, flexShrink: 1, flexBasis: "auto", fontSize: 17 },
-  body: { flex: 1, flexDirection: "row", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
   chipsCol: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
   chordRow: { height: 36, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.sm },
   chordNameRow: { fontSize: 15 },
-  tempoCompact: { height: 40, paddingHorizontal: spacing.sm, borderRadius: 20, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
-  playSmall: { width: 40, height: 40, borderRadius: 20 },
-  backBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
-  title: { flex: 1, fontFamily: fonts.display, fontSize: 24, fontWeight: "700", color: c.onSurface },
-  content: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.lg, gap: spacing.md },
   muted: { fontFamily: fonts.text, fontSize: 13, color: c.onSurfaceTertiary, lineHeight: 18 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   chordChip: { flexGrow: 1, minWidth: 54, height: 54, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center" },
@@ -444,14 +384,6 @@ const useStyles = makeStyles((c) => ({
   chordRoman: { fontFamily: fonts.text, fontSize: 11, color: c.onSurfaceTertiary },
   bleed: { marginHorizontal: -spacing.lg },
   sectionTitle: { fontFamily: fonts.text, fontSize: 11, letterSpacing: 1.2, textTransform: "uppercase", fontWeight: "600", color: c.onSurfaceTertiary },
-  bottom: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
-  playbar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(28,30,36,0.80)" },
-  roundSmall: { width: 42, height: 42, borderRadius: 21, borderWidth: 1, borderColor: c.border, alignItems: "center", justifyContent: "center" },
-  roundOn: { borderColor: c.brandPrimary, backgroundColor: c.brandTertiary },
-  tempo: { flex: 1, height: 42, borderRadius: 21, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
-  tempoText: { fontFamily: fonts.display, fontSize: 16, fontWeight: "700", color: c.onSurface },
-  tempoSub: { fontFamily: fonts.text, fontSize: 11, color: c.onSurfaceTertiary },
-  playRound: { width: 48, height: 48, borderRadius: 24, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },
   sheetBody: { paddingHorizontal: spacing.lg, gap: spacing.md },
   row: { padding: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, gap: 2 },
   rowOn: { borderColor: c.brandPrimary, backgroundColor: c.brandTertiary },
