@@ -315,10 +315,10 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     preMs = counted.preMs;
     }
     if (notes.length && !(samplesRate && (rate === samplesRate))) notes.forEach(([m, t]) => live.push({ midi: m, at: preMs + t }));
-    // The whole run from the start, looping, and the same each time: the player loops it itself (no gap). On the web
-    // the guitar is played live, so each pass is started again.
-    const nativeLoop = loop && from === 0 && order !== "random" && !live.length && !preMs;
-    const p = await playPads(mix, nativeLoop, onEnd, rate);
+    // The whole run from the start, looping, and the same each time: the player loops it itself (no gap) — the count-in
+    // heard once before (playPads' intro). On the web the guitar is played live, so each pass is started again.
+    const nativeLoop = loop && from === 0 && order !== "random" && !live.length;
+    const p = await playPads(mix, nativeLoop, onEnd, rate, nativeLoop ? preMs : 0);
     if (my !== token.current) {
       p?.stop();
       return;
@@ -328,7 +328,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     pad.current?.stop();
     pad.current = p;
     if (live.length) playChordNotes(live, settings.volume * 0.85);
-    follow(() => (nativeLoop ? p.positionMs() % durationMs : p.positionMs()));
+    follow(() => (nativeLoop && !preMs ? p.positionMs() % durationMs : p.positionMs())); // after an intro, it is counted once
   };
   const play = () => {
     if (playing) return stop();

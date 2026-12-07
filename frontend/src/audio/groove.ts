@@ -107,10 +107,10 @@ export function useGroove() {
     const r = ready ?? swingSpec(o.countIn ?? 0);
     let loopMix: ReturnType<typeof renderSwing> | undefined;
     const pre = r.countInMs;
-    // Looping natively only without a count-in (it is heard once, the next passes start on the chords), and only when
-    // the guitar is in the mix: played live (web, or the samples not decoded yet), it is scheduled one pass at a time,
-    // so each pass is started again — else the bass and drums looped on alone after the first passes.
-    const nativeLoop = o.loop && from === 0 && !pre && (r.guitarMixed || !o.guitar);
+    // Looping natively — the count-in heard once (playPads' intro), the passes chained with no gap — only when the
+    // guitar is in the mix: played live (web, or the samples not decoded yet), it is scheduled one pass at a time, so
+    // each pass is started again — else the bass and drums looped on alone after the first passes.
+    const nativeLoop = o.loop && from === 0 && (r.guitarMixed || !o.guitar);
     const durationMs = Math.ceil(total / 4) * 4 * beat;
     const p = await playPads(
       r.mix,
@@ -124,6 +124,7 @@ export function useGroove() {
         }
       },
       r.rate,
+      nativeLoop ? pre : 0,
     );
     if (my !== token.current) {
       p?.stop();
@@ -138,7 +139,7 @@ export function useGroove() {
     pad.current?.stop();
     pad.current = p;
     // After a count-in, the loop (without it) is mixed now, while the first pass plays: it starts right on time.
-    if (o.loop && pre && from === 0)
+    if (o.loop && pre && from === 0 && !nativeLoop)
       setTimeout(() => {
         if (my === token.current) loopMix = swingSpec(0);
       }, 200);
@@ -157,7 +158,7 @@ export function useGroove() {
         return;
       }
       if (pre) onCount?.(null);
-      const b = (nativeLoop ? pos % durationMs : pos - pre) / beat;
+      const b = (nativeLoop && !pre ? pos % durationMs : pos - pre) / beat; // after an intro, positionMs counts it once
       let k = 0;
       while (k + 1 < starts.length && starts[k + 1] <= b) k++;
       onIndex(from + k, Math.floor(b - starts[k]));

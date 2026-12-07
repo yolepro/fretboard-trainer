@@ -219,8 +219,9 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
     if (metronome) addMetronome(pads, PAD_RATE, beat, settings.volume);
     // The count-in (Réglages › Exercices), in the sound: first pass only — the loop then starts on the chords.
     const { mix, preMs } = first ? withCountIn(pads, PAD_RATE, beat, settings.countIn, settings.volume) : { mix: pads, preMs: 0 };
-    const nativeLoop = loop && from === 0 && !preMs;
-    const p = await playPads(mix, nativeLoop, onEnd);
+    // The count-in heard once, then the passes chained with no gap (playPads' intro).
+    const nativeLoop = loop && from === 0;
+    const p = await playPads(mix, nativeLoop, onEnd, PAD_RATE, nativeLoop ? preMs : 0);
     if (my !== token.current) {
       p?.stop();
       return;
@@ -229,7 +230,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
     if (!p) return stop();
     pad.current?.stop();
     pad.current = p;
-    follow(() => (nativeLoop ? p.positionMs() % durationMs : p.positionMs()));
+    follow(() => (nativeLoop && !preMs ? p.positionMs() % durationMs : p.positionMs())); // after an intro, it is counted once
 
   };
   const play = () => {

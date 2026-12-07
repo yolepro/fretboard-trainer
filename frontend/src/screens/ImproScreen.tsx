@@ -184,12 +184,19 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
     );
     if (metronome) addMetronome(pads, PAD_RATE, beatMs, settings.volume);
     const { mix, preMs } = first ? withCountIn(pads, PAD_RATE, beatMs, settings.countIn, settings.volume) : { mix: pads, preMs: 0 };
-    const nativeLoop = loop && from === 0 && !preMs;
-    const p = await playPads(mix, nativeLoop, () => {
-      if (my !== token.current) return;
-      if (!loop) return stop();
-      startPad(0, false);
-    });
+    // The count-in heard once, then the passes chained with no gap (playPads' intro).
+    const nativeLoop = loop && from === 0;
+    const p = await playPads(
+      mix,
+      nativeLoop,
+      () => {
+        if (my !== token.current) return;
+        if (!loop) return stop();
+        startPad(0, false);
+      },
+      PAD_RATE,
+      nativeLoop ? preMs : 0,
+    );
     if (my !== token.current) {
       p?.stop();
       return;
@@ -200,7 +207,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
     pad.current = p;
     if (poll.current) clearInterval(poll.current);
     poll.current = setInterval(() => {
-      const raw = nativeLoop ? p.positionMs() % durationMs : p.positionMs();
+      const raw = nativeLoop && !preMs ? p.positionMs() % durationMs : p.positionMs(); // after an intro, it is counted once
       if (raw < preMs) {
         setCount((Math.floor(raw / beatMs) % 4) + 1);
         return;

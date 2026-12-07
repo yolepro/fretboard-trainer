@@ -67,12 +67,50 @@ export function synthPads(chords: PadChord[], volume: number, rate = RATE): Floa
 
 export type PadPlayback = { stop: () => void; positionMs: () => number };
 
-/** Plays a mix (looping or not). Resolves with its controls, or null when the sound could not be loaded. */
-export async function playPads(mix: Float32Array, loop: boolean, onEnd: () => void, rate = RATE): Promise<PadPlayback | null> {
+/** A native player of a mix, loaded (or null). */
+async function loadPlayer(mix: Float32Array, rate: number): Promise<{ player: AudioPlayer; remove: () => void } | null> {
+  const wav = wavUri(mix, rate);
+  let player: AudioPlayer;
+  try {
+    player = createAudioPlayer({ uri: wav.uri });
+  } catch {
+    wav.remove();
+    return null;
+  }
+  const w0 = Date.now();
+  while (!player.isLoaded && Date.now() - w0 < 3000) await new Promise((r) => setTimeout(r, 20));
+  const remove = () => {
+    try {
+      player.pause();
+      player.remove();
+    } catch {
+      // ignore
+    }
+    wav.remove();
+  };
+  if (!player.isLoaded) {
+    remove();
+    return null;
+  }
+  return { player, remove };
+}
+
+/**
+ * Plays a mix (looping or not). Resolves with its controls, or null when the sound could not be loaded.
+ *
+ * `introMs` (looping only): the first part — the count-in — is heard once, then the rest loops with no gap. On the
+ * web, the browser loops the part itself (loopStart); on the phones, a second player holding the rest is loaded
+ * while the first plays and started right when it ends. positionMs() then counts the intro once: intro + time in
+ * the loop. (Before, the first pass was played alone and the loop started after it: a pause at the end of pass 1.)
+ */
+export async function playPads(mix: Float32Array, loop: boolean, onEnd: () => void, rate = RATE, introMs = 0): Promise<PadPlayback | null> {
   // rate: the pads, 16 kHz; the swing backing (backing.ts), the samples' rate.
   const durationMs = (mix.length / rate) * 1000;
+  const intro = loop ? Math.max(0, Math.min(introMs, durationMs - 50)) : 0;
+  const bodyMs = durationMs - intro;
+  const inLoop = (t: number) => (t < intro ? t : intro + ((t - intro) % bodyMs));
   if (!renderedPlayback) {
-    // Web: an AudioBuffer, looped by the browser.
+    // Web: an AudioBuffer, looped by the browser (after the intro: loopStart).
     const ctx = webCtx();
     if (!ctx) return null;
     const buf = ctx.createBuffer(1, mix.length, rate);
@@ -80,6 +118,10 @@ export async function playPads(mix: Float32Array, loop: boolean, onEnd: () => vo
     const src = ctx.createBufferSource();
     src.buffer = buf;
     src.loop = loop;
+    if (loop && intro) {
+      src.loopStart = intro / 1000;
+      src.loopEnd = buf.duration;
+    }
     src.connect(ctx.destination);
     const t0 = ctx.currentTime;
     src.start();
@@ -98,37 +140,56 @@ export async function playPads(mix: Float32Array, loop: boolean, onEnd: () => vo
       },
       positionMs: () => {
         const t = (ctx.currentTime - t0) * 1000;
-        return loop ? t % durationMs : Math.min(t, durationMs);
+        return loop ? inLoop(t) : Math.min(t, durationMs);
       },
     };
   }
   initAudio();
-  const wav = wavUri(mix, rate);
-  let player: AudioPlayer;
-  try {
-    player = createAudioPlayer({ uri: wav.uri });
-  } catch {
-    wav.remove();
-    return null;
-  }
-  const w0 = Date.now();
-  while (!player.isLoaded && Date.now() - w0 < 3000) await new Promise((r) => setTimeout(r, 20));
-  if (!player.isLoaded) {
-    try {
-      player.remove();
-    } catch {
-      // ignore
-    }
-    wav.remove();
-    return null;
-  }
-  player.loop = loop;
+  const first = await loadPlayer(mix, rate);
+  if (!first) return null;
+  const { player } = first;
+  // Looping after an intro: the rest, in a player of its own, ready before the first one ends.
+  let next: { player: AudioPlayer; remove: () => void } | null = null;
+  let nextStarted = 0; // Date.now() when the rest started
+  let switchTimer: ReturnType<typeof setTimeout> | null = null;
+  player.loop = loop && !intro;
   player.play();
   const started = Date.now();
   let stopped = false;
+  let fallback = false; // the rest could not be loaded: the end is reported, the caller starts the loop again
+  if (loop && intro) {
+    loadPlayer(mix.subarray(Math.round((intro / 1000) * rate)), rate).then((n) => {
+      if (!n) {
+        fallback = true;
+        return;
+      }
+      if (stopped) return n.remove();
+      next = n;
+      n.player.loop = true;
+      // Aimed at the end of the first player, from its own position; started a little early (its start latency).
+      const LEAD = 40;
+      const aim = () => {
+        if (stopped) return;
+        const pos = (player.currentTime ?? 0) * 1000;
+        const left = durationMs - (pos > 0 ? pos : Date.now() - started);
+        if (left > 600) {
+          switchTimer = setTimeout(aim, left - 500);
+          return;
+        }
+        switchTimer = setTimeout(() => {
+          if (stopped || !next) return;
+          next.player.play();
+          nextStarted = Date.now();
+          // The first one ends by itself; freed a moment later.
+          setTimeout(() => first.remove(), 400);
+        }, Math.max(0, left - LEAD));
+      };
+      aim();
+    });
+  }
   // The end (non-looping): from the player's position, checked a few times a second.
   const watch = setInterval(() => {
-    if (stopped || loop) return;
+    if (stopped || (loop && !fallback)) return;
     const pos = (player.currentTime ?? 0) * 1000;
     if (pos >= durationMs - 60 || Date.now() - started > durationMs + 1500) {
       stop();
@@ -139,21 +200,22 @@ export async function playPads(mix: Float32Array, loop: boolean, onEnd: () => vo
     if (stopped) return;
     stopped = true;
     clearInterval(watch);
-    try {
-      player.pause();
-      player.remove();
-    } catch {
-      // ignore
-    }
-    wav.remove();
+    if (switchTimer) clearTimeout(switchTimer);
+    first.remove();
+    next?.remove();
   };
   return {
     stop,
     positionMs: () => {
+      if (nextStarted && next) {
+        const q = next.player.currentTime;
+        const inBody = typeof q === "number" && Number.isFinite(q) && q > 0 ? q * 1000 : (Date.now() - nextStarted) % bodyMs;
+        return intro + inBody;
+      }
       const p = player.currentTime;
-      if (typeof p === "number" && Number.isFinite(p) && p > 0) return p * 1000;
+      if (typeof p === "number" && Number.isFinite(p) && p > 0) return Math.min(p * 1000, loop && intro ? durationMs : Infinity);
       const t = Date.now() - started;
-      return loop ? t % durationMs : t;
+      return loop ? inLoop(t) : t;
     },
   };
 }

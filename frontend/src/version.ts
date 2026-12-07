@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.99.5 — Boucle : plus de pause à la fin du premier tour. Le décompte et le premier tour ne sont plus un son à part suivi d’une boucle relancée : le décompte est joué une fois, puis le reste boucle sans blanc (web : boucle du navigateur à partir de la fin du décompte ; téléphone : la boucle est chargée pendant le premier tour et démarre pile à sa fin). Impro, Notes guides, Progressions, Les modes, Shell voicings
 // 1.99.4 — Bouton « i » : en paysage un bouton cerclé d’orange comme les autres boutons de la barre (il peut ouvrir la feuille de l’exercice) ; en portrait un simple « i » blanc, discret, plein quand les explications sont affichées
 // 1.99.3 — En-tête en paysage : titres courts (« Les degrés », « Les modes », « Impro ») pour que la tonalité et la lecture ne passent plus par-dessus ni ne le touchent
 // 1.99.2 — En-tête en paysage : le titre n’est plus écrasé (« Les… ») — sa largeur propre, 200 au plus, le reste aux pastilles et à la lecture
@@ -242,4 +243,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.99.4";
+export const APP_VERSION = "1.99.5";
