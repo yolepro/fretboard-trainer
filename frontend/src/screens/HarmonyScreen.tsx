@@ -9,7 +9,7 @@ import { Fretboard, fitScale, type ChordMark } from "@/src/components/Fretboard"
 import { KeyWheel } from "@/src/components/KeyWheel";
 import { Pill, PillRow } from "@/src/components/Pill";
 import { StudioBackground } from "@/src/components/StudioBackground";
-import { ExerciseHeader, InfoButton, InfoNote, InfoScope } from "@/src/components/ExerciseFrame";
+import { ExerciseHeader, InfoNote, InfoScope } from "@/src/components/ExerciseFrame";
 import { initAudio, playChordNotes, playClick, playNote, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
 import { startCountIn } from "@/src/audio/countIn";
 import { PlayTempo } from "@/src/components/PlayTempo";
@@ -430,7 +430,6 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
               {playIcon}
             </Pressable>
           </View>
-          <InfoButton small testID="harmony-info" />
           </>
         }
         />
@@ -480,7 +479,7 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
     <InfoScope>
     <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="harmony-screen">
       <StudioBackground />
-      <ExerciseHeader title={tr("Les degrés de la gamme")} onBack={onBack} backLabel={tr("Explorer")} landscape={false} testID="harmony" right={<InfoButton testID="harmony-info" />} />
+      <ExerciseHeader title={tr("Les degrés de la gamme")} onBack={onBack} backLabel={tr("Explorer")} landscape={false} testID="harmony" />
       <PillRow testID="harmony-pills">
         {pills}
         {placementPicker}

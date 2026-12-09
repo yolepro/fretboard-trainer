@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.101.0 — Aide : le tour guidé passe à 7 bulles ; chacune éclaire d’abord la partie de l’écran qu’elle explique (le voile s’ouvre dessus, un anneau orange pulse) puis la bulle apparaît à côté, avec le logo de l’appli. La bulle « mode paysage » demande d’abord de tourner le téléphone (un téléphone qui pivote) et n’apparaît qu’une fois tourné. Le bouton i qui affichait les explications est retiré partout : elles se règlent dans Réglages › Exercices › Explications à l’écran ; en paysage, la fiche de l’exercice s’ouvre par un bouton à curseurs. Accueil : le vrai logo, et le choix de la tonalité sur le cycle des quartes, avec à quoi il sert
 // 1.100.0 — Aide pour bien démarrer (FR + EN) : 4 écrans d’accueil au premier lancement (couleurs du manche, les 3 onglets, choix de la tonalité), tour guidé en 8 bulles sur le premier exercice (théorie, i, positions, paysage, tempo/décompte/métronome, accompagnement, lecture/boucle, réglages). Pages Théorie : touche le titre (ou son i) — Montée & descente de gamme, Gamme par tierces, Impro. Réglages › Aide : revoir l’accueil, revoir le tour
 // 1.99.5 — Boucle : plus de pause à la fin du premier tour. Le décompte et le premier tour ne sont plus un son à part suivi d’une boucle relancée : le décompte est joué une fois, puis le reste boucle sans blanc (web : boucle du navigateur à partir de la fin du décompte ; téléphone : la boucle est chargée pendant le premier tour et démarre pile à sa fin). Impro, Notes guides, Progressions, Les modes, Shell voicings
 // 1.99.4 — Bouton « i » : en paysage un bouton cerclé d’orange comme les autres boutons de la barre (il peut ouvrir la feuille de l’exercice) ; en portrait un simple « i » blanc, discret, plein quand les explications sont affichées
@@ -244,4 +245,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.100.0";
+export const APP_VERSION = "1.101.0";

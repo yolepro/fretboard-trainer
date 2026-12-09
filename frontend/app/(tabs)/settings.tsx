@@ -10,6 +10,7 @@ import {
   Check,
   Eye,
   Hash,
+  Info,
   Lock,
   Minus,
   MusicNotes,
@@ -97,6 +98,7 @@ export default function SettingsScreen() {
   const [picked, setPicked] = React.useState<Family[]>(FAMILIES);
   const [doneText, setDoneText] = React.useState("");
   const [prefsCleared, setPrefsCleared] = React.useState(false);
+  const [showInfo, setShowInfo] = usePref(SHARED, "showInfo", false); // the comments under the neck (InfoNote), every exercise
   const [workKey, setWorkKey] = usePref<number>(SHARED, "key", 0, okPc); // E8: the key every exercise opens in
   const refreshSummary = React.useCallback(() => {
     resultsSummary().then(setSummary);
@@ -298,6 +300,14 @@ export default function SettingsScreen() {
             title={tr("Sens du médiator")}
             subtitle={tr("⊓ aller · V retour sous la partition des exercices de S’exercer, en portrait comme en paysage")}
             right={sw(settings.showPicks, (v) => update({ showPicks: v }), "switch-show-picks")}
+          />
+          <View style={styles.sep} />
+          <Row
+            testID="setting-show-info"
+            icon={Info}
+            title={tr("Explications à l’écran")}
+            subtitle={tr("Sous le manche : ce que fait l’exercice, la légende des doigtés et du médiator")}
+            right={sw(showInfo, setShowInfo, "switch-show-info")}
           />
         </Group>
 

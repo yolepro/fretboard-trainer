@@ -11,7 +11,7 @@ import { KeySplit, KeyWheel, KeyWheelView, useSheetWheelSize } from "@/src/compo
 import { Pill, PillRow } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
 import { StudioBackground } from "@/src/components/StudioBackground";
-import { ExerciseHeader, InfoButton, InfoNote, InfoScope } from "@/src/components/ExerciseFrame";
+import { ExerciseHeader, InfoNote, InfoScope } from "@/src/components/ExerciseFrame";
 import { chordOnce } from "@/src/audio/chordPlay";
 import { initAudio, playChordNotes, playNote, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
 import { cellKey, isMinorSymbol, type BoxWindow, type DegreeKey, type IntervalDef } from "@/src/music/theory";
@@ -303,7 +303,6 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
               {playIcon}
             </Pressable>
           </View>
-          <InfoButton small testID="shape-info" />
             </>
           }
         />
@@ -359,7 +358,7 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
     <InfoScope>
     <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="chord-shape-screen">
       <StudioBackground />
-      <ExerciseHeader title={tr(SHAPE_TITLES[kind])} onBack={onBack} backLabel={tr("Explorer")} landscape={false} testID="shape" right={<InfoButton testID="shape-info" />} />
+      <ExerciseHeader title={tr(SHAPE_TITLES[kind])} onBack={onBack} backLabel={tr("Explorer")} landscape={false} testID="shape" />
       <PillRow testID="shape-pills">{pills}</PillRow>
       <ScrollView style={styles.middle} contentContainerStyle={styles.middleContent} showsVerticalScrollIndicator={false}>
         <View style={styles.nameRow}>

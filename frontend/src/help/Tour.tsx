@@ -1,29 +1,31 @@
 /**
- * The guided tour (aide): 8 bubbles over the first exercise opened after the welcome screens (SHARED « tourPending »),
- * or again from Réglages › Aide. Each bubble sits by the part of the screen it explains — the header, the neck, the
- * play bar, the tab bar — and points at it. « Passer le tour » at any time.
+ * The guided tour (aide): 7 bubbles over the first exercise opened after the welcome screens (SHARED « tourPending »),
+ * or again from Réglages › Aide.
+ *
+ * Each step first lights up the part of the screen it explains — the dimmed screen opens on it and an orange ring
+ * pulses around it — then its bubble shows, by that part and pointing at it. The parts are measured on the screen
+ * (`targets`: the header, the neck, the play bar); the tab bar is computed. The landscape step first asks to turn the
+ * phone (a phone that turns) and only goes on once it is turned. « Passer le tour » at any time.
  */
-import React, { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import React, { useEffect, useRef, useState, type RefObject } from "react";
+import { Animated, Easing, Image, Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { tr } from "@/src/i18n";
 import { SHARED, usePref } from "@/src/prefs";
-import { fonts, makeStyles, spacing } from "@/src/theme";
+import { fonts, makeStyles, spacing, useTheme } from "@/src/theme";
 
-type Where = "header" | "neck" | "bar" | "tabs" | "center";
-type Step = { where: Where; title: string; body: string[] };
+type Target = "header" | "neck" | "bar";
+type Where = Target | "tabs";
+type Step = { where: Where; title: string; body: string[]; rotate?: boolean };
+type Rect = { x: number; y: number; w: number; h: number };
 
 const steps = (): Step[] => [
   {
     where: "header",
     title: tr("La théorie, d’un geste"),
     body: [tr("Touche le titre ou son petit i : ce que tu travailles, la théorie qui va avec, et comment t’y prendre.")],
-  },
-  {
-    where: "header",
-    title: tr("Les explications à l’écran"),
-    body: [tr("Le bouton i, en haut à droite, affiche ou cache les explications sous le manche : légendes des couleurs, doigtés, médiator. Ton choix vaut pour tous les exercices.")],
   },
   {
     where: "neck",
@@ -35,9 +37,10 @@ const steps = (): Step[] => [
     ],
   },
   {
-    where: "center",
-    title: tr("Tourne ton téléphone"),
-    body: [tr("En paysage, le manche s’affiche presque entier avec la partition dessous : idéal pour jouer guitare en main. Tout se commande depuis le haut : tonalité, i, tempo, lecture. Là, le i ouvre la fiche de l’exercice et ses réglages.")],
+    where: "header",
+    rotate: true,
+    title: tr("Le mode paysage"),
+    body: [tr("En paysage, le manche s’affiche presque entier avec la partition dessous : idéal pour jouer guitare en main. Tout se commande depuis le haut : tonalité, tempo, lecture. Le bouton aux curseurs ouvre la fiche de l’exercice et ses réglages.")],
   },
   {
     where: "bar",
@@ -70,7 +73,7 @@ const steps = (): Step[] => [
     where: "tabs",
     title: tr("Tout se règle une fois, dans Réglages"),
     body: [
-      tr("Exercices · la tonalité de travail, le tempo et la rythmique de départ, le métronome au départ, le décompte, le sens du médiator."),
+      tr("Exercices · la tonalité de travail, le tempo et la rythmique de départ, le métronome au départ, le décompte, le sens du médiator, les explications sous le manche."),
       tr("Audio · le volume, et le mixage : guitare, accompagnement, métronome."),
       tr("Étiquettes · les noms des notes, les degrés ou les doigtés."),
       tr("Notation · les accords en jazz (C∆7) ou en classique (Cmaj7)."),
@@ -79,85 +82,248 @@ const steps = (): Step[] => [
   },
 ];
 
-export function Tour() {
+const PAD = 6; // room around the lit part
+const BUBBLE_ROOM = 190; // under this, the bubble does not fit above / below the lit part: it goes in the middle
+
+export function Tour({ targets }: { targets: Partial<Record<Target, RefObject<View | null>>> }) {
   const [pending, setPending] = usePref(SHARED, "tourPending", false);
   const [k, setK] = useState(0);
+  const [ready, setReady] = useState(false); // the welcome screens' modal is gone (two modals at once fail on iOS)
+  const [rect, setRect] = useState<Rect | null>(null);
+  const [shown, setShown] = useState(false); // the bubble (after the lighting up)
   const styles = useStyles();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
-  useEffect(() => {
-    if (pending) setK(0);
-  }, [pending]);
-  if (!pending) return null;
   const all = steps();
   const s = all[Math.min(k, all.length - 1)];
+  const turn = !!s.rotate && !landscape; // waiting for the phone to be turned
+
+  // The lit part, animated: from the whole screen to the part, then from part to part.
+  const ax = useRef(new Animated.Value(0)).current;
+  const ay = useRef(new Animated.Value(0)).current;
+  const aw = useRef(new Animated.Value(width)).current;
+  const ah = useRef(new Animated.Value(height)).current;
+  const glow = useRef(new Animated.Value(0)).current;
+  const bubbleA = useRef(new Animated.Value(0)).current;
+  const spin = useRef(new Animated.Value(0)).current;
+  const wasLandscape = useRef(landscape);
+
+  useEffect(() => {
+    if (!pending) {
+      setReady(false);
+      return;
+    }
+    setK(0);
+    ax.setValue(0);
+    ay.setValue(0);
+    aw.setValue(width);
+    ah.setValue(height);
+    const t = setTimeout(() => setReady(true), 450);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pending]);
+
+  const measure = (where: Where, done: (r: Rect) => void) => {
+    if (where === "tabs") {
+      // The tab bar: at the bottom in portrait, floating at the top right in landscape (AppTabBar).
+      if (landscape) done({ x: width - insets.right - LANDSCAPE_NAV_W, y: insets.top + spacing.xs, w: LANDSCAPE_NAV_W - spacing.md, h: 48 });
+      else {
+        const h = (Platform.OS === "web" ? 64 : 49) + insets.bottom;
+        done({ x: 0, y: height - h, w: width, h });
+      }
+      return;
+    }
+    const node = targets[where]?.current;
+    const fallback = () =>
+      done(where === "header" ? { x: 0, y: insets.top, w: width, h: 64 } : where === "bar" ? { x: 0, y: height - 140, w: width, h: 140 } : { x: 0, y: height * 0.3, w: width, h: height * 0.3 });
+    if (!node) return fallback();
+    node.measureInWindow((x, y, w, h) => (w > 0 && h > 0 ? done({ x, y, w, h }) : fallback()));
+  };
+
+  // Each step: measure its part, light it up (the dim opens on it, the ring pulses), then show the bubble.
+  useEffect(() => {
+    if (!pending || !ready) return;
+    setShown(false);
+    bubbleA.setValue(0);
+    glow.setValue(0);
+    if (turn) {
+      setRect(null);
+      return;
+    }
+    let alive = true;
+    const turned = wasLandscape.current !== landscape;
+    wasLandscape.current = landscape;
+    const go = (r: Rect) => {
+      if (!alive) return;
+      const x = Math.max(0, r.x - PAD);
+      const y = Math.max(0, r.y - PAD);
+      const lit = { x, y, w: Math.min(width - x, r.w + 2 * PAD), h: Math.min(height - y, r.h + 2 * PAD) };
+      setRect(lit);
+      const move = (v: typeof ax, to: number) => Animated.timing(v, { toValue: to, duration: 340, easing: Easing.out(Easing.cubic), useNativeDriver: false });
+      const pulse = (to: number) => Animated.timing(glow, { toValue: to, duration: 170, useNativeDriver: false });
+      Animated.sequence([Animated.parallel([move(ax, lit.x), move(ay, lit.y), move(aw, lit.w), move(ah, lit.h), pulse(1)]), pulse(0.35), pulse(1)]).start(() => {
+        if (!alive) return;
+        setShown(true);
+        Animated.timing(bubbleA, { toValue: 1, duration: 200, useNativeDriver: true }).start();
+      });
+    };
+    // After a turn, the screen lays itself out again first.
+    const t = setTimeout(() => measure(s.where, go), turned ? 420 : 80);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pending, ready, k, turn, width, height]);
+
+  // The phone that turns, while waiting for the turn.
+  useEffect(() => {
+    if (!turn) return;
+    spin.setValue(0);
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.delay(350),
+        Animated.timing(spin, { toValue: 1, duration: 650, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
+        Animated.delay(650),
+        Animated.timing(spin, { toValue: 0, duration: 0, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [turn, spin]);
+
+  if (!pending || !ready) return null;
   const end = () => setPending(false);
-  const where: Where = landscape ? "center" : s.where;
-  const place =
-    where === "header"
-      ? { top: insets.top + 116 }
-      : where === "neck"
-        ? { top: Math.round(height * 0.42) }
-        : where === "bar"
-          ? { bottom: insets.bottom + 110 }
-          : where === "tabs"
-            ? { bottom: insets.bottom + 92 }
-            : { top: Math.max(insets.top + 16, height * 0.12) };
-  const arrowUp = where === "header" || where === "neck";
-  const arrowDown = where === "bar" || where === "tabs";
+  const last = k === all.length - 1;
+  const next = () => (last ? end() : setK(k + 1));
+  const prev = () => setK(Math.max(0, k - 1));
+
+  // The bubble: under the lit part when there is room, else over it, else in the middle.
+  const bubbleLeft = landscape ? width * 0.18 : spacing.lg;
+  const bubbleW = width - 2 * bubbleLeft;
+  let place: object = { top: Math.max(insets.top + 16, height * 0.12), maxHeight: height * 0.76 };
+  let arrow: "up" | "down" | null = null;
+  if (rect) {
+    const below = height - (rect.y + rect.h) - insets.bottom - 16;
+    const above = rect.y - insets.top - 16;
+    if (below >= BUBBLE_ROOM && below >= above) {
+      place = { top: rect.y + rect.h + 14, maxHeight: below - 14 };
+      arrow = "up";
+    } else if (above >= BUBBLE_ROOM) {
+      place = { bottom: height - rect.y + 14, maxHeight: above - 14 };
+      arrow = "down";
+    }
+  }
+  const arrowLeft = rect ? Math.min(bubbleW - 36, Math.max(20, rect.x + rect.w / 2 - bubbleLeft - 8)) : 0;
+
+  const dim = "rgba(8,9,11,0.74)";
+  const bottomTop = Animated.add(ay, ah);
+  const rightLeft = Animated.add(ax, aw);
   return (
-    <View style={styles.overlay} testID="tour">
-      <Pressable style={styles.dim} onPress={() => undefined} accessible={false} />
-      <View style={[styles.bubble, place, landscape && styles.bubbleLand, { maxHeight: height * (landscape ? 0.8 : 0.62) }]}>
-        {arrowUp ? <View style={[styles.arrow, styles.arrowUp]} /> : null}
-        {arrowDown ? <View style={[styles.arrow, styles.arrowDown, where === "tabs" && styles.arrowRight]} /> : null}
-        <Text style={styles.kicker}>{tr("Tour guidé · {n} / {m}", { n: k + 1, m: all.length })}</Text>
-        <Text style={styles.title}>{s.title}</Text>
-        <ScrollView style={{ flexGrow: 0 }} showsVerticalScrollIndicator={false}>
-          <View style={{ gap: 6 }}>
-            {s.body.map((line, i) => (
-              <Text key={i} style={styles.body}>
-                {line}
-              </Text>
-            ))}
+    <Modal visible transparent animationType="fade" supportedOrientations={["portrait", "landscape", "landscape-left", "landscape-right"]} onRequestClose={end}>
+      <View style={styles.overlay} testID="tour">
+        {turn ? (
+          // The landscape step: turn the phone first.
+          <View style={[styles.full, styles.turn, { backgroundColor: dim }]} testID="tour-rotate">
+            <Animated.View style={{ transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "-90deg"] }) }] }}>
+              <View style={[styles.phone, { borderColor: colors.brandPrimary }]}>
+                <View style={[styles.phoneNotch, { backgroundColor: colors.brandPrimary }]} />
+              </View>
+            </Animated.View>
+            <Text style={styles.turnTitle}>{tr("Tourne ton téléphone")}</Text>
+            <Text style={styles.turnText}>{tr("Le tour continue en paysage.")}</Text>
+            <View style={styles.turnActions}>
+              <Pressable testID="tour-skip" onPress={prev} hitSlop={8}>
+                <Text style={styles.turnLink}>{tr("Précédent")}</Text>
+              </Pressable>
+              <Pressable testID="tour-turn-skip" onPress={next} hitSlop={8}>
+                <Text style={styles.turnLink}>{tr("Continuer sans tourner")}</Text>
+              </Pressable>
+            </View>
+            <Pressable testID="tour-quit" onPress={end} hitSlop={8}>
+              <Text style={styles.turnQuit}>{tr("Passer le tour")}</Text>
+            </Pressable>
           </View>
-        </ScrollView>
-        <View style={styles.actions}>
-          <Pressable testID="tour-skip" onPress={k > 0 ? () => setK(k - 1) : end} hitSlop={8}>
-            <Text style={styles.skip}>{k > 0 ? tr("Précédent") : tr("Passer le tour")}</Text>
-          </Pressable>
-          <Pressable testID="tour-next" onPress={() => (k < all.length - 1 ? setK(k + 1) : end())} style={({ pressed }) => [styles.next, k === all.length - 1 && styles.nextLast, pressed && { opacity: 0.85 }]}>
-            <Text style={[styles.nextText, k === all.length - 1 && styles.nextLastText]}>{k < all.length - 1 ? tr("Suivant") : tr("À toi de jouer")}</Text>
-          </Pressable>
-        </View>
-        {k > 0 && k < all.length - 1 ? (
-          <Pressable testID="tour-quit" onPress={end} hitSlop={8} style={{ alignSelf: "center" }}>
-            <Text style={styles.quit}>{tr("Passer le tour")}</Text>
-          </Pressable>
-        ) : null}
+        ) : (
+          <>
+            {/* The dim, around the lit part. */}
+            <Animated.View style={[styles.dimPart, { backgroundColor: dim, left: 0, right: 0, top: 0, height: ay }]} />
+            <Animated.View style={[styles.dimPart, { backgroundColor: dim, left: 0, right: 0, top: bottomTop, bottom: 0 }]} />
+            <Animated.View style={[styles.dimPart, { backgroundColor: dim, left: 0, top: ay, height: ah, width: ax }]} />
+            <Animated.View style={[styles.dimPart, { backgroundColor: dim, left: rightLeft, right: 0, top: ay, height: ah }]} />
+            <Animated.View pointerEvents="none" style={[styles.ring, { borderColor: colors.brandPrimary, shadowColor: colors.brandPrimary, left: ax, top: ay, width: aw, height: ah, opacity: glow }]} />
+            {shown ? (
+              <Animated.View
+                style={[
+                  styles.bubble,
+                  { left: bubbleLeft, width: bubbleW },
+                  place,
+                  { opacity: bubbleA, transform: [{ translateY: bubbleA.interpolate({ inputRange: [0, 1], outputRange: [arrow === "down" ? -8 : 8, 0] }) }] },
+                ]}
+              >
+                {arrow === "up" ? <View style={[styles.arrow, { top: -8, left: arrowLeft }]} /> : null}
+                {arrow === "down" ? <View style={[styles.arrow, { bottom: -8, left: arrowLeft }]} /> : null}
+                <View style={styles.kickerRow}>
+                  <Image source={require("@/assets/images/logo.png")} style={styles.logo} />
+                  <Text style={styles.kicker}>{tr("Tour guidé · {n} / {m}", { n: k + 1, m: all.length })}</Text>
+                </View>
+                <Text style={styles.title}>{s.title}</Text>
+                <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} showsVerticalScrollIndicator={false}>
+                  <View style={{ gap: 6 }}>
+                    {s.body.map((line, i) => (
+                      <Text key={i} style={styles.body}>
+                        {line}
+                      </Text>
+                    ))}
+                  </View>
+                </ScrollView>
+                <View style={styles.actions}>
+                  <Pressable testID="tour-skip" onPress={k > 0 ? prev : end} hitSlop={8}>
+                    <Text style={styles.skip}>{k > 0 ? tr("Précédent") : tr("Passer le tour")}</Text>
+                  </Pressable>
+                  <Pressable testID="tour-next" onPress={next} style={({ pressed }) => [styles.next, last && { backgroundColor: colors.brandPrimary }, pressed && { opacity: 0.85 }]}>
+                    <Text style={[styles.nextText, last && { color: colors.onBrandPrimary }]}>{last ? tr("À toi de jouer") : tr("Suivant")}</Text>
+                  </Pressable>
+                </View>
+                {k > 0 && !last ? (
+                  <Pressable testID="tour-quit" onPress={end} hitSlop={8} style={{ alignSelf: "center" }}>
+                    <Text style={styles.quit}>{tr("Passer le tour")}</Text>
+                  </Pressable>
+                ) : null}
+              </Animated.View>
+            ) : null}
+          </>
+        )}
       </View>
-    </View>
+    </Modal>
   );
 }
 
-const useStyles = makeStyles((c) => ({
-  overlay: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, zIndex: 50, elevation: 50 },
-  dim: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "rgba(8,9,11,0.72)" },
-  bubble: { position: "absolute", left: spacing.lg, right: spacing.lg, borderRadius: 20, backgroundColor: "#F4F4F5", padding: 18, paddingBottom: 12, gap: 8 },
-  bubbleLand: { left: "18%", right: "18%" },
-  arrow: { position: "absolute", width: 16, height: 16, backgroundColor: "#F4F4F5", transform: [{ rotate: "45deg" }], left: "45%" },
-  arrowUp: { top: -8 },
-  arrowDown: { bottom: -8 },
-  arrowRight: { left: undefined, right: 28 },
+const useStyles = makeStyles(() => ({
+  overlay: { flex: 1 },
+  full: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0 },
+  turn: { alignItems: "center", justifyContent: "center", padding: spacing.xl, gap: spacing.lg },
+  dimPart: { position: "absolute" },
+  ring: { position: "absolute", borderWidth: 2.5, borderRadius: 14, shadowOpacity: 0.9, shadowRadius: 12, shadowOffset: { width: 0, height: 0 } },
+  bubble: { position: "absolute", borderRadius: 20, backgroundColor: "#F4F4F5", padding: 18, paddingBottom: 12, gap: 8 },
+  arrow: { position: "absolute", width: 16, height: 16, backgroundColor: "#F4F4F5", transform: [{ rotate: "45deg" }] },
+  kickerRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  logo: { width: 26, height: 26 },
   kicker: { fontFamily: fonts.text, fontSize: 12, fontWeight: "700", letterSpacing: 0.8, textTransform: "uppercase", color: "#92400E" },
   title: { fontFamily: fonts.display, fontSize: 20, fontWeight: "700", color: "#101114" },
   body: { fontFamily: fonts.text, fontSize: 14, lineHeight: 21, color: "#18181B" },
   actions: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 6 },
   skip: { fontFamily: fonts.text, fontSize: 15, color: "#52525B", padding: 6 },
   next: { paddingHorizontal: 20, paddingVertical: 11, borderRadius: 22, backgroundColor: "#101114" },
-  nextLast: { backgroundColor: c.brandPrimary },
   nextText: { fontFamily: fonts.text, fontSize: 15, fontWeight: "700", color: "#F4F4F5" },
-  nextLastText: { color: c.onBrandPrimary },
   quit: { fontFamily: fonts.text, fontSize: 13, color: "#71717A", padding: 4 },
+  phone: { width: 58, height: 100, borderRadius: 12, borderWidth: 3, alignItems: "center", paddingTop: 6 },
+  phoneNotch: { width: 18, height: 4, borderRadius: 2 },
+  turnTitle: { fontFamily: fonts.display, fontSize: 22, fontWeight: "700", color: "#F4F4F5", textAlign: "center" },
+  turnText: { fontFamily: fonts.text, fontSize: 15, color: "#D4D4D8", textAlign: "center" },
+  turnActions: { flexDirection: "row", gap: spacing.xl, marginTop: spacing.sm },
+  turnLink: { fontFamily: fonts.text, fontSize: 15, fontWeight: "600", color: "#F4F4F5", padding: 6 },
+  turnQuit: { fontFamily: fonts.text, fontSize: 13, color: "#A1A1AA", padding: 4 },
 }));

@@ -1,20 +1,20 @@
 /**
- * The common frame of an exercise screen (FS-61 / audit E5): the same header, play bar and « i » button
+ * The common frame of an exercise screen (FS-61 / audit E5): the same header and play bar
  * everywhere, so a fix is made once.
  *
- * - ExerciseHeader: back, title (it takes the room left), the « i » button (the screen's comments); in landscape the play bar,
+ * - ExerciseHeader: back, title (it takes the room left); in landscape the play bar,
  *   compact, after the title.
  * - PlayBar: loop · tempo (metronome, count-in) · rhythm · play, always in this order. Portrait: the bar at the
  *   bottom; landscape: inline in the header. A screen without rhythm leaves `groove` out.
- * - InfoNote: a comment of the screen (how to read the neck…), hidden until the « i » of the header is pressed —
- *   the choice is kept for every exercise.
+ * - InfoNote: a comment of the screen (how to read the neck…), shown only when Réglages › Explications à l’écran
+ *   is on.
  * - ExerciseFrame: the screen itself — background, safe areas, header, pills, content (portrait: a scrolling column
  *   over the play bar; landscape: a left column and a side column).
  */
 import React, { createContext, useContext, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CaretLeft, Info, Play, Repeat, Stop } from "phosphor-react-native";
+import { CaretLeft, Play, Repeat, SlidersHorizontal, Stop } from "phosphor-react-native";
 
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { GroovePicker, type GrooveValue } from "@/src/components/GroovePicker";
@@ -43,30 +43,20 @@ export function InfoScope({ children }: { children: ReactNode }) {
 }
 
 /**
- * The « i » button: shows / hides the comments of every exercise (one choice, kept).
- * - Landscape (`small`): a button like the others of the bar — ringed in orange (it can open the exercise's sheet).
- * - Portrait: a plain white « i », discreet — filled while the comments are shown.
+ * Landscape: the button that opens the exercise's sheet (its description and its settings) — ringed in orange like
+ * the other buttons of the bar. (The « i » that showed / hid the comments is gone: Réglages › Explications à l’écran.)
  */
-export function InfoButton({ on, onToggle, small, testID }: { on?: boolean; onToggle?: () => void; small?: boolean; testID: string }) {
+export function SheetButton({ onPress, testID }: { onPress: () => void; testID: string }) {
   const styles = useStyles();
   const { colors } = useTheme();
-  const [stored, setStored] = usePref(SHARED, "showInfo", false);
-  const shown = on ?? stored;
   return (
-    <Pressable
-      testID={testID}
-      onPress={onToggle ?? (() => setStored(!stored))}
-      style={({ pressed }) => [small ? styles.infoLand : styles.infoPortrait, pressed && styles.pressed]}
-      accessibilityLabel={shown ? tr("Masquer les explications") : tr("Afficher les explications")}
-      accessibilityState={{ selected: shown }}
-      hitSlop={6}
-    >
-      <Info size={small ? 20 : 24} color={small ? colors.brandPrimary : colors.onSurface} weight={shown ? "fill" : small ? "bold" : "regular"} />
+    <Pressable testID={testID} onPress={onPress} style={({ pressed }) => [styles.infoLand, pressed && styles.pressed]} accessibilityLabel={tr("Réglages de l’exercice")} hitSlop={6}>
+      <SlidersHorizontal size={20} color={colors.brandPrimary} weight="bold" />
     </Pressable>
   );
 }
 
-/** A comment of the screen: shown only once the « i » of the header is on (nothing, no room taken, otherwise). */
+/** A comment of the screen: shown only with Réglages › Explications à l’écran (nothing, no room taken, otherwise). */
 export function InfoNote({ children, style, testID }: { children: ReactNode; style?: object; testID?: string }) {
   const styles = useStyles();
   if (!useContext(InfoShown)) return null;
@@ -86,14 +76,13 @@ type HeaderProps = {
   landTitle?: string; // landscape: a shorter title, when the controls on its right need the room
   onBack: () => void;
   backLabel?: string;
-  info?: { on: boolean; toggle: () => void }; // the « i » button (absent: no button)
   onTitle?: () => void; // the title (and its small i) opens the exercise's « Théorie » page
   landscape: boolean;
   right?: ReactNode; // landscape: the play bar
   testID: string;
 };
 
-export function ExerciseHeader({ title, landTitle, onTitle, onBack, backLabel, info, landscape, right, testID }: HeaderProps) {
+export function ExerciseHeader({ title, landTitle, onTitle, onBack, backLabel, landscape, right, testID }: HeaderProps) {
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -128,7 +117,6 @@ export function ExerciseHeader({ title, landTitle, onTitle, onBack, backLabel, i
       )}
       {/* Landscape: the title keeps its width (up to 200), the rest goes to the pills and the play bar, pushed right. */}
       {landscape && right ? <View style={styles.rightLand}>{right}</View> : right}
-      {info ? <InfoButton on={info.on} onToggle={info.toggle} small={landscape} testID={`${testID}-info`} /> : null}
     </View>
   );
 }
@@ -213,7 +201,7 @@ type FrameProps = {
   title: string;
   onBack: () => void;
   backLabel?: string;
-  info?: boolean; // the screen has comments (InfoNote): the « i » button
+  info?: boolean; // the screen has comments (InfoNote), shown with Réglages › Explications à l’écran
   transport?: TransportProps | null; // the play bar (absent: none)
   pills: ReactNode; // the exercise's setting pills (key, progression, settings…)
   portrait: (contentW: number) => ReactNode; // the scrolling column
@@ -227,9 +215,9 @@ export function ExerciseFrame({ theoryId, landTitle, testID, title, onBack, back
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
   const [theoryOpen, setTheoryOpen] = useState(false);
-  const [infoOn, setInfoOn] = usePref(SHARED, "showInfo", false); // one choice for every exercise (useInfoShown)
+  const [infoOn] = usePref(SHARED, "showInfo", false); // Réglages › Explications à l’écran (useInfoShown)
   const header = (right?: ReactNode) => (
-    <ExerciseHeader title={title} landTitle={landTitle} onTitle={hasTheory(theoryId) ? () => setTheoryOpen(true) : undefined} onBack={onBack} backLabel={backLabel} info={info ? { on: infoOn, toggle: () => setInfoOn(!infoOn) } : undefined} landscape={landscape} right={right} testID={testID} />
+    <ExerciseHeader title={title} landTitle={landTitle} onTitle={hasTheory(theoryId) ? () => setTheoryOpen(true) : undefined} onBack={onBack} backLabel={backLabel} landscape={landscape} right={right} testID={testID} />
   );
 
   if (landscape) {
@@ -284,7 +272,6 @@ const useStyles = makeStyles((c) => ({
   header: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.md, minHeight: 48 },
   round: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   infoLand: { width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: c.brandPrimary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
-  infoPortrait: { width: 44, height: 44, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   title: { fontFamily: fonts.display, fontSize: 21, fontWeight: "700", color: c.onSurface },
   titlePortrait: { flex: 1, minWidth: 40 },
   titleBtn: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1, minWidth: 40 },

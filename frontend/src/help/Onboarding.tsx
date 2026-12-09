@@ -4,7 +4,7 @@
  * Réglages › Aide (SHARED « onboarded » set back to false).
  */
 import React, { useEffect, useState } from "react";
-import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { Image, Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Compass, MusicNotes, Play, Trophy } from "phosphor-react-native";
@@ -15,7 +15,7 @@ import { requestOpen } from "@/src/resume";
 import { useKeyName } from "@/src/settings";
 import { fonts, makeStyles, spacing, useTheme } from "@/src/theme";
 
-const KEYS = [0, 7, 2, 9, 4, 11, 5, 10, 3, 8, 1, 6]; // the circle of fifths
+const KEYS = [0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7]; // the circle of fourths, clockwise from C at the top
 
 export function Onboarding() {
   const ready = usePrefsReady();
@@ -29,6 +29,7 @@ export function Onboarding() {
   const keyName = useKeyName();
   const { width, height } = useWindowDimensions();
   const visible = ready && !done;
+  const wheel = Math.min(Math.min(width, height) - 2 * spacing.lg - 16, 300); // the circle of fourths
   useEffect(() => {
     if (visible) setStep(0);
   }, [visible]);
@@ -68,9 +69,7 @@ export function Onboarding() {
 
   const pages = [
     <View key="0" style={styles.page}>
-      <View style={styles.logo}>
-        <Text style={styles.logoText}>FS</Text>
-      </View>
+      <Image source={require("@/assets/images/logo.png")} style={styles.logo} accessibilityLabel="FretStudio" />
       <Text style={styles.h1}>{tr("Bienvenue dans FretStudio")}</Text>
       <Text style={styles.lead}>{tr("Connais ton manche par cœur : notes, gammes, accords, avec le son et la partition.")}</Text>
       <Text style={styles.label}>{tr("En 4 écrans")}</Text>
@@ -110,13 +109,33 @@ export function Onboarding() {
     <View key="3" style={styles.page}>
       <Text style={styles.h1}>{tr("Ta tonalité de travail")}</Text>
       <Text style={styles.lead}>{tr("Tous les exercices s’ouvrent dans cette tonalité. Tu la changes quand tu veux.")}</Text>
-      <View style={styles.keys}>
-        {KEYS.map((pc) => (
-          <Pressable key={pc} testID={`onboarding-key-${pc}`} onPress={() => setKeyPc(pc)} style={[styles.key, pc === keyPc && styles.keyOn]} accessibilityState={{ selected: pc === keyPc }}>
-            <Text style={[styles.keyText, pc === keyPc && styles.keyTextOn]}>{keyName(pc)}</Text>
-          </Pressable>
-        ))}
+      {/* The circle of fourths: each key a fourth over the one before (clockwise), a fifth back (anticlockwise). */}
+      <View style={[styles.circle, { width: wheel, height: wheel, borderRadius: wheel / 2 }]} testID="onboarding-circle">
+        <View style={styles.circleMid}>
+          <Text style={styles.circleMidText}>{tr("Quartes")}</Text>
+          <Text style={styles.circleMidArrow}>↻</Text>
+          <Text style={styles.circleMidText}>{tr("Quintes")}</Text>
+          <Text style={styles.circleMidArrow}>↺</Text>
+        </View>
+        {KEYS.map((pc, i) => {
+          const a = (i / 12) * 2 * Math.PI;
+          const r = wheel / 2 - KEY / 2 - 4;
+          return (
+            <Pressable
+              key={pc}
+              testID={`onboarding-key-${pc}`}
+              onPress={() => setKeyPc(pc)}
+              style={[styles.key, { left: wheel / 2 + r * Math.sin(a) - KEY / 2, top: wheel / 2 - r * Math.cos(a) - KEY / 2 }, pc === keyPc && styles.keyOn]}
+              accessibilityState={{ selected: pc === keyPc }}
+            >
+              <Text style={[styles.keyText, pc === keyPc && styles.keyTextOn]}>{keyName(pc)}</Text>
+            </Pressable>
+          );
+        })}
       </View>
+      <Text style={styles.note}>
+        {tr("Le cycle des quartes range les tonalités : deux voisines ne diffèrent que d’une altération. Il sert à lire les armures, à trouver les tonalités proches et à travailler les enchaînements d’accords, qui avancent le plus souvent par quartes (ii – V – I). Lu à l’envers, c’est le cycle des quintes.")}
+      </Text>
       <Text style={styles.note}>{tr("Si tu hésites : C, aucune altération, la plus simple pour commencer.")}</Text>
       <Text style={styles.label}>{tr("Ton premier exercice")}</Text>
       <View style={styles.tabCard}>
@@ -169,6 +188,8 @@ export function Onboarding() {
   );
 }
 
+const KEY = 42; // a key of the circle
+
 const useStyles = makeStyles((c) => ({
   screen: { flex: 1, backgroundColor: c.surface },
   top: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: spacing.lg, minHeight: 44 },
@@ -179,8 +200,7 @@ const useStyles = makeStyles((c) => ({
   scroll: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.lg },
   scrollLand: { width: "100%", maxWidth: 560, alignSelf: "center" },
   page: { gap: 14 },
-  logo: { width: 80, height: 80, borderRadius: 24, backgroundColor: c.surfaceSecondary, borderWidth: 1, borderColor: c.border, alignItems: "center", justifyContent: "center", marginBottom: spacing.sm },
-  logoText: { fontFamily: fonts.display, fontSize: 30, fontWeight: "700", color: c.brandPrimary },
+  logo: { width: 112, height: 112, alignSelf: "center", marginBottom: spacing.sm },
   h1: { fontFamily: fonts.display, fontSize: 30, lineHeight: 34, fontWeight: "700", color: c.onSurface },
   lead: { fontFamily: fonts.text, fontSize: 16, lineHeight: 24, color: c.onSurfaceSecondary },
   label: { fontFamily: fonts.text, fontSize: 13, fontWeight: "700", letterSpacing: 1, textTransform: "uppercase", color: "#A1A1AA", marginTop: spacing.md },
@@ -202,8 +222,11 @@ const useStyles = makeStyles((c) => ({
   iCircle: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderColor: c.onSurface, alignItems: "center", justifyContent: "center" },
   iText: { fontFamily: fonts.display, fontSize: 14, fontWeight: "700", color: c.onSurface },
   tipText: { flex: 1, fontFamily: fonts.text, fontSize: 13, lineHeight: 19, color: c.onSurfaceSecondary },
-  keys: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  key: { width: "14.4%", minWidth: 44, height: 44, borderRadius: 12, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center", flexGrow: 1 },
+  circle: { alignSelf: "center", borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(255,255,255,0.02)", marginVertical: spacing.xs },
+  circleMid: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
+  circleMidText: { fontFamily: fonts.text, fontSize: 12, fontWeight: "700", letterSpacing: 0.6, textTransform: "uppercase", color: c.onSurfaceTertiary },
+  circleMidArrow: { fontSize: 18, color: c.brandPrimary, marginBottom: 2 },
+  key: { position: "absolute", width: KEY, height: KEY, borderRadius: KEY / 2, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center" },
   keyOn: { backgroundColor: "#2A2215", borderWidth: 2, borderColor: c.brandPrimary },
   keyText: { fontFamily: fonts.text, fontSize: 16, fontWeight: "700", color: c.onSurface },
   keyTextOn: { color: c.brandPrimary },

@@ -10,7 +10,7 @@ import { Fretboard, fitScale, type ChordMark } from "@/src/components/Fretboard"
 import { KeyWheel } from "@/src/components/KeyWheel";
 import { Pill, PillRow } from "@/src/components/Pill";
 import { StudioBackground } from "@/src/components/StudioBackground";
-import { ExerciseHeader, InfoButton, InfoNote, InfoScope } from "@/src/components/ExerciseFrame";
+import { ExerciseHeader, InfoNote, InfoScope } from "@/src/components/ExerciseFrame";
 import { initAudio, playChordNotes, playNote, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
 import { chordOnce } from "@/src/audio/chordPlay";
 import { resumeWebAudio } from "@/src/audio/webAudio";
@@ -215,7 +215,6 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
           right={
             <>
               {keyPill}
-              <InfoButton small testID="shells-info" />
             </>
           }
         />
@@ -242,7 +241,7 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
     <InfoScope>
     <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="shells-screen">
       <StudioBackground />
-      <ExerciseHeader title={tr("Shell voicings")} onBack={onBack} backLabel={tr("Explorer")} landscape={false} testID="shells" right={<InfoButton testID="shells-info" />} />
+      <ExerciseHeader title={tr("Shell voicings")} onBack={onBack} backLabel={tr("Explorer")} landscape={false} testID="shells" />
       <PillRow testID="shells-pills">{keyPill}</PillRow>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <InfoNote style={styles.muted}>{tr("Le squelette d’un accord : la fondamentale à la basse, la 3ce et la 7e. Deux formes à connaître par type d’accord.")}</InfoNote>
