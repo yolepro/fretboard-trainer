@@ -15,7 +15,7 @@ import { requestOpen } from "@/src/resume";
 import { useKeyName } from "@/src/settings";
 import { fonts, makeStyles, spacing, useTheme } from "@/src/theme";
 
-const KEYS = [0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7]; // the circle of fourths, clockwise from C at the top
+const KEYS = [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5]; // the usual circle: C at the top, fifths clockwise, fourths anticlockwise
 
 export function Onboarding() {
   const ready = usePrefsReady();
@@ -29,7 +29,7 @@ export function Onboarding() {
   const keyName = useKeyName();
   const { width, height } = useWindowDimensions();
   const visible = ready && !done;
-  const wheel = Math.min(Math.min(width, height) - 2 * spacing.lg - 16, 300); // the circle of fourths
+  const wheel = Math.min(Math.min(width, height) - 2 * spacing.lg - 16, 228); // the circle of fifths, small enough to leave the first exercise in view
   useEffect(() => {
     if (visible) setStep(0);
   }, [visible]);
@@ -109,12 +109,12 @@ export function Onboarding() {
     <View key="3" style={styles.page}>
       <Text style={styles.h1}>{tr("Ta tonalité de travail")}</Text>
       <Text style={styles.lead}>{tr("Tous les exercices s’ouvrent dans cette tonalité. Tu la changes quand tu veux.")}</Text>
-      {/* The circle of fourths: each key a fourth over the one before (clockwise), a fifth back (anticlockwise). */}
+      {/* The circle: each key a fifth over the one before clockwise, a fourth over it anticlockwise. */}
       <View style={[styles.circle, { width: wheel, height: wheel, borderRadius: wheel / 2 }]} testID="onboarding-circle">
         <View style={styles.circleMid}>
-          <Text style={styles.circleMidText}>{tr("Quartes")}</Text>
-          <Text style={styles.circleMidArrow}>↻</Text>
           <Text style={styles.circleMidText}>{tr("Quintes")}</Text>
+          <Text style={styles.circleMidArrow}>↻</Text>
+          <Text style={styles.circleMidText}>{tr("Quartes")}</Text>
           <Text style={styles.circleMidArrow}>↺</Text>
         </View>
         {KEYS.map((pc, i) => {
@@ -188,7 +188,7 @@ export function Onboarding() {
   );
 }
 
-const KEY = 42; // a key of the circle
+const KEY = 36; // a key of the circle
 
 const useStyles = makeStyles((c) => ({
   screen: { flex: 1, backgroundColor: c.surface },
@@ -224,11 +224,11 @@ const useStyles = makeStyles((c) => ({
   tipText: { flex: 1, fontFamily: fonts.text, fontSize: 13, lineHeight: 19, color: c.onSurfaceSecondary },
   circle: { alignSelf: "center", borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(255,255,255,0.02)", marginVertical: spacing.xs },
   circleMid: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
-  circleMidText: { fontFamily: fonts.text, fontSize: 12, fontWeight: "700", letterSpacing: 0.6, textTransform: "uppercase", color: c.onSurfaceTertiary },
-  circleMidArrow: { fontSize: 18, color: c.brandPrimary, marginBottom: 2 },
+  circleMidText: { fontFamily: fonts.text, fontSize: 11, fontWeight: "700", letterSpacing: 0.6, textTransform: "uppercase", color: c.onSurfaceTertiary },
+  circleMidArrow: { fontSize: 15, color: c.brandPrimary, marginBottom: 2 },
   key: { position: "absolute", width: KEY, height: KEY, borderRadius: KEY / 2, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center" },
   keyOn: { backgroundColor: "#2A2215", borderWidth: 2, borderColor: c.brandPrimary },
-  keyText: { fontFamily: fonts.text, fontSize: 16, fontWeight: "700", color: c.onSurface },
+  keyText: { fontFamily: fonts.text, fontSize: 14, fontWeight: "700", color: c.onSurface },
   keyTextOn: { color: c.brandPrimary },
   bottom: { flexDirection: "row", gap: 10, paddingHorizontal: spacing.lg },
   btn: { height: 54, borderRadius: 27, alignItems: "center", justifyContent: "center", paddingHorizontal: 20 },
