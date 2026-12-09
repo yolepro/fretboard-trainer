@@ -10,6 +10,7 @@ import { mixLevels } from "@/src/audio/mix";
 export type SwingChord = {
   root: number; // pc
   tones: number[]; // semitones above the root: 3rd, 5th, 7th (the walking bass)
+  second?: number; // the scale's 2nd, in semitones (1 in phrygian / locrian); 2 when left out
   beats: number; // how long the chord lasts (the whole progression: whole bars of 4)
   hits: [number, number][]; // the guitar attacks: [start, length] in beats from the chord's start
   comp: number[] | null; // the guitar chord (midis, low to high), or null
@@ -53,24 +54,44 @@ export function walkOf(c: SwingChord, nextRoot: number, k = 0): number[] {
     const n = last > t ? t + 1 : t - 1;
     return inRange(n === last ? (n > t ? t - 1 : t + 1) : n); // never the same note twice: from the other side
   };
-  if (beats >= 8) {
-    const out = [r, r + third, r + fifth, r + seventh, r + 12, r + seventh, r + fifth];
-    while (out.length < beats - 1) out.push(out[out.length - 1]);
-    return [...out.slice(0, beats - 1), chromatic(out[beats - 2])];
+  if (beats > 4) {
+    // A long chord (a mode held 4 bars…): a new figure each bar, each one coming back to the root, the last one going
+    // to the next chord — never the same note held bar after bar.
+    const sizes: number[] = [];
+    let rest = beats;
+    while (rest > 4) {
+      sizes.push(rest === 5 ? 3 : 4); // 5 beats: 3 + 2, so no bar is a lone note
+      rest -= sizes[sizes.length - 1];
+    }
+    sizes.push(rest);
+    // Inside the chord: chord tones only (the scale may not have a major 2nd), back to the root on each 1.
+    const inner = (n: number, f: number): number[] => {
+      const back = inRange(r - 1); // a half step under the root, to come back to it
+      const figs = [
+        [r, r + third, r + fifth, r + seventh],
+        [r, r + 12, r + seventh, r + fifth],
+        [r, r + fifth, r + 12, r + seventh],
+        [r, r + third, r + fifth, back],
+        [r, r + fifth, r + third, back],
+      ];
+      return figs[f % figs.length].slice(0, n).map(inRange);
+    };
+    return sizes.flatMap((n, j) => (j === sizes.length - 1 ? walkOf({ ...c, beats: n }, nextRoot, k * 3 + j) : inner(n, k * 3 + j)));
   }
   if (beats === 2) return [r, chromatic(r)];
   if (beats === 3) return [r, r + fifth, chromatic(r + fifth)];
   let line: number[];
   switch (k % 5) {
     case 1: // a scale step: 1 – 2 – 3, then the half step
-      line = [r, r + 2, r + third];
+      line = [r, r + (c.second ?? 2), r + third];
       line.push(chromatic(line[2]));
       break;
     case 2: {
       // chord tones up, then the 5th of the next root (the dominant approach)
       line = [r, r + third, r + fifth];
       const d = nearest(target + 7, r + fifth);
-      line.push(inRange(Math.abs(d - (r + fifth)) <= 7 ? d : nearest(target - 5, r + fifth)));
+      const dom = inRange(Math.abs(d - (r + fifth)) <= 7 ? d : nearest(target - 5, r + fifth));
+      line.push(dom === inRange(r + fifth) ? chromatic(r + fifth) : dom); // back to its own root: the 5th is already there
       break;
     }
     case 3: // down from the octave: 1 – 8 – 7, then the half step
@@ -81,7 +102,7 @@ export function walkOf(c: SwingChord, nextRoot: number, k = 0): number[] {
       // an enclosure of the next root: a whole step above it, then a half step under it
       line = [r, r + third];
       const t = nearest(target, r + third);
-      line.push(inRange(t + 2), inRange(t - 1));
+      line.push(inRange(t + (nextRoot === c.root ? c.second ?? 2 : 2)), inRange(t - 1));
       break;
     }
     default: // 1 – 3 – 5, then the half step
