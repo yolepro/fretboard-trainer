@@ -446,6 +446,7 @@ export default function SettingsScreen() {
         </Group>
 
         <Text style={styles.footer} testID="settings-version">FretStudio · v{APP_VERSION} · {tr("Détection 100 % locale")}</Text>
+        <Text style={[styles.footer, { marginTop: 2 }]} testID="settings-credits">{tr("Batterie rock : DRS Kit de DrumGizmo, licence CC BY 4.0")}</Text>
       </ScrollView>
 
       <Sheet visible={resetOpen} onClose={() => setResetOpen(false)} title={tr("Effacer mes résultats")} testID="reset-sheet">

@@ -315,6 +315,7 @@ const EN: Record<string, string> = {
   "sur la corde {s} ({l})": "on string {s} ({l})",
   "C’est ça !": "That’s it!",
   "Résultats": "Results",
+  "Batterie rock : DRS Kit de DrumGizmo, licence CC BY 4.0": "Rock drums: DRS Kit by DrumGizmo, CC BY 4.0 licence",
   "Explications à l’écran": "On-screen explanations",
   "Sous le manche : ce que fait l’exercice, la légende des doigtés et du médiator": "Under the neck: what the exercise does, the fingering and pick-stroke legend",
   "Quartes": "Fourths",

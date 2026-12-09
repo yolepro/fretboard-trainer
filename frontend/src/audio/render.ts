@@ -78,7 +78,7 @@ const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 const LOOKUP = new Uint8Array(128);
 for (let i = 0; i < B64.length; i++) LOOKUP[B64.charCodeAt(i)] = i;
 
-function decodeInt16(b64: string): Float32Array {
+export function decodeInt16(b64: string): Float32Array {
   const len = b64.length;
   let pad = 0;
   if (b64[len - 1] === "=") pad++;

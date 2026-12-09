@@ -4,7 +4,8 @@
  * mixed AHEAD into one sound: the rhythm cannot drift. On the web the guitar is played live (no samples to mix).
  * Swing: the off-beat eighth falls on the last third of the beat.
  */
-import { mixClickInto, mixNoteInto, pcmRate } from "@/src/audio/render";
+import { decodeInt16, mixClickInto, mixNoteInto, pcmRate } from "@/src/audio/render";
+import type { DrumName } from "@/src/audio/drums";
 import { mixLevels } from "@/src/audio/mix";
 
 export type SwingChord = {
@@ -26,6 +27,7 @@ export type SwingSpec = {
 };
 
 const WEB_RATE = 22050;
+const DRUM_GAIN = 0.6; // the recorded kit, against the bass and the guitar
 const SWING = 2 / 3;
 const STRUM_MS = 18;
 
@@ -171,32 +173,26 @@ function hatSound(rate: number): Float32Array {
   }
   return s;
 }
-function kickSound(rate: number): Float32Array {
-  const key = `k${rate}`;
+/**
+ * A hit of the rock drum kit — a real kit, recorded (DRS Kit by DrumGizmo, CC BY 4.0: src/audio/drums.ts), loaded on
+ * first use and resampled if the mix runs at another rate.
+ */
+function drumSound(rate: number, name: DrumName): Float32Array {
+  const key = `d${rate}:${name}`;
   let s = cache.get(key);
   if (!s) {
-    const len = Math.round(0.35 * rate);
-    s = new Float32Array(len);
-    let ph = 0;
-    for (let i = 0; i < len; i++) {
-      const t = i / rate;
-      ph += (2 * Math.PI * (45 + 85 * Math.exp(-t / 0.03))) / rate; // 130 → 45 Hz: the « thump »
-      s[i] = Math.exp(-t / 0.13) * Math.sin(ph);
-    }
-    cache.set(key, s);
-  }
-  return s;
-}
-function snareSound(rate: number): Float32Array {
-  const key = `s${rate}`;
-  let s = cache.get(key);
-  if (!s) {
-    const len = Math.round(0.25 * rate);
-    const nz = noise(len + 1, 4242);
-    s = new Float32Array(len);
-    for (let i = 0; i < len; i++) {
-      const t = i / rate;
-      s[i] = 0.55 * Math.exp(-t / 0.07) * (nz[i + 1] - 0.6 * nz[i]) + 0.45 * Math.exp(-t / 0.05) * Math.sin(2 * Math.PI * 190 * t);
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const D = require("@/src/audio/drums") as typeof import("@/src/audio/drums");
+    const src = decodeInt16(D.DRUMS[name]);
+    if (rate === D.DRUM_RATE) s = src;
+    else {
+      const k = D.DRUM_RATE / rate;
+      s = new Float32Array(Math.floor(src.length / k));
+      for (let i = 0; i < s.length; i++) {
+        const x = i * k;
+        const j = Math.floor(x);
+        s[i] = src[j] + (j + 1 < src.length ? (src[j + 1] - src[j]) * (x - j) : 0);
+      }
     }
     cache.set(key, s);
   }
@@ -217,11 +213,21 @@ function clickSound(rate: number, accent: boolean): Float32Array {
   return s;
 }
 
-/** Adds a sound at `at`, cut after `len` samples with a 30 ms fade. */
-function add(mix: Float32Array, src: Float32Array, at: number, gain: number, len = Infinity, rate = 22050) {
+/**
+ * Adds a sound at `at`, cut after `len` samples with a 30 ms fade. `wrap`: what rings past the end goes on from that
+ * sample (the start of the loop), so a cymbal is not cut where the loop starts again.
+ */
+function add(mix: Float32Array, src: Float32Array, at: number, gain: number, len = Infinity, rate = 22050, wrap?: number) {
   const fade = Math.round(0.03 * rate);
   const end = Math.min(src.length, len + fade);
-  for (let i = 0; i < end && at + i < mix.length; i++) mix[at + i] += gain * src[i] * (i > len ? 1 - (i - len) / fade : 1);
+  for (let i = 0; i < end; i++) {
+    let p = at + i;
+    if (p >= mix.length) {
+      if (wrap === undefined || mix.length <= wrap) break;
+      p = wrap + ((p - mix.length) % (mix.length - wrap));
+    }
+    mix[p] += gain * src[i] * (i > len ? 1 - (i - len) / fade : 1);
+  }
 }
 
 /** The whole progression, once (it loops seamlessly: the last approach note leads to the first chord). */
@@ -248,10 +254,26 @@ export function renderSwing(spec: SwingSpec): { mix: Float32Array; rate: number;
   for (let k = 0; k < totalBars; k++) {
     const tb = k * barMs;
     if (rock) {
-      // Kick on 1, 3 and the « and » of 3; snare on 2 and 4; closed hi-hat on every eighth (the beats louder).
-      [0, 2, 2.5].forEach((b) => add(mix, kickSound(rate), at(tb + b * beatMs), 0.55 * v));
-      [1, 3].forEach((b) => add(mix, snareSound(rate), at(tb + b * beatMs), 0.32 * v));
-      for (let e = 0; e < 8; e++) add(mix, hatSound(rate), at(tb + e * 0.5 * beatMs), (e % 2 ? 0.07 : 0.11) * v);
+      // A real kit (drumSound). Kick on 1, 3 and the « and » of 3 (and of 2 every other bar); snare on 2 and 4, a ghost
+      // note before the next 1; closed hi-hat on every eighth, opened on the last one every other bar; a crash every
+      // 4 bars; a short snare fill at the end of a loop of 4 bars or more. Two hits of each drum take turns, so the
+      // same sound is never repeated like a machine.
+      const d = (name: DrumName, b: number, gain: number) => add(mix, drumSound(rate, name), at(tb + b * beatMs), gain * DRUM_GAIN * v, Infinity, rate, at(0));
+      const odd = k % 2 === 1;
+      const fill = totalBars >= 4 && k === totalBars - 1;
+      [0, 2, 2.5].forEach((b, j) => d(j % 2 ? "kick_b" : "kick_a", b, 1));
+      if (odd) d("kick_b", 1.5, 0.75);
+      d(k % 2 ? "snare_b" : "snare_a", 1, 1);
+      if (fill) [3, 3.25, 3.5, 3.75].forEach((b, j) => d(j % 2 ? "snare_b" : "snare_a", b, 0.55 + 0.15 * j));
+      else {
+        d(k % 2 ? "snare_a" : "snare_b", 3, 1);
+        d("snare_ghost", 3.75, 0.9);
+      }
+      for (let e = 0; e < (fill ? 6 : 8); e++) {
+        if (odd && e === 7) d("hat_open", 3.5, 0.9);
+        else d(e % 2 ? "hat_b" : "hat_a", e * 0.5, 1);
+      }
+      if (k % 4 === 0) d("crash", 0, k === 0 ? 0.8 : 0.6);
       if (spec.metronome) for (let b = 0; b < 4; b++) click(b === 0, at(tb + b * beatMs), 0.5 * vc);
       continue;
     }
