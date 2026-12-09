@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.103.0 — Rythmique Jazz : la même batterie enregistrée (DRS Kit) — ride courte et discrète (ding, ding-da ding), charleston au pied sur 2 et 4, grosse caisse effleurée sur chaque temps, quelques coups de caisse claire qui répondent à la ride, une grosse caisse sur le « et » du 4 en fin de boucle. Réglages › Audio › Mixage : « Basse, batterie » devient deux réglages, « Basse, nappe » et « Batterie » (60 % par défaut : la batterie enregistrée était trop forte)
 // 1.102.0 — Rythmique Rock : une vraie batterie enregistrée (DRS Kit de DrumGizmo, CC BY 4.0) au lieu des sons synthétisés — grosse caisse, caisse claire, charleston, crash ; deux coups de chaque fût alternent. Jeu plus vivant : grosse caisse en plus une mesure sur deux, note fantôme avant le 1, charleston ouvert sur le dernier contretemps une mesure sur deux, crash toutes les 4 mesures, petit roulement en fin de boucle (4 mesures ou plus). Les cymbales sonnent par-dessus le retour de la boucle. Crédit dans Réglages
 // 1.101.2 — Walking bass sur les accords longs (Les modes, 4 mesures par mode…) : une figure différente à chaque mesure, qui revient à la tonique, au lieu de la quinte répétée sur les dernières mesures ; la dernière mesure mène au mode suivant. En phrygien et locrien la basse prend la ♭2 de la gamme
 // 1.101.1 — Accueil : le cercle dans le sens habituel (C en haut, les quintes dans le sens des aiguilles, les quartes à l’envers), plus petit pour laisser voir le premier exercice
@@ -248,4 +249,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.102.0";
+export const APP_VERSION = "1.103.0";

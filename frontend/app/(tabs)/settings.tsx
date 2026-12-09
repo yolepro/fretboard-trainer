@@ -179,7 +179,8 @@ export default function SettingsScreen() {
           <Row testID="setting-mix" icon={Waveform} title={tr("Mixage")} subtitle={tr("Le niveau de chaque partie, dans le volume général")} />
           {([
             ["mixGuitar", "Guitare"],
-            ["mixBand", "Basse, batterie"],
+            ["mixBass", "Basse, nappe"],
+            ["mixDrums", "Batterie"],
             ["mixClick", "Métronome"],
           ] as const).map(([k, label]) => (
             <View key={k} style={styles.mixRow}>

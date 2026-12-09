@@ -41,9 +41,10 @@ export type Settings = {
   showFingers: boolean;
   /** The pick strokes (⊓ down, V up) under the score of the scale up and down — whatever the labels (FS-85). */
   showPicks: boolean;
-  /** E7 — the mix: guitar, band (bass, drums, pads), clicks (metronome, count-in); 0…1, on top of `volume`. */
+  /** E7 — the mix: guitar, bass (and the synth pads), drums, clicks (metronome, count-in); 0…1, on top of `volume`. */
   mixGuitar: number;
-  mixBand: number;
+  mixBass: number;
+  mixDrums: number;
   mixClick: number;
   /** Set once the 1.84 default groove (Jazz) was applied to saved settings. */
   grooveDefaultV: number;
@@ -76,7 +77,8 @@ const DEFAULTS: Settings = {
   mixGuitar: 1,
   showFingers: false,
   showPicks: true,
-  mixBand: 1,
+  mixBass: 1,
+  mixDrums: 0.6, // the recorded kit (1.102) is louder than the synthesized one was
   mixClick: 1,
 };
 
@@ -103,6 +105,8 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
           const merged: Settings = {
             ...DEFAULTS,
             ...saved,
+            // 1.103: « Basse, batterie » split in two — the bass keeps the old level.
+            mixBass: typeof saved?.mixBass === "number" ? saved.mixBass : typeof saved?.mixBand === "number" ? saved.mixBand : DEFAULTS.mixBass,
             fretboardStyle: isFretboardStyle(saved?.fretboardStyle) ? saved.fretboardStyle : DEFAULT_FRETBOARD_STYLE,
             language: saved?.language === "fr" || saved?.language === "en" ? saved.language : deviceLang(),
             fretCount: fc >= MIN_FRETS && fc <= MAX_FRETS ? Math.round(fc) : 22,
@@ -130,7 +134,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
 
   // The music helpers read the neck length from the theory module: keep it in step before the screens render.
   setFretCount(settings.fretCount);
-  setMixLevels({ guitar: settings.mixGuitar, band: settings.mixBand, click: settings.mixClick });
+  setMixLevels({ guitar: settings.mixGuitar, bass: settings.mixBass, drums: settings.mixDrums, click: settings.mixClick });
   setLang(settings.language);
 
   const update = useCallback((patch: Partial<Settings>) => {

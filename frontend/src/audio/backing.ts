@@ -133,48 +133,8 @@ function bassSound(rate: number, midi: number): Float32Array {
   }
   return s;
 }
-function noise(n: number, seed: number) {
-  const out = new Float32Array(n);
-  let s = seed;
-  for (let i = 0; i < n; i++) {
-    s = (s * 1103515245 + 12345) & 0x7fffffff;
-    out[i] = (s / 0x7fffffff) * 2 - 1;
-  }
-  return out;
-}
-const RIDE_PARTIALS = [3150, 3890, 4730, 5410, 6020, 6870];
-function rideSound(rate: number): Float32Array {
-  const key = `r${rate}`;
-  let s = cache.get(key);
-  if (!s) {
-    const len = Math.round(0.55 * rate);
-    const nz = noise(len + 1, 12345);
-    s = new Float32Array(len);
-    for (let i = 0; i < len; i++) {
-      const t = i / rate;
-      const env = Math.exp(-t / 0.16) * 0.7 + Math.exp(-t / 0.02) * 0.3;
-      let metal = 0;
-      for (let k = 0; k < RIDE_PARTIALS.length; k++) if (RIDE_PARTIALS[k] < rate / 2) metal += Math.sin(2 * Math.PI * RIDE_PARTIALS[k] * t + k);
-      s[i] = env * (0.12 * metal + 0.5 * (nz[i + 1] - nz[i])); // metallic partials + high-passed noise (the « sizzle »)
-    }
-    cache.set(key, s);
-  }
-  return s;
-}
-function hatSound(rate: number): Float32Array {
-  const key = `h${rate}`;
-  let s = cache.get(key);
-  if (!s) {
-    const len = Math.round(0.045 * rate);
-    const nz = noise(len + 1, 777);
-    s = new Float32Array(len);
-    for (let i = 0; i < len; i++) s[i] = Math.exp(-i / (0.012 * rate)) * (nz[i + 1] - nz[i]);
-    cache.set(key, s);
-  }
-  return s;
-}
 /**
- * A hit of the rock drum kit — a real kit, recorded (DRS Kit by DrumGizmo, CC BY 4.0: src/audio/drums.ts), loaded on
+ * A hit of the drum kits (rock and jazz) — a real kit, recorded (DRS Kit by DrumGizmo, CC BY 4.0: src/audio/drums.ts), loaded on
  * first use and resampled if the mix runs at another rate.
  */
 function drumSound(rate: number, name: DrumName): Float32Array {
@@ -242,7 +202,8 @@ export function renderSwing(spec: SwingSpec): { mix: Float32Array; rate: number;
   const len = (ms: number) => Math.round((ms * rate) / 1000); // a duration
   const at = (ms: number) => len(ms + countInMs); // a moment of the progression (after the count-in)
   const mix = new Float32Array(len(countInMs + totalBars * barMs));
-  const v = spec.volume * mixLevels.band; // bass and drums (Réglages › Audio › Mixage, E7)
+  const v = spec.volume * mixLevels.drums; // the drums (Réglages › Audio › Mixage, E7)
+  const vb = spec.volume * mixLevels.bass; // the bass
   const vg = spec.volume * mixLevels.guitar;
   const vc = spec.volume * mixLevels.click;
   const rock = spec.style === "rock";
@@ -277,9 +238,16 @@ export function renderSwing(spec: SwingSpec): { mix: Float32Array; rate: number;
       if (spec.metronome) for (let b = 0; b < 4; b++) click(b === 0, at(tb + b * beatMs), 0.5 * vc);
       continue;
     }
-    // Ride: ding (1), ding-da (2, and), ding (3), ding-da (4, and); hi-hat on 2 and 4.
-    [0, 1, 1 + SWING, 2, 3, 3 + SWING].forEach((b) => add(mix, rideSound(rate), at(tb + b * beatMs), (b % 1 ? 0.045 : 0.07) * v));
-    [1, 3].forEach((b) => add(mix, hatSound(rate), at(tb + b * beatMs), 0.12 * v));
+    // Swing, the same recorded kit (sticks). Ride: ding (1), ding-da (2, and), ding (3), ding-da (4, and) — short and
+    // soft, the 2 and 4 a little stronger, the « da » softer; hi-hat (foot) on 2 and 4; the kick feathered on every beat;
+    // a few soft snare hits answering the ride (comping, a figure over 4 bars); a kick on the « and » of 4 at the end
+    // of a loop of 4 bars or more, to set up the 1.
+    const j = (name: DrumName, b: number, gain: number) => add(mix, drumSound(rate, name), at(tb + b * beatMs), gain * v, Infinity, rate, at(0));
+    [0, 1, 1 + SWING, 2, 3, 3 + SWING].forEach((b, i) => (b % 1 ? j("ride_skip", b, 0.11) : j((k + i) % 2 ? "ride_b" : "ride_a", b, b === 1 || b === 3 ? 0.27 : 0.22)));
+    [1, 3].forEach((b) => j("hat_foot", b, 0.18));
+    for (let b = 0; b < 4; b++) j("kick_feather", b, 0.09);
+    [[2 + SWING], [1 + SWING, 3 + SWING], [], [SWING, 2]][k % 4].forEach((b) => j(k % 2 ? "comp_b" : "comp_a", b, 0.18));
+    if (totalBars >= 4 && k === totalBars - 1) j("kick_bomb", 3 + SWING, 0.3);
     if (spec.metronome) for (let b = 0; b < 4; b++) click(b === 0, at(tb + b * beatMs), 0.5 * vc);
   }
   let beat = 0;
@@ -287,10 +255,10 @@ export function renderSwing(spec: SwingSpec): { mix: Float32Array; rate: number;
     const t0 = beat * beatMs;
     if (rock) {
       // Rock bass: the root in eighth notes.
-      for (let e = 0; e < c.beats * 2; e++) add(mix, bassSound(rate, bassRoot(c.root)), at(t0 + e * 0.5 * beatMs), 0.3 * v, len(beatMs * 0.42), rate);
+      for (let e = 0; e < c.beats * 2; e++) add(mix, bassSound(rate, bassRoot(c.root)), at(t0 + e * 0.5 * beatMs), 0.3 * vb, len(beatMs * 0.42), rate);
     } else
       // Walking bass, one note per beat.
-      walkOf(c, spec.chords[(ci + 1) % spec.chords.length].root, ci).forEach((m, b) => add(mix, bassSound(rate, m), at(t0 + b * beatMs), 0.3 * v, len(beatMs * 0.92), rate));
+      walkOf(c, spec.chords[(ci + 1) % spec.chords.length].root, ci).forEach((m, b) => add(mix, bassSound(rate, m), at(t0 + b * beatMs), 0.3 * vb, len(beatMs * 0.92), rate));
     // The guitar (samples only): strummed low to high, each attack cut after its length.
     if (c.comp && samplesRate)
       c.hits.forEach(([a, hitLen]) => c.comp!.forEach((m, s) => mixNoteInto(mix, m, at(t0 + a * beatMs + s * STRUM_MS), (rock ? 0.32 : 0.55) * vg, len(hitLen * beatMs))));

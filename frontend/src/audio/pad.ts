@@ -55,7 +55,7 @@ export function synthPads(chords: PadChord[], volume: number, rate = RATE): Floa
           lp2 += 0.33 * (lp1 - lp2);
           x = lp2;
         }
-        out[i] += x * v.amp * env * volume * mixLevels.band; // Réglages › Audio › Mixage (E7)
+        out[i] += x * v.amp * env * volume * mixLevels.bass; // Réglages › Audio › Mixage › Basse, nappe (E7)
       }
     });
     start += len;
