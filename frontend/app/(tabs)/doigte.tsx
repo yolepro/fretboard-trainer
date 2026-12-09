@@ -23,6 +23,9 @@ import { Chip, ChipRow, SectionLabel } from "@/src/components/Chip";
 import { Score, useScore } from "@/src/components/Score";
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { InfoButton, InfoNote, InfoScope, useInfoShown } from "@/src/components/ExerciseFrame";
+import { TheoryScreen } from "@/src/help/TheoryScreen";
+import { Tour } from "@/src/help/Tour";
+import { hasTheory } from "@/src/help/theory";
 import { playClick, playNote, preloadClicks, preloadNotes, initAudio } from "@/src/audio/sampler";
 import { runSequence } from "@/src/audio/sequencer";
 import { playRendered, prerender, renderedPlayback, type RenderSpec } from "@/src/audio/render";
@@ -664,6 +667,15 @@ export default function FingeringScreen() {
   // ---- Sheet contents ----
   // Title sheet: what the exercise is (and, in landscape, the display settings).
   const infoShown = useInfoShown();
+  // The « Théorie » page (aide): the title opens it (the broken scales' title chooses the motif: their i opens it).
+  const [theoryOpen, setTheoryOpen] = useState(false);
+  const theoryOk = hasTheory(presetId);
+  const onTitle = () => (theoryOk && !brokenOffsets ? setTheoryOpen(true) : setSheet("exercise"));
+  const theoryI = theoryOk ? (
+    <Pressable testID="open-theory" onPress={() => setTheoryOpen(true)} hitSlop={8} accessibilityLabel={tr("Théorie")} style={styles.theoryI}>
+      <Text style={styles.theoryIText}>i</Text>
+    </Pressable>
+  ) : null;
   // What the exercise is: in its sheet, and on the screen behind the « i » of the header.
   const exerciseHint = (
     <>
@@ -896,12 +908,13 @@ export default function FingeringScreen() {
 <Pressable testID="back-to-library" onPress={backToLibrary} style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]} accessibilityLabel={tr("Exercices")} hitSlop={6}>
             <CaretLeft size={20} color={colors.onSurface} weight="bold" />
           </Pressable>
-          <Pressable testID="open-exercise" onPress={() => setSheet("exercise")} style={({ pressed }) => [styles.titleRow, brokenOffsets && styles.titleButton, pressed && styles.pressed]} accessibilityRole="button">
+          <Pressable testID="open-exercise" onPress={onTitle} style={({ pressed }) => [styles.titleRow, brokenOffsets && styles.titleButton, pressed && styles.pressed]} accessibilityRole="button">
             <Text style={[styles.title, styles.titleCompact]} testID="fingering-title" numberOfLines={1}>
               {exerciseShort}
             </Text>
             {brokenOffsets ? <CaretDown size={14} color={colors.brandPrimary} weight="bold" /> : null}
           </Pressable>
+          {theoryI}
           {pairs ? <KeyButton rootPc={rootPc} nameOf={nameOf} onChange={setRootPc} /> : null}
           <View style={styles.headerPills}>
             <PillRow inset={false}>
@@ -942,7 +955,7 @@ export default function FingeringScreen() {
             <CaretLeft size={20} color={colors.onSurface} weight="bold" />
           </Pressable>
           {/* The title is the exercise: touching it tells what the exercise is. */}
-          <Pressable testID="open-exercise" onPress={() => setSheet("exercise")} style={({ pressed }) => [styles.headerText, pressed && styles.pressed]} accessibilityRole="button">
+          <Pressable testID="open-exercise" onPress={onTitle} style={({ pressed }) => [styles.headerText, pressed && styles.pressed]} accessibilityRole="button">
             <Text style={styles.kicker}>{modeLabel ? `${tr("S’exercer")} · ${modeLabel}` : tr("S’exercer")}</Text>
             {/* Gammes brisées: the title is a button (the motif is chosen there). */}
             <View style={[styles.titleRow, brokenOffsets && styles.titleButton]}>
@@ -950,6 +963,7 @@ export default function FingeringScreen() {
                 {exerciseTitle}
               </Text>
               {brokenOffsets ? <CaretDown size={18} color={colors.brandPrimary} weight="bold" /> : null}
+              {theoryI}
             </View>
             {pairs ? <Text style={styles.titleSub}>{tr("Paire {a} & {b}", { a: nameOf(pairA), b: nameOf(pairB) })}</Text> : null}
           </Pressable>
@@ -1046,6 +1060,8 @@ export default function FingeringScreen() {
       <Sheet visible={sheet === "display"} onClose={closeSheet} title={tr("Affichage")} testID="display-sheet">
         {displaySheet}
       </Sheet>
+      <TheoryScreen id={theoryOpen ? presetId : null} onClose={() => setTheoryOpen(false)} onStart={() => undefined} />
+      {view === "exercise" ? <Tour /> : null}
     </View>
     </InfoScope>
   );
@@ -1127,6 +1143,8 @@ const useStyles = makeStyles((c) => ({
   bpmInput: { width: 72, height: 40, borderRadius: radius.md, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surfaceTertiary, textAlign: "center", fontFamily: fonts.display, fontSize: 18, fontWeight: "700", color: c.onSurface },
   bpmHint: { flex: 1, fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary },
   divider: { width: 1, height: 24, backgroundColor: c.borderStrong, marginHorizontal: spacing.xs },
+  theoryI: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: c.onSurfaceTertiary, alignItems: "center", justifyContent: "center", marginLeft: 6 },
+  theoryIText: { fontFamily: fonts.display, fontSize: 12, fontWeight: "700", color: c.onSurfaceTertiary, lineHeight: 14 },
   infoZone: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
   legend: { fontFamily: fonts.text, fontSize: 11, color: c.onSurfaceTertiary, textAlign: "center", paddingHorizontal: spacing.lg, marginTop: 2 },
   hint: { fontFamily: fonts.text, fontSize: 13, color: c.onSurfaceTertiary, paddingHorizontal: spacing.lg, marginTop: spacing.xs },

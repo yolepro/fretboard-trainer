@@ -2,7 +2,7 @@ import React from "react";
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { Pressable, ScrollView, Switch, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import {
   CaretRight,
   ArrowCounterClockwise,
@@ -22,7 +22,8 @@ import {
   Trash,
   Waveform,
 } from "phosphor-react-native";
-import { clearPrefs, okPc, SHARED, usePref } from "@/src/prefs";
+import { clearPrefs, okPc, SHARED, usePref, writePref } from "@/src/prefs";
+import { requestOpen } from "@/src/resume";
 import { KeyButton } from "@/src/components/KeyWheel";
 import { Slider } from "@/src/components/Slider";
 
@@ -88,6 +89,7 @@ export default function SettingsScreen() {
   const bottomChrome = usesNativeTabs ? insets.bottom : 0;
   const styles = useStyles();
   const { colors } = useTheme();
+  const router = useRouter();
   const { settings, update, nameOf } = useSettings();
   // Mes résultats: what is recorded per family, and a sheet to erase the chosen families.
   const [summary, setSummary] = React.useState<Record<Family, FamilySummary> | null>(null);
@@ -396,6 +398,40 @@ export default function SettingsScreen() {
                 {prefsCleared ? tr("Fait : chaque exercice repart de ses réglages de départ.") : tr("Chaque exercice retient sa tonalité, son tempo, sa rythmique… Touche ici pour tout remettre comme au départ.")}
               </Text>
             </View>
+          </Pressable>
+        </Group>
+
+        {/* Aide: the welcome screens and the guided tour, again. */}
+        <Group title={tr("Aide")}>
+          <Pressable testID="help-onboarding" onPress={() => writePref(SHARED, "onboarded", false)} style={({ pressed }) => [styles.row, pressed && styles.pressed]} accessibilityRole="button">
+            <View style={styles.iconBox}>
+              <Eye size={20} color={colors.brandPrimary} weight="duotone" />
+            </View>
+            <View style={styles.rowText}>
+              <Text style={styles.rowTitle}>{tr("Revoir l’accueil")}</Text>
+              <Text style={styles.rowSub}>{tr("Les 4 écrans du premier lancement")}</Text>
+            </View>
+            <CaretRight size={18} color={colors.onSurfaceTertiary} weight="bold" />
+          </Pressable>
+          <View style={styles.sep} />
+          <Pressable
+            testID="help-tour"
+            onPress={() => {
+              writePref(SHARED, "tourPending", true);
+              requestOpen({ tab: "doigte", id: "scale", name: "Montée & descente de gamme" });
+              router.navigate("/doigte" as never);
+            }}
+            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+            accessibilityRole="button"
+          >
+            <View style={styles.iconBox}>
+              <Target size={20} color={colors.brandPrimary} weight="duotone" />
+            </View>
+            <View style={styles.rowText}>
+              <Text style={styles.rowTitle}>{tr("Revoir le tour guidé")}</Text>
+              <Text style={styles.rowSub}>{tr("8 bulles sur un exercice : théorie, positions, tempo, accompagnement…")}</Text>
+            </View>
+            <CaretRight size={18} color={colors.onSurfaceTertiary} weight="bold" />
           </Pressable>
         </Group>
 

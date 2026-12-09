@@ -2,7 +2,7 @@
   "expo": {
     "name": "FretStudio",
     "slug": "frontend",
-    "version": "1.99.5",
+    "version": "1.100.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "frontend",

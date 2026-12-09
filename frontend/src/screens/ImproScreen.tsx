@@ -444,6 +444,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   return (
     <ExerciseFrame
       testID="impro"
+      theoryId="impro"
       title={tr("Impro sur une cadence")}
       landTitle={tr("Impro")}
       onBack={onBack}

@@ -21,6 +21,20 @@ export const SHARED = "shared";
 
 /** Called once at start-up (SettingsProvider). */
 let loaded = false;
+const readyFns = new Set<() => void>();
+/** True once the stored choices are read (a screen that must not show before them: the welcome screens). */
+export function usePrefsReady() {
+  const [ready, setReady] = useState(loaded);
+  useEffect(() => {
+    if (loaded) return setReady(true);
+    const fn = () => setReady(true);
+    readyFns.add(fn);
+    return () => {
+      readyFns.delete(fn);
+    };
+  }, []);
+  return ready;
+}
 export async function loadPrefs() {
   const v = await storage.getItem(KEY, null);
   if (v && typeof v === "object" && !Array.isArray(v)) cache = { ...(v as Prefs), ...cache };
@@ -40,6 +54,7 @@ export async function loadPrefs() {
     cache._meta = { ...(cache._meta ?? {}), modesScale: 1 };
     save();
   }
+  readyFns.forEach((fn) => fn());
   // The screens already open (the Accueil, at start-up) get the stored values now.
   listeners.forEach((fns, id) => {
     const [screen, key] = id.split("|");

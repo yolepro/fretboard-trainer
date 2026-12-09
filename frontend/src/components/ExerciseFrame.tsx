@@ -11,7 +11,7 @@
  * - ExerciseFrame: the screen itself — background, safe areas, header, pills, content (portrait: a scrolling column
  *   over the play bar; landscape: a left column and a side column).
  */
-import React, { createContext, useContext, type ReactNode } from "react";
+import React, { createContext, useContext, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CaretLeft, Info, Play, Repeat, Stop } from "phosphor-react-native";
@@ -22,6 +22,8 @@ import { PillRow } from "@/src/components/Pill";
 import { PlayTempo } from "@/src/components/PlayTempo";
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { usesNativeTabs } from "@/src/navigation";
+import { TheoryScreen } from "@/src/help/TheoryScreen";
+import { hasTheory } from "@/src/help/theory";
 import { SHARED, usePref } from "@/src/prefs";
 import { fonts, makeStyles, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
@@ -85,12 +87,13 @@ type HeaderProps = {
   onBack: () => void;
   backLabel?: string;
   info?: { on: boolean; toggle: () => void }; // the « i » button (absent: no button)
+  onTitle?: () => void; // the title (and its small i) opens the exercise's « Théorie » page
   landscape: boolean;
   right?: ReactNode; // landscape: the play bar
   testID: string;
 };
 
-export function ExerciseHeader({ title, landTitle, onBack, backLabel, info, landscape, right, testID }: HeaderProps) {
+export function ExerciseHeader({ title, landTitle, onTitle, onBack, backLabel, info, landscape, right, testID }: HeaderProps) {
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -105,9 +108,24 @@ export function ExerciseHeader({ title, landTitle, onBack, backLabel, info, land
         <CaretLeft size={20} color={colors.onSurface} weight="bold" />
       </Pressable>
       {/* The title takes the room left (flex: 1 on both platforms — a shrinking width of « auto » vanished on iOS). */}
-      <Text style={[styles.title, landscape ? styles.titleLand : styles.titlePortrait]} numberOfLines={1} adjustsFontSizeToFit={!landscape} minimumFontScale={0.75}>
-        {landscape && landTitle ? landTitle : title}
-      </Text>
+      {onTitle ? (
+        // The title opens the « Théorie » page; a small i says so. Portrait: the room left stays after it.
+        <>
+          <Pressable testID={`${testID}-theory`} onPress={onTitle} style={[styles.titleBtn, landscape && styles.titleLand]} accessibilityRole="button" accessibilityHint={tr("Théorie")}>
+            <Text style={[styles.title, styles.titleShrink, landscape && styles.titleLandText]} numberOfLines={1} adjustsFontSizeToFit={!landscape} minimumFontScale={0.75}>
+              {landscape && landTitle ? landTitle : title}
+            </Text>
+            <View style={styles.theoryI}>
+              <Text style={styles.theoryIText}>i</Text>
+            </View>
+          </Pressable>
+          {landscape ? null : <View style={{ flex: 1 }} />}
+        </>
+      ) : (
+        <Text style={[styles.title, landscape ? styles.titleLand : styles.titlePortrait]} numberOfLines={1} adjustsFontSizeToFit={!landscape} minimumFontScale={0.75}>
+          {landscape && landTitle ? landTitle : title}
+        </Text>
+      )}
       {/* Landscape: the title keeps its width (up to 200), the rest goes to the pills and the play bar, pushed right. */}
       {landscape && right ? <View style={styles.rightLand}>{right}</View> : right}
       {info ? <InfoButton on={info.on} onToggle={info.toggle} small={landscape} testID={`${testID}-info`} /> : null}
@@ -189,6 +207,7 @@ export function PlayBar({ landscape, ...t }: TransportProps & { landscape: boole
 // ---------------------------------------------------------------------------------------------------------------
 
 type FrameProps = {
+  theoryId?: string; // the exercise's « Théorie » page (help/theory.ts), opened by the title
   landTitle?: string; // landscape: a shorter title
   testID: string; // the screen's id: « impro » → impro-screen, impro-back, impro-play…
   title: string;
@@ -202,14 +221,15 @@ type FrameProps = {
   sheets?: ReactNode;
 };
 
-export function ExerciseFrame({ landTitle, testID, title, onBack, backLabel, info, transport, pills, portrait, landscape: land, sheets }: FrameProps) {
+export function ExerciseFrame({ theoryId, landTitle, testID, title, onBack, backLabel, info, transport, pills, portrait, landscape: land, sheets }: FrameProps) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
+  const [theoryOpen, setTheoryOpen] = useState(false);
   const [infoOn, setInfoOn] = usePref(SHARED, "showInfo", false); // one choice for every exercise (useInfoShown)
   const header = (right?: ReactNode) => (
-    <ExerciseHeader title={title} landTitle={landTitle} onBack={onBack} backLabel={backLabel} info={info ? { on: infoOn, toggle: () => setInfoOn(!infoOn) } : undefined} landscape={landscape} right={right} testID={testID} />
+    <ExerciseHeader title={title} landTitle={landTitle} onTitle={hasTheory(theoryId) ? () => setTheoryOpen(true) : undefined} onBack={onBack} backLabel={backLabel} info={info ? { on: infoOn, toggle: () => setInfoOn(!infoOn) } : undefined} landscape={landscape} right={right} testID={testID} />
   );
 
   if (landscape) {
@@ -235,6 +255,8 @@ export function ExerciseFrame({ landTitle, testID, title, onBack, backLabel, inf
           </ScrollView>
         </View>
         {sheets}
+      <TheoryScreen id={theoryOpen && theoryId ? theoryId : null} onClose={() => setTheoryOpen(false)} />
+        <TheoryScreen id={theoryOpen && theoryId ? theoryId : null} onClose={() => setTheoryOpen(false)} />
       </View>
       </InfoShown.Provider>
     );
@@ -265,6 +287,11 @@ const useStyles = makeStyles((c) => ({
   infoPortrait: { width: 44, height: 44, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   title: { fontFamily: fonts.display, fontSize: 21, fontWeight: "700", color: c.onSurface },
   titlePortrait: { flex: 1, minWidth: 40 },
+  titleBtn: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1, minWidth: 40 },
+  titleShrink: { flexShrink: 1 },
+  titleLandText: { fontSize: 16 },
+  theoryI: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: c.onSurfaceTertiary, alignItems: "center", justifyContent: "center" },
+  theoryIText: { fontFamily: fonts.display, fontSize: 12, fontWeight: "700", color: c.onSurfaceTertiary, lineHeight: 14 },
   titleLand: { fontSize: 16, flexShrink: 0, maxWidth: 200 }, // its own width (no flex: 1 — on iOS it beat flexShrink 0); a long title gives a `landTitle`
   rightLand: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: spacing.sm },
   content: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.lg, gap: spacing.sm },

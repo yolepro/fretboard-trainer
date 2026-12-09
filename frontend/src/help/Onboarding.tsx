@@ -1,0 +1,217 @@
+/**
+ * The welcome screens (aide): 4 screens the first time the app opens — what it is, the colours of the neck, the three
+ * tabs, the working key — then the first exercise, with the guided tour. « Passer » goes to the key. Shown again from
+ * Réglages › Aide (SHARED « onboarded » set back to false).
+ */
+import React, { useEffect, useState } from "react";
+import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
+import { Compass, MusicNotes, Play, Trophy } from "phosphor-react-native";
+
+import { tr } from "@/src/i18n";
+import { SHARED, usePref, usePrefsReady, writePref, okPc } from "@/src/prefs";
+import { requestOpen } from "@/src/resume";
+import { useKeyName } from "@/src/settings";
+import { fonts, makeStyles, spacing, useTheme } from "@/src/theme";
+
+const KEYS = [0, 7, 2, 9, 4, 11, 5, 10, 3, 8, 1, 6]; // the circle of fifths
+
+export function Onboarding() {
+  const ready = usePrefsReady();
+  const [done] = usePref(SHARED, "onboarded", false);
+  const [keyPc, setKeyPc] = usePref<number>(SHARED, "key", 0, okPc);
+  const [step, setStep] = useState(0);
+  const router = useRouter();
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const keyName = useKeyName();
+  const { width, height } = useWindowDimensions();
+  const visible = ready && !done;
+  useEffect(() => {
+    if (visible) setStep(0);
+  }, [visible]);
+
+  const finish = (start: boolean) => {
+    writePref(SHARED, "onboarded", true);
+    if (!start) return;
+    writePref(SHARED, "tourPending", true); // the guided tour, in the first exercise
+    requestOpen({ tab: "doigte", id: "scale", name: "Montée & descente de gamme" });
+    router.navigate("/doigte" as never);
+  };
+
+  const dots = (
+    <View style={styles.dots} accessibilityLabel={tr("Étape {n} sur 4", { n: step + 1 })}>
+      {[0, 1, 2, 3].map((k) => (
+        <View key={k} style={[styles.dot, k === step && styles.dotOn]} />
+      ))}
+    </View>
+  );
+  const role = (color: string, deg: string, text: string) => (
+    <View style={styles.role}>
+      <View style={[styles.roleDot, { backgroundColor: color }]} />
+      <Text style={styles.roleText}>
+        <Text style={styles.bold}>{deg}</Text> · {text}
+      </Text>
+    </View>
+  );
+  const tab = (icon: React.ReactNode, title: string, text: string) => (
+    <View style={styles.tabCard}>
+      <View style={styles.tabIcon}>{icon}</View>
+      <View style={{ flex: 1, gap: 4 }}>
+        <Text style={styles.tabTitle}>{title}</Text>
+        <Text style={styles.tabText}>{text}</Text>
+      </View>
+    </View>
+  );
+
+  const pages = [
+    <View key="0" style={styles.page}>
+      <View style={styles.logo}>
+        <Text style={styles.logoText}>FS</Text>
+      </View>
+      <Text style={styles.h1}>{tr("Bienvenue dans FretStudio")}</Text>
+      <Text style={styles.lead}>{tr("Connais ton manche par cœur : notes, gammes, accords, avec le son et la partition.")}</Text>
+      <Text style={styles.label}>{tr("En 4 écrans")}</Text>
+      {[tr("Les couleurs du manche"), tr("Comprendre, jouer, te mesurer"), tr("Ta tonalité, et c’est parti")].map((s, k) => (
+        <View key={k} style={styles.listRow}>
+          <View style={styles.num}>
+            <Text style={styles.numText}>{k + 1}</Text>
+          </View>
+          <Text style={styles.listText}>{s}</Text>
+        </View>
+      ))}
+    </View>,
+    <View key="1" style={styles.page}>
+      <Text style={styles.h1}>{tr("Le manche parle en couleurs")}</Text>
+      <Text style={styles.lead}>{tr("Partout dans l’appli, chaque note porte la couleur de son rôle dans l’accord ou la gamme.")}</Text>
+      <View style={styles.roles}>
+        {role(colors.degreeRoot, "1", tr("la tonique, le point de départ"))}
+        {role(colors.degree3rd, "3", tr("la tierce : majeur ou mineur"))}
+        {role(colors.degree5th, "5", tr("la quinte, la solidité"))}
+        {role(colors.degree7th, "7", tr("la septième, la couleur"))}
+      </View>
+      <Text style={styles.note}>{tr("En gris, les autres notes de la gamme (2, 4, 6 — ou 9, 11, 13 sur un accord). Noms des notes ou degrés : à toi de choisir dans Réglages.")}</Text>
+    </View>,
+    <View key="2" style={styles.page}>
+      <Text style={styles.h1}>{tr("Trois façons d’avancer")}</Text>
+      <Text style={styles.lead}>{tr("Un onglet pour chacune, en bas de l’écran.")}</Text>
+      {tab(<Compass size={22} color={colors.brandPrimary} weight="bold" />, tr("Explorer · comprendre"), tr("Formes d’accords, gammes, arpèges et harmonie, sur tout le manche."))}
+      {tab(<MusicNotes size={22} color={colors.brandPrimary} weight="bold" />, tr("S’exercer · jouer"), tr("Gammes, arpèges et impro en boucle, à ton tempo, avec une rythmique."))}
+      {tab(<Trophy size={22} color={colors.brandPrimary} weight="bold" />, tr("Défis · te mesurer"), tr("Trouve notes et gammes au chrono, reconnais intervalles et accords."))}
+      <View style={styles.tip}>
+        <View style={styles.iCircle}>
+          <Text style={styles.iText}>i</Text>
+        </View>
+        <Text style={styles.tipText}>{tr("Dans chaque exercice, touche le titre (ou son i) pour lire la théorie. Un tour guidé t’attend au premier exercice.")}</Text>
+      </View>
+    </View>,
+    <View key="3" style={styles.page}>
+      <Text style={styles.h1}>{tr("Ta tonalité de travail")}</Text>
+      <Text style={styles.lead}>{tr("Tous les exercices s’ouvrent dans cette tonalité. Tu la changes quand tu veux.")}</Text>
+      <View style={styles.keys}>
+        {KEYS.map((pc) => (
+          <Pressable key={pc} testID={`onboarding-key-${pc}`} onPress={() => setKeyPc(pc)} style={[styles.key, pc === keyPc && styles.keyOn]} accessibilityState={{ selected: pc === keyPc }}>
+            <Text style={[styles.keyText, pc === keyPc && styles.keyTextOn]}>{keyName(pc)}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <Text style={styles.note}>{tr("Si tu hésites : C, aucune altération, la plus simple pour commencer.")}</Text>
+      <Text style={styles.label}>{tr("Ton premier exercice")}</Text>
+      <View style={styles.tabCard}>
+        <View style={[styles.tabIcon, { backgroundColor: colors.brandPrimary }]}>
+          <Play size={18} color={colors.onBrandPrimary} weight="fill" />
+        </View>
+        <View style={{ flex: 1, gap: 3 }}>
+          <Text style={styles.tabTitle}>{tr("Montée & descente de gamme")}</Text>
+          <Text style={styles.tabText}>{tr("Ta tonalité, position 1 · avec un tour guidé")}</Text>
+        </View>
+      </View>
+    </View>,
+  ];
+
+  const landscape = width > height;
+  return (
+    <Modal visible={visible} animationType="fade" onRequestClose={() => finish(false)} supportedOrientations={["portrait", "landscape"]}>
+      <View style={[styles.screen, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.md, paddingLeft: insets.left, paddingRight: insets.right }]} testID="onboarding">
+        <View style={styles.top}>
+          {dots}
+          {step < 3 ? (
+            <Pressable testID="onboarding-skip" onPress={() => setStep(3)} hitSlop={8}>
+              <Text style={styles.skip}>{tr("Passer")}</Text>
+            </Pressable>
+          ) : (
+            <Pressable testID="onboarding-later" onPress={() => finish(false)} hitSlop={8}>
+              <Text style={styles.skip}>{tr("Plus tard")}</Text>
+            </Pressable>
+          )}
+        </View>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.scroll, landscape && styles.scrollLand]} showsVerticalScrollIndicator={false}>
+          {pages[step]}
+        </ScrollView>
+        <View style={[styles.bottom, landscape && styles.scrollLand]}>
+          {step > 0 ? (
+            <Pressable testID="onboarding-back" onPress={() => setStep(step - 1)} style={({ pressed }) => [styles.btn, styles.btnBack, pressed && styles.pressed]}>
+              <Text style={styles.btnText}>{tr("Retour")}</Text>
+            </Pressable>
+          ) : null}
+          <Pressable
+            testID="onboarding-next"
+            onPress={() => (step < 3 ? setStep(step + 1) : finish(true))}
+            style={({ pressed }) => [styles.btn, styles.btnMain, pressed && styles.pressed]}
+          >
+            <Text style={[styles.btnText, styles.btnMainText]}>{step === 0 ? tr("Commencer") : step < 3 ? tr("Continuer") : tr("C’est parti")}</Text>
+          </Pressable>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const useStyles = makeStyles((c) => ({
+  screen: { flex: 1, backgroundColor: c.surface },
+  top: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: spacing.lg, minHeight: 44 },
+  dots: { flexDirection: "row", gap: 6 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#3F434C" },
+  dotOn: { width: 22, backgroundColor: c.brandPrimary },
+  skip: { fontFamily: fonts.text, fontSize: 15, color: c.onSurfaceTertiary, padding: 6 },
+  scroll: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.lg },
+  scrollLand: { width: "100%", maxWidth: 560, alignSelf: "center" },
+  page: { gap: 14 },
+  logo: { width: 80, height: 80, borderRadius: 24, backgroundColor: c.surfaceSecondary, borderWidth: 1, borderColor: c.border, alignItems: "center", justifyContent: "center", marginBottom: spacing.sm },
+  logoText: { fontFamily: fonts.display, fontSize: 30, fontWeight: "700", color: c.brandPrimary },
+  h1: { fontFamily: fonts.display, fontSize: 30, lineHeight: 34, fontWeight: "700", color: c.onSurface },
+  lead: { fontFamily: fonts.text, fontSize: 16, lineHeight: 24, color: c.onSurfaceSecondary },
+  label: { fontFamily: fonts.text, fontSize: 13, fontWeight: "700", letterSpacing: 1, textTransform: "uppercase", color: "#A1A1AA", marginTop: spacing.md },
+  listRow: { flexDirection: "row", gap: 14, alignItems: "center" },
+  num: { width: 32, height: 32, borderRadius: 16, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
+  numText: { fontFamily: fonts.text, fontSize: 14, fontWeight: "700", color: c.onSurface },
+  listText: { fontFamily: fonts.text, fontSize: 16, color: c.onSurface },
+  roles: { gap: 10, marginTop: spacing.sm },
+  role: { flexDirection: "row", gap: 12, alignItems: "center", padding: 12, borderRadius: 12, backgroundColor: c.surfaceSecondary },
+  roleDot: { width: 24, height: 24, borderRadius: 12 },
+  roleText: { flex: 1, fontFamily: fonts.text, fontSize: 15, color: c.onSurface },
+  bold: { fontWeight: "700" },
+  note: { fontFamily: fonts.text, fontSize: 13, lineHeight: 19, color: "#A1A1AA" },
+  tabCard: { flexDirection: "row", gap: 14, padding: 14, borderRadius: 18, backgroundColor: c.surfaceSecondary, borderWidth: 1, borderColor: c.border, alignItems: "center" },
+  tabIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
+  tabTitle: { fontFamily: fonts.display, fontSize: 17, fontWeight: "700", color: c.onSurface },
+  tabText: { fontFamily: fonts.text, fontSize: 14, lineHeight: 20, color: c.onSurfaceSecondary },
+  tip: { flexDirection: "row", gap: 10, alignItems: "center", padding: 12, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: "#3F434C" },
+  iCircle: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderColor: c.onSurface, alignItems: "center", justifyContent: "center" },
+  iText: { fontFamily: fonts.display, fontSize: 14, fontWeight: "700", color: c.onSurface },
+  tipText: { flex: 1, fontFamily: fonts.text, fontSize: 13, lineHeight: 19, color: c.onSurfaceSecondary },
+  keys: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  key: { width: "14.4%", minWidth: 44, height: 44, borderRadius: 12, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center", flexGrow: 1 },
+  keyOn: { backgroundColor: "#2A2215", borderWidth: 2, borderColor: c.brandPrimary },
+  keyText: { fontFamily: fonts.text, fontSize: 16, fontWeight: "700", color: c.onSurface },
+  keyTextOn: { color: c.brandPrimary },
+  bottom: { flexDirection: "row", gap: 10, paddingHorizontal: spacing.lg },
+  btn: { height: 54, borderRadius: 27, alignItems: "center", justifyContent: "center", paddingHorizontal: 20 },
+  btnBack: { width: 110, backgroundColor: c.surfaceTertiary },
+  btnMain: { flex: 1, backgroundColor: c.brandPrimary },
+  btnText: { fontFamily: fonts.text, fontSize: 16, fontWeight: "700", color: c.onSurface },
+  btnMainText: { color: c.onBrandPrimary, fontSize: 17 },
+  pressed: { opacity: 0.85 },
+}));
