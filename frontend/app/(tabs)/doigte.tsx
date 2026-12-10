@@ -99,7 +99,7 @@ export default function FingeringScreen() {
   // « custom », built in the exercise sheet (as many notes as the card's size).
   const [brokenId, setBrokenId] = useState("p3");
   const [brokenSize, setBrokenSize] = useState<3 | 4>(3);
-  const [customs, setCustoms] = useState<Record<3 | 4, number[]>>({ 3: [0, 2, 1], 4: [0, 2, 1, 3] }); // 132, 1324
+  const [customs, setCustoms] = useState<Record<3 | 4, number[]>>({ 3: [], 4: [] }); // empty until the player types one
   const [draft, setDraft] = useState<number[] | null>(null); // a custom motif being typed (not full yet)
   const custom = customs[brokenSize];
   const [bpm, setBpm] = usePref("practice", "tempo", settings.startTempo, okTempo);
@@ -134,8 +134,9 @@ export default function FingeringScreen() {
   const brokenOffsets = useMemo(() => {
     // Only for a scale exercise: the arpeggios and the triad pairs keep exerciseId from the last scale card opened.
     if (subject !== "scale" || exerciseId !== "broken") return undefined;
-    if (brokenId === "custom") return custom;
-    return (BROKEN_PATTERNS.find((b) => b.id === brokenId) ?? BROKEN_PATTERNS[0]).offsets;
+    // A custom motif not typed yet: the first motif of that size plays meanwhile.
+    if (brokenId === "custom" && custom.length) return custom;
+    return (BROKEN_PATTERNS.find((b) => b.id === brokenId && brokenId !== "custom") ?? BROKEN_PATTERNS.find((b) => b.offsets.length === brokenSize) ?? BROKEN_PATTERNS[0]).offsets;
   }, [subject, exerciseId, brokenId, custom]);
   // The tab opens on the exercise library; a card opens the exercise screen, set for that exercise.
   // S’exercer: the library or an exercise.
@@ -614,12 +615,8 @@ export default function FingeringScreen() {
   const modeLabel = !pairs ? (horizontal ? tr("Horizontal") : tr("Sur une position")) : null;
   const keyLabel = `${nameOf(rootPc)}${arp ? arpSymbol : ""}`;
   // FS-42: one button for the key and the colour (scale or arpeggio type); the pairs exercises only have a key.
-  const keyModeLabel = (short: boolean) =>
-    arp
-      ? short
-        ? keyLabel
-        : `${keyLabel} · ${tr(arpFormula(arpType).name)}`
-      : `${nameOf(rootPc)} · ${short ? shortName(formula) : tr(formula.name)}`;
+  // Arpeggios: the chord symbol says it all (G∆7, not « G∆7 · Majeur 7 »).
+  const keyModeLabel = (short: boolean) => (arp ? keyLabel : `${nameOf(rootPc)} · ${short ? shortName(formula) : tr(formula.name)}`);
   const wheelSize = useSheetWheelSize();
   const wheelBlock = <KeyWheelView size={wheelSize} rootPc={rootPc} nameOf={nameOf} onChange={setRootPc} />;
   const paceNotes = PACE_NOTES[exercise.perBeat] ?? ["noires", "croches"];
@@ -639,7 +636,15 @@ export default function FingeringScreen() {
         {BROKEN_PATTERNS.filter((b) => b.offsets.length === brokenSize).map((b) => (
           <Chip key={b.id} testID={`broken-${b.id}`} label={b.name} selected={brokenId === b.id} onPress={() => setBrokenId(b.id)} />
         ))}
-        <Chip testID="broken-custom" label={tr("Perso · {m}", { m: custom.map((o) => o + 1).join("") })} selected={brokenId === "custom"} onPress={() => setBrokenId("custom")} />
+        <Chip
+          testID="broken-custom"
+          label={custom.length ? tr("Perso · {m}", { m: custom.map((o) => o + 1).join("") }) : tr("Perso")}
+          selected={brokenId === "custom"}
+          onPress={() => {
+            setBrokenId("custom");
+            if (!custom.length) setDraft([]); // empty boxes, waiting for the degrees
+          }}
+        />
       </ChipRow>
       {brokenId === "custom" ? (
         <>
@@ -647,11 +652,11 @@ export default function FingeringScreen() {
           <View style={styles.motifRow} testID="broken-custom-motif">
             {Array.from({ length: brokenSize }, (_, i) => (
               <View key={i} style={[styles.motifSlot, i < typed.length && styles.motifSlotOn, draft !== null && i === draft.length && styles.motifSlotNext]}>
-                <Text style={styles.motifSlotText}>{i < typed.length ? typed[i] + 1 : "·"}</Text>
+                <Text style={styles.motifSlotText}>{i < typed.length ? typed[i] + 1 : ""}</Text>
               </View>
             ))}
             <Text style={styles.motifPreview} numberOfLines={1}>
-              {draft !== null ? tr("Encore {n}…", { n: brokenSize - draft.length }) : patternName(custom)}
+              {draft !== null ? tr("Encore {n}…", { n: brokenSize - draft.length }) : custom.length ? patternName(custom) : ""}
             </Text>
           </View>
           <ChipRow testID="broken-custom-keys">

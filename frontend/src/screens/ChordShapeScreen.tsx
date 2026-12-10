@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { NeckArrows } from "@/src/components/NeckArrows";
 import { useTheory } from "@/src/help/useTheory";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CaretLeft, CaretRight, Play, Stop } from "phosphor-react-native";
+import { Play, Stop } from "phosphor-react-native";
 
 import { useKeepAwakeWhile } from "@/src/keepAwake";
 import { Chip } from "@/src/components/Chip";
@@ -197,6 +198,9 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
   const shortOf = (s: Voicing, i: number) =>
     kind === "caged" ? `${s.name.replace("Forme ", "")} · ${i + 1}` : kind === "barre" ? nameOf(s.rootString === 6 ? 4 : 9) : kind === "power" ? `${tr("Corde")} ${s.rootString}` : `${nameOf(s.rootPc)}${s.symbol}`;
   const chipOf = (s: Voicing, i: number) => (kind === "caged" ? `${tr("Pos.")} ${i + 1} · ${s.name.replace("Forme ", "")}` : kind === "barre" ? tr(s.name) : shortOf(s, i));
+  // The shape arrows on the neck (NeckArrows, as in Les gammes): the list goes round.
+  const shapeArrows =
+    list.length > 1 ? <NeckArrows label={`${kind === "open" ? chordName : chipOf(v, at)} · ${at + 1}/${list.length}`} onPrev={() => select(at - 1)} onNext={() => select(at + 1)} testID="shape-arrows" /> : null;
   const where = hasOpen && lo === 0 ? tr("au sillet") : `${tr("cases")} ${hasOpen ? 0 : lo}–${hi}`;
   const desc = kind === "open" ? `${tr(v.typeName)} · ${where}` : `${tr(v.name)} · ${where}`;
 
@@ -310,7 +314,10 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
         />
         <View style={[styles.body, { paddingBottom: insets.bottom + spacing.sm }]}>
           <View style={{ width: leftW, gap: spacing.sm }}>
-            {fretboard(fitScale(leftW, 15), rowH)}
+            <View>
+              {fretboard(fitScale(leftW, 15), rowH)}
+              {shapeArrows}
+            </View>
             {chips}
             <Text style={styles.muted} numberOfLines={1}>
               {chordName} · {desc}
@@ -321,17 +328,9 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
             <View style={styles.panelHead}>
               <Text style={[styles.sectionTitle, { flex: 1 }]}>{tr("Partition")}</Text>
               {list.length > 1 ? (
-                <>
-                  <Pressable testID="shape-prev" onPress={() => select(at - 1)} style={({ pressed }) => [styles.miniArrow, pressed && styles.pressed]} accessibilityLabel={tr("Forme précédente")} hitSlop={6}>
-                    <CaretLeft size={14} color={colors.onSurface} weight="bold" />
-                  </Pressable>
-                  <Text style={styles.counter}>
-                    {at + 1} / {list.length}
-                  </Text>
-                  <Pressable testID="shape-next" onPress={() => select(at + 1)} style={({ pressed }) => [styles.miniArrow, pressed && styles.pressed]} accessibilityLabel={tr("Forme suivante")} hitSlop={6}>
-                    <CaretRight size={14} color={colors.onSurface} weight="bold" />
-                  </Pressable>
-                </>
+                <Text style={styles.counter}>
+                  {at + 1} / {list.length}
+                </Text>
               ) : null}
             </View>
             <ChordScore voicings={list} idxs={idxs} selected={at} width={scoreW} gap={7.5} labelOf={shortOf} colorNotes={show === "degrees"} background={colors.surfaceSecondary} onPick={select} testID="shape-score" />
@@ -389,17 +388,10 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
 
         {chips}
         {/* The neck of Les gammes (its look follows Réglages); it scrolls to the shape, like a scale position. */}
-        <View style={styles.neckBleed}>{fretboard(1, 34)}</View>
-        <View style={styles.navRow}>
-          <Pressable testID="shape-prev" onPress={() => select(at - 1)} style={({ pressed }) => [styles.arrow, pressed && styles.pressed]} accessibilityLabel={tr("Forme précédente")} hitSlop={6}>
-            <CaretLeft size={18} color={colors.onSurface} weight="bold" />
-          </Pressable>
-          <Text style={[styles.muted, styles.navText]} numberOfLines={1}>
-            {kind === "open" ? chordName : chipOf(v, at)} · {at + 1} / {list.length}
-          </Text>
-          <Pressable testID="shape-next" onPress={() => select(at + 1)} style={({ pressed }) => [styles.arrow, pressed && styles.pressed]} accessibilityLabel={tr("Forme suivante")} hitSlop={6}>
-            <CaretRight size={18} color={colors.onSurface} weight="bold" />
-          </Pressable>
+        {/* As in Les gammes: the arrows on the neck move to the next shape, the badge says which one. */}
+        <View style={styles.neckBleed}>
+          {fretboard(1, 34)}
+          {shapeArrows}
         </View>
 
         <View style={{ gap: 6 }}>
@@ -441,7 +433,6 @@ const useStyles = makeStyles((c) => ({
   body: { flex: 1, flexDirection: "row", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
   panel: { alignSelf: "flex-start", padding: spacing.sm, gap: 4, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary },
   panelHead: { flexDirection: "row", alignItems: "center", gap: 6 },
-  miniArrow: { width: 28, height: 28, borderRadius: 14, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
   counter: { fontFamily: fonts.text, fontSize: 11, fontWeight: "600", color: c.onSurfaceSecondary, minWidth: 30, textAlign: "center" },
   dots: { flexDirection: "row", justifyContent: "center", gap: 5, paddingTop: 2 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: c.border },
@@ -463,9 +454,6 @@ const useStyles = makeStyles((c) => ({
   posChipText: { fontFamily: fonts.text, fontSize: 12, fontWeight: "600", color: c.onSurface },
   posChipTextOn: { color: c.brandPrimary },
   neckBleed: { marginHorizontal: -spacing.lg },
-  navRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  navText: { flex: 1, textAlign: "center" },
-  arrow: { width: 36, height: 44, borderRadius: radius.md, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
   bottom: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
   playbar: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(28,30,36,0.80)" },
   playRound: { width: 40, height: 40, borderRadius: 20, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { NeckArrows } from "@/src/components/NeckArrows";
 import { useTheory } from "@/src/help/useTheory";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -126,6 +127,21 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
     initAudio();
     playChordNotes(chordOnce(shellOf(q, bass).notes.map((n) => n.midi), settings.chordStyle).hits, settings.volume * 0.85);
   };
+  // As in Les gammes: arrows on the neck go from one shape to the next — ∆7 on E, on A, then m7, 7, ø (round).
+  const shapes = SHELL_QUALITIES.flatMap((q) => BASSES.map((b) => ({ q: q.id, b: b.id, bassName: b.name })));
+  const shapeAt = Math.max(0, shapes.findIndex((x) => x.q === quality && x.b === bass));
+  const goShape = (d: number) => {
+    const x = shapes[(shapeAt + d + shapes.length) % shapes.length];
+    stop();
+    setBass(x.b);
+    setQuality(x.q);
+    resumeWebAudio();
+    initAudio();
+    playChordNotes(chordOnce(shellOf(x.q, x.b).notes.map((n) => n.midi), settings.chordStyle).hits, settings.volume * 0.85);
+  };
+  const shapeArrows = (
+    <NeckArrows label={`${chordName(quality)} · ${tr(shapes[shapeAt].bassName)} · ${shapeAt + 1}/${shapes.length}`} onPrev={() => goShape(-1)} onNext={() => goShape(1)} testID="shells-arrows" />
+  );
   const onNotePress = (midi: number) => {
     resumeWebAudio();
     playNote(midi, settings.volume);
@@ -222,7 +238,10 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
         />
         <View style={[styles.body, { paddingBottom: insets.bottom + spacing.sm }]}>
           <ScrollView style={{ width: leftW, flexGrow: 0 }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
-            {fretboard(fitScale(leftW, 15), 26)}
+            <View>
+              {fretboard(fitScale(leftW, 15), 26)}
+              {shapeArrows}
+            </View>
             <View style={styles.bleed}>{qualityChips}</View>
             <View style={styles.bleed}>{bassChips}</View>
           </ScrollView>
@@ -250,7 +269,10 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
         <InfoNote style={styles.muted}>{tr("Le squelette d’un accord : la fondamentale à la basse, la 3ce et la 7e. Deux formes à connaître par type d’accord.")}</InfoNote>
         <View style={styles.bleed}>{qualityChips}</View>
         <View style={styles.bleed}>{bassChips}</View>
-        <View style={styles.bleed}>{fretboard(1, 34)}</View>
+        <View style={styles.bleed}>
+          {fretboard(1, 34)}
+          {shapeArrows}
+        </View>
         {info}
         {score(Math.min(contentW, 600))}
       </ScrollView>

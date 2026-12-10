@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text, View, useWindowDimensions } from "react-native";
 
 import { useKeepAwakeWhile } from "@/src/keepAwake";
 import { Chip, ChipRow, SectionLabel } from "@/src/components/Chip";
@@ -58,6 +58,8 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   const nameOf = useKeyNames(keyPc);
   const [keyOpen, setKeyOpen] = useState(false);
   const [progId, setProgId] = usePref("impro", "prog", "251");
+  const win = useWindowDimensions();
+  const landscapeNow = win.width > win.height;
   const [mode, setMode] = usePref<ImproScaleMode>("impro", "scale", "chord", oneOf<ImproScaleMode>(["chord", "parent"]));
   const [targets, setTargets] = usePref<ImproTargets>("impro", "targets", "arp", oneOf<ImproTargets>(["arp", "guides"]));
   const [antic, setAntic] = usePref<number>("impro", "antic", 1, (n) => (ANTICIPATIONS as readonly number[]).includes(n));
@@ -112,9 +114,12 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   useEffect(() => setPosStep(null), [keyPc, progId]);
   const pIdx = Math.max(0, Math.min(posStep ?? lowEIdx, posSteps.length - 1));
   const step = posSteps[pIdx];
-  const lo = step ? step.box.min : 0;
-  const hi = step ? step.box.max : 4;
-  const windowRange = useMemo<BoxWindow>(() => ({ min: lo, max: hi }), [lo, hi]);
+  // Landscape: « Tout le manche » shows the scale and the targets over the whole neck (as in Les gammes).
+  const [allNeck, setAllNeck] = usePref<boolean>("impro", "allNeck", false, (v) => typeof v === "boolean");
+  const whole = allNeck && landscapeNow;
+  const lo = whole ? 0 : step ? step.box.min : 0;
+  const hi = whole ? settings.fretCount : step ? step.box.max : 4;
+  const windowRange = useMemo<BoxWindow | null>(() => (whole ? null : { min: lo, max: hi }), [whole, lo, hi]);
 
   // The anticipation: the last `antic` beats of the chord, while it plays (not at the very end without loop).
   const beatsPer = bars * 4;
@@ -341,6 +346,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
       />
       {step ? (
         <NeckArrows
+          all={landscapeNow ? { on: allNeck, onToggle: () => setAllNeck(!allNeck) } : undefined}
           label={step.two ? `Pos. ${step.p + 1} · ${step.v + 1}/2` : `Pos. ${step.p + 1}`}
           onPrev={() => setPosStep(Math.max(0, pIdx - 1))}
           onNext={() => setPosStep(Math.min(posSteps.length - 1, pIdx + 1))}
@@ -485,7 +491,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
         left: (
           <>
             {current}
-            {fretboard(fitScale(leftW, 12), 26)}
+            {fretboard(fitScale(leftW, whole ? settings.fretCount : 12), 26)}
           </>
         ),
         side: (
