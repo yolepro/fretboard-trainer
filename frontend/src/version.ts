@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.106.0 — Pages Théorie pour tout S’exercer (FR + EN) : tierces horizontales, triades diatoniques et horizontales, arpèges 7e diatoniques et horizontaux, arpèges à 4 sons, enchaînement d’arpèges, triades sur 2 cordes, paires de triades, gammes brisées par 3 et par 4, les modes sur une tonique, les notes guides, shell voicings — avec les 7 accords de la tonalité et les 7 modes dessinés dans ta tonalité. En portrait, un bouton à curseurs ouvre la fiche de l’exercice (elle n’était plus accessible qu’en paysage)
 // 1.105.0 — Tour guidé plus précis : chaque bulle éclaire le bouton exact dont elle parle (le titre et son i, les flèches de position, le bouton aux curseurs en paysage, le tempo, la boucle et la lecture, l’onglet Réglages), et ce bouton clignote deux fois, comme s’il était pressé, avant que la bulle n’apparaisse ; la bulle « accompagnement » (pas de bouton Rythmique dans cet exercice) s’affiche au centre. Accueil : l’écran « Comprendre, jouer, te mesurer » passe avant « Les couleurs du manche »
 // 1.104.0 — Rythmique Rock : la basse ne joue plus que la tonique. Toujours en croches, la tonique sur chaque 1, mais une figure des notes de l’accord à chaque mesure, en alternance : tonique – octave – quinte, montée par la tierce, tonique et quinte, et sur un accord majeur une figure « boogie » quinte – sixte. À la fin de chaque accord, la quinte puis un demi-ton vers la tonique du suivant
 // 1.103.0 — Rythmique Jazz : la même batterie enregistrée (DRS Kit) — ride courte et discrète (ding, ding-da ding), charleston au pied sur 2 et 4, grosse caisse effleurée sur chaque temps, quelques coups de caisse claire qui répondent à la ride, une grosse caisse sur le « et » du 4 en fin de boucle. Réglages › Audio › Mixage : « Basse, batterie » devient deux réglages, « Basse, nappe » et « Batterie » (60 % par défaut : la batterie enregistrée était trop forte)
@@ -251,4 +252,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.105.0";
+export const APP_VERSION = "1.106.0";

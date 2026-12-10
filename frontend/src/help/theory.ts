@@ -5,6 +5,8 @@
  * The text is written in both languages here (not in i18n.ts: whole paragraphs). `**bold**` marks a word to stress.
  * Blocks marked « generated » are drawn by TheoryScreen from the working key (their notes are never written here).
  */
+import { PRACTICE } from "@/src/help/theoryPractice";
+
 export type L = { fr: string; en: string };
 export type Role = "root" | "third" | "fifth" | "seventh" | "dim" | "plain";
 
@@ -17,6 +19,8 @@ export type Block =
   | { t: "cards"; items: { title: L; big: L; sub: L; accent?: boolean }[] }
   | { t: "cadence" } // generated: II–V–I of the key
   | { t: "guides" } // generated: the 3rd and the 7th of II–V–I
+  | { t: "diatonic"; kind: "triads" | "sevenths" } // generated: the 7 chords of the key, I to vii
+  | { t: "modes" } // generated: the 7 modes on the tonic, brightest to darkest, with the note each one changes
   | { t: "steps"; items: L[] }
   | { t: "keep"; text: L }; // « À retenir »
 
@@ -36,6 +40,7 @@ const MAJOR = [0, 2, 4, 5, 7, 9, 11, 12];
 const up = MAJOR.map((s) => [s]);
 
 export const THEORY: Record<string, TheoryPage> = {
+  ...PRACTICE,
   // ---------------------------------------------------------------------------------------------------------------
   scale: {
     minutes: 3,

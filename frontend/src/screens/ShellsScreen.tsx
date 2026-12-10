@@ -396,6 +396,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
   return (
     <ExerciseFrame
       testID="shells-ex"
+      theoryId="shells"
       title={tr("Shell voicings")}
       onBack={onBack}
       backLabel={tr("S’exercer")}

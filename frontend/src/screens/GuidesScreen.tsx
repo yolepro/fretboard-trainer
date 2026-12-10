@@ -393,6 +393,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
   return (
     <ExerciseFrame
       testID="guides"
+      theoryId="guides"
       title={tr("Les notes guides")}
       onBack={onBack}
       backLabel={tr("S’exercer")}

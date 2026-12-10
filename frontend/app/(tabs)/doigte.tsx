@@ -970,6 +970,8 @@ export default function FingeringScreen() {
             </View>
             {pairs ? <Text style={styles.titleSub}>{tr("Paire {a} & {b}", { a: nameOf(pairA), b: nameOf(pairB) })}</Text> : null}
           </Pressable>
+          {/* The exercise's sheet (what it is, its legend, its settings): the title opens the theory when there is one. */}
+          <SheetButton onPress={() => setSheet("exercise")} testID="fingering-sheet-btn" />
         </View>
       )}
 

@@ -1,0 +1,578 @@
+/**
+ * The « Théorie » pages of S'exercer, after the first three (theory.ts): the other scale exercises, the arpeggios, the
+ * broken scales, the modes and the jazz harmony. Same plan and same blocks as theory.ts; keyed by the exercise's
+ * preset id (ExerciseLibrary) or the frame's `theoryId`.
+ */
+import type { TheoryPage } from "@/src/help/theory";
+
+const one = (xs: number[]) => xs.map((x) => [x]);
+
+const practise = { fr: "Comment t’exercer", en: "How to practise" };
+const idea = { fr: "Le principe", en: "The idea" };
+const neck = { fr: "Sur le manche", en: "On the neck" };
+
+export const PRACTICE: Record<string, TheoryPage> = {
+  // ---------------------------------------------------------------------------------------------------------------
+  "thirds-h": {
+    minutes: 3,
+    title: { fr: "Tierces horizontales", en: "Thirds along the neck" },
+    summary: {
+      fr: "Les mêmes tierces, mais en avançant le long du manche sur deux cordes, au lieu de rester dans une position.",
+      en: "The same thirds, but moving along the neck on two strings instead of staying in one position.",
+    },
+    example: {
+      label: { fr: "Écouter", en: "Listen" },
+      play: { steps: [[0, 4], [2, 5], [4, 7], [5, 9], [7, 11], [9, 12], [11, 14], [12, 16]], ms: 520 },
+    },
+    blocks: [
+      { t: "h", text: idea },
+      {
+        t: "p",
+        text: {
+          fr: "Dans une position, la main reste en place et les notes changent de corde. Ici c’est l’inverse : on garde **deux cordes voisines** et c’est la main qui **glisse** d’une tierce à la suivante. On voit enfin la gamme comme une ligne qui traverse tout le manche.",
+          en: "In a position the hand stays put and the notes change strings. Here it is the other way round: keep **two neighbouring strings** and let the hand **slide** from one third to the next. You finally see the scale as a line across the whole neck.",
+        },
+      },
+      { t: "thirds" },
+      { t: "h", text: neck },
+      {
+        t: "p",
+        text: {
+          fr: "Sur deux cordes accordées en quarte, une tierce **majeure** se joue avec la note du haut **1 case en arrière**, une tierce **mineure** **2 cases en arrière**. Entre sol et si (accordées en tierce), décale d’une case : majeure à la même case, mineure 1 case en arrière.",
+          en: "On two strings tuned a fourth apart, a **major** third has its top note **1 fret back**, a **minor** third **2 frets back**. Between G and B (tuned a third apart) shift by one fret: major on the same fret, minor 1 fret back.",
+        },
+      },
+      { t: "h", text: practise },
+      {
+        t: "steps",
+        items: [
+          { fr: "Joue les deux notes ensemble d’abord, comme un petit accord, puis l’une après l’autre.", en: "Play both notes together first, like a small chord, then one after the other." },
+          { fr: "Glisse avec les mêmes doigts : la main ne saute pas, elle se déplace.", en: "Slide with the same fingers: the hand does not jump, it travels." },
+          { fr: "Écoute l’alternance majeure / mineure : elle dessine la gamme.", en: "Listen to the major / minor pattern: it draws the scale." },
+          { fr: "Change de paire de cordes une fois la première en main.", en: "Change string pair once the first one feels easy." },
+        ],
+      },
+      { t: "keep", text: { fr: "Deux cordes, la main qui glisse. Majeure : 1 case en arrière ; mineure : 2 (sauf entre sol et si).", en: "Two strings, the hand sliding. Major: 1 fret back; minor: 2 (except between G and B)." } },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------------------------------------------
+  triads: {
+    minutes: 4,
+    title: { fr: "Triades diatoniques", en: "Diatonic triads" },
+    summary: {
+      fr: "Empiler deux tierces sur chaque degré de la gamme : on obtient les 7 accords de la tonalité.",
+      en: "Stack two thirds on each degree of the scale: you get the 7 chords of the key.",
+    },
+    example: {
+      label: { fr: "Les 7 accords", en: "The 7 chords" },
+      play: { steps: [[0, 4, 7], [2, 5, 9], [4, 7, 11], [5, 9, 12], [7, 11, 14], [9, 12, 16], [11, 14, 17], [12, 16, 19]], ms: 750 },
+    },
+    blocks: [
+      { t: "h", text: idea },
+      {
+        t: "p",
+        text: {
+          fr: "Une **triade**, c’est trois notes : une fondamentale, sa **tierce** et sa **quinte** — deux tierces empilées. En partant de chaque degré et en ne prenant que les notes de la gamme, on obtient 7 accords.",
+          en: "A **triad** is three notes: a root, its **third** and its **fifth** — two stacked thirds. Starting on each degree and using only the notes of the scale gives 7 chords.",
+        },
+      },
+      { t: "scale", marks: [{ i: 0, role: "root" }, { i: 2, role: "third" }, { i: 4, role: "fifth" }], caption: { fr: "1 – 3 – 5 : la triade du Ier degré", en: "1 – 3 – 5: the triad of degree I" } },
+      { t: "h", text: { fr: "Majeur, mineur, diminué", en: "Major, minor, diminished" } },
+      {
+        t: "cards",
+        items: [
+          { title: { fr: "Majeur", en: "Major" }, big: { fr: "I · IV · V", en: "I · IV · V" }, sub: { fr: "tierce majeure + tierce mineure", en: "major third + minor third" }, accent: true },
+          { title: { fr: "Mineur", en: "Minor" }, big: { fr: "ii · iii · vi", en: "ii · iii · vi" }, sub: { fr: "tierce mineure + tierce majeure", en: "minor third + major third" } },
+          { title: { fr: "Diminué", en: "Diminished" }, big: { fr: "vii°", en: "vii°" }, sub: { fr: "deux tierces mineures", en: "two minor thirds" } },
+        ],
+      },
+      { t: "diatonic", kind: "triads" },
+      { t: "small", text: { fr: "Les chiffres romains notent le degré : en majuscules les accords majeurs, en minuscules les mineurs.", en: "Roman numerals give the degree: capitals for major chords, lower case for minor ones." } },
+      { t: "h", text: neck },
+      { t: "p", text: { fr: "Dans la position, chaque triade se joue en arpège : fondamentale, tierce, quinte, puis on monte d’un degré. Les couleurs montrent le rôle de chaque note.", en: "In the position, each triad is played as an arpeggio: root, third, fifth, then up one degree. The colours show each note’s role." } },
+      { t: "h", text: practise },
+      {
+        t: "steps",
+        items: [
+          { fr: "Dis le nom de l’accord avant de le jouer : C, Dm, Em…", en: "Say the chord’s name before you play it: C, Dm, Em…" },
+          { fr: "Écoute la différence majeur / mineur à chaque accord.", en: "Hear the major / minor difference on each chord." },
+          { fr: "Lentement, puis +8 au tempo quand c’est propre deux fois.", en: "Slowly, then +8 to the tempo when it is clean twice." },
+        ],
+      },
+      { t: "keep", text: { fr: "Triade = 1-3-5. En majeur : I, IV, V majeurs ; ii, iii, vi mineurs ; vii° diminué.", en: "Triad = 1-3-5. In major: I, IV, V major; ii, iii, vi minor; vii° diminished." } },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------------------------------------------
+  "triads-h": {
+    minutes: 4,
+    title: { fr: "Triades horizontales", en: "Triads along the neck" },
+    summary: {
+      fr: "Les mêmes triades sur 2 ou 3 cordes, en glissant le long du manche — et leurs renversements.",
+      en: "The same triads on 2 or 3 strings, sliding along the neck — and their inversions.",
+    },
+    example: { label: { fr: "Do majeur, 3 formes", en: "C major, 3 shapes" }, play: { steps: [[0, 4, 7], [4, 7, 12], [7, 12, 16], [12, 16, 19]], ms: 800 } },
+    blocks: [
+      { t: "h", text: idea },
+      {
+        t: "p",
+        text: {
+          fr: "Une triade a trois notes, donc trois façons de les ranger : la fondamentale en bas (**état fondamental**), la tierce en bas (**1er renversement**) ou la quinte en bas (**2e renversement**). Sur un groupe de cordes, ces trois formes se suivent le long du manche.",
+          en: "A triad has three notes, so three ways to stack them: root at the bottom (**root position**), third at the bottom (**1st inversion**) or fifth at the bottom (**2nd inversion**). On one string group, the three shapes follow each other along the neck.",
+        },
+      },
+      {
+        t: "cards",
+        items: [
+          { title: { fr: "Fondamental", en: "Root position" }, big: { fr: "1 3 5", en: "1 3 5" }, sub: { fr: "la plus stable", en: "the most stable" }, accent: true },
+          { title: { fr: "1er renv.", en: "1st inv." }, big: { fr: "3 5 1", en: "3 5 1" }, sub: { fr: "la tierce en bas", en: "third at the bottom" } },
+          { title: { fr: "2e renv.", en: "2nd inv." }, big: { fr: "5 1 3", en: "5 1 3" }, sub: { fr: "la quinte en bas", en: "fifth at the bottom" } },
+        ],
+      },
+      { t: "h", text: neck },
+      { t: "p", text: { fr: "Les cordes aiguës (sol-si-mi) sonnent clair et servent beaucoup en accompagnement. En montant d’une forme à l’autre, **une seule note bouge à la fois** : c’est ce qui rend les enchaînements fluides.", en: "The high strings (G-B-E) sound bright and are used a lot for comping. Going from one shape to the next, **only one note moves at a time**: that is what makes the changes smooth." } },
+      { t: "diatonic", kind: "triads" },
+      { t: "h", text: practise },
+      {
+        t: "steps",
+        items: [
+          { fr: "Repère la fondamentale (rouge) dans chaque forme : c’est ton point d’appui.", en: "Find the root (red) in each shape: it is your anchor." },
+          { fr: "Monte un degré à la fois en gardant le même groupe de cordes.", en: "Go up one degree at a time on the same string group." },
+          { fr: "Puis essaie de rester dans une zone en changeant de renversement.", en: "Then try staying in one area by changing inversion." },
+        ],
+      },
+      { t: "keep", text: { fr: "Trois formes par accord et par groupe de cordes : 1-3-5, 3-5-1, 5-1-3. Une note bouge à la fois.", en: "Three shapes per chord and string group: 1-3-5, 3-5-1, 5-1-3. One note moves at a time." } },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------------------------------------------
+  sevenths: {
+    minutes: 4,
+    title: { fr: "Arpèges 7e diatoniques", en: "Diatonic seventh arpeggios" },
+    summary: {
+      fr: "Une tierce de plus sur chaque triade : les 7 accords à 4 sons de la tonalité, la base de l’harmonie jazz.",
+      en: "One more third on each triad: the 7 four-note chords of the key, the basis of jazz harmony.",
+    },
+    example: {
+      label: { fr: "Les 7 accords", en: "The 7 chords" },
+      play: { steps: [[0, 4, 7, 11], [2, 5, 9, 12], [4, 7, 11, 14], [5, 9, 12, 16], [7, 11, 14, 17], [9, 12, 16, 19], [11, 14, 17, 21], [12, 16, 19, 23]], ms: 850 },
+    },
+    blocks: [
+      { t: "h", text: idea },
+      {
+        t: "p",
+        text: {
+          fr: "On empile une troisième tierce : **1-3-5-7**. La septième ajoute une couleur — douce sur ∆7, tendue sur 7, sombre sur m7. Chaque degré a la sienne.",
+          en: "Stack a third third: **1-3-5-7**. The seventh adds a colour — soft on ∆7, tense on 7, dark on m7. Each degree has its own.",
+        },
+      },
+      { t: "scale", marks: [{ i: 0, role: "root" }, { i: 2, role: "third" }, { i: 4, role: "fifth" }, { i: 6, role: "seventh" }], caption: { fr: "1 – 3 – 5 – 7", en: "1 – 3 – 5 – 7" } },
+      { t: "diatonic", kind: "sevenths" },
+      {
+        t: "small",
+        text: {
+          fr: "Deux ∆7 (I, IV), trois m7 (ii, iii, vi), un seul 7 (V) et un ø (vii). Le V7 est le seul accord de **dominante** : il contient le triton (3 et 7) qui veut se résoudre sur I.",
+          en: "Two ∆7 (I, IV), three m7 (ii, iii, vi), a single 7 (V) and one ø (vii). V7 is the only **dominant** chord: it holds the tritone (3 and 7) that wants to resolve to I.",
+        },
+      },
+      { t: "h", text: neck },
+      { t: "p", text: { fr: "Dans la position, chaque arpège monte de la fondamentale à la septième, puis on passe au degré suivant. La 7e (en violet) est souvent juste un ton ou un demi-ton sous l’octave.", en: "In the position, each arpeggio climbs from the root to the seventh, then on to the next degree. The 7th (purple) is often a whole or half step below the octave." } },
+      { t: "h", text: practise },
+      {
+        t: "steps",
+        items: [
+          { fr: "Dis le nom complet : C∆7, Dm7, Em7, F∆7, G7, Am7, Bø.", en: "Say the full name: C∆7, Dm7, Em7, F∆7, G7, Am7, Bø." },
+          { fr: "Écoute la 7e : un demi-ton sous l’octave (∆7) ou un ton (7, m7, ø).", en: "Hear the 7th: a half step below the octave (∆7) or a whole step (7, m7, ø)." },
+          { fr: "Avec la rythmique Jazz, enchaîne-les sans t’arrêter.", en: "With the Jazz backing, chain them without stopping." },
+        ],
+      },
+      { t: "keep", text: { fr: "I∆7 ii m7 iii m7 IV∆7 V7 vi m7 vii ø. Un seul accord de dominante : V7.", en: "I∆7 ii m7 iii m7 IV∆7 V7 vi m7 vii ø. A single dominant chord: V7." } },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------------------------------------------
+  "sevenths-h": {
+    minutes: 3,
+    title: { fr: "Arpèges 7e horizontaux", en: "Seventh arpeggios along the neck" },
+    summary: {
+      fr: "Les accords à 4 sons sur 2 à 4 cordes, le long du manche : pour relier les positions entre elles.",
+      en: "Four-note chords on 2 to 4 strings, along the neck: to join the positions together.",
+    },
+    example: { label: { fr: "Écouter", en: "Listen" }, play: { steps: one([0, 4, 7, 11, 12, 16, 19, 23, 24]), ms: 300 } },
+    blocks: [
+      { t: "h", text: idea },
+      {
+        t: "p",
+        text: {
+          fr: "Au lieu de jouer l’arpège dans une boîte, on le **déroule** sur peu de cordes : deux notes par corde, puis on glisse vers l’aigu. On découvre ainsi les mêmes notes à d’autres endroits du manche.",
+          en: "Instead of playing the arpeggio in a box, **unroll** it on few strings: two notes per string, then slide up. You find the same notes in other places on the neck.",
+        },
+      },
+      { t: "diatonic", kind: "sevenths" },
+      { t: "h", text: neck },
+      { t: "p", text: { fr: "Les **notes communes** entre deux accords voisins sont tes points de passage : elles restent sous le doigt pendant que les autres bougent.", en: "The **common notes** between neighbouring chords are your crossing points: they stay under the finger while the others move." } },
+      { t: "h", text: practise },
+      {
+        t: "steps",
+        items: [
+          { fr: "Commence sur 2 cordes, puis passe à 3 et 4.", en: "Start on 2 strings, then go to 3 and 4." },
+          { fr: "Garde le même doigté d’un accord à l’autre quand c’est possible.", en: "Keep the same fingering from chord to chord when possible." },
+          { fr: "Vise la 3ce et la 7e : ce sont elles qui disent l’accord.", en: "Aim for the 3rd and the 7th: they say what the chord is." },
+        ],
+      },
+      { t: "keep", text: { fr: "Peu de cordes, beaucoup de manche. Les notes communes relient les positions.", en: "Few strings, lots of neck. Common notes join the positions." } },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------------------------------------------
+  arp: {
+    minutes: 4,
+    title: { fr: "Arpèges à 4 sons", en: "Four-note arpeggios" },
+    summary: {
+      fr: "Jouer un accord note par note : les 4 couleurs de septième, dans les 5 schémas du manche.",
+      en: "Playing a chord note by note: the 4 seventh colours, in the 5 shapes of the neck.",
+    },
+    example: { label: { fr: "Les 4 couleurs", en: "The 4 colours" }, play: { steps: [[0, 4, 7, 11], [0, 4, 7, 10], [0, 3, 7, 10], [0, 3, 6, 10]], ms: 1000 } },
+    blocks: [
+      { t: "h", text: idea },
+      {
+        t: "p",
+        text: {
+          fr: "Un **arpège**, c’est un accord dont on joue les notes l’une après l’autre. Contrairement à la gamme, il ne contient **que** les notes de l’accord : chaque note sonne juste sur lui.",
+          en: "An **arpeggio** is a chord played one note after another. Unlike the scale, it holds **only** the chord’s notes: every note sounds right over it.",
+        },
+      },
+      {
+        t: "cards",
+        items: [
+          { title: { fr: "∆7 · majeur 7", en: "∆7 · major 7" }, big: { fr: "1 3 5 7", en: "1 3 5 7" }, sub: { fr: "doux, lumineux", en: "soft, bright" }, accent: true },
+          { title: { fr: "7 · dominante", en: "7 · dominant" }, big: { fr: "1 3 5 ♭7", en: "1 3 5 ♭7" }, sub: { fr: "tendu, veut avancer", en: "tense, wants to move" } },
+          { title: { fr: "m7 · mineur 7", en: "m7 · minor 7" }, big: { fr: "1 ♭3 5 ♭7", en: "1 ♭3 5 ♭7" }, sub: { fr: "sombre, posé", en: "dark, settled" } },
+        ],
+      },
+      { t: "cards", items: [{ title: { fr: "ø · demi-diminué", en: "ø · half-diminished" }, big: { fr: "1 ♭3 ♭5 ♭7", en: "1 ♭3 ♭5 ♭7" }, sub: { fr: "instable, le II des cadences mineures", en: "unstable, the II of minor cadences" } }] },
+      { t: "h", text: neck },
+      { t: "p", text: { fr: "Chaque arpège a **5 schémas**, comme la gamme a 5 positions. Change la couleur sans bouger la main : seule une ou deux notes se déplacent d’une case.", en: "Each arpeggio has **5 shapes**, just as the scale has 5 positions. Change colour without moving the hand: only one or two notes move by a fret." } },
+      { t: "small", text: { fr: "Le sens du médiator (Réglages › Affichage) : aller-retour strict, sweep (un coup qui balaie les cordes) ou économie (le plus court chemin).", en: "Pick strokes (Display): strict alternate, sweep (one stroke across the strings) or economy (the shortest path)." } },
+      { t: "h", text: practise },
+      {
+        t: "steps",
+        items: [
+          { fr: "Un schéma, une couleur : maîtrise-les avant de changer.", en: "One shape, one colour: master them before changing." },
+          { fr: "Puis passe de ∆7 à 7 à m7 dans le même schéma, et écoute ce qui change.", en: "Then go ∆7 to 7 to m7 in the same shape, and hear what changes." },
+          { fr: "Chante la 7e avant de la jouer.", en: "Sing the 7th before you play it." },
+        ],
+      },
+      { t: "keep", text: { fr: "∆7 1-3-5-7 · 7 1-3-5-♭7 · m7 1-♭3-5-♭7 · ø 1-♭3-♭5-♭7. Une case suffit pour changer de couleur.", en: "∆7 1-3-5-7 · 7 1-3-5-♭7 · m7 1-♭3-5-♭7 · ø 1-♭3-♭5-♭7. One fret is enough to change colour." } },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------------------------------------------
+  "arp-h": {
+    minutes: 3,
+    title: { fr: "Enchaînement d’arpèges", en: "Linking arpeggios" },
+    summary: {
+      fr: "Passer d’un schéma d’arpège au voisin sans saut de main, vers la caisse ou vers le sillet.",
+      en: "Moving from one arpeggio shape to the next without jumping, towards the body or the nut.",
+    },
+    example: { label: { fr: "II – V – I en arpèges", en: "II – V – I in arpeggios" }, play: { steps: one([2, 5, 9, 12, 11, 7, 5, 2, 4, 7, 11, 12]), ms: 320 } },
+    blocks: [
+      { t: "h", text: idea },
+      {
+        t: "p",
+        text: {
+          fr: "Les 5 schémas d’un arpège se **chevauchent** : la dernière note de l’un est la première du suivant. En les enchaînant, on parcourt tout le manche avec les mêmes 4 notes.",
+          en: "The 5 shapes of an arpeggio **overlap**: the last note of one is the first of the next. Chaining them, you travel the whole neck with the same 4 notes.",
+        },
+      },
+      { t: "h", text: { fr: "La conduite des voix", en: "Voice leading" } },
+      {
+        t: "p",
+        text: {
+          fr: "Entre deux accords, va vers la **note la plus proche** au lieu de repartir de la fondamentale : un demi-ton ou un ton suffit souvent. C’est ce qui fait sonner une ligne comme une mélodie.",
+          en: "Between two chords, go to the **nearest note** instead of restarting from the root: a half or whole step is often enough. That is what makes a line sound like a melody.",
+        },
+      },
+      { t: "cadence" },
+      { t: "h", text: practise },
+      {
+        t: "steps",
+        items: [
+          { fr: "Repère la note qui relie deux schémas avant de jouer.", en: "Find the note that joins two shapes before playing." },
+          { fr: "Vers la caisse, puis vers le sillet : les deux sens.", en: "Towards the body, then towards the nut: both ways." },
+          { fr: "Garde le tempo pendant le changement : c’est là qu’on accélère sans le vouloir.", en: "Keep the tempo through the change: that is where you rush without noticing." },
+        ],
+      },
+      { t: "keep", text: { fr: "Les schémas se chevauchent ; entre deux accords, la note la plus proche.", en: "Shapes overlap; between two chords, the nearest note." } },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------------------------------------------
+  "arp-2": {
+    minutes: 3,
+    title: { fr: "Triades sur 2 cordes", en: "Triads on 2 strings" },
+    summary: {
+      fr: "Une triade tassée sur deux cordes voisines : petite, mobile, idéale pour improviser.",
+      en: "A triad packed on two neighbouring strings: small, mobile, ideal for improvising.",
+    },
+    example: { label: { fr: "Écouter", en: "Listen" }, play: { steps: one([0, 4, 7, 11, 7, 4, 0]), ms: 330 } },
+    blocks: [
+      { t: "h", text: idea },
+      {
+        t: "p",
+        text: {
+          fr: "Trois notes sur deux cordes : deux sur l’une, une sur l’autre. La main ne s’étend presque pas, et on peut **déplacer la forme** d’un accord à l’autre en un geste. Avec la 7e, c’est l’arpège entier sur deux cordes.",
+          en: "Three notes on two strings: two on one, one on the other. The hand barely stretches, and you can **move the shape** from chord to chord in one gesture. With the 7th, it is the whole arpeggio on two strings.",
+        },
+      },
+      { t: "scale", marks: [{ i: 0, role: "root" }, { i: 2, role: "third" }, { i: 4, role: "fifth" }, { i: 6, role: "seventh" }] },
+      { t: "h", text: neck },
+      { t: "p", text: { fr: "Trois paires de cordes : **mi-la** (grave, plein), **ré-sol** (médium) et **si-mi** (aigu, chantant). Sur chaque paire, la triade a trois formes selon la note qui est en bas.", en: "Three string pairs: **E-A** (low, full), **D-G** (middle) and **B-E** (high, singing). On each pair, the triad has three shapes depending on the bottom note." } },
+      { t: "h", text: practise },
+      {
+        t: "steps",
+        items: [
+          { fr: "Commence sans la 7e, sur si-mi.", en: "Start without the 7th, on B-E." },
+          { fr: "Ajoute la 7e quand la forme est en main.", en: "Add the 7th once the shape is easy." },
+          { fr: "Essaie de faire une petite phrase avec ces seules notes.", en: "Try a short phrase with just these notes." },
+        ],
+      },
+      { t: "keep", text: { fr: "Deux cordes, trois notes, une forme qui se déplace. Le meilleur outil de l’impro.", en: "Two strings, three notes, a shape that moves. The best tool for improvising." } },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------------------------------------------
+  pairs: {
+    minutes: 3,
+    title: { fr: "Paires de triades", en: "Triad pairs" },
+    summary: {
+      fr: "Deux triades voisines, IV et V, alternées : 6 notes différentes de la gamme et un son moderne, ouvert.",
+      en: "Two neighbouring triads, IV and V, alternated: 6 different notes of the scale and a modern, open sound.",
+    },
+    example: { label: { fr: "IV / V en boucle", en: "IV / V in a loop" }, play: { steps: one([5, 9, 12, 7, 11, 14, 5, 9, 12, 7, 11, 14]), ms: 280 } },
+    blocks: [
+      { t: "h", text: idea },
+      {
+        t: "p",
+        text: {
+          fr: "IV et V n’ont **aucune note en commun** : ensemble, ils donnent 6 des 7 notes de la gamme (il manque la tonique). En les alternant, on obtient des lignes qui sonnent à la fois mélodiques et modernes, très utilisées en jazz.",
+          en: "IV and V share **no note**: together they give 6 of the scale’s 7 notes (only the tonic is missing). Alternating them makes lines that sound both melodic and modern, much used in jazz.",
+        },
+      },
+      { t: "diatonic", kind: "triads" },
+      { t: "small", text: { fr: "Ici : le IV et le V de la tonalité.", en: "Here: the IV and the V of the key." } },
+      { t: "h", text: { fr: "Up, Down, Alterné", en: "Up, Down, Alternate" } },
+      { t: "p", text: { fr: "**Up** : les deux triades en montant. **Down** : en descendant. **Alterné** : l’une monte, l’autre descend — le plus musical, et le plus difficile.", en: "**Up**: both triads going up. **Down**: going down. **Alternate**: one up, the other down — the most musical, and the hardest." } },
+      { t: "h", text: practise },
+      {
+        t: "steps",
+        items: [
+          { fr: "Joue chaque triade seule d’abord.", en: "Play each triad on its own first." },
+          { fr: "Puis Up, Down, et enfin Alterné.", en: "Then Up, Down, and finally Alternate." },
+          { fr: "Sur une rythmique, écoute comme ça sonne sur l’accord de I.", en: "Over a backing, hear how it sounds on the I chord." },
+        ],
+      },
+      { t: "keep", text: { fr: "IV + V = 6 notes de la gamme, aucune en commun. Un son ouvert, moderne.", en: "IV + V = 6 notes of the scale, none shared. An open, modern sound." } },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------------------------------------------
+  "broken-3": {
+    minutes: 3,
+    title: { fr: "Gammes brisées par 3", en: "Broken scales in 3s" },
+    summary: {
+      fr: "Un motif de 3 notes qui avance d’une note : la gamme devient une phrase, en triolets.",
+      en: "A 3-note pattern that moves on by one note: the scale becomes a phrase, in triplets.",
+    },
+    example: { label: { fr: "123 · 234 · 345…", en: "123 · 234 · 345…" }, play: { steps: one([0, 2, 4, 2, 4, 5, 4, 5, 7, 5, 7, 9, 7, 9, 11, 9, 11, 12]), ms: 210 } },
+    blocks: [
+      { t: "h", text: idea },
+      {
+        t: "p",
+        text: {
+          fr: "On ne joue plus la gamme d’un trait : on joue un **motif** (1-2-3), puis le même motif un degré plus haut (2-3-4), et ainsi de suite. C’est une **séquence** — la façon la plus simple de transformer une gamme en musique.",
+          en: "No more playing the scale in one go: play a **pattern** (1-2-3), then the same pattern one degree higher (2-3-4), and so on. It is a **sequence** — the simplest way to turn a scale into music.",
+        },
+      },
+      { t: "scale", marks: [{ i: 0, role: "root" }, { i: 1, role: "third" }, { i: 2, role: "fifth" }], caption: { fr: "Le motif 1-2-3, puis 2-3-4…", en: "The pattern 1-2-3, then 2-3-4…" } },
+      { t: "p", text: { fr: "En descente, le motif se retourne : 3-2-1, 4-3-2… On peut aussi sauter une note (1-2-4) ou choisir **ton motif** en touchant le titre.", en: "Going down, the pattern turns over: 3-2-1, 4-3-2… You can also skip a note (1-2-4) or pick **your own pattern** by touching the title." } },
+      { t: "h", text: { fr: "Le rythme", en: "The rhythm" } },
+      { t: "p", text: { fr: "Trois notes par temps : des **triolets**. Le premier de chaque groupe tombe sur le temps — accentue-le légèrement pour sentir la pulsation.", en: "Three notes per beat: **triplets**. The first of each group falls on the beat — accent it slightly to feel the pulse." } },
+      { t: "h", text: practise },
+      {
+        t: "steps",
+        items: [
+          { fr: "Lentement (60), en comptant « 1-et-a ».", en: "Slowly (60), counting “1-and-a”." },
+          { fr: "Écoute le métronome : le 1 de chaque motif tombe avec le clic.", en: "Listen to the metronome: the 1 of each pattern lands on the click." },
+          { fr: "Puis 90, puis invente ton motif.", en: "Then 90, then invent your pattern." },
+        ],
+      },
+      { t: "keep", text: { fr: "Un motif qui avance d’un degré. Trois notes par temps, la première sur le temps.", en: "A pattern moving up a degree. Three notes per beat, the first on the beat." } },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------------------------------------------
+  "broken-4": {
+    minutes: 3,
+    title: { fr: "Gammes brisées par 4", en: "Broken scales in 4s" },
+    summary: {
+      fr: "Le même principe avec 4 notes : en doubles croches, le motif retombe toujours sur le temps.",
+      en: "The same idea with 4 notes: in sixteenths, the pattern always lands on the beat.",
+    },
+    example: { label: { fr: "1234 · 2345…", en: "1234 · 2345…" }, play: { steps: one([0, 2, 4, 5, 2, 4, 5, 7, 4, 5, 7, 9, 5, 7, 9, 11, 7, 9, 11, 12]), ms: 190 } },
+    blocks: [
+      { t: "h", text: idea },
+      {
+        t: "p",
+        text: {
+          fr: "Quatre notes (1-2-3-4), puis on repart du degré suivant (2-3-4-5). Avec quatre notes par temps, chaque motif commence **sur le temps** : c’est très carré, idéal pour travailler la régularité.",
+          en: "Four notes (1-2-3-4), then start again from the next degree (2-3-4-5). With four notes per beat, each pattern starts **on the beat**: very square, ideal for working on evenness.",
+        },
+      },
+      { t: "scale", marks: [{ i: 0, role: "root" }, { i: 1, role: "third" }, { i: 2, role: "fifth" }, { i: 3, role: "seventh" }], caption: { fr: "1-2-3-4, puis 2-3-4-5…", en: "1-2-3-4, then 2-3-4-5…" } },
+      { t: "p", text: { fr: "Variantes : 4-3-2-1 en descente, ou des motifs qui sautent (3-1-3-5, en arpège) : ils mélangent gamme et accord.", en: "Variants: 4-3-2-1 going down, or patterns that skip (3-1-3-5, arpeggio-like): they mix scale and chord." } },
+      { t: "h", text: practise },
+      {
+        t: "steps",
+        items: [
+          { fr: "Compte « 1-i-et-a » : une note par syllabe.", en: "Count “1-e-and-a”: one note per syllable." },
+          { fr: "Aller-retour strict au médiator : bas sur le temps.", en: "Strict alternate picking: down on the beat." },
+          { fr: "Régulier avant rapide : +8 seulement quand c’est propre.", en: "Even before fast: +8 only when it is clean." },
+        ],
+      },
+      { t: "keep", text: { fr: "Quatre notes par temps, chaque motif sur le temps. La régularité d’abord.", en: "Four notes per beat, each pattern on the beat. Evenness first." } },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------------------------------------------
+  modes: {
+    minutes: 4,
+    tag: { fr: "modes", en: "modes" },
+    title: { fr: "Les modes sur une tonique", en: "The modes on one tonic" },
+    summary: {
+      fr: "Les 7 modes de la gamme majeure, joués sur la même tonique : du plus clair au plus sombre, une note change à chaque fois.",
+      en: "The 7 modes of the major scale, played on the same tonic: from brightest to darkest, one note changes each time.",
+    },
+    example: {
+      label: { fr: "Lydien puis locrien", en: "Lydian then Locrian" },
+      play: { steps: one([0, 2, 4, 6, 7, 9, 11, 12, 12, 10, 8, 6, 5, 3, 1, 0]), ms: 240 },
+    },
+    blocks: [
+      { t: "h", text: idea },
+      {
+        t: "p",
+        text: {
+          fr: "Un **mode**, c’est la gamme majeure jouée à partir d’un autre degré : de ré à ré dans la gamme de do, on obtient **ré dorien**. Ici on fait l’inverse : on garde la **même tonique** et on change la gamme. On entend alors chaque mode pour sa couleur.",
+          en: "A **mode** is the major scale played from another degree: from D to D in the C scale gives **D Dorian**. Here we do the reverse: keep the **same tonic** and change the scale. Then you hear each mode for its colour.",
+        },
+      },
+      { t: "modes" },
+      { t: "h", text: { fr: "La note qui colore", en: "The colour note" } },
+      {
+        t: "p",
+        text: {
+          fr: "Chaque mode a une note qui le distingue du majeur ou du mineur : la **♯4** du lydien, la **♭7** du mixolydien, la **6 majeure** du dorien, la **♭2** du phrygien. C’est elle qu’il faut faire entendre.",
+          en: "Each mode has a note that sets it apart from major or minor: the Lydian **♯4**, the Mixolydian **♭7**, the Dorian **major 6**, the Phrygian **♭2**. That is the note to bring out.",
+        },
+      },
+      { t: "h", text: practise },
+      {
+        t: "steps",
+        items: [
+          { fr: "Écoute l’accord de chaque mode avant de jouer : il change avec lui.", en: "Hear each mode’s chord before playing: it changes with it." },
+          { fr: "Cherche la note qui a bougé par rapport au mode d’avant.", en: "Find the note that moved from the previous mode." },
+          { fr: "Termine tes phrases sur la tonique, puis sur la note colorée.", en: "End your phrases on the tonic, then on the colour note." },
+        ],
+      },
+      { t: "keep", text: { fr: "Lydien, ionien, mixolydien, dorien, éolien, phrygien, locrien : du plus clair au plus sombre, une note à la fois.", en: "Lydian, Ionian, Mixolydian, Dorian, Aeolian, Phrygian, Locrian: brightest to darkest, one note at a time." } },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------------------------------------------
+  guides: {
+    minutes: 4,
+    tag: { fr: "jazz", en: "jazz" },
+    title: { fr: "Les notes guides", en: "Guide tones" },
+    summary: {
+      fr: "La tierce et la septième de chaque accord : deux notes qui suffisent à faire entendre toute une progression.",
+      en: "The third and seventh of each chord: two notes that are enough to make a whole progression heard.",
+    },
+    example: { label: { fr: "II – V – I, 3ce et 7e", en: "II – V – I, 3rd and 7th" }, play: { steps: [[-10, 0, 5], [-5, -1, 5], [-12, -1, 4]], ms: 1100 } },
+    blocks: [
+      { t: "h", text: idea },
+      {
+        t: "p",
+        text: {
+          fr: "La fondamentale et la quinte sont les mêmes dans un accord majeur ou mineur. Ce sont la **tierce** (majeur ou mineur ?) et la **septième** (quelle couleur ?) qui disent vraiment ce qu’est l’accord. On les appelle **notes guides**.",
+          en: "The root and fifth are the same in a major or minor chord. The **third** (major or minor?) and the **seventh** (which colour?) really say what the chord is. They are called **guide tones**.",
+        },
+      },
+      { t: "cadence" },
+      { t: "guides" },
+      { t: "h", text: { fr: "Elles bougent à peine", en: "They barely move" } },
+      {
+        t: "p",
+        text: {
+          fr: "D’un accord au suivant, chaque note guide reste sur place ou bouge **d’un demi-ton ou d’un ton**. La 7e d’un accord devient souvent la 3ce du suivant. Sur le manche, la progression avance d’une case à la fois.",
+          en: "From one chord to the next, each guide tone stays or moves **by a half or whole step**. The 7th of one chord often becomes the 3rd of the next. On the neck, the progression moves one fret at a time.",
+        },
+      },
+      { t: "h", text: practise },
+      {
+        t: "steps",
+        items: [
+          { fr: "Joue seulement les notes guides, une par accord, sur la rythmique.", en: "Play only the guide tones, one per chord, over the backing." },
+          { fr: "Puis les deux ensemble, comme un petit accord.", en: "Then both together, like a small chord." },
+          { fr: "Chante-les : c’est la mélodie cachée de la progression.", en: "Sing them: they are the progression’s hidden melody." },
+        ],
+      },
+      { t: "keep", text: { fr: "3ce et 7e disent l’accord. Elles bougent d’un demi-ton ou d’un ton au plus.", en: "3rd and 7th say the chord. They move by a half or whole step at most." } },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------------------------------------------
+  shells: {
+    minutes: 4,
+    tag: { fr: "jazz", en: "jazz" },
+    title: { fr: "Shell voicings", en: "Shell voicings" },
+    summary: {
+      fr: "L’accord réduit à l’essentiel : fondamentale, tierce, septième. Trois notes pour accompagner tout le jazz.",
+      en: "The chord stripped to the essentials: root, third, seventh. Three notes to comp through all of jazz.",
+    },
+    example: { label: { fr: "II – V – I en shells", en: "II – V – I in shells" }, play: { steps: [[-10, 0, 5], [-5, -1, 5], [-12, -1, 4]], ms: 1100 } },
+    blocks: [
+      { t: "h", text: idea },
+      {
+        t: "p",
+        text: {
+          fr: "Un **shell** garde la **fondamentale** à la basse et les deux **notes guides** (3 et 7). On enlève la quinte : elle n’apporte rien à la couleur et elle encombre. Résultat : un accord léger, clair, qui laisse de la place aux autres.",
+          en: "A **shell** keeps the **root** in the bass and the two **guide tones** (3 and 7). The fifth goes: it adds nothing to the colour and it clutters. The result: a light, clear chord that leaves room for others.",
+        },
+      },
+      { t: "scale", marks: [{ i: 0, role: "root" }, { i: 2, role: "third" }, { i: 4, role: "dim" }, { i: 6, role: "seventh" }], caption: { fr: "1 – 3 – 7 : sans la quinte", en: "1 – 3 – 7: no fifth" } },
+      { t: "h", text: neck },
+      {
+        t: "cards",
+        items: [
+          { title: { fr: "Basse sur mi", en: "Root on E" }, big: { fr: "1 – 7 – 3", en: "1 – 7 – 3" }, sub: { fr: "la 7e en dessous de la 3ce", en: "the 7th below the 3rd" }, accent: true },
+          { title: { fr: "Basse sur la", en: "Root on A" }, big: { fr: "1 – 3 – 7", en: "1 – 3 – 7" }, sub: { fr: "la 3ce en dessous de la 7e", en: "the 3rd below the 7th" } },
+        ],
+      },
+      { t: "p", text: { fr: "En alternant basse sur mi et basse sur la, la main reste dans la même zone pour tout un II–V–I. Étouffe les autres cordes avec les doigts libres.", en: "Alternating root on E and root on A, the hand stays in the same area for a whole II–V–I. Mute the other strings with your free fingers." } },
+      { t: "cadence" },
+      { t: "h", text: { fr: "Le rythme Charleston", en: "The Charleston rhythm" } },
+      { t: "p", text: { fr: "Un accord sur le 1, un autre sur le « et » du 2 : le rythme d’accompagnement le plus classique du swing.", en: "One chord on 1, another on the “and” of 2: the most classic swing comping rhythm." } },
+      { t: "h", text: practise },
+      {
+        t: "steps",
+        items: [
+          { fr: "Un accord par mesure, en rondes, pour placer les doigts.", en: "One chord per bar, as whole notes, to place the fingers." },
+          { fr: "Puis le Charleston, court et léger.", en: "Then the Charleston, short and light." },
+          { fr: "Écoute les notes guides bouger d’un accord à l’autre.", en: "Hear the guide tones move from chord to chord." },
+        ],
+      },
+      { t: "keep", text: { fr: "1, 3, 7 : pas de quinte. Basse sur mi ou sur la, la main ne bouge presque pas.", en: "1, 3, 7: no fifth. Root on E or A, the hand barely moves." } },
+    ],
+  },
+};

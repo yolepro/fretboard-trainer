@@ -164,6 +164,55 @@ export function TheoryScreen({ id, onClose, onStart }: Props) {
           </View>
         );
       }
+      case "diatonic": {
+        // The 7 chords of the key: I ii iii IV V vi vii° (triads) or I∆7 ii m7 … vii ø (sevenths).
+        const Q = b.kind === "triads" ? ["", "m", "m", "", "", "m", "°"] : ["∆7", "m7", "m7", "∆7", "7", "m7", "ø"];
+        const R = ["I", "ii", "iii", "IV", "V", "vi", "vii"];
+        return (
+          <View key={i} style={styles.chips}>
+            {scale.slice(0, 7).map((pc, k) => {
+              const kind = k === 6 ? "dim" : [1, 2, 5].includes(k) ? "min" : "maj";
+              return (
+                <View key={k} style={[styles.chip, styles.chord, kind === "maj" ? styles.chipMaj : kind === "min" ? styles.chipMin : styles.chipDim]}>
+                  <Text style={styles.chordRoman}>{R[k]}</Text>
+                  <Text style={[styles.chipText, { color: kind === "maj" ? colors.brandPrimary : kind === "min" ? "#93C5FD" : colors.onSurfaceSecondary }]}>
+                    {nameOf(pc)}
+                    {Q[k] ? sym(Q[k]) : ""}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+        );
+      }
+      case "modes": {
+        // Brightest to darkest; each mode changes one note of the one before (the note shown).
+        const M: [L, string, number][] = [
+          [{ fr: "Lydien", en: "Lydian" }, "♯4", 6],
+          [{ fr: "Ionien (majeur)", en: "Ionian (major)" }, "4", 5],
+          [{ fr: "Mixolydien", en: "Mixolydian" }, "♭7", 10],
+          [{ fr: "Dorien", en: "Dorian" }, "♭3", 3],
+          [{ fr: "Éolien (mineur)", en: "Aeolian (minor)" }, "♭6", 8],
+          [{ fr: "Phrygien", en: "Phrygian" }, "♭2", 1],
+          [{ fr: "Locrien", en: "Locrian" }, "♭5", 6],
+        ];
+        return (
+          <View key={i} style={styles.box}>
+            {M.map(([name, deg, semi], k) => (
+              <View key={k} style={styles.modeRow}>
+                <View style={[styles.modeBar, { opacity: 1 - k * 0.12 }]} />
+                <Text style={styles.modeName}>
+                  {nameOf(keyPc)} {t(name)}
+                </Text>
+                <Text style={styles.modeDeg}>
+                  {deg} · {nameOf((keyPc + semi) % 12)}
+                </Text>
+              </View>
+            ))}
+            <Text style={styles.caption}>{tr("Du plus clair au plus sombre : une note change à chaque fois")}</Text>
+          </View>
+        );
+      }
       case "steps":
         return (
           <View key={i} style={styles.steps}>
@@ -261,9 +310,16 @@ const useStyles = makeStyles((c) => ({
   chip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12 },
   chipMaj: { backgroundColor: "#2A2215" },
   chipMin: { backgroundColor: "#16233A" },
+  chipDim: { backgroundColor: c.surfaceSecondary },
+  chord: { alignItems: "center", minWidth: 56, gap: 2 },
+  chordRoman: { fontFamily: fonts.text, fontSize: 11, fontWeight: "700", color: c.onSurfaceTertiary },
+  modeRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 4 },
+  modeBar: { width: 6, height: 18, borderRadius: 3, backgroundColor: c.brandPrimary },
+  modeName: { flex: 1, fontFamily: fonts.text, fontSize: 15, fontWeight: "600", color: c.onSurface },
+  modeDeg: { fontFamily: fonts.text, fontSize: 14, fontWeight: "700", color: c.brandPrimary },
   chipText: { fontFamily: fonts.text, fontSize: 13, fontWeight: "700" },
-  cards: { flexDirection: "row", gap: 10 },
-  card: { flex: 1, borderRadius: radius.md, backgroundColor: c.surfaceSecondary, padding: 14, gap: 6 },
+  cards: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  card: { flexGrow: 1, flexBasis: "28%", borderRadius: radius.md, backgroundColor: c.surfaceSecondary, padding: 14, gap: 6 },
   center: { alignItems: "center" },
   cardTitle: { fontFamily: fonts.text, fontSize: 15, fontWeight: "700", color: c.onSurface },
   cardBig: { fontFamily: fonts.display, fontSize: 22, fontWeight: "700", color: c.onSurface },
