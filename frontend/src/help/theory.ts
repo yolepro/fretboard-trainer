@@ -5,6 +5,7 @@
  * The text is written in both languages here (not in i18n.ts: whole paragraphs). `**bold**` marks a word to stress.
  * Blocks marked « generated » are drawn by TheoryScreen from the working key (their notes are never written here).
  */
+import { EXPLORE } from "@/src/help/theoryExplore";
 import { PRACTICE } from "@/src/help/theoryPractice";
 
 export type L = { fr: string; en: string };
@@ -41,6 +42,7 @@ const up = MAJOR.map((s) => [s]);
 
 export const THEORY: Record<string, TheoryPage> = {
   ...PRACTICE,
+  ...EXPLORE,
   // ---------------------------------------------------------------------------------------------------------------
   scale: {
     minutes: 3,

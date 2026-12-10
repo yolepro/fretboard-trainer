@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useTheory } from "@/src/help/useTheory";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowClockwise, Play, Stop } from "phosphor-react-native";
@@ -62,6 +63,7 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
   const [keyPc, setKeyPc] = usePref<number>(SHARED, "key", 0, okPc); // C
   const nameOf = useKeyNames(keyPc); // the notes spelled in the key (M1)
   const [keyOpen, setKeyOpen] = useState(false);
+  const theory = useTheory("degrees"); // the « Théorie » page: the title opens it
   const [tab, setTab] = useState<"degrees" | "functions">("degrees");
   const [sel, setSel] = useState(0); // IΔ
   const [bass, setBass] = usePref<Bass>("harmony", "bass", 6, oneOf<Bass>([6, 5, 4]));
@@ -412,7 +414,7 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
       <InfoScope>
       <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="harmony-screen">
         <StudioBackground />
-        <ExerciseHeader
+        <ExerciseHeader onTitle={theory.onTitle}
         title={tr("Les degrés de la gamme")}
         landTitle={tr("Les degrés")}
         onBack={onBack}
@@ -470,7 +472,8 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
         </View>
         {keyWheel}
       </View>
-      </InfoScope>
+      {theory.page}
+    </InfoScope>
     );
   }
 
@@ -479,7 +482,7 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
     <InfoScope>
     <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="harmony-screen">
       <StudioBackground />
-      <ExerciseHeader title={tr("Les degrés de la gamme")} onBack={onBack} backLabel={tr("Explorer")} landscape={false} testID="harmony" />
+      <ExerciseHeader onTitle={theory.onTitle} title={tr("Les degrés de la gamme")} onBack={onBack} backLabel={tr("Explorer")} landscape={false} testID="harmony" />
       <PillRow testID="harmony-pills">
         {pills}
         {placementPicker}
@@ -529,6 +532,7 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
       </View>
       {keyWheel}
     </View>
+      {theory.page}
     </InfoScope>
   );
 }

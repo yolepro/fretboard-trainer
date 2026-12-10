@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useTheory } from "@/src/help/useTheory";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CaretLeft, CaretRight, Play, Stop } from "phosphor-react-native";
@@ -95,6 +96,7 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
   const [power8, setPower8] = usePref(`shapes:${kind}`, "octave", false);
   const [minor, setMinor] = usePref(`shapes:${kind}`, "minor", false);
   const [idx, setIdx] = useState(0);
+  const theory = useTheory(kind); // the « Théorie » page: the title opens it
   const [show, setShow] = usePref<Show>(`shapes:${kind}`, "show", "fingers", oneOf<Show>(["fingers", "degrees"]));
   const wheelSize = useSheetWheelSize();
   const [keyOpen, setKeyOpen] = useState(false); // power chords: the key alone
@@ -283,7 +285,7 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
       <InfoScope>
       <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="chord-shape-screen">
         <StudioBackground />
-        <ExerciseHeader
+        <ExerciseHeader onTitle={theory.onTitle}
           title={tr(SHAPE_TITLES[kind])}
           onBack={onBack}
           backLabel={tr("Explorer")}
@@ -344,7 +346,8 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
         </View>
         {sheets}
       </View>
-      </InfoScope>
+      {theory.page}
+    </InfoScope>
     );
   }
 
@@ -358,7 +361,7 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
     <InfoScope>
     <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="chord-shape-screen">
       <StudioBackground />
-      <ExerciseHeader title={tr(SHAPE_TITLES[kind])} onBack={onBack} backLabel={tr("Explorer")} landscape={false} testID="shape" />
+      <ExerciseHeader onTitle={theory.onTitle} title={tr(SHAPE_TITLES[kind])} onBack={onBack} backLabel={tr("Explorer")} landscape={false} testID="shape" />
       <PillRow testID="shape-pills">{pills}</PillRow>
       <ScrollView style={styles.middle} contentContainerStyle={styles.middleContent} showsVerticalScrollIndicator={false}>
         <View style={styles.nameRow}>
@@ -417,6 +420,7 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
       </View>
       {sheets}
     </View>
+      {theory.page}
     </InfoScope>
   );
 }

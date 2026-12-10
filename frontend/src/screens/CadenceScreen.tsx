@@ -322,6 +322,7 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
   return (
     <ExerciseFrame
       testID="cadence"
+      theoryId="cadences"
       title={tr(cad.name)}
       onBack={onBack}
       backLabel={tr("Explorer")}

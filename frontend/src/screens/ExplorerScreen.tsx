@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTheory } from "@/src/help/useTheory";
 import { useKeepAwakeWhile } from "@/src/keepAwake";
 import { shortName } from "@/src/music/shortNames";
 import { resumeWebAudio, stopWebNotes, webAudioScheduling } from "@/src/audio/webAudio";
@@ -65,6 +66,7 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
   const [variants, setVariants] = useState<number[]>([]);
   const [active, setActive] = useState<{ midi: number; string: number; fret: number } | null>(null);
   const [playing, setPlaying] = useState(false);
+  const theory = useTheory(mode === "scale" ? "scales" : "chords"); // the « Théorie » page: the title opens it
   useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays
   const [stepIdx, setStepIdx] = useState<number | null>(null);
   const [startOnRoot, setStartOnRoot] = usePref(`explorer:${initialMode}`, "startOnRoot", true);
@@ -430,7 +432,7 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
       <StudioBackground />
       {isLandscape ? (
         // Landscape: one row aligned with the tab bar — like S'exercer.
-        <ExerciseHeader
+        <ExerciseHeader onTitle={theory.onTitle}
           title={mode === "scale" ? tr("Les gammes") : tr("Les arpèges")}
           onBack={onBack}
           backLabel={tr("Explorer")}
@@ -454,7 +456,7 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
       ) : (
         <>
           {/* The key, the scale / chord and the position are on the pills just below. */}
-          <ExerciseHeader title={mode === "scale" ? tr("Les gammes") : tr("Les arpèges")} onBack={onBack} backLabel={tr("Explorer")} landscape={false} testID="explorer" />
+          <ExerciseHeader onTitle={theory.onTitle} title={mode === "scale" ? tr("Les gammes") : tr("Les arpèges")} onBack={onBack} backLabel={tr("Explorer")} landscape={false} testID="explorer" />
           <PillRow testID="manche-pills">
             <Pill testID="pill-formula" label={formulaPillLabel} accent onPress={() => setSheet("formula")} />
             <Pill testID="pill-display" label={tr("Affichage")} icon="sliders" onPress={() => setSheet("display")} />
@@ -555,6 +557,7 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
       <Sheet visible={sheet === "display"} onClose={closeSheet} title={tr("Affichage")} testID="manche-display-sheet">
         {displaySheet}
       </Sheet>
+      {theory.page}
     </View>
   );
 }

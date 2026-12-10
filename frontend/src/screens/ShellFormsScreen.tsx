@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useTheory } from "@/src/help/useTheory";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Play, Stop } from "phosphor-react-native";
@@ -57,6 +58,7 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
 
   const [rootPc, setRootPc] = usePref<number>(SHARED, "key", 0, okPc); // C
   const [keyOpen, setKeyOpen] = useState(false);
+  const theory = useTheory("shell-forms"); // the « Théorie » page: the title opens it
   const [quality, setQuality] = usePref<ShellQuality>("shellForms", "quality", "∆7", oneOf<ShellQuality>(["∆7", "m7", "7", "ø"]));
   const nameOf = useKeyNames(isMinorSymbol(quality) ? rootPc + 3 : rootPc); // spelled as in the chord's key (M1)
   const [bass, setBass] = usePref<Bass>("shellForms", "bass", 6, oneOf<Bass>([6, 5]));
@@ -206,7 +208,7 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
       <InfoScope>
       <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="shells-screen">
         <StudioBackground />
-        <ExerciseHeader
+        <ExerciseHeader onTitle={theory.onTitle}
           title={tr("Shell voicings")}
           onBack={onBack}
           backLabel={tr("Explorer")}
@@ -232,7 +234,8 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
         </View>
         {keyWheel}
       </View>
-      </InfoScope>
+      {theory.page}
+    </InfoScope>
     );
   }
 
@@ -241,7 +244,7 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
     <InfoScope>
     <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="shells-screen">
       <StudioBackground />
-      <ExerciseHeader title={tr("Shell voicings")} onBack={onBack} backLabel={tr("Explorer")} landscape={false} testID="shells" />
+      <ExerciseHeader onTitle={theory.onTitle} title={tr("Shell voicings")} onBack={onBack} backLabel={tr("Explorer")} landscape={false} testID="shells" />
       <PillRow testID="shells-pills">{keyPill}</PillRow>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <InfoNote style={styles.muted}>{tr("Le squelette d’un accord : la fondamentale à la basse, la 3ce et la 7e. Deux formes à connaître par type d’accord.")}</InfoNote>
@@ -254,6 +257,7 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
       <View style={[styles.bottom, { paddingBottom: (usesNativeTabs ? insets.bottom : 0) + spacing.sm }]}>{playBar(false)}</View>
       {keyWheel}
     </View>
+      {theory.page}
     </InfoScope>
   );
 }
