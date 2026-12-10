@@ -89,7 +89,7 @@ export const THEORY: Record<string, TheoryPage> = {
           { fr: "Lentement (60), deux notes par temps, sans accélérer.", en: "Slowly (60), two notes per beat, without rushing." },
           { fr: "Dis les degrés en jouant : 1, 2, 3… Repère où tombent les toniques.", en: "Say the degrees as you play: 1, 2, 3… Notice where the tonics fall." },
           { fr: "Suis les doigtés affichés et le sens du médiator : aller, retour.", en: "Follow the fingerings shown and the pick strokes: down, up." },
-          { fr: "Propre deux fois de suite ? +8 au tempo, puis la position suivante.", en: "Clean twice in a row? +8 to the tempo, then the next position." },
+          { fr: "Propre deux fois de suite ? Monte le tempo d’un cran (+4, ou l’entraîneur de vitesse le fait pour toi), puis la position suivante.", en: "Clean twice in a row? Raise the tempo a notch (+4, or let the speed trainer do it), then the next position." },
         ],
       },
       {
@@ -162,7 +162,7 @@ export const THEORY: Record<string, TheoryPage> = {
           { fr: "Commence lentement (60) : deux notes par temps.", en: "Start slowly (60): two notes per beat." },
           { fr: "Dis les degrés : 1-3, 2-4, 3-5…", en: "Say the degrees: 1-3, 2-4, 3-5…" },
           { fr: "Un doigt par case : la main ne bouge pas.", en: "One finger per fret: the hand stays put." },
-          { fr: "Propre deux fois de suite ? +8 au tempo, puis une autre position.", en: "Clean twice in a row? +8 to the tempo, then another position." },
+          { fr: "Propre deux fois de suite ? Monte le tempo d’un cran (+4), puis une autre position.", en: "Clean twice in a row? Raise the tempo a notch (+4), then another position." },
         ],
       },
       {

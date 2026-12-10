@@ -50,6 +50,8 @@ const EN: Record<string, string> = {
   "D’un schéma au voisin, vers la caisse ou le sillet": "From one shape to the next, towards the body or the nut",
   "Triades sur 2 cordes": "Triads on 2 strings",
   "Mi-La, Ré-Sol, Si-Mi · avec ou sans la 7e": "E-A, D-G, B-E · with or without the 7th",
+  "Triade en octaves": "Triad in octaves",
+  "Une forme sur 2 cordes, remontée sur Mi-La, Ré-Sol, Si-Mi · avec ou sans la 7e": "One shape on 2 strings, moved up through E-A, D-G, B-E · with or without the 7th",
   "IV et V de la tonalité · Up, Down, Alterné": "IV and V of the key · Up, Down, Alternating",
   Paires: "Pairs",
   "Triades 2 cordes": "Triads on 2 strings",
