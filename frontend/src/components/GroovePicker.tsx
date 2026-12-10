@@ -6,6 +6,7 @@ import { Pill } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
 import { GROOVES, type GrooveChoice } from "@/src/audio/groove";
 import { fonts, makeStyles, radius, spacing } from "@/src/theme";
+import { tourRef } from "@/src/help/tourTargets";
 import { tr } from "@/src/i18n";
 
 export type GrooveValue = { style: GrooveChoice; guitar: boolean };
@@ -24,6 +25,7 @@ export function GroovePicker({
   noneName,
   testID = "groove",
   variant = "pill",
+  tour = false,
 }: {
   value: GrooveValue;
   onChange: (v: GrooveValue) => void;
@@ -31,6 +33,8 @@ export function GroovePicker({
   testID?: string;
   /** "button": in the playback bar, between the tempo and play (« Jazz » over « Rythmique »); "compact": landscape. */
   variant?: "pill" | "button" | "compact";
+  /** The guided tour lights up this button (one screen at a time marks it). */
+  tour?: boolean;
 }) {
   const styles = useStyles();
   const [open, setOpen] = useState(false);
@@ -42,6 +46,7 @@ export function GroovePicker({
         <Pill testID={`${testID}-pill`} label={value.style === "none" && noneName ? tr(noneName) : grooveLabel(value)} onPress={() => setOpen(true)} />
       ) : (
         <Pressable
+          ref={tour ? tourRef("groove") : undefined}
           testID={`${testID}-pill`}
           onPress={() => setOpen(true)}
           style={({ pressed }) => [styles.button, variant === "compact" && styles.buttonCompact, value.style !== "none" && styles.buttonOn, pressed && styles.pressed]}

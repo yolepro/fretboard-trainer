@@ -14,21 +14,26 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { tourNode, type TourTarget } from "@/src/help/tourTargets";
 import { tr } from "@/src/i18n";
+import { requestOpen } from "@/src/resume";
 import { SHARED, usePref } from "@/src/prefs";
 import { fonts, makeStyles, spacing, useTheme } from "@/src/theme";
 
 /** `lit`: the part opened in the dim (all of them, framed together); `blink`: the buttons that blink in it. */
-type Step = { lit: TourTarget[]; blink: TourTarget[]; title: string; body: string[]; rotate?: boolean };
+/** `ex`: the exercise the step is shown on — the fingering « scale », or « impro » for the backing (its Rythmique button). */
+type Ex = "scale" | "impro";
+type Step = { ex: Ex; lit: TourTarget[]; blink: TourTarget[]; title: string; body: string[]; rotate?: boolean };
 type Rect = { x: number; y: number; w: number; h: number };
 
 const steps = (): Step[] => [
   {
+    ex: "scale",
     lit: ["title"],
     blink: ["theory-i"],
     title: tr("La théorie, d’un geste"),
     body: [tr("Touche le titre ou son petit i : ce que tu travailles, la théorie qui va avec, et comment t’y prendre.")],
   },
   {
+    ex: "scale",
     lit: ["neck"],
     blink: ["pos-prev", "pos-next"],
     title: tr("Les positions"),
@@ -39,6 +44,7 @@ const steps = (): Step[] => [
     ],
   },
   {
+    ex: "scale",
     lit: ["header"],
     blink: ["sheet-btn"],
     rotate: true,
@@ -46,6 +52,7 @@ const steps = (): Step[] => [
     body: [tr("En paysage, le manche s’affiche presque entier avec la partition dessous : idéal pour jouer guitare en main. Tout se commande depuis le haut : tonalité, tempo, lecture. Le bouton aux curseurs ouvre la fiche de l’exercice et ses réglages.")],
   },
   {
+    ex: "scale",
     lit: ["tempo"],
     blink: ["tempo"],
     title: tr("Tempo, décompte, métronome"),
@@ -58,11 +65,12 @@ const steps = (): Step[] => [
     ],
   },
   {
-    lit: [],
-    blink: [],
+    ex: "impro",
+    lit: ["groove"],
+    blink: ["groove"],
     title: tr("L’accompagnement"),
     body: [
-      tr("Dans les exercices d’harmonie et d’impro, le bouton Rythmique choisit qui joue avec toi :"),
+      tr("Dans les exercices d’harmonie et d’impro (ici, Impro sur une cadence), le bouton Rythmique choisit qui joue avec toi :"),
       tr("Jazz · walking bass, batterie swing, guitare en comping."),
       tr("Rock · basse en croches, batterie binaire."),
       tr("Nappe · un fond tenu, pour entendre l’harmonie sans rythme."),
@@ -70,12 +78,14 @@ const steps = (): Step[] => [
     ],
   },
   {
+    ex: "impro",
     lit: ["playbar"],
     blink: ["loop", "play"],
     title: tr("Lecture et boucle"),
     body: [tr("Le gros bouton lance et arrête. La boucle rejoue l’exercice sans fin : idéal pour travailler en continu."), tr("L’exercice se souvient de tes derniers choix : tempo, position, rythmique.")],
   },
   {
+    ex: "impro",
     lit: ["tab-settings"],
     blink: ["tab-settings"],
     title: tr("Tout se règle une fois, dans Réglages"),
@@ -92,7 +102,14 @@ const steps = (): Step[] => [
 const PAD = 6; // room around the lit part
 const BUBBLE_ROOM = 190; // under this, the bubble does not fit above / below the lit part: it goes in the middle
 
-export function Tour() {
+// The step survives the change of exercise (the tour is mounted again on the other one).
+const saved = { k: 0, live: false };
+const EX_OPEN: Record<Ex, { id: string; name: string }> = {
+  scale: { id: "scale", name: "Montée & descente de gamme" },
+  impro: { id: "impro", name: "Impro sur une cadence" },
+};
+
+export function Tour({ on }: { on: Ex }) {
   const [pending, setPending] = usePref(SHARED, "tourPending", false);
   const [k, setK] = useState(0);
   const [ready, setReady] = useState(false); // the welcome screens' modal is gone (two modals at once fail on iOS)
@@ -107,6 +124,11 @@ export function Tour() {
   const all = steps();
   const s = all[Math.min(k, all.length - 1)];
   const turn = !!s.rotate && !landscape; // waiting for the phone to be turned
+  const away = s.ex !== on; // the step is on the other exercise: open it (this tour is mounted again there)
+  useEffect(() => {
+    saved.k = k;
+    if (pending && ready && away) requestOpen({ tab: "doigte", id: EX_OPEN[s.ex].id, name: EX_OPEN[s.ex].name });
+  }, [pending, ready, away, k, s.ex]);
 
   // The lit part, animated: from the whole screen to the part, then from part to part.
   const ax = useRef(new Animated.Value(0)).current;
@@ -124,7 +146,9 @@ export function Tour() {
       setReady(false);
       return;
     }
-    setK(0);
+    // A new tour starts at 1; the same tour, mounted again on the other exercise, goes on where it was.
+    setK(saved.live ? saved.k : 0);
+    saved.live = true;
     ax.setValue(0);
     ay.setValue(0);
     aw.setValue(width);
@@ -156,7 +180,7 @@ export function Tour() {
 
   // Each step: measure its part, light it up (the dim opens on it, the ring pulses), then show the bubble.
   useEffect(() => {
-    if (!pending || !ready) return;
+    if (!pending || !ready || away) return;
     setShown(false);
     bubbleA.setValue(0);
     glow.setValue(0);
@@ -197,7 +221,7 @@ export function Tour() {
       clearTimeout(t);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pending, ready, k, turn, width, height]);
+  }, [pending, ready, away, k, turn, width, height]);
 
   // The phone that turns, while waiting for the turn.
   useEffect(() => {
@@ -215,8 +239,12 @@ export function Tour() {
     return () => loop.stop();
   }, [turn, spin]);
 
-  if (!pending || !ready) return null;
-  const end = () => setPending(false);
+  if (!pending || !ready || away) return null;
+  const end = () => {
+    saved.live = false;
+    saved.k = 0;
+    setPending(false);
+  };
   const last = k === all.length - 1;
   const next = () => (last ? end() : setK(k + 1));
   const prev = () => setK(Math.max(0, k - 1));

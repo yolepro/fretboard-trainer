@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.107.1 — La page Théorie s’ouvre aussi en portrait dans Impro, Notes guides, Modes et Shell voicings (elle n’était rendue qu’en paysage) ; le petit i du titre reste visible quand le titre est long. Tour guidé : la bulle « Accompagnement » passe sur Impro sur une cadence et y fait clignoter le bouton Rythmique ; « Lecture et boucle » et « Réglages » suivent sur Impro, « Précédent » ramène à la gamme
 // 1.107.0 — Pages Théorie corrigées d’après la revue : « Triades sur 2 cordes » devient « Triade en octaves » (une forme sur 2 cordes remontée d’octave en octave) ; Enchaînement d’arpèges réécrit (un même arpège, les positions pour monter et descendre le manche vite) ; Arpèges à 4 sons : le médiator se règle dans la pastille Affichage ; plus de rythmique annoncée là où il n’y en a pas ; « +8 » → un cran de tempo (+4). Une section « Rythme et options » sur chaque page (triolets, doubles croches, allure Lent, cordes, motifs, progressions, voix, Gamme de…)
 // 1.106.1 — Portrait : le bouton à curseurs en haut à droite est retiré (le titre ouvre la théorie) ; l’icône à curseurs passe sur la pastille « Affichage » (exercices et Explorer)
 // 1.106.0 — Pages Théorie pour tout S’exercer (FR + EN) : tierces horizontales, triades diatoniques et horizontales, arpèges 7e diatoniques et horizontaux, arpèges à 4 sons, enchaînement d’arpèges, triades sur 2 cordes, paires de triades, gammes brisées par 3 et par 4, les modes sur une tonique, les notes guides, shell voicings — avec les 7 accords de la tonalité et les 7 modes dessinés dans ta tonalité. En portrait, un bouton à curseurs ouvre la fiche de l’exercice (elle n’était plus accessible qu’en paysage)
@@ -254,4 +255,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.107.0";
+export const APP_VERSION = "1.107.1";

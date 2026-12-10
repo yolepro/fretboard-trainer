@@ -150,7 +150,7 @@ export function PlayBar({ landscape, ...t }: TransportProps & { landscape: boole
   const small = landscape;
   const controls = (
     <>
-      <Pressable testID={`${t.testID}-loop`} onPress={() => t.onLoop(!t.loop)} style={[styles.smallBtn, t.loop && styles.smallBtnOn]} accessibilityLabel={tr("Boucle")}>
+      <Pressable ref={tourRef("loop")} testID={`${t.testID}-loop`} onPress={() => t.onLoop(!t.loop)} style={[styles.smallBtn, t.loop && styles.smallBtnOn]} accessibilityLabel={tr("Boucle")}>
         <Repeat size={18} color={t.loop ? colors.brandPrimary : colors.onSurfaceTertiary} weight="bold" />
       </Pressable>
       <PlayTempo
@@ -165,24 +165,24 @@ export function PlayBar({ landscape, ...t }: TransportProps & { landscape: boole
         count={t.count}
         sub={t.sub}
       />
-      {t.groove && t.onGroove ? <GroovePicker value={t.groove} onChange={t.onGroove} noneName={t.noneName} testID={`${t.testID}-groove`} variant={landscape ? "compact" : "button"} /> : null}
+      {t.groove && t.onGroove ? <GroovePicker value={t.groove} onChange={t.onGroove} noneName={t.noneName} testID={`${t.testID}-groove`} variant={landscape ? "compact" : "button"} tour /> : null}
     </>
   );
   const play = (
-    <Pressable testID={`${t.testID}-play`} onPress={t.onPlay} style={({ pressed }) => [styles.play, small && styles.playSmall, pressed && styles.pressed]} accessibilityLabel={t.playing ? tr("Arrêter") : tr("Écouter")}>
+    <Pressable ref={tourRef("play")} testID={`${t.testID}-play`} onPress={t.onPlay} style={({ pressed }) => [styles.play, small && styles.playSmall, pressed && styles.pressed]} accessibilityLabel={t.playing ? tr("Arrêter") : tr("Écouter")}>
       {t.playing ? <Stop size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" /> : <Play size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" />}
     </Pressable>
   );
   if (landscape)
     return (
-      <View style={styles.inline}>
+      <View ref={tourRef("playbar")} collapsable={false} style={styles.inline}>
         {controls}
         {play}
       </View>
     );
   return (
     <View style={[styles.bottom, { paddingBottom: (usesNativeTabs ? insets.bottom : 0) + spacing.sm }]}>
-      <View style={styles.bar}>
+      <View ref={tourRef("playbar")} collapsable={false} style={styles.bar}>
         <View style={styles.inline}>{controls}</View>
         <View style={{ flex: 1 }} />
         {play}
@@ -244,7 +244,6 @@ export function ExerciseFrame({ theoryId, landTitle, testID, title, onBack, back
           </ScrollView>
         </View>
         {sheets}
-      <TheoryScreen id={theoryOpen && theoryId ? theoryId : null} onClose={() => setTheoryOpen(false)} />
         <TheoryScreen id={theoryOpen && theoryId ? theoryId : null} onClose={() => setTheoryOpen(false)} />
       </View>
       </InfoShown.Provider>
@@ -263,6 +262,7 @@ export function ExerciseFrame({ theoryId, landTitle, testID, title, onBack, back
       </ScrollView>
       {transport ? <PlayBar landscape={false} {...transport} /> : null}
       {sheets}
+      <TheoryScreen id={theoryOpen && theoryId ? theoryId : null} onClose={() => setTheoryOpen(false)} />
     </View>
     </InfoShown.Provider>
   );

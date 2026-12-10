@@ -5,7 +5,7 @@
  */
 import type { View } from "react-native";
 
-export type TourTarget = "title" | "theory-i" | "neck" | "pos-prev" | "pos-next" | "header" | "sheet-btn" | "tempo" | "playbar" | "loop" | "play" | "tab-settings";
+export type TourTarget = "title" | "theory-i" | "neck" | "pos-prev" | "pos-next" | "header" | "sheet-btn" | "tempo" | "playbar" | "loop" | "play" | "groove" | "tab-settings";
 
 const nodes = new Map<TourTarget, View>();
 const refs = new Map<TourTarget, (v: View | null) => void>();

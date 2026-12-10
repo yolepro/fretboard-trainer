@@ -898,7 +898,13 @@ export default function FingeringScreen() {
   if (view === "modes") return <ModesScreen onBack={backToLibrary} />;
   if (view === "guides") return <GuidesScreen onBack={backToLibrary} />;
   if (view === "shells") return <ShellsScreen onBack={backToLibrary} />;
-  if (view === "impro") return <ImproScreen onBack={backToLibrary} />;
+  if (view === "impro")
+    return (
+      <>
+        <ImproScreen onBack={backToLibrary} />
+        <Tour on="impro" />
+      </>
+    );
 
   return (
     <InfoScope>
@@ -962,7 +968,7 @@ export default function FingeringScreen() {
             <Text style={styles.kicker}>{modeLabel ? `${tr("S’exercer")} · ${modeLabel}` : tr("S’exercer")}</Text>
             {/* Gammes brisées: the title is a button (the motif is chosen there). */}
             <View ref={tourRef("title")} collapsable={false} style={[styles.titleRow, brokenOffsets && styles.titleButton]}>
-              <Text style={[styles.title, brokenOffsets && styles.titleInButton]} testID="fingering-title" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+              <Text style={[styles.title, { flexShrink: 1 }, brokenOffsets && styles.titleInButton]} testID="fingering-title" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
                 {exerciseTitle}
               </Text>
               {brokenOffsets ? <CaretDown size={18} color={colors.brandPrimary} weight="bold" /> : null}
@@ -1063,7 +1069,7 @@ export default function FingeringScreen() {
         {displaySheet}
       </Sheet>
       <TheoryScreen id={theoryOpen ? presetId : null} onClose={() => setTheoryOpen(false)} onStart={() => undefined} />
-      {view === "exercise" ? <Tour /> : null}
+      {view === "exercise" ? <Tour on="scale" /> : null}
     </View>
     </InfoScope>
   );
@@ -1145,7 +1151,7 @@ const useStyles = makeStyles((c) => ({
   bpmInput: { width: 72, height: 40, borderRadius: radius.md, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surfaceTertiary, textAlign: "center", fontFamily: fonts.display, fontSize: 18, fontWeight: "700", color: c.onSurface },
   bpmHint: { flex: 1, fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary },
   divider: { width: 1, height: 24, backgroundColor: c.borderStrong, marginHorizontal: spacing.xs },
-  theoryI: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: c.onSurfaceTertiary, alignItems: "center", justifyContent: "center", marginLeft: 6 },
+  theoryI: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: c.onSurfaceTertiary, alignItems: "center", justifyContent: "center", marginLeft: 6, flexShrink: 0 },
   theoryIText: { fontFamily: fonts.display, fontSize: 12, fontWeight: "700", color: c.onSurfaceTertiary, lineHeight: 14 },
   infoZone: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
   legend: { fontFamily: fonts.text, fontSize: 11, color: c.onSurfaceTertiary, textAlign: "center", paddingHorizontal: spacing.lg, marginTop: 2 },
