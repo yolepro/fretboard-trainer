@@ -317,6 +317,7 @@ const EN: Record<string, string> = {
   "sur la corde {s} ({l})": "on string {s} ({l})",
   "C’est ça !": "That’s it!",
   "Résultats": "Results",
+  "Pause": "Pause",
   "Dans les exercices d’harmonie et d’impro (ici, Impro sur une cadence), le bouton Rythmique choisit qui joue avec toi :": "In the harmony and improvisation exercises (here, Improvise over a progression), the Rhythm button chooses who plays with you:",
   "Du plus clair au plus sombre : une note change à chaque fois": "Brightest to darkest: one note changes each time",
   "Batterie rock : DRS Kit de DrumGizmo, licence CC BY 4.0": "Rock drums: DRS Kit by DrumGizmo, CC BY 4.0 licence",
