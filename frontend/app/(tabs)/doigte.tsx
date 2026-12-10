@@ -856,7 +856,7 @@ export default function FingeringScreen() {
       )}
       {hasWhere ? <Pill testID="pill-where" label={positionBadge} onPress={() => setSheet("where")} /> : null}
       {pairs ? <Pill testID="pill-variant" label={tr(PAIR_STYLES.find((p) => p.id === pairStyle)!.name)} onPress={() => setSheet("variant")} /> : null}
-      <Pill testID="pill-display" label={tr("Affichage")} onPress={() => setSheet("display")} />
+      <Pill testID="pill-display" label={tr("Affichage")} icon="sliders" onPress={() => setSheet("display")} />
     </>
   );
 
@@ -970,8 +970,6 @@ export default function FingeringScreen() {
             </View>
             {pairs ? <Text style={styles.titleSub}>{tr("Paire {a} & {b}", { a: nameOf(pairA), b: nameOf(pairB) })}</Text> : null}
           </Pressable>
-          {/* The exercise's sheet (what it is, its legend, its settings): the title opens the theory when there is one. */}
-          <SheetButton onPress={() => setSheet("exercise")} testID="fingering-sheet-btn" />
         </View>
       )}
 

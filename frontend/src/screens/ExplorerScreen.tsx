@@ -441,7 +441,7 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
           <View style={styles.headerPills}>
             <PillRow inset={false}>
               <Pill testID="pill-formula" label={formulaPillLabel} accent onPress={() => setSheet("formula")} />
-              <Pill testID="pill-display" label={tr("Affichage")} onPress={() => setSheet("display")} />
+              <Pill testID="pill-display" label={tr("Affichage")} icon="sliders" onPress={() => setSheet("display")} />
             </PillRow>
           </View>
           <View style={styles.transportPill} testID="transport-pill">
@@ -457,7 +457,7 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
           <ExerciseHeader title={mode === "scale" ? tr("Les gammes") : tr("Les arpèges")} onBack={onBack} backLabel={tr("Explorer")} landscape={false} testID="explorer" />
           <PillRow testID="manche-pills">
             <Pill testID="pill-formula" label={formulaPillLabel} accent onPress={() => setSheet("formula")} />
-            <Pill testID="pill-display" label={tr("Affichage")} onPress={() => setSheet("display")} />
+            <Pill testID="pill-display" label={tr("Affichage")} icon="sliders" onPress={() => setSheet("display")} />
           </PillRow>
         </>
       )}
