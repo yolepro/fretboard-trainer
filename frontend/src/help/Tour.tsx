@@ -21,7 +21,8 @@ import { fonts, makeStyles, spacing, useTheme } from "@/src/theme";
 /** `lit`: the part opened in the dim (all of them, framed together); `blink`: the buttons that blink in it. */
 /** `ex`: the exercise the step is shown on — the fingering « scale », or « impro » for the backing (its Rythmique button). */
 type Ex = "scale" | "impro";
-type Step = { ex: Ex; lit: TourTarget[]; blink: TourTarget[]; title: string; body: string[]; rotate?: boolean };
+/** `whole`: no frame, no blink — the whole screen shown as it is (the landscape step), the bubble in the middle. */
+type Step = { ex: Ex; lit: TourTarget[]; blink: TourTarget[]; title: string; body: string[]; rotate?: boolean; whole?: boolean };
 type Rect = { x: number; y: number; w: number; h: number };
 
 const steps = (): Step[] => [
@@ -45,8 +46,9 @@ const steps = (): Step[] => [
   },
   {
     ex: "scale",
-    lit: ["header"],
-    blink: ["sheet-btn"],
+    lit: [],
+    blink: [],
+    whole: true,
     rotate: true,
     title: tr("Le mode paysage"),
     body: [tr("En paysage, le manche s’affiche presque entier avec la partition dessous : idéal pour jouer guitare en main. Tout se commande depuis le haut : tonalité, tempo, lecture. Le bouton aux curseurs ouvre la fiche de l’exercice et ses réglages.")],
@@ -197,17 +199,18 @@ export function Tour({ on }: { on: Ex }) {
     const go = (litRects: Rect[], blinkRects: Rect[]) => {
       if (!alive) return;
       const r = union(litRects);
-      // Nothing to light on this screen: the dim closes on the middle, the bubble goes there.
-      const x = r ? Math.max(0, r.x - PAD) : width / 2;
-      const y = r ? Math.max(0, r.y - PAD) : height / 2;
-      const lit = r ? { x, y, w: Math.min(width - x, r.w + 2 * PAD), h: Math.min(height - y, r.h + 2 * PAD) } : { x, y, w: 0, h: 0 };
-      setRect(r ? lit : null);
+      // Nothing to light on this screen: the dim closes on the middle, the bubble goes there. The whole screen: the dim
+      // opens out of it, no frame; the bubble in the middle.
+      const x = s.whole ? 0 : r ? Math.max(0, r.x - PAD) : width / 2;
+      const y = s.whole ? 0 : r ? Math.max(0, r.y - PAD) : height / 2;
+      const lit = s.whole ? { x, y, w: width, h: height } : r ? { x, y, w: Math.min(width - x, r.w + 2 * PAD), h: Math.min(height - y, r.h + 2 * PAD) } : { x, y, w: 0, h: 0 };
+      setRect(r && !s.whole ? lit : null);
       setBlinks(blinkRects);
       const move = (v: typeof ax, to: number) => Animated.timing(v, { toValue: to, duration: 340, easing: Easing.out(Easing.cubic), useNativeDriver: false });
       const flash = (to: number) => Animated.timing(blink, { toValue: to, duration: 160, easing: Easing.inOut(Easing.quad), useNativeDriver: false });
       // The frame comes, then the buttons blink twice (on, off, on, off), as if pressed.
       Animated.sequence([
-        Animated.parallel([move(ax, lit.x), move(ay, lit.y), move(aw, lit.w), move(ah, lit.h), Animated.timing(glow, { toValue: r ? 1 : 0, duration: 340, useNativeDriver: false })]),
+        Animated.parallel([move(ax, lit.x), move(ay, lit.y), move(aw, lit.w), move(ah, lit.h), Animated.timing(glow, { toValue: r && !s.whole ? 1 : 0, duration: 340, useNativeDriver: false })]),
         ...(blinkRects.length ? [flash(1), flash(0), Animated.delay(60), flash(1), flash(0)] : []),
       ]).start(() => {
         if (!alive) return;
