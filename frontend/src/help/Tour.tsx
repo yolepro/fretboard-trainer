@@ -111,7 +111,7 @@ const EX_OPEN: Record<Ex, { id: string; name: string }> = {
 
 export function Tour({ on }: { on: Ex }) {
   const [pending, setPending] = usePref(SHARED, "tourPending", false);
-  const [k, setK] = useState(0);
+  const [k, setK] = useState(() => (saved.live ? saved.k : 0)); // mounted again on the other exercise: same step
   const [ready, setReady] = useState(false); // the welcome screens' modal is gone (two modals at once fail on iOS)
   const [rect, setRect] = useState<Rect | null>(null);
   const [blinks, setBlinks] = useState<Rect[]>([]);
@@ -126,6 +126,7 @@ export function Tour({ on }: { on: Ex }) {
   const turn = !!s.rotate && !landscape; // waiting for the phone to be turned
   const away = s.ex !== on; // the step is on the other exercise: open it (this tour is mounted again there)
   useEffect(() => {
+    if (!ready) return; // not before the step is restored (the first render of a new mount is still on step 1)
     saved.k = k;
     if (pending && ready && away) requestOpen({ tab: "doigte", id: EX_OPEN[s.ex].id, name: EX_OPEN[s.ex].name });
   }, [pending, ready, away, k, s.ex]);
