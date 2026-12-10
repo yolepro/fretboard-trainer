@@ -17,7 +17,7 @@ export type SwingChord = {
   comp: number[] | null; // the guitar chord (midis, low to high), or null
 };
 export type SwingSpec = {
-  style?: "swing" | "rock"; // rock: straight eighths — root bass in eighths, kick 1 and 3, snare 2 and 4, closed hi-hat
+  style?: "swing" | "rock"; // rock: straight eighths — bass in eighths (rockLine), kick 1 and 3, snare 2 and 4, closed hi-hat
   chords: SwingChord[];
   tempo: number; // quarter notes per minute
   metronome: boolean;
@@ -30,6 +30,38 @@ const WEB_RATE = 22050;
 const DRUM_GAIN = 0.6; // the recorded kit, against the bass and the guitar
 const SWING = 2 / 3;
 const STRUM_MS = 18;
+
+/**
+ * The rock bass of a chord, in eighth notes: the root on each 1 and under the kick, and a figure of the chord's tones
+ * each bar, taking turns (root – octave – fifth, a walk up through the 3rd, root and 5th, a « boogie » 5th – 6th on a
+ * major chord). The last two eighths of the chord lead to the next one: the chord's 5th, then a half step into the
+ * next root. Bars of the same chord vary; the line stays in E1 … G3.
+ */
+export function rockLine(c: SwingChord, nextRoot: number, k = 0): number[] {
+  const r = bassRoot(c.root);
+  const [third = 4, fifth = 7, seventh = 10] = c.tones;
+  const major = third === 4 && fifth === 7 && seventh >= 10;
+  const figs = [
+    [0, 0, 12, 12, 7, 7, 0, 0],
+    [0, 0, 0, 0, third, third, fifth, fifth],
+    [0, 0, 0, 0, fifth, fifth, 0, 0],
+    ...(major ? [[0, 0, fifth, fifth, 9, 9, fifth, fifth]] : [[0, 0, 12, 12, 0, 0, fifth, fifth]]),
+  ].map((f) => f.map((x) => (x === 7 ? fifth : x)));
+  const n = c.beats * 2;
+  const out: number[] = [];
+  for (let e = 0; e < n; e++) {
+    const bar = Math.floor(e / 8);
+    out.push(inRange(r + figs[(k + bar) % figs.length][e % 8]));
+  }
+  // Into the next chord: the chord's 5th, then a half step from its root (where it will be played: bassRoot), from
+  // under when the line goes up to it, from over when it goes down.
+  const next = bassRoot(nextRoot);
+  if (n >= 4 && next !== r) {
+    out[n - 2] = inRange(nearest(r + fifth, next)); // the octave nearest to where the line goes
+    out[n - 1] = next > out[n - 2] ? next - 1 : next + 1;
+  }
+  return out;
+}
 
 /** E1 (28) … D♯2 (39): the root of the walking bass. */
 const bassRoot = (pc: number) => 28 + ((pc - 4 + 12) % 12);
@@ -254,8 +286,8 @@ export function renderSwing(spec: SwingSpec): { mix: Float32Array; rate: number;
   spec.chords.forEach((c, ci) => {
     const t0 = beat * beatMs;
     if (rock) {
-      // Rock bass: the root in eighth notes.
-      for (let e = 0; e < c.beats * 2; e++) add(mix, bassSound(rate, bassRoot(c.root)), at(t0 + e * 0.5 * beatMs), 0.3 * vb, len(beatMs * 0.42), rate);
+      // Rock bass: eighth notes, a figure of the chord's tones each bar (rockLine).
+      rockLine(c, spec.chords[(ci + 1) % spec.chords.length].root, ci).forEach((m, e) => add(mix, bassSound(rate, m), at(t0 + e * 0.5 * beatMs), 0.3 * vb, len(beatMs * 0.42), rate));
     } else
       // Walking bass, one note per beat.
       walkOf(c, spec.chords[(ci + 1) % spec.chords.length].root, ci).forEach((m, b) => add(mix, bassSound(rate, m), at(t0 + b * beatMs), 0.3 * vb, len(beatMs * 0.92), rate));
