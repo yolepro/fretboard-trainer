@@ -25,6 +25,7 @@ import { StudioBackground } from "@/src/components/StudioBackground";
 import { SheetButton, InfoNote, InfoScope, useInfoShown } from "@/src/components/ExerciseFrame";
 import { TheoryScreen } from "@/src/help/TheoryScreen";
 import { Tour } from "@/src/help/Tour";
+import { tourRef } from "@/src/help/tourTargets";
 import { hasTheory } from "@/src/help/theory";
 import { playClick, playNote, preloadClicks, preloadNotes, initAudio } from "@/src/audio/sampler";
 import { runSequence } from "@/src/audio/sequencer";
@@ -110,10 +111,6 @@ export default function FingeringScreen() {
   const [pickMode, setPickMode] = usePref<PickMode>("practice", "pickMode", "alternate", (m) => ["alternate", "sweep", "economy"].includes(m));
   const [speedStep, setSpeedStep] = usePref<number>("practice", "speedStep", 4, (n) => [2, 4, 8].includes(n));
   const [records, setRecords] = usePref<Record<string, number>>(SHARED, "records", {}, (r) => typeof r === "object" && !Array.isArray(r));
-  // The guided tour lights up these parts of the screen, one per bubble.
-  const tourHeader = useRef<View>(null);
-  const tourNeck = useRef<View>(null);
-  const tourBar = useRef<View>(null);
   const noCount = useRef(false); // the next start goes on without a count-in (speed trainer)
   const autoStart = useRef(false); // start again once the new tempo is set
   // Slow pace (default): a group of notes lasts 2 beats instead of 1, the BPM keeps a usual value.
@@ -676,7 +673,7 @@ export default function FingeringScreen() {
   const theoryOk = hasTheory(presetId);
   const onTitle = () => (theoryOk && !brokenOffsets ? setTheoryOpen(true) : setSheet("exercise"));
   const theoryI = theoryOk ? (
-    <Pressable testID="open-theory" onPress={() => setTheoryOpen(true)} hitSlop={8} accessibilityLabel={tr("Théorie")} style={styles.theoryI}>
+    <Pressable ref={tourRef("theory-i")} testID="open-theory" onPress={() => setTheoryOpen(true)} hitSlop={8} accessibilityLabel={tr("Théorie")} style={styles.theoryI}>
       <Text style={styles.theoryIText}>i</Text>
     </Pressable>
   ) : null;
@@ -865,14 +862,15 @@ export default function FingeringScreen() {
 
   // ---- The playback bar: loop, metronome, tempo (+ count-in), play ----
   const playbackBar = (
-    <View style={[styles.playbar, isLandscape && styles.playbarLandscape]} testID="playback-bar">
-      <Pressable testID="loop-toggle" onPress={() => setLoop(!loop)} style={({ pressed }) => [styles.barToggle, loop && styles.barToggleOn, pressed && styles.pressed]} accessibilityLabel={tr("Boucle")} accessibilityState={{ selected: loop }}>
+    <View ref={tourRef("playbar")} collapsable={false} style={[styles.playbar, isLandscape && styles.playbarLandscape]} testID="playback-bar">
+      <Pressable ref={tourRef("loop")} testID="loop-toggle" onPress={() => setLoop(!loop)} style={({ pressed }) => [styles.barToggle, loop && styles.barToggleOn, pressed && styles.pressed]} accessibilityLabel={tr("Boucle")} accessibilityState={{ selected: loop }}>
         <Repeat size={20} color={loop ? colors.onBrandTertiary : colors.onSurfaceTertiary} weight="bold" />
       </Pressable>
       <Pressable testID="metronome-toggle" onPress={() => setMetronome(!metronome)} style={({ pressed }) => [styles.barToggle, metronome && styles.barToggleOn, pressed && styles.pressed]} accessibilityLabel={tr("Métronome")} accessibilityState={{ selected: metronome }}>
         <Metronome size={20} color={metronome ? colors.onBrandTertiary : colors.onSurfaceTertiary} weight="bold" />
       </Pressable>
       <TempoButton
+        tour
         variant="bar"
         playbackInSheet={false}
         count={beat}
@@ -890,7 +888,7 @@ export default function FingeringScreen() {
         onMetronome={setMetronome}
         speed={{ on: speedOn, onToggle: setSpeedOn, step: speedStep, onStep: setSpeedStep, record: recordKey ? records[recordKey] ?? null : null }}
       />
-      <Pressable testID="fingering-play" onPress={togglePlay} style={({ pressed }) => [styles.playBig, pressed && styles.pressed, empty && styles.dim]} accessibilityLabel={playing ? tr("Stop") : tr("Jouer")}>
+      <Pressable ref={tourRef("play")} testID="fingering-play" onPress={togglePlay} style={({ pressed }) => [styles.playBig, pressed && styles.pressed, empty && styles.dim]} accessibilityLabel={playing ? tr("Stop") : tr("Jouer")}>
         {playing ? <Stop size={22} color={colors.onBrandPrimary} weight="fill" /> : <Play size={22} color={colors.onBrandPrimary} weight="fill" />}
       </Pressable>
     </View>
@@ -908,7 +906,7 @@ export default function FingeringScreen() {
       <StudioBackground />
       {isLandscape ? (
         // Landscape: one row aligned with the tab bar — exercise, key, scale, position… then tempo + play.
-        <View ref={tourHeader} collapsable={false} style={[styles.header, styles.headerLandscape, { paddingTop: insets.top + spacing.xs, paddingRight: LANDSCAPE_NAV_W + spacing.md }]}>
+        <View ref={tourRef("header")} collapsable={false} style={[styles.header, styles.headerLandscape, { paddingTop: insets.top + spacing.xs, paddingRight: LANDSCAPE_NAV_W + spacing.md }]}>
 <Pressable testID="back-to-library" onPress={backToLibrary} style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]} accessibilityLabel={tr("Exercices")} hitSlop={6}>
             <CaretLeft size={20} color={colors.onSurface} weight="bold" />
           </Pressable>
@@ -931,9 +929,10 @@ export default function FingeringScreen() {
             {infoContent}
           </View>
           {/* Landscape: no room under the score — this button opens the sheet with the description, the legend and the settings. */}
-          <SheetButton onPress={() => setSheet("exercise")} testID="fingering-info-btn" />
-          <View ref={tourBar} collapsable={false} style={styles.transportPill} testID="transport-pill">
+          <SheetButton tour onPress={() => setSheet("exercise")} testID="fingering-info-btn" />
+          <View ref={tourRef("playbar")} collapsable={false} style={styles.transportPill} testID="transport-pill">
             <TempoButton
+              tour
               count={beat}
               bpm={bpm}
               min={MIN_BPM}
@@ -948,13 +947,13 @@ export default function FingeringScreen() {
               onMetronome={setMetronome}
               speed={{ on: speedOn, onToggle: setSpeedOn, step: speedStep, onStep: setSpeedStep, record: recordKey ? records[recordKey] ?? null : null }}
             />
-            <Pressable testID="fingering-play" onPress={togglePlay} style={({ pressed }) => [styles.playRound, pressed && styles.pressed, empty && styles.dim]} accessibilityLabel={playing ? tr("Stop") : tr("Jouer")}>
+            <Pressable ref={tourRef("play")} testID="fingering-play" onPress={togglePlay} style={({ pressed }) => [styles.playRound, pressed && styles.pressed, empty && styles.dim]} accessibilityLabel={playing ? tr("Stop") : tr("Jouer")}>
               {playing ? <Stop size={20} color={colors.onBrandPrimary} weight="fill" /> : <Play size={20} color={colors.onBrandPrimary} weight="fill" />}
             </Pressable>
           </View>
         </View>
       ) : (
-        <View ref={tourHeader} collapsable={false} style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
+        <View ref={tourRef("header")} collapsable={false} style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
           <Pressable testID="back-to-library" onPress={backToLibrary} style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]} accessibilityLabel={tr("Exercices")} hitSlop={6}>
             <CaretLeft size={20} color={colors.onSurface} weight="bold" />
           </Pressable>
@@ -962,7 +961,7 @@ export default function FingeringScreen() {
           <Pressable testID="open-exercise" onPress={onTitle} style={({ pressed }) => [styles.headerText, pressed && styles.pressed]} accessibilityRole="button">
             <Text style={styles.kicker}>{modeLabel ? `${tr("S’exercer")} · ${modeLabel}` : tr("S’exercer")}</Text>
             {/* Gammes brisées: the title is a button (the motif is chosen there). */}
-            <View style={[styles.titleRow, brokenOffsets && styles.titleButton]}>
+            <View ref={tourRef("title")} collapsable={false} style={[styles.titleRow, brokenOffsets && styles.titleButton]}>
               <Text style={[styles.title, brokenOffsets && styles.titleInButton]} testID="fingering-title" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
                 {exerciseTitle}
               </Text>
@@ -976,7 +975,7 @@ export default function FingeringScreen() {
 
       {!isLandscape ? <PillRow testID="fingering-pills">{pills}</PillRow> : null}
 
-      <View ref={tourNeck} collapsable={false}>
+      <View ref={tourRef("neck")} collapsable={false}>
         <Fretboard
           fretScale={fretScale}
           rowH={rowH}
@@ -992,7 +991,7 @@ export default function FingeringScreen() {
           labels={fingerLabels}
           onNotePress={onNotePress}
         />
-        {arrows ? <NeckArrows label={positionBadge} onPrev={() => stepBy(-1)} onNext={() => stepBy(1)} hasPrev={hasPrev} hasNext={hasNext} testID="fingering-position-arrows" /> : null}
+        {arrows ? <NeckArrows label={positionBadge} onPrev={() => stepBy(-1)} onNext={() => stepBy(1)} hasPrev={hasPrev} hasNext={hasNext} testID="fingering-position-arrows" tour /> : null}
       </View>
 
       {showScore ? <Score layout={layout} activeIndex={stepIdx} onNotePress={tapNote} testID="fingering-score" /> : null}
@@ -1012,7 +1011,7 @@ export default function FingeringScreen() {
       ) : null}
 
       {!isLandscape ? (
-        <View ref={tourBar} collapsable={false} style={[styles.bottom, { paddingBottom: bottomChrome + spacing.sm }]}>
+        <View collapsable={false} style={[styles.bottom, { paddingBottom: bottomChrome + spacing.sm }]}>
           <View style={styles.bottomRow} testID="fingering-info">
             {infoContent}
           </View>
@@ -1064,7 +1063,7 @@ export default function FingeringScreen() {
         {displaySheet}
       </Sheet>
       <TheoryScreen id={theoryOpen ? presetId : null} onClose={() => setTheoryOpen(false)} onStart={() => undefined} />
-      {view === "exercise" ? <Tour targets={{ header: tourHeader, neck: tourNeck, bar: tourBar }} /> : null}
+      {view === "exercise" ? <Tour /> : null}
     </View>
     </InfoScope>
   );

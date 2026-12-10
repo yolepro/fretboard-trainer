@@ -26,6 +26,7 @@ import { TheoryScreen } from "@/src/help/TheoryScreen";
 import { hasTheory } from "@/src/help/theory";
 import { SHARED, usePref } from "@/src/prefs";
 import { fonts, makeStyles, spacing, useTheme } from "@/src/theme";
+import { tourRef } from "@/src/help/tourTargets";
 import { tr } from "@/src/i18n";
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -46,11 +47,11 @@ export function InfoScope({ children }: { children: ReactNode }) {
  * Landscape: the button that opens the exercise's sheet (its description and its settings) — ringed in orange like
  * the other buttons of the bar. (The « i » that showed / hid the comments is gone: Réglages › Explications à l’écran.)
  */
-export function SheetButton({ onPress, testID }: { onPress: () => void; testID: string }) {
+export function SheetButton({ onPress, testID, tour }: { onPress: () => void; testID: string; tour?: boolean }) {
   const styles = useStyles();
   const { colors } = useTheme();
   return (
-    <Pressable testID={testID} onPress={onPress} style={({ pressed }) => [styles.infoLand, pressed && styles.pressed]} accessibilityLabel={tr("Réglages de l’exercice")} hitSlop={6}>
+    <Pressable ref={tour ? tourRef("sheet-btn") : undefined} testID={testID} onPress={onPress} style={({ pressed }) => [styles.infoLand, pressed && styles.pressed]} accessibilityLabel={tr("Réglages de l’exercice")} hitSlop={6}>
       <SlidersHorizontal size={20} color={colors.brandPrimary} weight="bold" />
     </Pressable>
   );

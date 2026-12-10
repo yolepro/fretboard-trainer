@@ -2,33 +2,35 @@
  * The guided tour (aide): 7 bubbles over the first exercise opened after the welcome screens (SHARED « tourPending »),
  * or again from Réglages › Aide.
  *
- * Each step first lights up the part of the screen it explains — the dimmed screen opens on it and an orange ring
- * pulses around it — then its bubble shows, by that part and pointing at it. The parts are measured on the screen
- * (`targets`: the header, the neck, the play bar); the tab bar is computed. The landscape step first asks to turn the
- * phone (a phone that turns) and only goes on once it is turned. « Passer le tour » at any time.
+ * Each step first lights up the part of the screen it explains — the dimmed screen opens on it, framed in orange — and
+ * the very buttons it is about blink twice, as if pressed; then its bubble shows, by that part and pointing at it. The
+ * parts are the views the screens mark with tourRef (tourTargets), measured when the step comes; a step whose part is
+ * not on this screen (the backing: no Rythmique button here) shows its bubble in the middle. The landscape step first
+ * asks to turn the phone (a phone that turns) and only goes on once it is turned. « Passer le tour » at any time.
  */
-import React, { useEffect, useRef, useState, type RefObject } from "react";
-import { Animated, Easing, Image, Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Animated, Easing, Image, Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
+import { tourNode, type TourTarget } from "@/src/help/tourTargets";
 import { tr } from "@/src/i18n";
 import { SHARED, usePref } from "@/src/prefs";
 import { fonts, makeStyles, spacing, useTheme } from "@/src/theme";
 
-type Target = "header" | "neck" | "bar";
-type Where = Target | "tabs";
-type Step = { where: Where; title: string; body: string[]; rotate?: boolean };
+/** `lit`: the part opened in the dim (all of them, framed together); `blink`: the buttons that blink in it. */
+type Step = { lit: TourTarget[]; blink: TourTarget[]; title: string; body: string[]; rotate?: boolean };
 type Rect = { x: number; y: number; w: number; h: number };
 
 const steps = (): Step[] => [
   {
-    where: "header",
+    lit: ["title"],
+    blink: ["theory-i"],
     title: tr("La théorie, d’un geste"),
     body: [tr("Touche le titre ou son petit i : ce que tu travailles, la théorie qui va avec, et comment t’y prendre.")],
   },
   {
-    where: "neck",
+    lit: ["neck"],
+    blink: ["pos-prev", "pos-next"],
     title: tr("Les positions"),
     body: [
       tr("À quoi ça sert : une gamme couvre tout le manche. On l’apprend par zones de 4 à 5 cases, où la main ne bouge pas : un doigt par case. Il en faut 5 pour couvrir le manche."),
@@ -37,13 +39,15 @@ const steps = (): Step[] => [
     ],
   },
   {
-    where: "header",
+    lit: ["header"],
+    blink: ["sheet-btn"],
     rotate: true,
     title: tr("Le mode paysage"),
     body: [tr("En paysage, le manche s’affiche presque entier avec la partition dessous : idéal pour jouer guitare en main. Tout se commande depuis le haut : tonalité, tempo, lecture. Le bouton aux curseurs ouvre la fiche de l’exercice et ses réglages.")],
   },
   {
-    where: "bar",
+    lit: ["tempo"],
+    blink: ["tempo"],
     title: tr("Tempo, décompte, métronome"),
     body: [
       tr("Touche le tempo pour l’ouvrir :"),
@@ -54,7 +58,8 @@ const steps = (): Step[] => [
     ],
   },
   {
-    where: "bar",
+    lit: [],
+    blink: [],
     title: tr("L’accompagnement"),
     body: [
       tr("Dans les exercices d’harmonie et d’impro, le bouton Rythmique choisit qui joue avec toi :"),
@@ -65,12 +70,14 @@ const steps = (): Step[] => [
     ],
   },
   {
-    where: "bar",
+    lit: ["playbar"],
+    blink: ["loop", "play"],
     title: tr("Lecture et boucle"),
     body: [tr("Le gros bouton lance et arrête. La boucle rejoue l’exercice sans fin : idéal pour travailler en continu."), tr("L’exercice se souvient de tes derniers choix : tempo, position, rythmique.")],
   },
   {
-    where: "tabs",
+    lit: ["tab-settings"],
+    blink: ["tab-settings"],
     title: tr("Tout se règle une fois, dans Réglages"),
     body: [
       tr("Exercices · la tonalité de travail, le tempo et la rythmique de départ, le métronome au départ, le décompte, le sens du médiator, les explications sous le manche."),
@@ -85,11 +92,12 @@ const steps = (): Step[] => [
 const PAD = 6; // room around the lit part
 const BUBBLE_ROOM = 190; // under this, the bubble does not fit above / below the lit part: it goes in the middle
 
-export function Tour({ targets }: { targets: Partial<Record<Target, RefObject<View | null>>> }) {
+export function Tour() {
   const [pending, setPending] = usePref(SHARED, "tourPending", false);
   const [k, setK] = useState(0);
   const [ready, setReady] = useState(false); // the welcome screens' modal is gone (two modals at once fail on iOS)
   const [rect, setRect] = useState<Rect | null>(null);
+  const [blinks, setBlinks] = useState<Rect[]>([]);
   const [shown, setShown] = useState(false); // the bubble (after the lighting up)
   const styles = useStyles();
   const { colors } = useTheme();
@@ -106,6 +114,7 @@ export function Tour({ targets }: { targets: Partial<Record<Target, RefObject<Vi
   const aw = useRef(new Animated.Value(width)).current;
   const ah = useRef(new Animated.Value(height)).current;
   const glow = useRef(new Animated.Value(0)).current;
+  const blink = useRef(new Animated.Value(0)).current;
   const bubbleA = useRef(new Animated.Value(0)).current;
   const spin = useRef(new Animated.Value(0)).current;
   const wasLandscape = useRef(landscape);
@@ -125,21 +134,24 @@ export function Tour({ targets }: { targets: Partial<Record<Target, RefObject<Vi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pending]);
 
-  const measure = (where: Where, done: (r: Rect) => void) => {
-    if (where === "tabs") {
-      // The tab bar: at the bottom in portrait, floating at the top right in landscape (AppTabBar).
-      if (landscape) done({ x: width - insets.right - LANDSCAPE_NAV_W, y: insets.top + spacing.xs, w: LANDSCAPE_NAV_W - spacing.md, h: 48 });
-      else {
-        const h = (Platform.OS === "web" ? 64 : 49) + insets.bottom;
-        done({ x: 0, y: height - h, w: width, h });
-      }
-      return;
-    }
-    const node = targets[where]?.current;
-    const fallback = () =>
-      done(where === "header" ? { x: 0, y: insets.top, w: width, h: 64 } : where === "bar" ? { x: 0, y: height - 140, w: width, h: 140 } : { x: 0, y: height * 0.3, w: width, h: height * 0.3 });
-    if (!node) return fallback();
-    node.measureInWindow((x, y, w, h) => (w > 0 && h > 0 ? done({ x, y, w, h }) : fallback()));
+  /** The window rects of these parts (those on this screen), all together. */
+  const measure = (names: TourTarget[], done: (rs: Rect[]) => void) => {
+    const nodes = names.map((n) => tourNode(n)).filter((n): n is View => !!n);
+    if (!nodes.length) return done([]);
+    const rs: Rect[] = [];
+    let left = nodes.length;
+    nodes.forEach((node) =>
+      node.measureInWindow((x, y, w, h) => {
+        if (w > 0 && h > 0) rs.push({ x, y, w, h });
+        if (--left === 0) done(rs);
+      }),
+    );
+  };
+  const union = (rs: Rect[]): Rect | null => {
+    if (!rs.length) return null;
+    const x = Math.min(...rs.map((r) => r.x));
+    const y = Math.min(...rs.map((r) => r.y));
+    return { x, y, w: Math.max(...rs.map((r) => r.x + r.w)) - x, h: Math.max(...rs.map((r) => r.y + r.h)) - y };
   };
 
   // Each step: measure its part, light it up (the dim opens on it, the ring pulses), then show the bubble.
@@ -148,6 +160,8 @@ export function Tour({ targets }: { targets: Partial<Record<Target, RefObject<Vi
     setShown(false);
     bubbleA.setValue(0);
     glow.setValue(0);
+    blink.setValue(0);
+    setBlinks([]);
     if (turn) {
       setRect(null);
       return;
@@ -155,22 +169,29 @@ export function Tour({ targets }: { targets: Partial<Record<Target, RefObject<Vi
     let alive = true;
     const turned = wasLandscape.current !== landscape;
     wasLandscape.current = landscape;
-    const go = (r: Rect) => {
+    const go = (litRects: Rect[], blinkRects: Rect[]) => {
       if (!alive) return;
-      const x = Math.max(0, r.x - PAD);
-      const y = Math.max(0, r.y - PAD);
-      const lit = { x, y, w: Math.min(width - x, r.w + 2 * PAD), h: Math.min(height - y, r.h + 2 * PAD) };
-      setRect(lit);
+      const r = union(litRects);
+      // Nothing to light on this screen: the dim closes on the middle, the bubble goes there.
+      const x = r ? Math.max(0, r.x - PAD) : width / 2;
+      const y = r ? Math.max(0, r.y - PAD) : height / 2;
+      const lit = r ? { x, y, w: Math.min(width - x, r.w + 2 * PAD), h: Math.min(height - y, r.h + 2 * PAD) } : { x, y, w: 0, h: 0 };
+      setRect(r ? lit : null);
+      setBlinks(blinkRects);
       const move = (v: typeof ax, to: number) => Animated.timing(v, { toValue: to, duration: 340, easing: Easing.out(Easing.cubic), useNativeDriver: false });
-      const pulse = (to: number) => Animated.timing(glow, { toValue: to, duration: 170, useNativeDriver: false });
-      Animated.sequence([Animated.parallel([move(ax, lit.x), move(ay, lit.y), move(aw, lit.w), move(ah, lit.h), pulse(1)]), pulse(0.35), pulse(1)]).start(() => {
+      const flash = (to: number) => Animated.timing(blink, { toValue: to, duration: 160, easing: Easing.inOut(Easing.quad), useNativeDriver: false });
+      // The frame comes, then the buttons blink twice (on, off, on, off), as if pressed.
+      Animated.sequence([
+        Animated.parallel([move(ax, lit.x), move(ay, lit.y), move(aw, lit.w), move(ah, lit.h), Animated.timing(glow, { toValue: r ? 1 : 0, duration: 340, useNativeDriver: false })]),
+        ...(blinkRects.length ? [flash(1), flash(0), Animated.delay(60), flash(1), flash(0)] : []),
+      ]).start(() => {
         if (!alive) return;
         setShown(true);
         Animated.timing(bubbleA, { toValue: 1, duration: 200, useNativeDriver: true }).start();
       });
     };
     // After a turn, the screen lays itself out again first.
-    const t = setTimeout(() => measure(s.where, go), turned ? 420 : 80);
+    const t = setTimeout(() => measure(s.lit, (litRects) => measure(s.blink, (blinkRects) => go(litRects, blinkRects))), turned ? 420 : 80);
     return () => {
       alive = false;
       clearTimeout(t);
@@ -254,6 +275,28 @@ export function Tour({ targets }: { targets: Partial<Record<Target, RefObject<Vi
             <Animated.View style={[styles.dimPart, { backgroundColor: dim, left: 0, top: ay, height: ah, width: ax }]} />
             <Animated.View style={[styles.dimPart, { backgroundColor: dim, left: rightLeft, right: 0, top: ay, height: ah }]} />
             <Animated.View pointerEvents="none" style={[styles.ring, { borderColor: colors.brandPrimary, shadowColor: colors.brandPrimary, left: ax, top: ay, width: aw, height: ah, opacity: glow }]} />
+            {/* The buttons the step is about: lit and grown a little, twice. */}
+            {blinks.map((b, i) => (
+              <Animated.View
+                key={i}
+                pointerEvents="none"
+                style={[
+                  styles.blink,
+                  {
+                    left: b.x - 3,
+                    top: b.y - 3,
+                    width: b.w + 6,
+                    height: b.h + 6,
+                    borderRadius: Math.min(b.h + 6, b.w + 6) / 2,
+                    borderColor: colors.brandPrimary,
+                    backgroundColor: colors.brandPrimary + "59",
+                    shadowColor: colors.brandPrimary,
+                    opacity: blink,
+                    transform: [{ scale: blink.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) }],
+                  },
+                ]}
+              />
+            ))}
             {shown ? (
               <Animated.View
                 style={[
@@ -306,6 +349,7 @@ const useStyles = makeStyles(() => ({
   full: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0 },
   turn: { alignItems: "center", justifyContent: "center", padding: spacing.xl, gap: spacing.lg },
   dimPart: { position: "absolute" },
+  blink: { position: "absolute", borderWidth: 2.5, shadowOpacity: 1, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } },
   ring: { position: "absolute", borderWidth: 2.5, borderRadius: 14, shadowOpacity: 0.9, shadowRadius: 12, shadowOffset: { width: 0, height: 0 } },
   bubble: { position: "absolute", borderRadius: 20, backgroundColor: "#F4F4F5", padding: 18, paddingBottom: 12, gap: 8 },
   arrow: { position: "absolute", width: 16, height: 16, backgroundColor: "#F4F4F5", transform: [{ rotate: "45deg" }] },

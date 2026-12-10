@@ -73,7 +73,7 @@ export function Onboarding() {
       <Text style={styles.h1}>{tr("Bienvenue dans FretStudio")}</Text>
       <Text style={styles.lead}>{tr("Connais ton manche par cœur : notes, gammes, accords, avec le son et la partition.")}</Text>
       <Text style={styles.label}>{tr("En 4 écrans")}</Text>
-      {[tr("Les couleurs du manche"), tr("Comprendre, jouer, te mesurer"), tr("Ta tonalité, et c’est parti")].map((s, k) => (
+      {[tr("Comprendre, jouer, te mesurer"), tr("Les couleurs du manche"), tr("Ta tonalité, et c’est parti")].map((s, k) => (
         <View key={k} style={styles.listRow}>
           <View style={styles.num}>
             <Text style={styles.numText}>{k + 1}</Text>
@@ -83,17 +83,6 @@ export function Onboarding() {
       ))}
     </View>,
     <View key="1" style={styles.page}>
-      <Text style={styles.h1}>{tr("Le manche parle en couleurs")}</Text>
-      <Text style={styles.lead}>{tr("Partout dans l’appli, chaque note porte la couleur de son rôle dans l’accord ou la gamme.")}</Text>
-      <View style={styles.roles}>
-        {role(colors.degreeRoot, "1", tr("la tonique, le point de départ"))}
-        {role(colors.degree3rd, "3", tr("la tierce : majeur ou mineur"))}
-        {role(colors.degree5th, "5", tr("la quinte, la solidité"))}
-        {role(colors.degree7th, "7", tr("la septième, la couleur"))}
-      </View>
-      <Text style={styles.note}>{tr("En gris, les autres notes de la gamme (2, 4, 6 — ou 9, 11, 13 sur un accord). Noms des notes ou degrés : à toi de choisir dans Réglages.")}</Text>
-    </View>,
-    <View key="2" style={styles.page}>
       <Text style={styles.h1}>{tr("Trois façons d’avancer")}</Text>
       <Text style={styles.lead}>{tr("Un onglet pour chacune, en bas de l’écran.")}</Text>
       {tab(<Compass size={22} color={colors.brandPrimary} weight="bold" />, tr("Explorer · comprendre"), tr("Formes d’accords, gammes, arpèges et harmonie, sur tout le manche."))}
@@ -105,6 +94,17 @@ export function Onboarding() {
         </View>
         <Text style={styles.tipText}>{tr("Dans chaque exercice, touche le titre (ou son i) pour lire la théorie. Un tour guidé t’attend au premier exercice.")}</Text>
       </View>
+    </View>,
+    <View key="2" style={styles.page}>
+      <Text style={styles.h1}>{tr("Le manche parle en couleurs")}</Text>
+      <Text style={styles.lead}>{tr("Partout dans l’appli, chaque note porte la couleur de son rôle dans l’accord ou la gamme.")}</Text>
+      <View style={styles.roles}>
+        {role(colors.degreeRoot, "1", tr("la tonique, le point de départ"))}
+        {role(colors.degree3rd, "3", tr("la tierce : majeur ou mineur"))}
+        {role(colors.degree5th, "5", tr("la quinte, la solidité"))}
+        {role(colors.degree7th, "7", tr("la septième, la couleur"))}
+      </View>
+      <Text style={styles.note}>{tr("En gris, les autres notes de la gamme (2, 4, 6 — ou 9, 11, 13 sur un accord). Noms des notes ou degrés : à toi de choisir dans Réglages.")}</Text>
     </View>,
     <View key="3" style={styles.page}>
       <Text style={styles.h1}>{tr("Ta tonalité de travail")}</Text>

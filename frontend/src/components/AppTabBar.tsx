@@ -7,6 +7,7 @@ import { useRouter } from "expo-router";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { currentGuard, resetTab } from "@/src/tabNav";
 import { tr } from "@/src/i18n";
+import { tourRef } from "@/src/help/tourTargets";
 
 /** Width taken by the landscape navigation at the top right: headers keep this much room on their right. */
 export const LANDSCAPE_NAV_W = 5 * 40 + 4 * 4 + 2 * 4 + spacing.md; // 5 tabs: Accueil, Explorer, S’exercer, Défis, Réglages
@@ -51,7 +52,7 @@ export function AppTabBar({ state, descriptors, navigation }: BottomTabBarProps)
       });
     };
     const icon = options.tabBarIcon?.({ focused, color, size: landscape ? 20 : 24 });
-    return { key: route.key, label, color, focused, onPress, icon, testID: options.tabBarButtonTestID };
+    return { key: route.key, name: route.name, label, color, focused, onPress, icon, testID: options.tabBarButtonTestID };
   });
 
   const resume = () => {
@@ -89,6 +90,7 @@ export function AppTabBar({ state, descriptors, navigation }: BottomTabBarProps)
           {items.map((it) => (
             <Pressable
               key={it.key}
+              ref={it.name === "settings" ? tourRef("tab-settings") : undefined}
               testID={it.testID}
               onPress={it.onPress}
               accessibilityRole="tab"
@@ -112,6 +114,7 @@ export function AppTabBar({ state, descriptors, navigation }: BottomTabBarProps)
       {items.map((it) => (
         <Pressable
           key={it.key}
+          ref={it.name === "settings" ? tourRef("tab-settings") : undefined}
           testID={it.testID}
           onPress={it.onPress}
           accessibilityRole="tab"

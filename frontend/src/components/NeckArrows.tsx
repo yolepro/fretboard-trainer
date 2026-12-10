@@ -2,6 +2,7 @@ import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { CaretLeft, CaretRight } from "phosphor-react-native";
 
+import { tourRef } from "@/src/help/tourTargets";
 import { tr } from "@/src/i18n";
 import { fonts, makeStyles } from "@/src/theme";
 
@@ -17,6 +18,7 @@ export function NeckArrows({
   all,
   hasPrev = true,
   hasNext = true,
+  tour = false,
 }: {
   label: string;
   onPrev: () => void;
@@ -27,6 +29,8 @@ export function NeckArrows({
   /** At an end of the neck there is no arrow (it would only hide a note). */
   hasPrev?: boolean;
   hasNext?: boolean;
+  /** The guided tour lights up these arrows (one screen at a time marks them). */
+  tour?: boolean;
 }) {
   const styles = useStyles();
   return (
@@ -53,10 +57,10 @@ export function NeckArrows({
       ) : null}
       {all?.on ? null : (
       <>
-      {hasPrev ? <Pressable testID={`${testID}-prev`} onPress={onPrev} hitSlop={8} style={({ pressed }) => [styles.arrow, styles.left, pressed && styles.pressed]} accessibilityLabel={tr("Position précédente")}>
+      {hasPrev ? <Pressable ref={tour ? tourRef("pos-prev") : undefined} testID={`${testID}-prev`} onPress={onPrev} hitSlop={8} style={({ pressed }) => [styles.arrow, styles.left, pressed && styles.pressed]} accessibilityLabel={tr("Position précédente")}>
         <CaretLeft size={20} color="#FFFFFF" weight="bold" />
       </Pressable> : null}
-      {hasNext ? <Pressable testID={`${testID}-next`} onPress={onNext} hitSlop={8} style={({ pressed }) => [styles.arrow, styles.right, pressed && styles.pressed]} accessibilityLabel={tr("Position suivante")}>
+      {hasNext ? <Pressable ref={tour ? tourRef("pos-next") : undefined} testID={`${testID}-next`} onPress={onNext} hitSlop={8} style={({ pressed }) => [styles.arrow, styles.right, pressed && styles.pressed]} accessibilityLabel={tr("Position suivante")}>
         <CaretRight size={20} color="#FFFFFF" weight="bold" />
       </Pressable> : null}
       </>
