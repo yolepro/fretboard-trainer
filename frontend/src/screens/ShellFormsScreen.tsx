@@ -127,21 +127,10 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
     initAudio();
     playChordNotes(chordOnce(shellOf(q, bass).notes.map((n) => n.midi), settings.chordStyle).hits, settings.volume * 0.85);
   };
-  // As in Les gammes: arrows on the neck go from one shape to the next — ∆7 on E, on A, then m7, 7, ø (round).
-  const shapes = SHELL_QUALITIES.flatMap((q) => BASSES.map((b) => ({ q: q.id, b: b.id, bassName: b.name })));
-  const shapeAt = Math.max(0, shapes.findIndex((x) => x.q === quality && x.b === bass));
-  const goShape = (d: number) => {
-    const x = shapes[(shapeAt + d + shapes.length) % shapes.length];
-    stop();
-    setBass(x.b);
-    setQuality(x.q);
-    resumeWebAudio();
-    initAudio();
-    playChordNotes(chordOnce(shellOf(x.q, x.b).notes.map((n) => n.midi), settings.chordStyle).hits, settings.volume * 0.85);
-  };
-  const shapeArrows = (
-    <NeckArrows label={`${chordName(quality)} · ${tr(shapes[shapeAt].bassName)} · ${shapeAt + 1}/${shapes.length}`} onPrev={() => goShape(-1)} onNext={() => goShape(1)} testID="shells-arrows" />
-  );
+  // As in Les gammes: arrows on the neck go through the 4 colours (∆7, m7, 7, ø) on the chosen bass string (round).
+  const qAt = Math.max(0, SHELL_QUALITIES.findIndex((q) => q.id === quality));
+  const goShape = (d: number) => playOne(SHELL_QUALITIES[(qAt + d + SHELL_QUALITIES.length) % SHELL_QUALITIES.length].id);
+  const shapeArrows = <NeckArrows label={`${chordName(quality)} · ${qAt + 1}/${SHELL_QUALITIES.length}`} onPrev={() => goShape(-1)} onNext={() => goShape(1)} testID="shells-arrows" />;
   const onNotePress = (midi: number) => {
     resumeWebAudio();
     playNote(midi, settings.volume);
@@ -149,13 +138,6 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
 
   // ---------- pieces ----------
   const keyPill = <Pill testID="pill-key" label={nameOf(rootPc)} accent onPress={() => setKeyOpen(true)} />;
-  const qualityChips = (
-    <ChipRow testID="shells-quality">
-      {SHELL_QUALITIES.map((q) => (
-        <Chip key={q.id} testID={`shells-q-${q.id}`} label={chordName(q.id)} selected={quality === q.id} onPress={() => playOne(q.id)} />
-      ))}
-    </ChipRow>
-  );
   const bassChips = (
     <ChipRow testID="shells-bass">
       {BASSES.map((b) => (
@@ -242,7 +224,6 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
               {fretboard(fitScale(leftW, 15), 26)}
               {shapeArrows}
             </View>
-            <View style={styles.bleed}>{qualityChips}</View>
             <View style={styles.bleed}>{bassChips}</View>
           </ScrollView>
           <ScrollView style={{ width: sideW }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
@@ -267,7 +248,6 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
       <PillRow testID="shells-pills">{keyPill}</PillRow>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <InfoNote style={styles.muted}>{tr("Le squelette d’un accord : la fondamentale à la basse, la 3ce et la 7e. Deux formes à connaître par type d’accord.")}</InfoNote>
-        <View style={styles.bleed}>{qualityChips}</View>
         <View style={styles.bleed}>{bassChips}</View>
         <View style={styles.bleed}>
           {fretboard(1, 34)}

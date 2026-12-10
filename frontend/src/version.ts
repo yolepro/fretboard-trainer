@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.109.1 — Shell voicings (Explorer) : les puces C∆7, Cm7, C7, Cø sont retirées (en doublon avec les flèches) ; les flèches du manche parcourent les 4 couleurs sur la corde de basse choisie
 // 1.109.0 — Accords ouverts, barrés, power chords, CAGED et Shell voicings (Explorer) : on passe d’une forme à l’autre avec les flèches sur le manche et la pastille du haut, comme dans Les gammes. Arpèges à 4 sons, Enchaînement d’arpèges, Triade en octaves : la pastille de tonalité dit « G∆7 » (plus « G∆7 · Majeur 7 »). Gammes brisées « Perso » : les cases sont vides jusqu’à ce qu’on tape le motif (le premier motif joue en attendant). Impro, en paysage : « Tout le manche » montre la gamme et les cibles sur tout le manche
 // 1.108.2 — Tour guidé, bulle « Le mode paysage » : plus de cadre ni de bouton qui clignote, l’écran paysage est montré en entier (sans voile) avec la bulle au centre
 // 1.108.1 — Tour guidé : en passant sur Impro, le tour reprend à la bulle « Accompagnement » au lieu de recommencer au début, et le bouton Rythmique s’allume
@@ -259,4 +260,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.109.0";
+export const APP_VERSION = "1.109.1";
