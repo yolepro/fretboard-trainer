@@ -428,8 +428,8 @@ export default function FingeringScreen() {
 
   // iPhone / Android: the whole sequence is mixed ahead into one sound file (render.ts) — the rhythm no longer depends on
   // the JavaScript thread. It is mixed while nothing plays, a moment after each change, so Play starts at once.
-  const renderSpec = (skipCount = false, base = 0): RenderSpec => ({
-    midis: sequence.slice(base).map((st) => st.midi),
+  const renderSpec = (skipCount = false): RenderSpec => ({
+    midis: sequence.map((st) => st.midi),
     noteMs: 60000 / bpm / pulse.notesPerPulse,
     beatMs: 60000 / bpm,
     beats: skipCount ? 0 : countBeats,
@@ -437,7 +437,6 @@ export default function FingeringScreen() {
     loop: loop && !speedOn,
     volume: settings.volume,
     metronome: metronome ? { barPulses: pulse.barPulses, volume: settings.volume * 0.8 } : null,
-    from: base,
   });
   useEffect(() => {
     if (!renderedPlayback || playing || !sequence.length) return;
@@ -494,14 +493,20 @@ export default function FingeringScreen() {
       };
       setPlaying(true);
       // The screen follows the sound itself (its position in the file), not a separate timer.
-      playRendered(renderSpec(skip, base), {
-        onBeat: (bt) => setBeat(((countOffset + bt) % pulse.barPulses) + 1),
-        onNote: (n) => {
-          setBeat(null);
-          showStep(n, true);
+      // A resume plays the same mixed file (count-in skipped) from the note it resumes on: a seek, nothing to mix.
+      const spec = renderSpec(skip);
+      playRendered(
+        spec,
+        {
+          onBeat: (bt) => setBeat(((countOffset + bt) % pulse.barPulses) + 1),
+          onNote: (n) => {
+            setBeat(null);
+            showStep(n, true);
+          },
+          onEnd: finish,
         },
-        onEnd: finish,
-      }).then((h) => {
+        spec.beats * spec.beatMs + base * spec.noteMs,
+      ).then((h) => {
         if (cancelled) {
           h?.stop();
           return;

@@ -343,7 +343,7 @@ export type RenderView = {
  * since a report can only arrive late. Resolves with a stop function, or null when the file could not be loaded
  * (the caller falls back to the live sampler).
  */
-export async function playRendered(spec: RenderSpec, view: RenderView): Promise<{ stop: () => void } | null> {
+export async function playRendered(spec: RenderSpec, view: RenderView, startMs = 0): Promise<{ stop: () => void } | null> {
   if (!renderedPlayback) return null;
   initAudio();
   current?.();
@@ -452,8 +452,17 @@ export async function playRendered(spec: RenderSpec, view: RenderView): Promise<
   const stop = () => stopSound();
   current = stopSound;
   player.volume = 1;
+  // A resume: the same file (already mixed), from the note it resumes on.
+  if (startMs > 0) {
+    try {
+      await player.seekTo(startMs / 1000);
+    } catch {
+      // plays from the start
+    }
+  }
+  if (stopped) return { stop };
   player.play();
-  anchor = Date.now() + START_LATENCY_GUESS;
+  anchor = Date.now() + START_LATENCY_GUESS - startMs;
   raf = requestAnimationFrame(frame);
   return { stop };
 }
