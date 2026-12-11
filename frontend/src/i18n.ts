@@ -317,6 +317,7 @@ const EN: Record<string, string> = {
   "sur la corde {s} ({l})": "on string {s} ({l})",
   "C’est ça !": "That’s it!",
   "Résultats": "Results",
+  "aucune dans la penta": "none in the pentatonic",
   "Le mode à jouer : {s}. Sa note caractéristique, la {c}, est celle à faire entendre.": "The mode to play: {s}. Its characteristic note, the {c}, is the one to bring out.",
   "La pentatonique associée : {p} — 5 notes, aucune à éviter.": "The matching pentatonic: {p} — 5 notes, none to avoid.",
   "So What (dorien)": "So What (Dorian)",

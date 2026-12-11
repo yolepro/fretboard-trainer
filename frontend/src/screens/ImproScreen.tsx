@@ -28,7 +28,7 @@ import {
   modesFor,
   modesShareParent,
   scaleIn,
-  targetsOf,
+  targetsIn,
   type ImproChord,
   type ImproScaleMode,
   type ImproTargets,
@@ -279,7 +279,8 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   const settingsLabel = [mode === "chord" && !prog.modal ? tr("Gamme par accord") : modeLabel(mode), targets === "arp" ? tr("Arpège") : tr("Notes guides"), tr("{n} mes.", { n: bars })].join(" · ");
   const settingsPill = <Pill testID="pill-impro-settings" label={settingsLabel} onPress={() => setSheet("settings")} />;
   const targetText = (c: ImproChord) => {
-    const t = targetsOf(c, targets);
+    const t = targetsIn(c, targets, mode);
+    if (!t.size) return <Text style={styles.small}>{tr("aucune dans la penta")}</Text>;
     return [...t.entries()].map(([pc, role]) => (
       <Text key={pc} style={{ color: colors[ROLE_COLOR[role]] }}>
         {nameOf(pc)} <Text style={styles.small}>({degreeOver(c, pc)})</Text>

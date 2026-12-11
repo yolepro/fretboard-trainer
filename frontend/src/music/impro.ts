@@ -115,6 +115,16 @@ export function targetsOf(c: ImproChord, t: ImproTargets): Map<number, DegreeKey
   return m;
 }
 
+/**
+ * The targets shown in a mode: with the pentatonics, only the chord tones the pentatonic holds (over F∆7 in A minor
+ * penta: A, C, E — not F); otherwise all of them (a parent scale still shows a target outside it, see the top).
+ */
+export function targetsIn(c: ImproChord, t: ImproTargets, mode: ImproScaleMode): Map<number, DegreeKey> {
+  const all = targetsOf(c, t);
+  if (mode !== "penta") return all;
+  return new Map([...all].filter(([pc]) => c.penta.pcs.includes(pc)));
+}
+
 /** A note's name over a chord: its degree for a chord tone, its tension otherwise (9, ♯11, ♭13…). */
 export function degreeOver(c: ImproChord, pc: number): string {
   const i = pcOf(pc - c.root);
@@ -168,9 +178,9 @@ export type ImproCell = {
 export function improCells(cur: ImproChord, next: ImproChord | null, o: { mode: ImproScaleMode; targets: ImproTargets; lo: number; hi: number }): ImproCell[] {
   const scaleOf = (c: ImproChord) => new Set(scaleIn(c, o.mode).pcs);
   const curScale = scaleOf(cur);
-  const curT = targetsOf(cur, o.targets);
+  const curT = targetsIn(cur, o.targets, o.mode);
   const nextScale = next ? scaleOf(next) : null;
-  const nextT = next ? targetsOf(next, o.targets) : null;
+  const nextT = next ? targetsIn(next, o.targets, o.mode) : null;
   const avoid = o.mode === "chord" ? avoidNotes(cur, cur.scale.pcs) : new Set<number>();
   const tonicPc = scaleIn(cur, o.mode).root;
   const out: ImproCell[] = [];
