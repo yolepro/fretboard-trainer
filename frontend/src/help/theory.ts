@@ -256,6 +256,7 @@ export const THEORY: Record<string, TheoryPage> = {
           { fr: "Cerclée de blanc : la note de départ de la gamme (du mode, de la penta ou de la gamme parente).", en: "Ringed in white: the scale’s starting note (of the mode, the pentatonic or the parent scale)." },
           { fr: "En rouge : les notes à éviter en appui, un demi-ton au-dessus d’une note de l’accord.", en: "In red: notes to avoid landing on, a half step above a chord tone." },
           { fr: "Avant le changement : les cibles suivantes cerclées en orange, les notes qui arrivent en pointillés, celles qui partent estompées.", en: "Before the change: the next targets ringed in orange, incoming notes dotted, leaving ones faded." },
+          { fr: "Pause : l’écran reste tel quel. « Passage vers… » montre l’accord suivant avec celui-ci, et pour chaque cible la plus proche de l’accord suivant (reste, ½ ton, 1 ton) : le chemin d’un accord à l’autre.", en: "Pause: the screen stays as it is. “Way to…” shows the next chord with this one, and for each target the nearest one of the next chord (stays, ½ step, 1 step): the way from one chord to the other." },
         ],
       },
       { t: "h", text: { fr: "Comment t’exercer", en: "How to practise" } },

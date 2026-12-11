@@ -72,6 +72,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   const [playing, setPlaying] = useState(false);
   // Pause: stopped on a chord, Play goes on from the start of that chord at once (no count-in); Stop: back to the start.
   const [paused, setPaused] = useState(false);
+  const [passage, setPassage] = useState(true); // paused: the next chord shown with this one (the way across)
   useKeepAwakeWhile(playing);
   const [loop, setLoop] = usePref("impro", "loop", true);
   const [tempo, setTempo] = usePref("impro", "tempo", settings.startTempo, okTempo);
@@ -128,8 +129,10 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
 
   // The anticipation: the last `antic` beats of the chord, while it plays (not at the very end without loop).
   const beatsPer = bars * 4;
-  const anticipating = playing && count === null && antic > 0 && left <= antic && (loop || at < n - 1) && n > 1;
-  const shownNext = anticipating ? next : null;
+  // Paused, the screen stays as it was (the anticipation included); « Passage » shows the next chord with this one.
+  const anticipating = (playing || paused) && count === null && antic > 0 && left <= antic && (loop || at < n - 1) && n > 1;
+  const passageOn = paused && passage && n > 1;
+  const shownNext = anticipating || passageOn ? next : null;
 
   const cells = useMemo(() => improCells(cur, shownNext, { mode, targets, lo, hi }), [cur, shownNext, mode, targets, lo, hi]);
   const marks = useMemo(() => {
@@ -239,7 +242,9 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   };
   const play = () => {
     if (playing) {
+      const keep = left; // the screen stays as it was: the anticipation too
       stop(); // the chord stays: Play goes on from it
+      setLeft(keep);
       setPaused(true);
       return;
     }
@@ -308,6 +313,20 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   // The block under the neck (above it, nothing: the neck gets the room): the scale tabs — switched while it plays —,
   // the chord now with its targets (and the notes to avoid), then what comes next. The legend is in the Théorie page.
   const change = n > 1 ? scaleChange(cur, next, mode) : { gone: [], come: [] };
+  const curTargets = targetsIn(cur, targets, mode);
+  const nextTargets = [...targetsIn(next, targets, mode).keys()];
+  const passages = [...curTargets.keys()].map((from) => {
+    let to = from;
+    let d = 99;
+    nextTargets.forEach((pc) => {
+      const dd = Math.min(pcOf(pc - from), pcOf(from - pc));
+      if (dd < d) {
+        d = dd;
+        to = pc;
+      }
+    });
+    return { from, to, d };
+  }).filter((x) => x.d < 99);
   const block = (
     <View style={[styles.explain, anticipating && styles.explainOn]} testID="impro-block">
       <View style={styles.tabs} testID="impro-scale">
@@ -331,6 +350,26 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
         <Text style={styles.explainLine}>
           <Text style={styles.small}>{tr("À éviter")} : </Text>
           {avoid.length ? <Text style={styles.avoid}>{avoid.map((pc) => `${nameOf(pc)} (${degreeOver(cur, pc)})`).join("  ")}</Text> : <Text style={styles.small}>{tr("aucune")}</Text>}
+        </Text>
+      ) : null}
+      {paused && n > 1 ? (
+        <Pressable testID="impro-passage" onPress={() => setPassage(!passage)} style={[styles.passageBtn, passage && styles.passageBtnOn]} accessibilityState={{ selected: passage }}>
+          <Text style={[styles.tabText, passage && styles.tabTextOn]}>{tr("Passage vers {c}", { c: chordName(next) })}</Text>
+        </Pressable>
+      ) : null}
+      {passageOn ? (
+        // Each target of this chord and the nearest target of the next: the way across, a half step or a step.
+        <Text style={styles.explainLine} testID="impro-passage-lines">
+          <Text style={styles.small}>{tr("Passages")} : </Text>
+          {passages.map(({ from, to, d }) => (
+            <Text key={from}>
+              <Text style={{ color: colors[ROLE_COLOR[curTargets.get(from)!]] }}>{nameOf(from)}</Text>
+              {d === 0 ? " = " : " → "}
+              <Text style={{ color: AMBER }}>{nameOf(to)}</Text>
+              <Text style={styles.small}> ({d === 0 ? tr("reste") : d === 1 ? tr("½ ton") : d === 2 ? tr("1 ton") : tr("{n} demi-tons", { n: d })})</Text>
+              {"   "}
+            </Text>
+          ))}
         </Text>
       ) : null}
       {n > 1 ? (
@@ -528,6 +567,8 @@ const useStyles = makeStyles((c) => ({
   tabOn: { backgroundColor: c.brandTertiary },
   tabText: { fontFamily: fonts.text, fontSize: 13, fontWeight: "700", color: c.onSurfaceSecondary },
   tabTextOn: { color: c.onBrandTertiary },
+  passageBtn: { alignSelf: "flex-start", paddingVertical: 5, paddingHorizontal: 10, borderRadius: radius.pill, borderWidth: 1, borderColor: c.border },
+  passageBtnOn: { backgroundColor: c.brandTertiary, borderColor: c.brandTertiary },
   sep: { height: 1, backgroundColor: c.border, marginVertical: 2 },
   small: { fontSize: 11, fontWeight: "500", color: c.onSurfaceTertiary },
   strong: { fontWeight: "700", color: c.onSurface },
