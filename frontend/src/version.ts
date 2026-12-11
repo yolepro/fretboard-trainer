@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.110.1 — Exercices de doigtés : toucher une note de la partition (à l’arrêt ou en pause) la fait entendre et place la lecture au début de son temps ; Lecture démarre de là, Stop ramène au début
 // 1.110.0 — Exercices de doigtés (gammes, tierces, triades, arpèges, gammes brisées, paires…) : pendant la lecture, le bouton devient Pause — l’exercice s’arrête et la note où il en était reste affichée ; Lecture reprend de là (le reste du tour, puis la boucle depuis le début). Un bouton Stop apparaît à côté : retour au début. Changer un réglage ou quitter l’exercice réinitialise tout
 // 1.109.1 — Shell voicings (Explorer) : les puces C∆7, Cm7, C7, Cø sont retirées (en doublon avec les flèches) ; les flèches du manche parcourent les 4 couleurs sur la corde de basse choisie
 // 1.109.0 — Accords ouverts, barrés, power chords, CAGED et Shell voicings (Explorer) : on passe d’une forme à l’autre avec les flèches sur le manche et la pastille du haut, comme dans Les gammes. Arpèges à 4 sons, Enchaînement d’arpèges, Triade en octaves : la pastille de tonalité dit « G∆7 » (plus « G∆7 · Majeur 7 »). Gammes brisées « Perso » : les cases sont vides jusqu’à ce qu’on tape le motif (le premier motif joue en attendant). Impro, en paysage : « Tout le manche » montre la gamme et les cibles sur tout le manche
@@ -261,4 +262,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.110.0";
+export const APP_VERSION = "1.110.1";

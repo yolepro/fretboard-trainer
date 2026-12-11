@@ -562,11 +562,18 @@ export default function FingeringScreen() {
     [settings.soundOnTap, settings.volume],
   );
 
+  // A note tapped on the score (stopped or paused): shown, and Play starts from the start of its beat — as after a
+  // pause; Stop goes back to the start of the exercise.
   const tapNote = useCallback(
     (i: number) => {
-      if (!playing) showStep(i);
+      if (playing) return;
+      const per = Math.max(1, Math.round(pulse.notesPerPulse));
+      const at = Math.min(sequence.length - 1, Math.floor(i / per) * per);
+      if (sequence[i]) playNote(sequence[i].midi, settings.volume); // the note tapped is heard
+      setPausedAt(at);
+      showStep(at, true); // the start of its beat is shown: Play starts there
     },
-    [playing, showStep],
+    [playing, showStep, pulse.notesPerPulse, sequence, settings.volume],
   );
 
   const selectArpShape = (i: number) => {
