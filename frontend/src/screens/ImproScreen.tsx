@@ -32,7 +32,7 @@ import {
   type ImproScaleMode,
   type ImproTargets,
 } from "@/src/music/impro";
-import { boxVariant, cellKey, hasFullSecond, pcOf, scaleBoxes, SCALES, TUNING, type BoxWindow, type DegreeKey, type Formula } from "@/src/music/theory";
+import { boxVariant, cellKey, hasFullSecond, pcOf, scaleBoxes, SCALES, TUNING, type BoxWindow, type DegreeKey } from "@/src/music/theory";
 import { useSettings, useKeyNames, useChordSym } from "@/src/settings";
 import { SHARED, usePref, okGroove, okPc, okTempo, oneOf } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
@@ -75,7 +75,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   const [tempo, setTempo] = usePref("impro", "tempo", settings.startTempo, okTempo);
   const [metronome, setMetronome] = usePref("impro", "metronome", settings.startMetronome);
   const [count, setCount] = useState<number | null>(null);
-  const [posSel, setPosSel] = useState<{ p: number; v: number } | null>(null);
+  const [posStep, setPosStep] = useState<number | null>(null);
 
   const prog = guideProgById(progId);
   const chords = useMemo(() => improChords(prog, keyPc), [prog, keyPc]);
@@ -88,37 +88,19 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   const next = chords[nextIdx];
   const chordName = (c: ImproChord) => `${nameOf(c.root)}${sym(c.quality)}`;
 
-  // The positions, from the scale really played, numbered from its tonic (Pos. 1: the tonic on the low E string):
-  // - a major key's progression (II–V–I, pop…), by chord or parent scale: the major key's positions, the same for
-  //   every chord — the hand stays put (as in Les notes guides);
-  // - a minor one or the blues: the parent scale's (A minor, C blues), the same for every chord;
-  // - a modal one, and the pentatonics everywhere: each chord's own scale (A dorian then B♭ dorian; A minor penta…) —
-  //   the position NUMBER is kept from chord to chord, so the frame follows the scale (one fret up on So What).
-  const posScale = useMemo((): { root: number; formula: Formula; fixed: boolean } => {
-    const f = (id: string) => SCALES.find((x) => x.id === id) ?? MAJOR;
-    if (mode === "penta") return { root: cur.penta.root, formula: f(cur.penta.name === "Penta majeure" ? "pentamaj" : "pentamin"), fixed: false };
-    if (prog.modal) {
-      const byName: Record<string, string> = { Dorien: "dorian", Éolien: "minor", Mixolydien: "mixolydian", Lydien: "lydian", Phrygien: "phrygian" };
-      return { root: cur.scale.root, formula: f(byName[cur.scale.name] ?? "major"), fixed: false };
-    }
-    if (prog.id === "blues") return { root: keyPc, formula: f("blues"), fixed: true };
-    if (prog.minor) return { root: cur.parent.root, formula: f(cur.parent.name === "Mineure harmonique" ? "harmonic" : "minor"), fixed: true };
-    return { root: keyPc, formula: MAJOR, fixed: true };
-  }, [mode, prog, cur, keyPc]);
-  const posBoxes = useMemo(() => scaleBoxes(posScale.root, posScale.formula, true), [posScale, settings.fretCount]);
+  // The position: the major key's (as in Les notes guides), the same for every chord — the hand stays put.
+  const majorBoxes = useMemo(() => scaleBoxes(keyPc, MAJOR, true), [keyPc, settings.fretCount]);
   const posSteps = useMemo(() => {
     const out: { p: number; v: number; two: boolean; box: BoxWindow }[] = [];
-    posBoxes.forEach((b, p) => {
+    majorBoxes.forEach((b, p) => {
       const two = hasFullSecond(b, settings.fretCount);
       out.push({ p, v: 0, two, box: b });
       if (two) out.push({ p, v: 1, two, box: boxVariant(b, 1) });
     });
     return out.sort((a, b) => a.box.min - b.box.min || a.p - b.p);
-  }, [posBoxes, settings.fretCount]);
-  // The first position: a major key's progression, the one with its first chord's root on the low E string; the
-  // others, Pos. 1 (the tonic on the low E string).
-  const firstIdx = useMemo(() => {
-    if (!(posScale.fixed && posScale.formula === MAJOR)) return Math.max(0, posSteps.findIndex((x) => x.p === 0 && x.v === 0));
+  }, [majorBoxes, settings.fretCount]);
+  const lowEIdx = useMemo(() => {
+    // The position with the progression's first chord root on the low E string.
     const f0 = pcOf(chords[0].root - TUNING[5]);
     let best = 0;
     let bestGap = Infinity;
@@ -131,16 +113,10 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
       });
     });
     return best;
-  }, [posSteps, chords, posScale]);
-  // The chosen position, as its number (p) and variant (v): kept when the chord or the tab changes.
-  useEffect(() => setPosSel(null), [keyPc, progId]);
-  const selIdx = posSel ? posSteps.findIndex((x) => x.p === posSel.p && x.v === (posSteps.some((y) => y.p === posSel.p && y.v === posSel.v) ? posSel.v : 0)) : -1;
-  const pIdx = selIdx >= 0 ? selIdx : firstIdx;
+  }, [posSteps, chords]);
+  useEffect(() => setPosStep(null), [keyPc, progId]);
+  const pIdx = Math.max(0, Math.min(posStep ?? lowEIdx, posSteps.length - 1));
   const step = posSteps[pIdx];
-  const goPos = (i: number) => {
-    const x = posSteps[Math.max(0, Math.min(posSteps.length - 1, i))];
-    if (x) setPosSel({ p: x.p, v: x.v });
-  };
   // Landscape: « Tout le manche » shows the scale and the targets over the whole neck (as in Les gammes).
   const [allNeck, setAllNeck] = usePref<boolean>("impro", "allNeck", false, (v) => typeof v === "boolean");
   const whole = allNeck && landscapeNow;
@@ -377,8 +353,8 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
         <NeckArrows
           all={landscapeNow ? { on: allNeck, onToggle: () => setAllNeck(!allNeck) } : undefined}
           label={step.two ? `Pos. ${step.p + 1} · ${step.v + 1}/2` : `Pos. ${step.p + 1}`}
-          onPrev={() => goPos(pIdx - 1)}
-          onNext={() => goPos(pIdx + 1)}
+          onPrev={() => setPosStep(Math.max(0, pIdx - 1))}
+          onNext={() => setPosStep(Math.min(posSteps.length - 1, pIdx + 1))}
           hasPrev={pIdx > 0}
           hasNext={pIdx < posSteps.length - 1}
           testID="impro-position-arrows"
