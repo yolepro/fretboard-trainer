@@ -380,6 +380,10 @@ export async function playRendered(spec: RenderSpec, view: RenderView, startMs =
   const loopBackMs = countInMs + cycleMs - offMs;
   // File time (ms) = Date.now() - anchor. Before the player reports its position: a guess of its start latency.
   const START_LATENCY_GUESS = 60;
+  // The screen is drawn a little after it is asked (React render + the next frame), and the sound leaves the speaker a
+  // little after the player's position says it plays: the highlight is computed this much AHEAD, so it shows when the
+  // note is heard instead of after it.
+  const DISPLAY_LEAD_MS = 90;
   let anchor = Date.now() + START_LATENCY_GUESS;
   let measured = false;
   let stopped = false;
@@ -388,7 +392,7 @@ export async function playRendered(spec: RenderSpec, view: RenderView, startMs =
 
   const frame = () => {
     if (stopped) return;
-    const f = Date.now() - anchor;
+    const f = Date.now() - anchor + DISPLAY_LEAD_MS;
     if (f >= 0) {
       if (f < countInMs) {
         const b = Math.min(spec.beats - 1, Math.floor(f / spec.beatMs));
