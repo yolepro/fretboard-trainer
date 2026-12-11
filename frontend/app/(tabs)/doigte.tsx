@@ -549,14 +549,6 @@ export default function FingeringScreen() {
     setPlaying(true);
   };
 
-  const onNotePress = useCallback(
-    (midi: number, s: number, f: number) => {
-      setActive({ midi, string: s, fret: f });
-      Haptics.selectionAsync().catch(() => {});
-      if (settings.soundOnTap) playNote(midi, settings.volume);
-    },
-    [settings.soundOnTap, settings.volume],
-  );
 
   // A note tapped on the score (stopped or paused): it stays lit (and is heard), and Play goes on from it exactly as
   // after a pause — from the start of its beat, at once, no count-in. Stop goes back to the start of the exercise.
@@ -569,6 +561,26 @@ export default function FingeringScreen() {
       showStep(i);
     },
     [playing, showStep, pulse.notesPerPulse, sequence.length],
+  );
+
+  // A note tapped on the neck: heard; when it belongs to the exercise (stopped or paused), it is also the place
+  // Play goes on from — like a note tapped on the score (its next occurrence after the current place, else the first).
+  const onNotePress = useCallback(
+    (midi: number, s: number, f: number) => {
+      Haptics.selectionAsync().catch(() => {});
+      const at = (k: number) => sequence[k]?.loc?.string === s && sequence[k]?.loc?.fret === f;
+      const idx = playing ? -1 : (() => {
+        for (let k = (stepIdx ?? -1) + 1; k < sequence.length; k++) if (at(k)) return k;
+        return sequence.findIndex((_, k) => at(k));
+      })();
+      if (idx >= 0) {
+        tapNote(idx);
+        return;
+      }
+      setActive({ midi, string: s, fret: f });
+      if (settings.soundOnTap) playNote(midi, settings.volume);
+    },
+    [settings.soundOnTap, settings.volume, sequence, playing, stepIdx, tapNote],
   );
 
   const selectArpShape = (i: number) => {
