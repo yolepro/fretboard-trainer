@@ -187,7 +187,16 @@ export function mixClickInto(mix: Float32Array, accent: boolean, at: number, gai
 /** Length of the loop: whole beats (as runSequence). */
 export const cycleMsOf = (s: RenderSpec) => Math.max(1, Math.ceil((s.midis.length * s.noteMs) / s.beatMs - 1e-6)) * s.beatMs;
 
-type Rendered = { uri: string; file?: FsFile; countInMs: number; cycleMs: number; durationMs: number; offMs: number };
+type Rendered = {
+  uri: string;
+  file?: FsFile;
+  countInMs: number;
+  cycleMs: number;
+  durationMs: number;
+  offMs: number;
+  /** Looping: the file without its count-in — two more players take turns with it, with no gap (see playRendered). */
+  body?: { uri: string; remove: () => void };
+};
 const cache = new Map<string, Rendered>();
 const keyOf = (s: RenderSpec) =>
   JSON.stringify([s.midis, Math.round(s.noteMs), Math.round(s.beatMs), s.beats, s.firstBeat, s.loop, s.volume, s.metronome, s.from ?? 0, mixLevels]);
@@ -263,11 +272,19 @@ export function renderSequence(spec: RenderSpec): Rendered | null {
     v.setInt16(44 + i * 2, x < 0 ? x * 32768 : x * 32767, true);
   }
   const out: Rendered = { ...toUri(bytes), countInMs, cycleMs, durationMs, offMs };
+  if (spec.loop) {
+    try {
+      out.body = wavUri(mix.subarray(ms(countInMs)), rate);
+    } catch {
+      // the loop goes back by a seek (a short gap)
+    }
+  }
   if (cache.size > 12) {
     // Oldest mix out (and its file, iOS).
     const oldKey = cache.keys().next().value as string;
     try {
       cache.get(oldKey)?.file?.delete();
+      cache.get(oldKey)?.body?.remove();
     } catch {
       // ignore
     }
@@ -392,7 +409,7 @@ export async function playRendered(spec: RenderSpec, view: RenderView, startMs =
 
   const frame = () => {
     if (stopped) return;
-    const f = Date.now() - anchor + DISPLAY_LEAD_MS;
+    const f = (secondOn ? countInMs + Date.now() - secondAnchor : Date.now() - anchor) + DISPLAY_LEAD_MS;
     if (f >= 0) {
       if (f < countInMs) {
         const b = Math.min(spec.beats - 1, Math.floor(f / spec.beatMs));
@@ -420,8 +437,80 @@ export async function playRendered(spec: RenderSpec, view: RenderView, startMs =
     raf = null;
   };
 
+  // Looping (iPhone): a seek back at the end of the file leaves a short gap. So two more players hold the file
+  // without its count-in (r.body), loaded while the first plays; each is started just before the one playing ends
+  // (as the backing, pad.ts), and they take turns. From the first switch on, the screen follows the one playing:
+  // file time = count-in + its position.
+  const bodies: AudioPlayer[] = [];
+  let secondOn = false; // a body player is playing
+  let secondAnchor = 0;
+  let secondMeasured = false;
+  let switchTimer: ReturnType<typeof setTimeout> | null = null;
+  const armSecond = async () => {
+    if (!spec.loop || !r?.body) return;
+    const bodyUri = r.body.uri;
+    const fileMs = r.durationMs;
+    const bodyMs = r.durationMs - r.countInMs;
+    let turn = -1; // -1: the first player (with the count-in); then 0, 1, 0…
+    for (let k = 0; k < 2; k++) {
+      let b: AudioPlayer;
+      try {
+        b = createAudioPlayer({ uri: bodyUri });
+      } catch {
+        return;
+      }
+      bodies.push(b);
+      const t0 = Date.now();
+      while (!b.isLoaded && Date.now() - t0 < 3000) await new Promise((res) => setTimeout(res, 20));
+      if (stopped || !b.isLoaded) return;
+      b.volume = 1;
+      b.addListener("playbackStatusUpdate", (st) => {
+        if (stopped || bodies[turn] !== b || !secondOn || !st.playing || !(st.currentTime > 0)) return;
+        const a = Date.now() - st.currentTime * 1000;
+        if (!secondMeasured || a < secondAnchor) secondAnchor = a;
+        secondMeasured = true;
+      });
+    }
+    const LEAD = 40; // a player's start latency
+    const playingNow = () => (turn < 0 ? player : bodies[turn]);
+    const aim = () => {
+      if (stopped) return;
+      const cur = playingNow();
+      const len = turn < 0 ? fileMs : bodyMs;
+      const pos = (cur.currentTime ?? 0) * 1000;
+      const since = turn < 0 ? Date.now() - anchor : Date.now() - secondAnchor;
+      const left = len - (pos > 0 ? pos : since);
+      if (left > 600) {
+        switchTimer = setTimeout(aim, left - 500);
+        return;
+      }
+      switchTimer = setTimeout(() => {
+        if (stopped) return;
+        const next = (turn + 1) % 2;
+        const nxt = bodies[next];
+        nxt.play();
+        const prev = cur;
+        turn = next;
+        secondOn = true;
+        secondAnchor = Date.now() + LEAD;
+        secondMeasured = false;
+        // The one that ended: stopped, and rewound to play again later.
+        setTimeout(() => {
+          try {
+            prev.pause();
+            if (prev !== player) prev.seekTo(0);
+          } catch {
+            // ignore
+          }
+        }, LEAD + 150);
+        switchTimer = setTimeout(aim, 1000);
+      }, Math.max(0, left - LEAD));
+    };
+    aim();
+  };
+
   const sub = player.addListener("playbackStatusUpdate", (s) => {
-    if (stopped) return;
+    if (stopped || secondOn) return;
     if (s.didJustFinish) {
       if (spec.loop) {
         // Back to the first note (the count-in is only played once); the clock is re-anchored on the new reports.
@@ -445,11 +534,20 @@ export async function playRendered(spec: RenderSpec, view: RenderView, startMs =
     stopped = true;
     stopView();
     sub.remove();
+    if (switchTimer) clearTimeout(switchTimer);
     try {
       player.pause();
       player.remove();
     } catch {
       // ignore
+    }
+    for (const b of bodies) {
+      try {
+        b.pause();
+        b.remove();
+      } catch {
+        // ignore
+      }
     }
   };
   // Stopping by the user ends both; the natural end lets the last note ring (the sound stops itself).
@@ -468,5 +566,6 @@ export async function playRendered(spec: RenderSpec, view: RenderView, startMs =
   player.play();
   anchor = Date.now() + START_LATENCY_GUESS - startMs;
   raf = requestAnimationFrame(frame);
+  armSecond();
   return { stop };
 }
