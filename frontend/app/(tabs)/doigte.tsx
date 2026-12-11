@@ -346,8 +346,15 @@ export default function FingeringScreen() {
     setBeat(null);
   }, []);
 
-  // Any change of the exercise stops what is playing (and forgets a pause).
+  // Any change of the exercise stops what is playing (and forgets a pause) — except the speed trainer's own tempo
+  // step while its passes go on (chainBpm).
+  const chainBpm = useRef<number | null>(null);
+  const passBpm = useRef(bpm); // the tempo of the pass playing
   useEffect(() => {
+    if (chainBpm.current !== null && chainBpm.current === bpm) {
+      chainBpm.current = null;
+      return;
+    }
     stop();
     setPausedAt(null);
   }, [sequence, bpm, slow, loop, metronome, stop]);
@@ -428,10 +435,10 @@ export default function FingeringScreen() {
 
   // iPhone / Android: the whole sequence is mixed ahead into one sound file (render.ts) — the rhythm no longer depends on
   // the JavaScript thread. It is mixed while nothing plays, a moment after each change, so Play starts at once.
-  const renderSpec = (skipCount = false): RenderSpec => ({
+  const renderSpec = (skipCount = false, atBpm = bpm): RenderSpec => ({
     midis: sequence.map((st) => st.midi),
-    noteMs: 60000 / bpm / pulse.notesPerPulse,
-    beatMs: 60000 / bpm,
+    noteMs: 60000 / atBpm / pulse.notesPerPulse,
+    beatMs: 60000 / atBpm,
     beats: skipCount ? 0 : countBeats,
     firstBeat: countOffset,
     loop: loop && !speedOn,
@@ -471,17 +478,19 @@ export default function FingeringScreen() {
   togglePlayRef.current = togglePlay;
   const begin = (base: number, skip: boolean) => {
     // The end of a pass played through: the record (M5), then — speed trainer — the next pass, faster.
+    passBpm.current = bpm;
     const finishPass = () => {
       cancelRef.current = null;
       setPlaying(false);
       setActive(null);
       setStepIdx(null);
       setBeat(null);
-      if (recordKey && bpm > (records[recordKey] ?? 0)) setRecords((r) => ({ ...r, [recordKey]: bpm }));
-      if (speedOn && bpm < maxBpm) {
+      const b = passBpm.current; // the tempo of the pass that ended (the speed trainer's chain may have raised it)
+      if (recordKey) setRecords((r) => (b > (r[recordKey] ?? 0) ? { ...r, [recordKey]: b } : r));
+      if (speedOn && b < maxBpm) {
         noCount.current = true;
         autoStart.current = true;
-        commitBpm(String(Math.min(maxBpm, bpm + speedStep)));
+        commitBpm(String(Math.min(maxBpm, b + speedStep)));
       }
     };
     // A resume plays on from `base` in the same run (the loop then plays the whole pass): no gap, no new start.
@@ -506,6 +515,24 @@ export default function FingeringScreen() {
           onEnd: finish,
         },
         spec.beats * spec.beatMs + base * spec.noteMs,
+        // Speed trainer: each next pass, faster, starts right after the one before (mixed while it plays).
+        speedOn
+          ? {
+              next: (k) => {
+                const prev = Math.min(maxBpm, bpm + (k - 1) * speedStep);
+                if (prev >= maxBpm) return null;
+                return renderSpec(true, Math.min(maxBpm, bpm + k * speedStep));
+              },
+              onPass: (k) => {
+                const held = Math.min(maxBpm, bpm + (k - 1) * speedStep);
+                const now = Math.min(maxBpm, bpm + k * speedStep);
+                if (recordKey) setRecords((r) => (held > (r[recordKey] ?? 0) ? { ...r, [recordKey]: held } : r));
+                chainBpm.current = now;
+                passBpm.current = now;
+                commitBpm(String(now));
+              },
+            }
+          : undefined,
       ).then((h) => {
         if (cancelled) {
           h?.stop();
