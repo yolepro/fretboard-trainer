@@ -14,7 +14,7 @@
 import React, { createContext, useContext, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CaretLeft, Play, Repeat, SlidersHorizontal, Stop } from "phosphor-react-native";
+import { CaretLeft, Pause, Play, Repeat, SlidersHorizontal, Stop } from "phosphor-react-native";
 
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { GroovePicker, type GrooveValue } from "@/src/components/GroovePicker";
@@ -140,6 +140,9 @@ export type TransportProps = {
   noneName?: string; // the name of « no rhythm » (Nappe…)
   playing: boolean;
   onPlay: () => void;
+  /** With a pause: Play while playing pauses (the screen keeps its place, onPlay goes on from it), and this Stop
+   * button — shown while playing or paused — goes back to the start. */
+  pause?: { paused: boolean; onStop: () => void };
   testID: string;
 };
 
@@ -168,10 +171,20 @@ export function PlayBar({ landscape, ...t }: TransportProps & { landscape: boole
       {t.groove && t.onGroove ? <GroovePicker value={t.groove} onChange={t.onGroove} noneName={t.noneName} testID={`${t.testID}-groove`} variant={landscape ? "compact" : "button"} tour /> : null}
     </>
   );
+  const playIcon = t.playing ? t.pause ? <Pause size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" /> : <Stop size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" /> : <Play size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" />;
+  const stopBtn =
+    t.pause && (t.playing || t.pause.paused) ? (
+      <Pressable testID={`${t.testID}-stop`} onPress={t.pause.onStop} hitSlop={6} style={({ pressed }) => [styles.smallBtn, pressed && styles.pressed]} accessibilityLabel={tr("Stop")}>
+        <Stop size={16} color={colors.onSurface} weight="fill" />
+      </Pressable>
+    ) : null;
   const play = (
-    <Pressable ref={tourRef("play")} testID={`${t.testID}-play`} onPress={t.onPlay} style={({ pressed }) => [styles.play, small && styles.playSmall, pressed && styles.pressed]} accessibilityLabel={t.playing ? tr("Arrêter") : tr("Écouter")}>
-      {t.playing ? <Stop size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" /> : <Play size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" />}
-    </Pressable>
+    <>
+      {stopBtn}
+      <Pressable ref={tourRef("play")} testID={`${t.testID}-play`} onPress={t.onPlay} style={({ pressed }) => [styles.play, small && styles.playSmall, pressed && styles.pressed]} accessibilityLabel={t.playing ? (t.pause ? tr("Pause") : tr("Arrêter")) : t.pause?.paused ? tr("Reprendre") : tr("Écouter")}>
+        {playIcon}
+      </Pressable>
+    </>
   );
   if (landscape)
     return (

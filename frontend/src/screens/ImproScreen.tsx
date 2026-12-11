@@ -70,6 +70,8 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   const [at, setAt] = useState(0);
   const [left, setLeft] = useState(99); // the beats left in the chord heard (this one included)
   const [playing, setPlaying] = useState(false);
+  // Pause: stopped on a chord, Play goes on from the start of that chord at once (no count-in); Stop: back to the start.
+  const [paused, setPaused] = useState(false);
   useKeepAwakeWhile(playing);
   const [loop, setLoop] = usePref("impro", "loop", true);
   const [tempo, setTempo] = usePref("impro", "tempo", settings.startTempo, okTempo);
@@ -173,10 +175,18 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
     },
     [],
   );
-  useEffect(stop, [keyPc, progId, bars, tempo, groove, metronome]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    stop();
+    setPaused(false);
+  }, [keyPc, progId, bars, tempo, groove, metronome]); // eslint-disable-line react-hooks/exhaustive-deps
+  const stopAll = () => {
+    stop();
+    setPaused(false);
+    setAt(0);
+  };
   useEffect(() => setAt(0), [progId]);
 
-  const startPad = async (from: number, first = true) => {
+  const startPad = async (from: number, first = true, noCount = false) => {
     const my = ++token.current;
     const beatMs = 60000 / tempo;
     const seg = beatsPer * beatMs;
@@ -191,7 +201,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
       settings.volume * 1.3,
     );
     if (metronome) addMetronome(pads, PAD_RATE, beatMs, settings.volume);
-    const { mix, preMs } = first ? withCountIn(pads, PAD_RATE, beatMs, settings.countIn, settings.volume) : { mix: pads, preMs: 0 };
+    const { mix, preMs } = first && !noCount ? withCountIn(pads, PAD_RATE, beatMs, settings.countIn, settings.volume) : { mix: pads, preMs: 0 };
     // The count-in heard once, then the passes chained with no gap (playPads' intro).
     const nativeLoop = loop && from === 0;
     const p = await playPads(
@@ -228,7 +238,13 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
     }, 100);
   };
   const play = () => {
-    if (playing) return stop();
+    if (playing) {
+      stop(); // the chord stays: Play goes on from it
+      setPaused(true);
+      return;
+    }
+    const resume = paused;
+    setPaused(false);
     resumeWebAudio();
     setPlaying(true);
     if (groove.style !== "none") {
@@ -240,7 +256,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
           return { root: c.root, tones: [pcOf(c.third - c.root), c.quality === "ø" ? 6 : 7, pcOf(c.seventh - c.root)], beats: beatsPer, comp: comps[i].map((x) => x.midi) };
         }),
         from,
-        { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume, metronome, countIn: settings.countIn },
+        { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume, metronome, countIn: resume ? 0 : settings.countIn },
         (k, b) => {
           setAt(steps[k]);
           // The doubled last chord (odd progressions) is one chord twice as long: the first copy has its beats and the second's left.
@@ -252,11 +268,13 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
       );
       return;
     }
-    startPad(Math.min(at, n - 1));
+    startPad(Math.min(at, n - 1), true, resume);
   };
+  // A chord picked in the timeline: Play goes on from it, as after a pause.
   const pick = (i: number) => {
     stop();
     setAt(i);
+    setPaused(true);
   };
   const onNotePress = (midi: number) => {
     resumeWebAudio();
@@ -459,6 +477,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
         noneName: "Nappe",
         playing,
         onPlay: play,
+        pause: { paused, onStop: stopAll },
         testID: "impro",
       }}
       pills={

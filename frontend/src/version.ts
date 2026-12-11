@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.115.0 — Impro : bouton Pause — la lecture s’arrête sur l’accord en cours, Lecture repart du début de cet accord tout de suite, sans décompte ; un bouton Stop (pendant la lecture ou en pause) ramène au premier accord. Toucher un accord de la frise prépare aussi la reprise depuis lui. Changer un réglage oublie la pause
 // 1.114.1 — Impro : retour aux positions d’avant la 1.114.0 (celles de la gamme majeure de la tonalité, fixes pour tous les accords)
 // 1.114.0 — Impro, positions : elles viennent de la gamme réellement jouée et sont numérotées depuis sa tonique (Pos. 1 = la tonique sur la corde de Mi grave). Progressions modales et onglet Penta : la gamme de chaque accord, le numéro de position gardé d’un accord à l’autre (So What : Pos. 1 de A dorien puis Pos. 1 de B♭ dorien, une case plus haut ; idem en penta). Progressions mineures et blues : la gamme parente (A mineur, C blues), fixe. Progressions majeures : inchangé (la gamme majeure, fixe)
 // 1.113.0 — Impro : le bloc au-dessus du manche est retiré (le manche gagne la place) ; un seul bloc sous le manche, avec des onglets pour changer de gamme — Par accord / Gamme parente, ou le mode / Penta sur les progressions modales — sans arrêter la lecture, puis l’accord en cours (cibles, notes à éviter) et le suivant. La légende (couleurs, cercle blanc, rouge, orange) et les progressions modales sont expliquées dans la page Théorie ; le choix de gamme quitte les réglages
@@ -278,4 +279,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.114.1";
+export const APP_VERSION = "1.115.0";
