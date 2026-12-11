@@ -428,17 +428,16 @@ export default function FingeringScreen() {
 
   // iPhone / Android: the whole sequence is mixed ahead into one sound file (render.ts) — the rhythm no longer depends on
   // the JavaScript thread. It is mixed while nothing plays, a moment after each change, so Play starts at once.
-  // The beat of the bar a note falls on: a resume goes on with the right click (the 2nd beat → the 2nd click).
-  const beatOf = (note: number) => Math.floor(note / Math.max(1, pulse.notesPerPulse)) % pulse.barPulses;
   const renderSpec = (skipCount = false, base = 0): RenderSpec => ({
     midis: sequence.slice(base).map((st) => st.midi),
     noteMs: 60000 / bpm / pulse.notesPerPulse,
     beatMs: 60000 / bpm,
     beats: skipCount ? 0 : countBeats,
     firstBeat: countOffset,
-    loop: loop && !speedOn && base === 0,
+    loop: loop && !speedOn,
     volume: settings.volume,
-    metronome: metronome ? { barPulses: pulse.barPulses, volume: settings.volume * 0.8, firstClick: beatOf(base) } : null,
+    metronome: metronome ? { barPulses: pulse.barPulses, volume: settings.volume * 0.8 } : null,
+    from: base,
   });
   useEffect(() => {
     if (!renderedPlayback || playing || !sequence.length) return;
@@ -471,7 +470,6 @@ export default function FingeringScreen() {
     begin(from, skip);
   };
   togglePlayRef.current = togglePlay;
-  const beginRef = useRef<(base: number, skip: boolean) => void>(() => undefined);
   const begin = (base: number, skip: boolean) => {
     // The end of a pass played through: the record (M5), then — speed trainer — the next pass, faster.
     const finishPass = () => {
@@ -487,16 +485,8 @@ export default function FingeringScreen() {
         commitBpm(String(Math.min(maxBpm, bpm + speedStep)));
       }
     };
-    // Resumed after a pause: the rest of the pass, then (loop) the whole exercise again, without a count-in.
-    const finish =
-      base > 0
-        ? () => {
-            if (loop && !speedOn) {
-              cancelRef.current = null;
-              beginRef.current(0, true);
-            } else finishPass();
-          }
-        : finishPass;
+    // A resume plays on from `base` in the same run (the loop then plays the whole pass): no gap, no new start.
+    const finish = finishPass;
     if (renderedPlayback) {
       let cancelled = false;
       cancelRef.current = () => {
@@ -507,8 +497,8 @@ export default function FingeringScreen() {
       playRendered(renderSpec(skip, base), {
         onBeat: (bt) => setBeat(((countOffset + bt) % pulse.barPulses) + 1),
         onNote: (n) => {
-          if (n === 0) setBeat(null);
-          showStep(n + base, true);
+          setBeat(null);
+          showStep(n, true);
         },
         onEnd: finish,
       }).then((h) => {
@@ -526,31 +516,31 @@ export default function FingeringScreen() {
     }
     startLive(finish, skip, base);
   };
-  beginRef.current = begin;
 
   const startLive = (finish: () => void, skipCount = false, base = 0) => {
     resumeWebAudio();
     cancelRef.current = runSequence({
-      length: sequence.length - base,
+      length: sequence.length,
+      from: base,
       noteMs: 60000 / bpm / pulse.notesPerPulse,
       beatMs: 60000 / bpm, // a beat = the pulse (quarter note, or half note for the slow triplets)
       beats: skipCount ? 0 : countBeats,
-      loop: loop && !speedOn && base === 0,
+      loop: loop && !speedOn,
       onBeat: (b) => {
         if (!webAudioScheduling) playClick((countOffset + b) % pulse.barPulses, settings.volume);
         setBeat(((countOffset + b) % pulse.barPulses) + 1);
       },
       onNote: (n) => {
-        if (n === 0) setBeat(null);
-        showStep(n + base, webAudioScheduling);
+        setBeat(null);
+        showStep(n, webAudioScheduling);
       },
-      onClick: metronome ? (k) => playClick((k + beatOf(base)) % pulse.barPulses, settings.volume * 0.8) : undefined,
+      onClick: metronome ? (k) => playClick(k % pulse.barPulses, settings.volume * 0.8) : undefined,
       // Web: sounds scheduled ahead on the audio clock (notes, count-in and metronome stay exactly together).
       audio: webAudioScheduling
         ? {
             beat: (b, at) => playClick((countOffset + b) % pulse.barPulses, settings.volume, at),
-            note: (n, at) => playNote(sequence[n + base].midi, settings.volume, at),
-            click: metronome ? (k, at) => playClick((k + beatOf(base)) % pulse.barPulses, settings.volume * 0.8, at) : undefined,
+            note: (n, at) => playNote(sequence[n].midi, settings.volume, at),
+            click: metronome ? (k, at) => playClick(k % pulse.barPulses, settings.volume * 0.8, at) : undefined,
             cancel: stopWebNotes,
           }
         : undefined,

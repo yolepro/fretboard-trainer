@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.110.6 — Boucle : le temps fort du métronome retombe sur la première note à chaque tour (un tour qui finit au milieu d’une mesure ne décale plus le clic). Reprise après une pause ou depuis une note : la fin du tour et la boucle s’enchaînent dans la même lecture — plus de petite pause au retour au début (avant, une nouvelle lecture démarrait)
 // 1.110.5 — Reprise (après une pause ou depuis une note touchée) : le métronome repart sur le bon temps de la mesure — reprise sur le 2e temps, 2e clic, le temps fort retombe sur le 1
 // 1.110.4 — Partition : lancer la lecture depuis une note touchée se comporte comme une reprise après pause — au début du temps de la note, tout de suite, sans décompte (la note touchée reste en surbrillance)
 // 1.110.3 — Reprise après une pause : la lecture repart tout de suite, sans décompte (le décompte reste au démarrage et depuis une note touchée sur la partition)
@@ -266,4 +267,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.110.5";
+export const APP_VERSION = "1.110.6";

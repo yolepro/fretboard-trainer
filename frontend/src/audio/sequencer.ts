@@ -11,11 +11,14 @@ export type SequenceOptions = {
   beatMs: number;
   beats: number;
   loop: boolean;
+  /** Start at this note (a resume, on a beat): the first pass plays from it, the loop then plays the whole pass. */
+  from?: number;
   leadMs?: number;
   onBeat: (beat: number) => void;
   onNote: (index: number) => void;
   onEnd: () => void;
-  /** Optional metronome during the notes: called on every beat (quarter note) with its index, 0 = first beat. */
+  /** Optional metronome during the notes: called on every beat with its index IN THE PASS (0 = the pass's first beat:
+   * it starts again at 0 when the loop starts again, and a resume goes on with the beat it falls on). */
   onClick?: (beatIndex: number) => void;
   now?: () => number;
   /**
@@ -40,11 +43,17 @@ export function runSequence(o: SequenceOptions): () => void {
   // One pass of the notes lasts a whole number of beats: when the notes stop in the middle of a beat, the rest of
   // the beat is silent before the loop starts again, so the loop (and the metronome) always fall on the beat.
   const cycleMs = Math.max(1, Math.ceil((o.length * o.noteMs) / o.beatMs - 1e-6)) * o.beatMs;
+  const cycleBeats = Math.round(cycleMs / o.beatMs);
+  const from = Math.max(0, Math.min(o.length - 1, o.from ?? 0));
+  const offMs = from * o.noteMs; // the part of the first pass skipped (a whole number of beats)
+  const fromBeat = Math.round(offMs / o.beatMs);
+  const noteOf = (g: number) => g - o.beats + from; // the note (counted over the passes) of event g
   const timeOf = (g: number) => {
     if (g < o.beats) return t0 + g * o.beatMs;
-    const n = g - o.beats;
-    return t0 + o.beats * o.beatMs + Math.floor(n / o.length) * cycleMs + (n % o.length) * o.noteMs;
+    const n = noteOf(g);
+    return t0 + o.beats * o.beatMs + Math.floor(n / o.length) * cycleMs + (n % o.length) * o.noteMs - offMs;
   };
+  const clickIndex = (k: number) => (k + fromBeat) % cycleBeats; // the beat in the pass
   let g = 0;
   let cancelled = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -54,7 +63,7 @@ export function runSequence(o: SequenceOptions): () => void {
     if (g < o.beats) {
       o.onBeat(g);
     } else {
-      const n = g - o.beats;
+      const n = noteOf(g);
       if (!o.loop && n >= o.length) {
         o.onEnd();
         return;
@@ -80,19 +89,19 @@ export function runSequence(o: SequenceOptions): () => void {
       if (cancelled) return;
       const horizon = now() + LOOKAHEAD_MS;
       for (;;) {
-        if (!o.loop && ga - o.beats >= o.length) break;
+        if (!o.loop && ga >= o.beats && noteOf(ga) >= o.length) break;
         const t = timeOf(ga);
         if (t > horizon) break;
         if (ga < o.beats) audio.beat(ga, t);
-        else audio.note((ga - o.beats) % o.length, t);
+        else audio.note(noteOf(ga) % o.length, t);
         ga += 1;
       }
       if (audio.click) {
         for (;;) {
-          if (!o.loop && ka * o.beatMs >= total - 1) break;
+          if (!o.loop && ka * o.beatMs >= total - offMs - 1) break;
           const t = notesStart + ka * o.beatMs;
           if (t > horizon) break;
-          audio.click(ka, t);
+          audio.click(clickIndex(ka), t);
           ka += 1;
         }
       }
@@ -109,9 +118,9 @@ export function runSequence(o: SequenceOptions): () => void {
     let k = 0;
     const click = () => {
       if (cancelled) return;
-      o.onClick!(k);
+      o.onClick!(clickIndex(k));
       k += 1;
-      if (!o.loop && k * o.beatMs >= total - 1) return;
+      if (!o.loop && k * o.beatMs >= total - offMs - 1) return;
       clickTimer = setTimeout(click, Math.max(0, notesStart + k * o.beatMs - now()));
     };
     clickTimer = setTimeout(click, Math.max(0, notesStart - now()));

@@ -58,7 +58,9 @@ export type RenderSpec = {
   loop: boolean;
   volume: number;
   /** Metronome during the notes: clicks per bar (0 = accented), or null. */
-  metronome: { barPulses: number; volume: number; firstClick?: number } | null; // firstClick: the beat of the bar the notes start on (a resume)
+  metronome: { barPulses: number; volume: number } | null;
+  /** Start at this note (a resume, on a beat): the first pass plays from it, the loop then plays whole passes. */
+  from?: number;
 };
 
 type Pcm = { rate: number; notes: Record<number, string>; high: string; low: string };
@@ -185,10 +187,10 @@ export function mixClickInto(mix: Float32Array, accent: boolean, at: number, gai
 /** Length of the loop: whole beats (as runSequence). */
 export const cycleMsOf = (s: RenderSpec) => Math.max(1, Math.ceil((s.midis.length * s.noteMs) / s.beatMs - 1e-6)) * s.beatMs;
 
-type Rendered = { uri: string; file?: FsFile; countInMs: number; cycleMs: number; durationMs: number };
+type Rendered = { uri: string; file?: FsFile; countInMs: number; cycleMs: number; durationMs: number; offMs: number };
 const cache = new Map<string, Rendered>();
 const keyOf = (s: RenderSpec) =>
-  JSON.stringify([s.midis, Math.round(s.noteMs), Math.round(s.beatMs), s.beats, s.firstBeat, s.loop, s.volume, s.metronome, mixLevels]);
+  JSON.stringify([s.midis, Math.round(s.noteMs), Math.round(s.beatMs), s.beats, s.firstBeat, s.loop, s.volume, s.metronome, s.from ?? 0, mixLevels]);
 
 /** Mixes the sequence into a WAV (data URI). Cached: the same sequence is mixed only once. */
 export function renderSequence(spec: RenderSpec): Rendered | null {
@@ -204,7 +206,9 @@ export function renderSequence(spec: RenderSpec): Rendered | null {
   // Looping: several passes in the file (the player jumps back after the count-in when it reaches the end).
   const passes = spec.loop ? Math.max(2, Math.ceil(30000 / cycleMs)) : 1;
   const tail = 1600;
-  const durationMs = countInMs + passes * cycleMs + (spec.loop ? 0 : tail);
+  const from = Math.max(0, Math.min(spec.midis.length - 1, spec.from ?? 0));
+  const offMs = from * spec.noteMs; // the part of the first pass skipped (a whole number of beats)
+  const durationMs = countInMs + passes * cycleMs - offMs + (spec.loop ? 0 : tail);
   const mix = new Float32Array(ms(durationMs));
   const high = sample("high", P.high);
   const low = sample("low", P.low);
@@ -213,20 +217,25 @@ export function renderSequence(spec: RenderSpec): Rendered | null {
   for (let b = 0; b < spec.beats; b++) mixIn(mix, spec.firstBeat + b === 0 ? high : low, ms(b * spec.beatMs), spec.volume * mixLevels.click);
   const n = spec.midis.length;
   for (let p = 0; p < passes; p++) {
-    for (let i = 0; i < n; i++) {
+    for (let i = p === 0 ? from : 0; i < n; i++) {
       const ns = noteSample(spec.midis[i]);
       if (!ns) continue;
-      const at = countInMs + p * cycleMs + i * spec.noteMs;
+      const at = countInMs + p * cycleMs + i * spec.noteMs - offMs;
       const last = !spec.loop && p === passes - 1 && i === n - 1;
       // Monophonic like the live sampler: a note rings until the next one starts.
-      const nextAt = i < n - 1 ? at + spec.noteMs : countInMs + (p + 1) * cycleMs;
+      const nextAt = i < n - 1 ? at + spec.noteMs : countInMs + (p + 1) * cycleMs - offMs;
       mixIn(mix, ns.s, ms(at), spec.volume * mixLevels.guitar, ns.rate, last ? Infinity : ms(nextAt - at));
     }
   }
   if (spec.metronome) {
-    const clicks = Math.round((passes * cycleMs) / spec.beatMs);
+    // The accent follows the pass: it falls again on the pass's first beat when the loop starts again (a pass that
+    // ends mid-bar does not shift it), and a resume goes on with the beat it falls on.
+    const cycleBeats = Math.round(cycleMs / spec.beatMs);
+    const fromBeat = Math.round(offMs / spec.beatMs);
+    const clicks = Math.round((passes * cycleMs - offMs) / spec.beatMs);
     for (let k = 0; k < clicks; k++) {
-      mixIn(mix, (k + (spec.metronome.firstClick ?? 0)) % spec.metronome.barPulses === 0 ? high : low, ms(countInMs + k * spec.beatMs), spec.metronome.volume * mixLevels.click);
+      const inPass = (k + fromBeat) % cycleBeats;
+      mixIn(mix, inPass % spec.metronome.barPulses === 0 ? high : low, ms(countInMs + k * spec.beatMs), spec.metronome.volume * mixLevels.click);
     }
   }
 
@@ -253,7 +262,7 @@ export function renderSequence(spec: RenderSpec): Rendered | null {
     const x = Math.max(-1, Math.min(1, mix[i]));
     v.setInt16(44 + i * 2, x < 0 ? x * 32768 : x * 32767, true);
   }
-  const out: Rendered = { ...toUri(bytes), countInMs, cycleMs, durationMs };
+  const out: Rendered = { ...toUri(bytes), countInMs, cycleMs, durationMs, offMs };
   if (cache.size > 12) {
     // Oldest mix out (and its file, iOS).
     const oldKey = cache.keys().next().value as string;
@@ -364,9 +373,11 @@ export async function playRendered(spec: RenderSpec, view: RenderView): Promise<
     return null;
   }
 
-  const { countInMs, cycleMs } = r;
+  const { countInMs, cycleMs, offMs } = r;
   const n = spec.midis.length;
-  const notesEndMs = countInMs + n * spec.noteMs; // non-looping: the screen stops after the last note's length
+  const notesEndMs = countInMs + n * spec.noteMs - offMs; // non-looping: the screen stops after the last note's length
+  // Looping: the file ends after whole passes — back to the start of the 2nd pass (the 1st may be a resume's rest).
+  const loopBackMs = countInMs + cycleMs - offMs;
   // File time (ms) = Date.now() - anchor. Before the player reports its position: a guess of its start latency.
   const START_LATENCY_GUESS = 60;
   let anchor = Date.now() + START_LATENCY_GUESS;
@@ -390,7 +401,7 @@ export async function playRendered(spec: RenderSpec, view: RenderView): Promise<
         view.onEnd();
         return;
       } else {
-        const inCycle = (f - countInMs) % cycleMs;
+        const inCycle = (f - countInMs + offMs) % cycleMs;
         const i = Math.floor(inCycle / spec.noteMs);
         if (i < n && lastShown !== `n${i}`) {
           lastShown = `n${i}`;
@@ -410,9 +421,9 @@ export async function playRendered(spec: RenderSpec, view: RenderView): Promise<
     if (s.didJustFinish) {
       if (spec.loop) {
         // Back to the first note (the count-in is only played once); the clock is re-anchored on the new reports.
-        anchor = Date.now() + START_LATENCY_GUESS - countInMs;
+        anchor = Date.now() + START_LATENCY_GUESS - loopBackMs;
         measured = false;
-        Promise.resolve(player.seekTo(countInMs / 1000))
+        Promise.resolve(player.seekTo(loopBackMs / 1000))
           .then(() => player.play())
           .catch(() => {});
       } else stopSound();
