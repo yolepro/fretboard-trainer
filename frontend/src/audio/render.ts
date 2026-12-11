@@ -58,7 +58,7 @@ export type RenderSpec = {
   loop: boolean;
   volume: number;
   /** Metronome during the notes: clicks per bar (0 = accented), or null. */
-  metronome: { barPulses: number; volume: number } | null;
+  metronome: { barPulses: number; volume: number; firstClick?: number } | null; // firstClick: the beat of the bar the notes start on (a resume)
 };
 
 type Pcm = { rate: number; notes: Record<number, string>; high: string; low: string };
@@ -226,7 +226,7 @@ export function renderSequence(spec: RenderSpec): Rendered | null {
   if (spec.metronome) {
     const clicks = Math.round((passes * cycleMs) / spec.beatMs);
     for (let k = 0; k < clicks; k++) {
-      mixIn(mix, k % spec.metronome.barPulses === 0 ? high : low, ms(countInMs + k * spec.beatMs), spec.metronome.volume * mixLevels.click);
+      mixIn(mix, (k + (spec.metronome.firstClick ?? 0)) % spec.metronome.barPulses === 0 ? high : low, ms(countInMs + k * spec.beatMs), spec.metronome.volume * mixLevels.click);
     }
   }
 

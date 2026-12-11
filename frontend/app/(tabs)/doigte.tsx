@@ -428,6 +428,8 @@ export default function FingeringScreen() {
 
   // iPhone / Android: the whole sequence is mixed ahead into one sound file (render.ts) — the rhythm no longer depends on
   // the JavaScript thread. It is mixed while nothing plays, a moment after each change, so Play starts at once.
+  // The beat of the bar a note falls on: a resume goes on with the right click (the 2nd beat → the 2nd click).
+  const beatOf = (note: number) => Math.floor(note / Math.max(1, pulse.notesPerPulse)) % pulse.barPulses;
   const renderSpec = (skipCount = false, base = 0): RenderSpec => ({
     midis: sequence.slice(base).map((st) => st.midi),
     noteMs: 60000 / bpm / pulse.notesPerPulse,
@@ -436,7 +438,7 @@ export default function FingeringScreen() {
     firstBeat: countOffset,
     loop: loop && !speedOn && base === 0,
     volume: settings.volume,
-    metronome: metronome ? { barPulses: pulse.barPulses, volume: settings.volume * 0.8 } : null,
+    metronome: metronome ? { barPulses: pulse.barPulses, volume: settings.volume * 0.8, firstClick: beatOf(base) } : null,
   });
   useEffect(() => {
     if (!renderedPlayback || playing || !sequence.length) return;
@@ -542,13 +544,13 @@ export default function FingeringScreen() {
         if (n === 0) setBeat(null);
         showStep(n + base, webAudioScheduling);
       },
-      onClick: metronome ? (k) => playClick(k % pulse.barPulses, settings.volume * 0.8) : undefined,
+      onClick: metronome ? (k) => playClick((k + beatOf(base)) % pulse.barPulses, settings.volume * 0.8) : undefined,
       // Web: sounds scheduled ahead on the audio clock (notes, count-in and metronome stay exactly together).
       audio: webAudioScheduling
         ? {
             beat: (b, at) => playClick((countOffset + b) % pulse.barPulses, settings.volume, at),
             note: (n, at) => playNote(sequence[n + base].midi, settings.volume, at),
-            click: metronome ? (k, at) => playClick(k % pulse.barPulses, settings.volume * 0.8, at) : undefined,
+            click: metronome ? (k, at) => playClick((k + beatOf(base)) % pulse.barPulses, settings.volume * 0.8, at) : undefined,
             cancel: stopWebNotes,
           }
         : undefined,
