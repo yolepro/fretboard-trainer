@@ -239,6 +239,25 @@ export const THEORY: Record<string, TheoryPage> = {
           en: "A good solo « lands » on the next chord’s target the moment it arrives. The exercise shows the next targets a little before the change, ringed in orange.",
         },
       },
+      { t: "h", text: { fr: "Les progressions modales", en: "Modal progressions" } },
+      {
+        t: "p",
+        text: {
+          fr: "Dans le groupe **Modal**, on reste longtemps sur un ou deux accords : on joue **le mode** — dorien, éolien, mixolydien, lydien, phrygien — en faisant entendre **sa note caractéristique** (6, ♭6, ♭7, ♯4, ♭2). La **pentatonique associée** est plus simple : 5 notes, aucune à éviter ; seules les notes de l’accord qu’elle contient sont des cibles. En lydien, c’est la penta majeure du II (D sur C∆7) qui donne la ♯4.",
+          en: "In the **Modal** group you stay a long time on one or two chords: play **the mode** — Dorian, Aeolian, Mixolydian, Lydian, Phrygian — bringing out **its characteristic note** (6, ♭6, ♭7, ♯4, ♭2). The **matching pentatonic** is simpler: 5 notes, none to avoid; only the chord tones it holds are targets. In Lydian, the major pentatonic of the II (D over C∆7) gives the ♯4.",
+        },
+      },
+      { t: "h", text: { fr: "Sur l’écran", en: "On the screen" } },
+      {
+        t: "steps",
+        items: [
+          { fr: "Les onglets sous le manche changent de gamme (par accord, gamme parente, mode ou penta) sans arrêter la lecture.", en: "The tabs under the neck change the scale (by chord, parent scale, mode or pentatonic) without stopping the playback." },
+          { fr: "Les cibles en couleur ; les autres notes de la gamme en gris, avec leur nom sur l’accord (9, 11, 13…).", en: "Targets in colour; the scale’s other notes in grey, with their name over the chord (9, 11, 13…)." },
+          { fr: "Cerclée de blanc : la note de départ de la gamme (du mode, de la penta ou de la gamme parente).", en: "Ringed in white: the scale’s starting note (of the mode, the pentatonic or the parent scale)." },
+          { fr: "En rouge : les notes à éviter en appui, un demi-ton au-dessus d’une note de l’accord.", en: "In red: notes to avoid landing on, a half step above a chord tone." },
+          { fr: "Avant le changement : les cibles suivantes cerclées en orange, les notes qui arrivent en pointillés, celles qui partent estompées.", en: "Before the change: the next targets ringed in orange, incoming notes dotted, leaving ones faded." },
+        ],
+      },
       { t: "h", text: { fr: "Comment t’exercer", en: "How to practise" } },
       {
         t: "steps",

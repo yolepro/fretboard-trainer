@@ -8,7 +8,7 @@ import { KeyWheel } from "@/src/components/KeyWheel";
 import { NeckArrows } from "@/src/components/NeckArrows";
 import { Pill } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
-import { ExerciseFrame, InfoNote } from "@/src/components/ExerciseFrame";
+import { ExerciseFrame } from "@/src/components/ExerciseFrame";
 import { playNote } from "@/src/audio/sampler";
 import { RATE as PAD_RATE, playPads, synthPads, type PadPlayback } from "@/src/audio/pad";
 import { useGroove } from "@/src/audio/groove";
@@ -26,7 +26,6 @@ import {
   scaleChange,
   avoidNotes,
   modesFor,
-  modesShareParent,
   scaleIn,
   targetsIn,
   type ImproChord,
@@ -81,7 +80,6 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   const prog = guideProgById(progId);
   const chords = useMemo(() => improChords(prog, keyPc), [prog, keyPc]);
   const n = chords.length;
-  const shared = useMemo(() => !prog.modal && modesShareParent(chords), [chords, prog.modal]);
   // The scale choice this progression offers (a modal one: its mode or the pentatonics; the others: by chord or parent).
   const modes = modesFor(prog);
   const mode: ImproScaleMode = modes.includes(modePref) ? modePref : "chord";
@@ -275,8 +273,8 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
       : nameOf(keyPc);
   const keyPill = <Pill testID="pill-key" label={keyLabel} accent onPress={() => setKeyOpen(true)} />;
   const progPill = <Pill testID="pill-impro-prog" label={tr(prog.name)} onPress={() => setSheet("prog")} />;
-  const modeLabel = (m: ImproScaleMode) => (m === "penta" ? tr("Pentatoniques") : m === "parent" ? tr("Gamme parente") : prog.modal ? tr(prog.modal.name) : tr("Par accord"));
-  const settingsLabel = [mode === "chord" && !prog.modal ? tr("Gamme par accord") : modeLabel(mode), targets === "arp" ? tr("Arpège") : tr("Notes guides"), tr("{n} mes.", { n: bars })].join(" · ");
+  const modeLabel = (m: ImproScaleMode) => (m === "penta" ? tr("Penta") : m === "parent" ? tr("Gamme parente") : prog.modal ? tr(prog.modal.name) : tr("Par accord"));
+  const settingsLabel = [targets === "arp" ? tr("Arpège") : tr("Notes guides"), tr("{n} mes.", { n: bars })].join(" · ");
   const settingsPill = <Pill testID="pill-impro-settings" label={settingsLabel} onPress={() => setSheet("settings")} />;
   const targetText = (c: ImproChord) => {
     const t = targetsIn(c, targets, mode);
@@ -289,61 +287,54 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
     ));
   };
   const avoid = [...avoidNotes(cur, cur.scale.pcs)];
-  const current = (
-    <View style={styles.curBox} testID="impro-current">
-      <View style={styles.curRow}>
-        <Text style={styles.curChord} numberOfLines={1}>
-          {chordName(cur)}
-        </Text>
-        <Text style={styles.curScale} numberOfLines={1}>
-          {nameOf(scaleOf(cur).root)} {tr(scaleOf(cur).name)}
-        </Text>
+  // The block under the neck (above it, nothing: the neck gets the room): the scale tabs — switched while it plays —,
+  // the chord now with its targets (and the notes to avoid), then what comes next. The legend is in the Théorie page.
+  const change = n > 1 ? scaleChange(cur, next, mode) : { gone: [], come: [] };
+  const block = (
+    <View style={[styles.explain, anticipating && styles.explainOn]} testID="impro-block">
+      <View style={styles.tabs} testID="impro-scale">
+        {modes.map((m) => (
+          <Pressable key={m} testID={`impro-scale-${m}`} onPress={() => setMode(m)} style={[styles.tab, mode === m && styles.tabOn]} accessibilityState={{ selected: mode === m }}>
+            <Text style={[styles.tabText, mode === m && styles.tabTextOn]} numberOfLines={1}>
+              {modeLabel(m)}
+            </Text>
+          </Pressable>
+        ))}
       </View>
-      <Text style={styles.curTargets}>
+      <Text style={styles.explainLine} testID="impro-current">
+        <Text style={styles.strong}>{chordName(cur)}</Text> · {nameOf(scaleOf(cur).root)} {tr(scaleOf(cur).name)}
+      </Text>
+      <Text style={styles.explainLine}>
         <Text style={styles.small}>{tr("Cibles")} : </Text>
         {targetText(cur)}
       </Text>
       {mode === "chord" ? (
-        // Always there in « Par accord » (« aucune » when none): the neck does not jump from chord to chord.
-        <Text style={styles.curTargets}>
+        // Always there in « Par accord » (« aucune » when none): the block does not jump from chord to chord.
+        <Text style={styles.explainLine}>
           <Text style={styles.small}>{tr("À éviter")} : </Text>
           {avoid.length ? <Text style={styles.avoid}>{avoid.map((pc) => `${nameOf(pc)} (${degreeOver(cur, pc)})`).join("  ")}</Text> : <Text style={styles.small}>{tr("aucune")}</Text>}
         </Text>
       ) : null}
-      <InfoNote testID="impro-legend">
-        {tr("Les cibles en couleur, les autres notes de la gamme en gris avec leur nom sur l’accord (9, 11, 13…).")}{" "}
-        {mode === "chord"
-          ? tr("Cerclée de blanc : la note de départ du mode. En rouge : les notes à éviter (un demi-ton au-dessus d’une note de l’accord) — à jouer en passage, pas en appui.")
-          : mode === "penta"
-            ? tr("Cerclée de blanc : la tonique de la pentatonique de l’accord.")
-            : tr("Cerclée de blanc : la tonique de la gamme parente.")}
-      </InfoNote>
+      {n > 1 ? (
+        <>
+          <View style={styles.sep} />
+          <Text style={styles.explainLine} testID="impro-next">
+            <Text style={[styles.tag, anticipating && { color: AMBER }]}>{tr("Ensuite")} : </Text>
+            <Text style={styles.strong}>{chordName(next)}</Text> · {nameOf(scaleOf(next).root)} {tr(scaleOf(next).name)}
+          </Text>
+          <Text style={styles.explainLine}>
+            <Text style={styles.small}>{tr("Cibles")} : </Text>
+            {targetText(next)}
+          </Text>
+          <Text style={styles.explainLine}>
+            {change.gone.length || change.come.length
+              ? tr("La gamme change : {a} → {b}", { a: change.gone.map(nameOf).join(", "), b: change.come.map(nameOf).join(", ") })
+              : tr("Mêmes notes : seules les cibles changent.")}
+          </Text>
+        </>
+      ) : null}
     </View>
   );
-  const change = n > 1 ? scaleChange(cur, next, mode) : { gone: [], come: [] };
-  const nextBox =
-    n > 1 ? (
-      <View style={[styles.explain, anticipating && styles.explainOn]} testID="impro-next">
-        <Text style={styles.explainLine}>
-          <Text style={[styles.tag, anticipating && { color: AMBER }]}>{tr("Ensuite")} : </Text>
-          <Text style={styles.strong}>{chordName(next)}</Text> · {nameOf(scaleOf(next).root)} {tr(scaleOf(next).name)}
-        </Text>
-        <Text style={styles.explainLine}>
-          <Text style={styles.small}>{tr("Cibles")} : </Text>
-          {targetText(next)}
-        </Text>
-        <Text style={styles.explainLine}>
-          {change.gone.length || change.come.length
-            ? tr("La gamme change : {a} → {b}", { a: change.gone.map(nameOf).join(", "), b: change.come.map(nameOf).join(", ") })
-            : tr("Mêmes notes : seules les cibles changent.")}
-        </Text>
-        {antic > 0 ? (
-          <InfoNote>
-            {tr("{n} temps avant le changement : les cibles suivantes cerclées en orange, les notes qui arrivent en pointillés, celles qui partent estompées.", { n: antic })}
-          </InfoNote>
-        ) : null}
-      </View>
-    ) : null;
   const fretboard = (scale: number, rowH: number) => (
     <View>
       <Fretboard
@@ -426,26 +417,6 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
         <Text style={styles.hint}>{chords.map(chordName).join(" – ")}</Text>
       </Sheet>
       <Sheet visible={sheet === "settings"} onClose={() => setSheet(null)} title={tr("Réglages de l’exercice")} testID="impro-settings">
-        <SectionLabel>{tr("Gamme")}</SectionLabel>
-        <ChipRow testID="impro-scale">
-          {modes.map((m) => (
-            <Chip key={m} testID={`impro-scale-${m}`} label={modeLabel(m)} selected={mode === m} onPress={() => setMode(m)} />
-          ))}
-        </ChipRow>
-        <Text style={styles.hint}>
-          {prog.modal && mode === "chord"
-            ? tr("Le mode à jouer : {s}. Sa note caractéristique, la {c}, est celle à faire entendre.", { s: `${nameOf(cur.scale.root)} ${tr(cur.scale.name).toLowerCase()}`, c: prog.modal.color })
-            : mode === "penta"
-              ? tr("La pentatonique associée : {p} — 5 notes, aucune à éviter.", { p: `${nameOf(cur.penta.root)} ${tr(cur.penta.name).toLowerCase()}` })
-              : mode === "chord"
-            ? tr("Le mode de chaque accord : dorien sur le II, mixolydien sur le V, ionien sur le I… En mineur, le V prend le mixolydien ♭9 ♭13.")
-            : tr("Une seule gamme pour toute la progression : {s}.", { s: `${nameOf(cur.parent.root)} ${tr(cur.parent.name)}` })}
-        </Text>
-        {shared ? (
-          <Text style={[styles.hint, styles.hintStrong]} testID="impro-shared">
-            {tr("Sur cette progression, les modes partagent les notes de la gamme parente ({s}) : « Par accord » change la note de départ (cerclée) et les notes à éviter, pas les notes affichées.", { s: `${nameOf(cur.parent.root)} ${tr(cur.parent.name)}` })}
-          </Text>
-        ) : null}
         <SectionLabel>{tr("Notes cibles")}</SectionLabel>
         <ChipRow testID="impro-targets">
           <Chip testID="impro-targets-arp" label={tr("Arpège 1 – 3 – 5 – 7")} selected={targets === "arp"} onPress={() => setTargets("arp")} />
@@ -474,7 +445,6 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
       landTitle={tr("Impro")}
       onBack={onBack}
       backLabel={tr("S’exercer")}
-      info
       transport={{
         tempo,
         onTempo: setTempo,
@@ -501,22 +471,20 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
       portrait={(contentW) => (
         <>
           {timeline(contentW, false)}
-          {current}
           <View style={styles.bleed}>{fretboard(1, 30)}</View>
-          {nextBox}
+          {block}
         </>
       )}
       landscape={(leftW, sideW) => ({
         left: (
           <>
-            {current}
             {fretboard(fitScale(leftW, whole ? settings.fretCount : 12), 26)}
           </>
         ),
         side: (
           <>
             {timeline(sideW, true)}
-            {nextBox}
+            {block}
           </>
         ),
       })}
@@ -536,11 +504,12 @@ const useStyles = makeStyles((c) => ({
   stepNotes: { flexShrink: 1, fontFamily: fonts.text, fontSize: 10, fontWeight: "600", color: c.onSurfaceTertiary },
   progressTrack: { width: "70%", height: 3, borderRadius: 2, backgroundColor: c.surfaceTertiary, overflow: "hidden" },
   progressFill: { height: 3, backgroundColor: c.brandPrimary },
-  curBox: { gap: 2 },
-  curRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: spacing.sm },
-  curChord: { flexShrink: 1, fontFamily: fonts.display, fontSize: 24, fontWeight: "700", color: c.onSurface },
-  curScale: { flexShrink: 1, fontFamily: fonts.text, fontSize: 13, fontWeight: "700", color: c.onSurfaceSecondary },
-  curTargets: { fontFamily: fonts.text, fontSize: 13, fontWeight: "700" },
+  tabs: { flexDirection: "row", gap: 4, padding: 3, borderRadius: radius.md, backgroundColor: c.surfaceTertiary, marginBottom: 2 },
+  tab: { flex: 1, paddingVertical: 6, paddingHorizontal: 8, borderRadius: radius.sm, alignItems: "center" },
+  tabOn: { backgroundColor: c.brandTertiary },
+  tabText: { fontFamily: fonts.text, fontSize: 13, fontWeight: "700", color: c.onSurfaceSecondary },
+  tabTextOn: { color: c.onBrandTertiary },
+  sep: { height: 1, backgroundColor: c.border, marginVertical: 2 },
   small: { fontSize: 11, fontWeight: "500", color: c.onSurfaceTertiary },
   strong: { fontWeight: "700", color: c.onSurface },
   explain: { gap: 4, padding: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary },
@@ -548,7 +517,6 @@ const useStyles = makeStyles((c) => ({
   explainLine: { fontFamily: fonts.text, fontSize: 13, lineHeight: 19, color: c.onSurfaceSecondary },
   tag: { fontWeight: "700", color: c.onSurfaceTertiary },
   hint: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary, lineHeight: 17, paddingHorizontal: spacing.lg },
-  hintStrong: { color: c.onSurfaceSecondary },
   avoid: { color: "#FF8A8D" },
   pressed: { opacity: 0.85 },
 }));
