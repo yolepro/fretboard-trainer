@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.111.0 — Impro (et les autres listes de progressions) : nouvelle progression « Modal dorien » — i m7 – ♭iii m7, soit Am7 puis Cm7 en C (2 mesures chacun par défaut). Sur cette progression, la gamme se choisit entre « Dorien » (chaque accord dans son mode dorien : A dorien, C dorien) et « Pentatoniques » (la penta mineure de chaque accord : A, puis C) ; la gamme parente n’a pas de sens ici et n’est pas proposée
 // 1.110.11 — Entraîneur de vitesse (iPhone) : plus de pause entre deux passages. Le passage suivant, plus rapide, est préparé pendant que le précédent joue et démarre juste à sa fin ; le tempo affiché et le record suivent à chaque passage, jusqu’au tempo maximum
 // 1.110.10 — Boucle (iPhone) : plus de petite pause quand le fichier son revient au début. Deux lecteurs supplémentaires tiennent l’exercice sans son décompte et prennent le relais l’un de l’autre, lancés juste avant la fin du précédent (comme pour la rythmique) ; le saut en arrière ne sert plus qu’en secours
 // 1.110.9 — Lecture (iPhone) : la note en surbrillance sur la partition et le manche est calculée 90 ms en avance, pour compenser le temps d’affichage — elle s’allume avec le son au lieu d’après
@@ -272,4 +273,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.110.11";
+export const APP_VERSION = "1.111.0";

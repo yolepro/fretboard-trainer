@@ -14,7 +14,8 @@ import type { Cadence } from "@/src/music/cadences";
 import { guideChords, type GuideChord } from "@/src/music/guides";
 import { TUNING, pcOf, type DegreeKey } from "@/src/music/theory";
 
-export type ImproScaleMode = "chord" | "parent";
+/** chord: the chord-scale; parent: one scale for the progression; penta: each chord's pentatonic (modal progressions). */
+export type ImproScaleMode = "chord" | "parent" | "penta";
 export type ImproTargets = "arp" | "guides";
 /** Anticipation: how many beats before the change the next chord shows (0: never). */
 export const ANTICIPATIONS = [0, 1, 2, 4] as const;
@@ -42,7 +43,15 @@ export type ImproChord = GuideChord & {
   fifth: number; // pc
   scale: ImproScale; // its chord-scale
   parent: ImproScale; // the progression's one scale
+  penta: ImproScale; // its pentatonic: minor on a minor chord, major otherwise
 };
+
+/** The scale shown over a chord in a mode. */
+export const scaleIn = (c: ImproChord, mode: ImproScaleMode): ImproScale => (mode === "chord" ? c.scale : mode === "penta" ? c.penta : c.parent);
+/** The modes a progression offers: a modal one, its mode (« Dorien ») and the pentatonics; the others, by chord or one parent scale. */
+export const modesFor = (prog: Cadence): ImproScaleMode[] => (prog.modal ? ["chord", "penta"] : ["chord", "parent"]);
+const PENTA_MINOR = [0, 3, 5, 7, 10];
+const PENTA_MAJOR = [0, 2, 4, 7, 9];
 
 const QUAL_STEPS: Record<string, number[]> = { "7": [0, 4, 7, 10], m7: [0, 3, 7, 10], "∆7": [0, 4, 7, 11], ø: [0, 3, 6, 10] };
 const chordPcs = (c: GuideChord) => (QUAL_STEPS[c.quality] ?? [0, 4, 7, 10]).map((s) => pcOf(c.root + s));
@@ -50,6 +59,7 @@ const isMinor = (c: GuideChord) => c.quality === "m7" || c.quality === "m";
 
 /** The parent scale of a progression in a key (`keyPc`: the major tonic, as in the cadences). */
 export function parentScale(prog: Cadence, keyPc: number): ImproScale {
+  if (prog.modal) return { name: MODES[1].name, root: pcOf(keyPc + 9), pcs: MODES[1].steps.map((s) => pcOf(keyPc + 9 + s)) }; // not offered (modesFor)
   if (prog.id === "blues") return { name: "Blues", root: keyPc, pcs: BLUES.map((s) => pcOf(keyPc + s)) };
   const major = MAJOR_STEPS.map((s) => pcOf(keyPc + s));
   if (!prog.minor) return { name: "Majeure", root: keyPc, pcs: major };
@@ -74,12 +84,19 @@ export function chordScale(c: GuideChord, next: GuideChord | null, keyPc: number
 export function improChords(prog: Cadence, keyPc: number): ImproChord[] {
   const chords = guideChords(prog, keyPc);
   const parent = parentScale(prog, keyPc);
-  return chords.map((c, i) => ({
-    ...c,
-    fifth: pcOf(c.root + (c.quality === "ø" ? 6 : 7)),
-    scale: chordScale(c, chords[(i + 1) % chords.length], keyPc),
-    parent,
-  }));
+  return chords.map((c, i) => {
+    // A modal progression: every minor chord in its dorian mode, whatever the key.
+    const dorian = prog.modal === "dorian" && isMinor(c);
+    const scale = dorian ? { name: MODES[1].name, root: c.root, pcs: MODES[1].steps.map((s) => pcOf(c.root + s)) } : chordScale(c, chords[(i + 1) % chords.length], keyPc);
+    const minor = isMinor(c) || c.quality === "ø";
+    return {
+      ...c,
+      fifth: pcOf(c.root + (c.quality === "ø" ? 6 : 7)),
+      scale,
+      parent,
+      penta: { name: minor ? "Penta mineure" : "Penta majeure", root: c.root, pcs: (minor ? PENTA_MINOR : PENTA_MAJOR).map((s) => pcOf(c.root + s)) },
+    };
+  });
 }
 
 /** The target notes of a chord, by pitch class: the arpeggio (1 3 5 7) or the guide tones (3 7). */
@@ -145,13 +162,13 @@ export type ImproCell = {
  * chord's targets, the notes that come and the ones that go.
  */
 export function improCells(cur: ImproChord, next: ImproChord | null, o: { mode: ImproScaleMode; targets: ImproTargets; lo: number; hi: number }): ImproCell[] {
-  const scaleOf = (c: ImproChord) => new Set((o.mode === "chord" ? c.scale : c.parent).pcs);
+  const scaleOf = (c: ImproChord) => new Set(scaleIn(c, o.mode).pcs);
   const curScale = scaleOf(cur);
   const curT = targetsOf(cur, o.targets);
   const nextScale = next ? scaleOf(next) : null;
   const nextT = next ? targetsOf(next, o.targets) : null;
   const avoid = o.mode === "chord" ? avoidNotes(cur, cur.scale.pcs) : new Set<number>();
-  const tonicPc = o.mode === "chord" ? cur.scale.root : cur.parent.root;
+  const tonicPc = scaleIn(cur, o.mode).root;
   const out: ImproCell[] = [];
   for (let s = 0; s < 6; s++)
     for (let f = Math.max(0, o.lo); f <= o.hi; f++) {
@@ -169,7 +186,7 @@ export function improCells(cur: ImproChord, next: ImproChord | null, o: { mode: 
 
 /** The notes that change from one scale to the next (for the text under the neck). */
 export function scaleChange(cur: ImproChord, next: ImproChord, mode: ImproScaleMode): { gone: number[]; come: number[] } {
-  const a = mode === "chord" ? cur.scale.pcs : cur.parent.pcs;
-  const b = mode === "chord" ? next.scale.pcs : next.parent.pcs;
+  const a = scaleIn(cur, mode).pcs;
+  const b = scaleIn(next, mode).pcs;
   return { gone: a.filter((p) => !b.includes(p)), come: b.filter((p) => !a.includes(p)) };
 }

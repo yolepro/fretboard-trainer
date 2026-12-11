@@ -17,7 +17,8 @@ const DEGREE_NUM: Record<number, number> = { 0: 1, 3: 3, 4: 3, 6: 5, 7: 5, 10: 7
 
 /** One chord of a cadence: semitones above the MAJOR tonic, triad quality, 4-note quality, roman numeral. */
 type Step = [number, string, string, string];
-export type Cadence = { id: string; name: string; roman: string; meta: string; minor?: boolean; steps: Step[] };
+/** `modal`: a modal vamp — every chord takes the dorian mode (or its minor pentatonic), there is no parent scale. */
+export type Cadence = { id: string; name: string; roman: string; meta: string; minor?: boolean; modal?: "dorian"; steps: Step[] };
 export type CadenceGroup = { id: string; name: string; items: Cadence[] };
 
 export const CADENCES: CadenceGroup[] = [
@@ -47,6 +48,13 @@ export const CADENCES: CadenceGroup[] = [
       { id: "andalusian", name: "Cadence andalouse", roman: "i – ♭VII – ♭VI – V", meta: "Flamenco, Hit the Road Jack", minor: true, steps: [[9, "m", "m7", "i"], [7, "", "7", "♭VII"], [5, "", "∆7", "♭VI"], [4, "", "7", "V"]] },
       { id: "natmin", name: "Mineur naturel", roman: "i – iv – v – i", meta: "Rock et folk en mineur", minor: true, steps: [[9, "m", "m7", "i"], [2, "m", "m7", "iv"], [4, "m", "m7", "v"], [9, "m", "m7", "i"]] },
       { id: "251min", name: "II–V–I mineur", roman: "iiø – V – i", meta: "Les standards en mineur", minor: true, steps: [[11, "°", "ø", "iiø"], [4, "", "7", "V"], [9, "m", "m7", "i"]] },
+    ],
+  },
+  {
+    id: "modal",
+    name: "Modal",
+    items: [
+      { id: "dorian-i-iii", name: "Modal dorien", roman: "i m7 – ♭iii m7", meta: "Am7 puis Cm7, 2 mesures chacun · dorien", minor: true, modal: "dorian", steps: [[9, "m", "m7", "i"], [0, "m", "m7", "♭iii"]] },
     ],
   },
   {

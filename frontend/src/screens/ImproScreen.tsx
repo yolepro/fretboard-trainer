@@ -25,7 +25,9 @@ import {
   improChords,
   scaleChange,
   avoidNotes,
+  modesFor,
   modesShareParent,
+  scaleIn,
   targetsOf,
   type ImproChord,
   type ImproScaleMode,
@@ -60,7 +62,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   const [progId, setProgId] = usePref("impro", "prog", "251");
   const win = useWindowDimensions();
   const landscapeNow = win.width > win.height;
-  const [mode, setMode] = usePref<ImproScaleMode>("impro", "scale", "chord", oneOf<ImproScaleMode>(["chord", "parent"]));
+  const [modePref, setMode] = usePref<ImproScaleMode>("impro", "scale", "chord", oneOf<ImproScaleMode>(["chord", "parent", "penta"]));
   const [targets, setTargets] = usePref<ImproTargets>("impro", "targets", "arp", oneOf<ImproTargets>(["arp", "guides"]));
   const [antic, setAntic] = usePref<number>("impro", "antic", 1, (n) => (ANTICIPATIONS as readonly number[]).includes(n));
   const [bars, setBars] = usePref<number>("impro", "bars", 2, (n) => IMPRO_BARS.includes(n));
@@ -79,7 +81,10 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   const prog = guideProgById(progId);
   const chords = useMemo(() => improChords(prog, keyPc), [prog, keyPc]);
   const n = chords.length;
-  const shared = useMemo(() => modesShareParent(chords), [chords]);
+  const shared = useMemo(() => !prog.modal && modesShareParent(chords), [chords, prog.modal]);
+  // The scale choice this progression offers (a modal one: its mode or the pentatonics; the others: by chord or parent).
+  const modes = modesFor(prog);
+  const mode: ImproScaleMode = modes.includes(modePref) ? modePref : "chord";
   const cur = chords[Math.min(at, n - 1)];
   const nextIdx = (at + 1) % n;
   const next = chords[nextIdx];
@@ -261,11 +266,12 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   };
 
   // ---------- pieces ----------
-  const scaleOf = (c: ImproChord) => (mode === "chord" ? c.scale : c.parent);
+  const scaleOf = (c: ImproChord) => scaleIn(c, mode);
   const keyLabel = prog.minor ? tr("{k} · en {m}", { k: nameOf(keyPc), m: `${nameOf(pcOf(keyPc + 9))}m` }) : nameOf(keyPc);
   const keyPill = <Pill testID="pill-key" label={keyLabel} accent onPress={() => setKeyOpen(true)} />;
   const progPill = <Pill testID="pill-impro-prog" label={tr(prog.name)} onPress={() => setSheet("prog")} />;
-  const settingsLabel = [mode === "chord" ? tr("Gamme par accord") : tr("Gamme parente"), targets === "arp" ? tr("Arpège") : tr("Notes guides"), tr("{n} mes.", { n: bars })].join(" · ");
+  const modeLabel = (m: ImproScaleMode) => (m === "penta" ? tr("Pentatoniques") : m === "parent" ? tr("Gamme parente") : prog.modal ? tr("Dorien") : tr("Par accord"));
+  const settingsLabel = [mode === "chord" && !prog.modal ? tr("Gamme par accord") : modeLabel(mode), targets === "arp" ? tr("Arpège") : tr("Notes guides"), tr("{n} mes.", { n: bars })].join(" · ");
   const settingsPill = <Pill testID="pill-impro-settings" label={settingsLabel} onPress={() => setSheet("settings")} />;
   const targetText = (c: ImproChord) => {
     const t = targetsOf(c, targets);
@@ -302,7 +308,9 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
         {tr("Les cibles en couleur, les autres notes de la gamme en gris avec leur nom sur l’accord (9, 11, 13…).")}{" "}
         {mode === "chord"
           ? tr("Cerclée de blanc : la note de départ du mode. En rouge : les notes à éviter (un demi-ton au-dessus d’une note de l’accord) — à jouer en passage, pas en appui.")
-          : tr("Cerclée de blanc : la tonique de la gamme parente.")}
+          : mode === "penta"
+            ? tr("Cerclée de blanc : la tonique de la pentatonique de l’accord.")
+            : tr("Cerclée de blanc : la tonique de la gamme parente.")}
       </InfoNote>
     </View>
   );
@@ -414,11 +422,16 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
       <Sheet visible={sheet === "settings"} onClose={() => setSheet(null)} title={tr("Réglages de l’exercice")} testID="impro-settings">
         <SectionLabel>{tr("Gamme")}</SectionLabel>
         <ChipRow testID="impro-scale">
-          <Chip testID="impro-scale-chord" label={tr("Par accord")} selected={mode === "chord"} onPress={() => setMode("chord")} />
-          <Chip testID="impro-scale-parent" label={tr("Gamme parente")} selected={mode === "parent"} onPress={() => setMode("parent")} />
+          {modes.map((m) => (
+            <Chip key={m} testID={`impro-scale-${m}`} label={modeLabel(m)} selected={mode === m} onPress={() => setMode(m)} />
+          ))}
         </ChipRow>
         <Text style={styles.hint}>
-          {mode === "chord"
+          {prog.modal && mode === "chord"
+            ? tr("Chaque accord dans son mode dorien (1 2 ♭3 4 5 6 ♭7) : c’est la 6te majeure qui fait sa couleur, à la place de la ♭6 du mineur naturel.")
+            : mode === "penta"
+              ? tr("La pentatonique mineure de chaque accord (1 ♭3 4 5 ♭7) : 5 notes, aucune à éviter — le dorien sans sa 2 et sa 6.")
+              : mode === "chord"
             ? tr("Le mode de chaque accord : dorien sur le II, mixolydien sur le V, ionien sur le I… En mineur, le V prend le mixolydien ♭9 ♭13.")
             : tr("Une seule gamme pour toute la progression : {s}.", { s: `${nameOf(cur.parent.root)} ${tr(cur.parent.name)}` })}
         </Text>
