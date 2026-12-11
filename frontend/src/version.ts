@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.114.0 — Impro, positions : elles viennent de la gamme réellement jouée et sont numérotées depuis sa tonique (Pos. 1 = la tonique sur la corde de Mi grave). Progressions modales et onglet Penta : la gamme de chaque accord, le numéro de position gardé d’un accord à l’autre (So What : Pos. 1 de A dorien puis Pos. 1 de B♭ dorien, une case plus haut ; idem en penta). Progressions mineures et blues : la gamme parente (A mineur, C blues), fixe. Progressions majeures : inchangé (la gamme majeure, fixe)
 // 1.113.0 — Impro : le bloc au-dessus du manche est retiré (le manche gagne la place) ; un seul bloc sous le manche, avec des onglets pour changer de gamme — Par accord / Gamme parente, ou le mode / Penta sur les progressions modales — sans arrêter la lecture, puis l’accord en cours (cibles, notes à éviter) et le suivant. La légende (couleurs, cercle blanc, rouge, orange) et les progressions modales sont expliquées dans la page Théorie ; le choix de gamme quitte les réglages
 // 1.112.1 — Impro, Pentatoniques : seules les notes de l’accord que la penta contient sont colorées comme cibles (sur F∆7 en penta mineure de A : A, C, E — plus le F, qui n’est pas dans la penta) ; « aucune dans la penta » quand il n’y en a pas
 // 1.112.0 — Impro, groupe Modal : 4 nouvelles progressions modales — So What (Am7 – B♭m7, le dorien qui monte d’un demi-ton), Éolien rock (Am – F – G, la ♭6), Mixolydien rock (A – G – D, la ♭7), Lydien (C∆7 – D7, la ♯4), Phrygien (Am – B♭, la ♭2). Pour chacune : le mode à jouer ou la pentatonique associée (penta mineure, majeure, ou celle du II en lydien) ; la pastille dit le mode (« A éolien ») et l’aide nomme la note caractéristique
@@ -276,4 +277,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.113.0";
+export const APP_VERSION = "1.114.0";
