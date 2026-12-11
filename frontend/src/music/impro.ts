@@ -59,7 +59,11 @@ const isMinor = (c: GuideChord) => c.quality === "m7" || c.quality === "m";
 
 /** The parent scale of a progression in a key (`keyPc`: the major tonic, as in the cadences). */
 export function parentScale(prog: Cadence, keyPc: number): ImproScale {
-  if (prog.modal) return { name: MODES[1].name, root: pcOf(keyPc + 9), pcs: MODES[1].steps.map((s) => pcOf(keyPc + 9 + s)) }; // not offered (modesFor)
+  if (prog.modal) {
+    // Not offered (modesFor): the mode of the first chord.
+    const m = prog.modal.scales[0];
+    return { name: m.name, root: pcOf(keyPc + m.root), pcs: m.steps.map((s) => pcOf(keyPc + m.root + s)) };
+  }
   if (prog.id === "blues") return { name: "Blues", root: keyPc, pcs: BLUES.map((s) => pcOf(keyPc + s)) };
   const major = MAJOR_STEPS.map((s) => pcOf(keyPc + s));
   if (!prog.minor) return { name: "Majeure", root: keyPc, pcs: major };
@@ -85,16 +89,16 @@ export function improChords(prog: Cadence, keyPc: number): ImproChord[] {
   const chords = guideChords(prog, keyPc);
   const parent = parentScale(prog, keyPc);
   return chords.map((c, i) => {
-    // A modal progression: every minor chord in its dorian mode, whatever the key.
-    const dorian = prog.modal === "dorian" && isMinor(c);
-    const scale = dorian ? { name: MODES[1].name, root: c.root, pcs: MODES[1].steps.map((s) => pcOf(c.root + s)) } : chordScale(c, chords[(i + 1) % chords.length], keyPc);
+    // A modal vamp: the mode and the pentatonic its data gives for this chord (cadences.ts).
+    const of = (m: { name: string; root: number; steps: number[] }): ImproScale => ({ name: m.name, root: pcOf(keyPc + m.root), pcs: m.steps.map((s) => pcOf(keyPc + m.root + s)) });
+    const scale = prog.modal ? of(prog.modal.scales[i]) : chordScale(c, chords[(i + 1) % chords.length], keyPc);
     const minor = isMinor(c) || c.quality === "ø";
     return {
       ...c,
       fifth: pcOf(c.root + (c.quality === "ø" ? 6 : 7)),
       scale,
       parent,
-      penta: { name: minor ? "Penta mineure" : "Penta majeure", root: c.root, pcs: (minor ? PENTA_MINOR : PENTA_MAJOR).map((s) => pcOf(c.root + s)) },
+      penta: prog.modal ? of(prog.modal.pentas[i]) : { name: minor ? "Penta mineure" : "Penta majeure", root: c.root, pcs: (minor ? PENTA_MINOR : PENTA_MAJOR).map((s) => pcOf(c.root + s)) },
     };
   });
 }

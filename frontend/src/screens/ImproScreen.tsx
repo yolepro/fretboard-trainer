@@ -267,10 +267,15 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
 
   // ---------- pieces ----------
   const scaleOf = (c: ImproChord) => scaleIn(c, mode);
-  const keyLabel = prog.minor ? tr("{k} · en {m}", { k: nameOf(keyPc), m: `${nameOf(pcOf(keyPc + 9))}m` }) : nameOf(keyPc);
+  // A modal vamp: the mode it is in (« A éolien »); otherwise the key (and its relative minor).
+  const keyLabel = prog.modal
+    ? `${nameOf(pcOf(keyPc + prog.modal.tonic))} ${tr(prog.modal.name).toLowerCase()}`
+    : prog.minor
+      ? tr("{k} · en {m}", { k: nameOf(keyPc), m: `${nameOf(pcOf(keyPc + 9))}m` })
+      : nameOf(keyPc);
   const keyPill = <Pill testID="pill-key" label={keyLabel} accent onPress={() => setKeyOpen(true)} />;
   const progPill = <Pill testID="pill-impro-prog" label={tr(prog.name)} onPress={() => setSheet("prog")} />;
-  const modeLabel = (m: ImproScaleMode) => (m === "penta" ? tr("Pentatoniques") : m === "parent" ? tr("Gamme parente") : prog.modal ? tr("Dorien") : tr("Par accord"));
+  const modeLabel = (m: ImproScaleMode) => (m === "penta" ? tr("Pentatoniques") : m === "parent" ? tr("Gamme parente") : prog.modal ? tr(prog.modal.name) : tr("Par accord"));
   const settingsLabel = [mode === "chord" && !prog.modal ? tr("Gamme par accord") : modeLabel(mode), targets === "arp" ? tr("Arpège") : tr("Notes guides"), tr("{n} mes.", { n: bars })].join(" · ");
   const settingsPill = <Pill testID="pill-impro-settings" label={settingsLabel} onPress={() => setSheet("settings")} />;
   const targetText = (c: ImproChord) => {
@@ -428,9 +433,9 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
         </ChipRow>
         <Text style={styles.hint}>
           {prog.modal && mode === "chord"
-            ? tr("Chaque accord dans son mode dorien (1 2 ♭3 4 5 6 ♭7) : c’est la 6te majeure qui fait sa couleur, à la place de la ♭6 du mineur naturel.")
+            ? tr("Le mode à jouer : {s}. Sa note caractéristique, la {c}, est celle à faire entendre.", { s: `${nameOf(cur.scale.root)} ${tr(cur.scale.name).toLowerCase()}`, c: prog.modal.color })
             : mode === "penta"
-              ? tr("La pentatonique mineure de chaque accord (1 ♭3 4 5 ♭7) : 5 notes, aucune à éviter — le dorien sans sa 2 et sa 6.")
+              ? tr("La pentatonique associée : {p} — 5 notes, aucune à éviter.", { p: `${nameOf(cur.penta.root)} ${tr(cur.penta.name).toLowerCase()}` })
               : mode === "chord"
             ? tr("Le mode de chaque accord : dorien sur le II, mixolydien sur le V, ionien sur le I… En mineur, le V prend le mixolydien ♭9 ♭13.")
             : tr("Une seule gamme pour toute la progression : {s}.", { s: `${nameOf(cur.parent.root)} ${tr(cur.parent.name)}` })}

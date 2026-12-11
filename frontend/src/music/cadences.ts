@@ -17,8 +17,31 @@ const DEGREE_NUM: Record<number, number> = { 0: 1, 3: 3, 4: 3, 6: 5, 7: 5, 10: 7
 
 /** One chord of a cadence: semitones above the MAJOR tonic, triad quality, 4-note quality, roman numeral. */
 type Step = [number, string, string, string];
-/** `modal`: a modal vamp — every chord takes the dorian mode (or its minor pentatonic), there is no parent scale. */
-export type Cadence = { id: string; name: string; roman: string; meta: string; minor?: boolean; modal?: "dorian"; steps: Step[] };
+/**
+ * A modal vamp (Impro): the mode to play and its pentatonic, per chord (`root`: semitones above the MAJOR tonic, as the
+ * steps; `steps`: the scale's intervals). `tonic`, `name`: the mode of the whole vamp, for the key pill (« A éolien »);
+ * `color`: its characteristic degree, the note to bring out.
+ */
+export type ModalScale = { name: string; root: number; steps: number[] };
+export type Modal = { tonic: number; name: string; color: string; scales: ModalScale[]; pentas: ModalScale[] };
+export type Cadence = { id: string; name: string; roman: string; meta: string; minor?: boolean; modal?: Modal; steps: Step[] };
+
+const DORIAN = [0, 2, 3, 5, 7, 9, 10];
+const AEOLIAN = [0, 2, 3, 5, 7, 8, 10];
+const MIXOLYDIAN = [0, 2, 4, 5, 7, 9, 10];
+const LYDIAN = [0, 2, 4, 6, 7, 9, 11];
+const PHRYGIAN = [0, 1, 3, 5, 7, 8, 10];
+const PENTA_MIN = [0, 3, 5, 7, 10];
+const PENTA_MAJ = [0, 2, 4, 7, 9];
+const sc = (name: string, root: number, steps: number[]): ModalScale => ({ name, root, steps });
+/** One mode (and one pentatonic) over every chord of the vamp. */
+const oneMode = (n: number, tonic: number, name: string, color: string, steps: number[], penta: ModalScale): Modal => ({
+  tonic,
+  name,
+  color,
+  scales: Array.from({ length: n }, () => sc(name, tonic, steps)),
+  pentas: Array.from({ length: n }, () => penta),
+});
 export type CadenceGroup = { id: string; name: string; items: Cadence[] };
 
 export const CADENCES: CadenceGroup[] = [
@@ -54,7 +77,58 @@ export const CADENCES: CadenceGroup[] = [
     id: "modal",
     name: "Modal",
     items: [
-      { id: "dorian-i-iii", name: "Modal dorien", roman: "i m7 – ♭iii m7", meta: "Am7 puis Cm7, 2 mesures chacun · dorien", minor: true, modal: "dorian", steps: [[9, "m", "m7", "i"], [0, "m", "m7", "♭iii"]] },
+      {
+        id: "dorian-i-iii",
+        name: "Modal dorien",
+        roman: "i m7 – ♭iii m7",
+        meta: "Am7 puis Cm7, 2 mesures chacun · dorien",
+        minor: true,
+        modal: { tonic: 9, name: "Dorien", color: "6", scales: [sc("Dorien", 9, DORIAN), sc("Dorien", 0, DORIAN)], pentas: [sc("Penta mineure", 9, PENTA_MIN), sc("Penta mineure", 0, PENTA_MIN)] },
+        steps: [[9, "m", "m7", "i"], [0, "m", "m7", "♭iii"]],
+      },
+      {
+        id: "sowhat",
+        name: "So What (dorien)",
+        roman: "i m7 – ♭ii m7",
+        meta: "Am7 puis B♭m7 : le dorien monte d’un demi-ton · 4 mesures chacun",
+        minor: true,
+        modal: { tonic: 9, name: "Dorien", color: "6", scales: [sc("Dorien", 9, DORIAN), sc("Dorien", 10, DORIAN)], pentas: [sc("Penta mineure", 9, PENTA_MIN), sc("Penta mineure", 10, PENTA_MIN)] },
+        steps: [[9, "m", "m7", "i"], [10, "m", "m7", "♭ii"]],
+      },
+      {
+        id: "aeolian",
+        name: "Éolien rock",
+        roman: "i – ♭VI – ♭VII",
+        meta: "Am – F – G : le mineur naturel, sa ♭6",
+        minor: true,
+        modal: oneMode(3, 9, "Éolien", "♭6", AEOLIAN, sc("Penta mineure", 9, PENTA_MIN)),
+        steps: [[9, "m", "m7", "i"], [5, "", "∆7", "♭VI"], [7, "", "7", "♭VII"]],
+      },
+      {
+        id: "mixolydian",
+        name: "Mixolydien rock",
+        roman: "I – ♭VII – IV",
+        meta: "A – G – D en A : la ♭7 sur un accord majeur",
+        modal: oneMode(3, 0, "Mixolydien", "♭7", MIXOLYDIAN, sc("Penta majeure", 0, PENTA_MAJ)),
+        steps: [[0, "", "7", "I"], [10, "", "∆7", "♭VII"], [5, "", "∆7", "IV"]],
+      },
+      {
+        id: "lydian",
+        name: "Lydien",
+        roman: "I∆7 – II7",
+        meta: "C∆7 – D7 en C : la ♯4, le son ouvert",
+        modal: oneMode(2, 0, "Lydien", "♯4", LYDIAN, sc("Penta majeure", 2, PENTA_MAJ)),
+        steps: [[0, "", "∆7", "I"], [2, "", "7", "II"]],
+      },
+      {
+        id: "phrygian",
+        name: "Phrygien",
+        roman: "i – ♭II",
+        meta: "Am – B♭ : la ♭2, flamenco et métal",
+        minor: true,
+        modal: oneMode(2, 9, "Phrygien", "♭2", PHRYGIAN, sc("Penta mineure", 9, PENTA_MIN)),
+        steps: [[9, "m", "m7", "i"], [10, "", "∆7", "♭II"]],
+      },
     ],
   },
   {
