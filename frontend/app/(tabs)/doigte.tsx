@@ -122,6 +122,7 @@ export default function FingeringScreen() {
   // Pause: the note (group start) where the exercise stopped — Play goes on from there; Stop, a change or leaving
   // the exercise go back to the start.
   const [pausedAt, setPausedAt] = useState<number | null>(null);
+  const fromPause = useRef(false); // the place comes from Pause (not a tapped note): it goes on at once, no count-in
   const [active, setActive] = useState<{ midi: number; string: number; fret: number } | null>(null);
   // One focused sheet per pill ("exercise" = the title), and the key wheel.
   const [sheet, setSheet] = useState<null | "exercise" | "scale" | "arpType" | "where" | "variant" | "display">(null);
@@ -454,14 +455,17 @@ export default function FingeringScreen() {
       const at = Math.min(sequence.length - 1, Math.floor((stepIdx ?? 0) / per) * per);
       stop();
       setPausedAt(at);
+      fromPause.current = true;
       showStep(at, true);
       return;
     }
     if (!sequence.length) return;
     const from = pausedAt ?? 0; // after a pause: from where it stopped
     setPausedAt(null);
-    const skip = noCount.current; // speed trainer: the next pass goes on without a count-in
+    // Speed trainer (the next pass) or after a pause: on without a count-in.
+    const skip = noCount.current || (pausedAt !== null && fromPause.current);
     noCount.current = false;
+    fromPause.current = false;
     begin(from, skip);
   };
   togglePlayRef.current = togglePlay;
@@ -569,6 +573,7 @@ export default function FingeringScreen() {
       if (playing) return;
       const perBar = Math.max(1, Math.round(pulse.notesPerPulse * pulse.barPulses));
       setPausedAt(Math.min(sequence.length - 1, Math.floor(i / perBar) * perBar));
+      fromPause.current = false; // a tapped note: the count-in as usual
       showStep(i);
     },
     [playing, showStep, pulse.notesPerPulse, pulse.barPulses, sequence.length],
