@@ -566,17 +566,17 @@ export default function FingeringScreen() {
     [settings.soundOnTap, settings.volume],
   );
 
-  // A note tapped on the score (stopped or paused): it stays lit (and is heard), and Play starts from the start of
-  // its bar — the metronome's 1 in place; Stop goes back to the start of the exercise.
+  // A note tapped on the score (stopped or paused): it stays lit (and is heard), and Play goes on from it exactly as
+  // after a pause — from the start of its beat, at once, no count-in. Stop goes back to the start of the exercise.
   const tapNote = useCallback(
     (i: number) => {
       if (playing) return;
-      const perBar = Math.max(1, Math.round(pulse.notesPerPulse * pulse.barPulses));
-      setPausedAt(Math.min(sequence.length - 1, Math.floor(i / perBar) * perBar));
-      fromPause.current = false; // a tapped note: the count-in as usual
+      const per = Math.max(1, Math.round(pulse.notesPerPulse));
+      setPausedAt(Math.min(sequence.length - 1, Math.floor(i / per) * per));
+      fromPause.current = true;
       showStep(i);
     },
-    [playing, showStep, pulse.notesPerPulse, pulse.barPulses, sequence.length],
+    [playing, showStep, pulse.notesPerPulse, sequence.length],
   );
 
   const selectArpShape = (i: number) => {

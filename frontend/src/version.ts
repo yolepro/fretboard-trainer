@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.110.4 — Partition : lancer la lecture depuis une note touchée se comporte comme une reprise après pause — au début du temps de la note, tout de suite, sans décompte (la note touchée reste en surbrillance)
 // 1.110.3 — Reprise après une pause : la lecture repart tout de suite, sans décompte (le décompte reste au démarrage et depuis une note touchée sur la partition)
 // 1.110.2 — Partition : la note touchée reste en surbrillance, et la lecture démarre au début de sa mesure
 // 1.110.1 — Exercices de doigtés : toucher une note de la partition (à l’arrêt ou en pause) la fait entendre et place la lecture au début de son temps ; Lecture démarre de là, Stop ramène au début
@@ -264,4 +265,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.110.3";
+export const APP_VERSION = "1.110.4";
