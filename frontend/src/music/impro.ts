@@ -195,7 +195,10 @@ export function improCells(cur: ImproChord, next: ImproChord | null, o: { mode: 
       if (!inScale && !incoming) continue;
       out.push({ string: s, fret: f, midi, pc, role, nextRole: nextT?.get(pc) ?? null, inScale, incoming, leaving: !!next && inScale && role === null && !inNext, avoid: avoid.has(pc), tonic: inScale && pc === tonicPc });
     }
-  return out;
+  // G and B are a major third apart: a note outside the major key's positions can fall twice in the frame — on G at
+  // its top fret and on B at its bottom fret (E♭ over Cm7, frets 4–8). The one on B is outside the position's shape.
+  const onG = new Set(out.filter((c) => c.string === 2).map((c) => c.midi));
+  return out.filter((c) => !(c.string === 1 && onG.has(c.midi)));
 }
 
 /** The notes that change from one scale to the next (for the text under the neck). */
