@@ -16,52 +16,91 @@ export type PadChord = { bass: number | null; notes: number[]; ms: number }; // 
 
 const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
 
-/** The mix of the whole run (mono, RATE). */
+/**
+ * The mix of the whole run (mono, `rate`). The callers mix more into it (guitar, clicks): each call returns its own copy.
+ *
+ * 1.116.2 — faster (the iPhone took ~8 s before a long run started): all the voices of a chord in one pass, and above
+ * 16 kHz the pad is computed at half the rate then interpolated (a pad has nearly nothing above 4 kHz). The last runs
+ * are kept: starting again with the same chords is instant.
+ */
 export function synthPads(chords: PadChord[], volume: number, rate = RATE): Float32Array {
-  // rate: 16 kHz by default; the samples' rate when guitar notes are mixed in too (Modes, relative modes).
+  const gain = volume * mixLevels.bass; // Réglages › Audio › Mixage › Basse, nappe (E7)
+  const key = `${rate}|${gain}|${chords.map((c) => `${c.bass}:${c.notes.join(",")}:${c.ms}`).join(";")}`;
+  const hit = padCache.find((e) => e.key === key);
+  if (hit) return hit.mix.slice();
+  const mix = synthesize(chords, gain, rate);
+  padCache.unshift({ key, mix });
+  padCache.length = Math.min(padCache.length, 2);
+  return mix.slice();
+}
+const padCache: { key: string; mix: Float32Array }[] = [];
+
+function synthesize(chords: PadChord[], gain: number, rate: number): Float32Array {
+  const sr = rate > RATE ? rate / 2 : rate; // the rate the pad is computed at
   const total = chords.reduce((s, c) => s + c.ms, 0);
-  const n = Math.ceil((total / 1000) * rate);
-  const out = new Float32Array(n);
-  const ATTACK = 0.45 * rate;
-  const RELEASE = 0.7 * rate; // overlaps the next chord: a smooth crossfade
+  const n = Math.ceil((total / 1000) * sr);
+  const lo = new Float32Array(n);
+  const ATTACK = 0.45 * sr;
+  const RELEASE = 0.7 * sr; // overlaps the next chord: a smooth crossfade
   const DETUNE = [0.9965, 1.0035]; // ± 6 cents: the slow beating that makes it a « pad »
+  // A saw softened by two one-pole low-passes (≈ 12 dB/oct around 1 kHz, whatever the rate): warm, not buzzy.
+  const LP = 1 - Math.exp((-2 * Math.PI * 1020) / sr);
+  const TWO_PI = 2 * Math.PI;
   let start = 0;
   chords.forEach((c, ci) => {
-    const len = Math.round((c.ms / 1000) * rate);
+    const len = Math.round((c.ms / 1000) * sr);
     const end = Math.min(n, start + len + (ci < chords.length - 1 ? RELEASE : 0));
-    const voices: { inc: number; amp: number; kind: "saw" | "sine" }[] = [];
-    c.notes.forEach((m) => DETUNE.forEach((d) => voices.push({ inc: (hz(m) * d) / rate, amp: 0.055, kind: "saw" })));
-    if (c.bass !== null) {
-      voices.push({ inc: hz(c.bass) / rate, amp: 0.32, kind: "sine" });
-      voices.push({ inc: (hz(c.bass) * 2) / rate, amp: 0.06, kind: "sine" });
-    }
-    voices.forEach((v, k) => {
-      let ph = (k * 0.137) % 1; // spread phases: no click at the start
-      let lp1 = 0;
-      let lp2 = 0;
-      for (let i = start; i < end; i++) {
-        ph += v.inc;
-        if (ph >= 1) ph -= 1;
-        const t = i - start;
-        let env = t < ATTACK ? t / ATTACK : 1;
-        if (t > len) env *= Math.max(0, 1 - (t - len) / RELEASE);
-        else if (ci === chords.length - 1 && t > len - RELEASE) env *= Math.max(0, (len - t) / RELEASE); // the end of the run fades
-        let x: number;
-        if (v.kind === "sine") x = Math.sin(2 * Math.PI * ph);
-        else {
-          // A saw softened by two one-pole low-passes (≈ 12 dB/oct around 1 kHz): warm, not buzzy.
-          x = 2 * ph - 1;
-          lp1 += 0.33 * (x - lp1);
-          lp2 += 0.33 * (lp1 - lp2);
-          x = lp2;
-        }
-        out[i] += x * v.amp * env * volume * mixLevels.bass; // Réglages › Audio › Mixage › Basse, nappe (E7)
+    const last = ci === chords.length - 1;
+    const inc: number[] = [];
+    c.notes.forEach((m) => DETUNE.forEach((d) => inc.push((hz(m) * d) / sr)));
+    const ns = inc.length;
+    const ph = new Float64Array(ns);
+    const lp1 = new Float64Array(ns);
+    const lp2 = new Float64Array(ns);
+    for (let k = 0; k < ns; k++) ph[k] = (k * 0.137) % 1; // spread phases: no click at the start
+    const bassInc = c.bass !== null ? hz(c.bass) / sr : 0;
+    let b1 = (ns * 0.137) % 1;
+    let b2 = ((ns + 1) * 0.137) % 1;
+    for (let i = start; i < end; i++) {
+      const t = i - start;
+      let env = t < ATTACK ? t / ATTACK : 1;
+      if (t > len) env *= Math.max(0, 1 - (t - len) / RELEASE);
+      else if (last && t > len - RELEASE) env *= Math.max(0, (len - t) / RELEASE); // the end of the run fades
+      let saw = 0;
+      for (let k = 0; k < ns; k++) {
+        let p = ph[k] + inc[k];
+        if (p >= 1) p -= 1;
+        ph[k] = p;
+        const a = lp1[k] + LP * (2 * p - 1 - lp1[k]);
+        lp1[k] = a;
+        const q = lp2[k] + LP * (a - lp2[k]);
+        lp2[k] = q;
+        saw += q;
       }
-    });
+      let x = saw * 0.055;
+      if (bassInc) {
+        b1 += bassInc;
+        if (b1 >= 1) b1 -= 1;
+        b2 += 2 * bassInc;
+        if (b2 >= 1) b2 -= 1;
+        x += 0.32 * Math.sin(TWO_PI * b1) + 0.06 * Math.sin(TWO_PI * b2);
+      }
+      lo[i] += x * env * gain;
+    }
     start += len;
   });
-  // A slow swell (0.15 Hz) for a little movement.
-  for (let i = 0; i < n; i++) out[i] *= 0.9 + 0.1 * Math.sin((2 * Math.PI * 0.15 * i) / rate);
+  // To the asked rate (linear interpolation), with a slow swell (0.15 Hz) for a little movement.
+  const N = Math.ceil((total / 1000) * rate);
+  const out = new Float32Array(N);
+  const step = sr / rate;
+  const sw = (TWO_PI * 0.15) / rate;
+  for (let i = 0; i < N; i++) {
+    const x = i * step;
+    const j = x | 0;
+    const a = j < n ? lo[j] : 0;
+    const b = j + 1 < n ? lo[j + 1] : a;
+    out[i] = (a + (b - a) * (x - j)) * (0.9 + 0.1 * Math.sin(sw * i));
+  }
   return out;
 }
 

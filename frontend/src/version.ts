@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.116.2 — Nappe de synthé (Modes, Notes guides, Impro) : calcul ~2× plus rapide sur iPhone (toutes les voix d’un accord en une passe, calcul à demi-fréquence puis interpolé quand la guitare est mixée dedans), et les 2 dernières nappes sont gardées : relancer avec les mêmes réglages (ou reprendre après une pause) démarre tout de suite
 // 1.116.1 — Mode jour : dans Impro, l’onglet de gamme choisi (Dorien / Penta…) et « Passage vers … » sont remplis en ambre, texte foncé (le crème ne se voyait pas). Sombre inchangé
 // 1.116.0 — Mode jour : Réglages › Affichage › Thème (Sombre, Jour, Système). Palette « papier et érable » (fond blanc cassé, manche érable clair, degrés un cran plus foncés, encarts crème), photo du studio délavée, barre d’état sombre. Les couleurs écrites dans les écrans passent par le thème (ambre en texte = brandText)
 // 1.115.3 — Impro : une note hors de la gamme majeure de la position ne s’affiche plus deux fois (sur le sol en haut du cadre et sur le si en bas) — celle du si, hors de la forme, est masquée. Concerne Modal dorien (E♭ sur Cm7, Pos. 5), So What (B♭m7, Pos. 2, 4, 5), la cadence andalouse et le II–V–I mineur (G♯, Pos. 2), le blues (E♭, Pos. 5)
@@ -284,4 +285,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.116.1";
+export const APP_VERSION = "1.116.2";
