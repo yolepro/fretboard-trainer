@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useLandRowH } from "@/src/components/landEdges";
 import { Pressable, Text, View } from "react-native";
 
 import { useKeepAwakeWhile } from "@/src/keepAwake";
@@ -368,6 +369,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
       <Text style={styles.barText}>{tr("Mesure {n} / {t}", { n: barsBefore(at) + bar + 1, t: barsBefore(run.length) })}</Text>
     </View>
   );
+  const landRowH = useLandRowH(30 + 30 + 2 * spacing.sm); // landscape: the neck takes the height left, under the chord line, over the formula
   const fretboard = (scale: number, rowH: number) => (
     <View>
       <Fretboard
@@ -544,7 +546,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
         left: (
           <>
             {current}
-            {fretboard(fitScale(leftW, 12), 26)}
+            {fretboard(fitScale(leftW, 12), landRowH)}
             {formulaRow}
           </>
         ),

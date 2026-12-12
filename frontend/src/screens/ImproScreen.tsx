@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useLandRowH } from "@/src/components/landEdges";
 import { Pressable, Text, View, useWindowDimensions } from "react-native";
 
 import { useKeepAwakeWhile } from "@/src/keepAwake";
 import { Chip, ChipRow, SectionLabel } from "@/src/components/Chip";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Fretboard, fitScale, type ChordMark } from "@/src/components/Fretboard";
 import { KeyWheel } from "@/src/components/KeyWheel";
 import { NeckArrows } from "@/src/components/NeckArrows";
@@ -60,7 +60,6 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   const [keyOpen, setKeyOpen] = useState(false);
   const [progId, setProgId] = usePref("impro", "prog", "251");
   const win = useWindowDimensions();
-  const insets = useSafeAreaInsets();
   const landscapeNow = win.width > win.height;
   const [modePref, setMode] = usePref<ImproScaleMode>("impro", "scale", "chord", oneOf<ImproScaleMode>(["chord", "parent", "penta"]));
   const [targets, setTargets] = usePref<ImproTargets>("impro", "targets", "arp", oneOf<ImproTargets>(["arp", "guides"]));
@@ -394,8 +393,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
       ) : null}
     </View>
   );
-  // Landscape: the strings take the height left under the header (minus the fret numbers): 26 → up to 40.
-  const landRowH = Math.floor(Math.max(26, Math.min(40, (win.height - insets.top - insets.bottom - 48 - spacing.xs - spacing.sm - 22 - 6) / 6)));
+  const landRowH = useLandRowH(); // landscape: the neck takes the height left (1.116.4)
   const fretboard = (scale: number, rowH: number) => (
     <View>
       <Fretboard

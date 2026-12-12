@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useLandRowH } from "@/src/components/landEdges";
 import { Pressable, Text, View } from "react-native";
 
 import { useKeepAwakeWhile } from "@/src/keepAwake";
@@ -294,6 +295,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
       <Text style={styles.curSub}>{shell.bass === 6 ? tr("Basse sur Mi") : tr("Basse sur La")} · {tr("case {n}", { n: shell.rootFret })}</Text>
     </View>
   );
+  const landRowH = useLandRowH(30 + spacing.sm); // landscape: the neck takes the height left, under the chord line
   const fretboard = (scale: number, rowH: number) => (
     <Fretboard fretScale={scale} rowH={rowH} degreeMap={NO_DEGREES} visibleLayers={NO_LAYERS} labelMode="degree" showNeutral={false} nameOf={nameOf} onNotePress={onNotePress} windowRange={windowRange} marks={marks} />
   );
@@ -435,7 +437,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
         left: (
           <>
             {current}
-            {fretboard(fitScale(leftW, 15), 26)}
+            {fretboard(fitScale(leftW, 15), landRowH)}
           </>
         ),
         side: (

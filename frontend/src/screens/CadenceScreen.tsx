@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useLandRowH } from "@/src/components/landEdges";
 import { Pressable, Text, View, useWindowDimensions } from "react-native";
 
 import { useKeepAwakeWhile } from "@/src/keepAwake";
@@ -211,6 +212,7 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
     </View>
     );
   };
+  const landRowH = useLandRowH(2 * 20 + 2 * spacing.sm); // landscape: the neck takes the height left, over the two lines
   const fretboard = (scale: number, rowH: number) => (
     <Fretboard
       fretScale={scale}
@@ -356,7 +358,7 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
       landscape={(leftW, sideW) => ({
         left: (
           <>
-            {fretboard(fitScale(leftW, 15), 26)}
+            {fretboard(fitScale(leftW, 15), landRowH)}
             {chordInfo}
             {romanLine}
           </>

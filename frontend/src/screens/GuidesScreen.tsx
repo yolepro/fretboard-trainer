@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useLandRowH } from "@/src/components/landEdges";
 import { Pressable, Text, View } from "react-native";
 
 import { useKeepAwakeWhile } from "@/src/keepAwake";
@@ -287,6 +288,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
       </Text>
     </View>
   );
+  const landRowH = useLandRowH(30 + spacing.sm); // landscape: the neck takes the height left, under the chord line
   const fretboard = (scale: number, rowH: number) => (
     <View>
       <Fretboard
@@ -433,7 +435,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
         left: (
           <>
             {current}
-            {fretboard(fitScale(leftW, 12), 26)}
+            {fretboard(fitScale(leftW, 12), landRowH)}
           </>
         ),
         side: (

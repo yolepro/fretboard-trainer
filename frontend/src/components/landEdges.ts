@@ -1,3 +1,5 @@
+import { useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { spacing } from "@/src/theme";
 
 /**
@@ -14,4 +16,15 @@ export function landEdges(width: number, insets: { left: number; right: number }
     /** The content's right edge, from the screen's right side (the landscape navigation lines up on it). */
     right: r,
   };
+}
+
+/**
+ * Landscape (1.117.2): the string spacing of a framed exercise's neck, from the height left under the header (the
+ * pills are up there since 1.117): 26 → up to 40 px. `extra`: what the left column shows besides the neck (and its gaps).
+ */
+export function useLandRowH(extra = 0) {
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const free = height - insets.top - insets.bottom - 48 - spacing.xs - spacing.sm - 22 - 6 - extra; // header, padding, fret numbers
+  return Math.floor(Math.max(26, Math.min(40, free / 6)));
 }
