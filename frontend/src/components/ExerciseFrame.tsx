@@ -246,14 +246,19 @@ export function ExerciseFrame({ theoryId, landTitle, testID, title, onBack, back
       <InfoShown.Provider value={!!info && infoOn}>
       <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID={`${testID}-screen`}>
         <StudioBackground />
-        {header(transport ? <PlayBar landscape {...transport} /> : null)}
+        {/* 1.117: the pills come up into the header, between the title and the play bar (the menu is a hamburger now). */}
+        {header(
+          <>
+            <PillRow inset={false} testID="pills-land">{pills}</PillRow>
+            {transport ? <PlayBar landscape {...transport} /> : null}
+          </>,
+        )}
         <View style={[styles.body, { paddingBottom: insets.bottom + spacing.sm, ...bodyMargin }]}>
-          {/* The left column scrolls when it is too tall; its pills stay in view under it. */}
+          {/* The left column scrolls when it is too tall. */}
           <View style={{ width: leftW, gap: spacing.sm }}>
             <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
               {left}
             </ScrollView>
-            <PillRow inset={false} testID="pills-land">{pills}</PillRow>
           </View>
           <ScrollView style={{ width: sideW, flexGrow: 0 }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
             {side}

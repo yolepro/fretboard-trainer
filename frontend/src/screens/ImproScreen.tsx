@@ -394,8 +394,8 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
       ) : null}
     </View>
   );
-  // Landscape: the strings take the height left under the header (minus the pills and the fret numbers): 26 → up to 36.
-  const landRowH = Math.floor(Math.max(26, Math.min(36, (win.height - insets.top - insets.bottom - 48 - spacing.xs - spacing.sm - 48 - 22 - 6) / 6)));
+  // Landscape: the strings take the height left under the header (minus the fret numbers): 26 → up to 40.
+  const landRowH = Math.floor(Math.max(26, Math.min(40, (win.height - insets.top - insets.bottom - 48 - spacing.xs - spacing.sm - 22 - 6) / 6)));
   const fretboard = (scale: number, rowH: number) => (
     <View>
       <Fretboard

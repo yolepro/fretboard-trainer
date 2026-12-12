@@ -317,6 +317,8 @@ const EN: Record<string, string> = {
   "sur la corde {s} ({l})": "on string {s} ({l})",
   "C’est ça !": "That’s it!",
   "Résultats": "Results",
+  "Fermer le menu": "Close the menu",
+  "Menu": "Menu",
   "Thème": "Theme",
   "« Système » suit le réglage clair / sombre du téléphone": "“System” follows the phone’s light / dark setting",
   "Sombre": "Dark",

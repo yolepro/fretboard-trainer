@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.117.0 — Paysage : le menu des onglets devient un bouton hamburger en haut à droite (les 5 onglets s’ouvrent à sa gauche quand on le touche, un toucher ailleurs le referme). La barre de lecture (tempo, métronome, lecture) se cale contre lui ; dans les exercices à cadre (Impro, Modes, Notes guides, Shell voicings, Progressions) les réglages (tonalité, progression…) remontent dans l’en-tête et le manche de l’Impro gagne la hauteur libérée
 // 1.116.6 — Paysage : la même chose sur les autres exercices (Accords ouverts / barrés / power chords / CAGED, Shell voicings d’Explorer, Les degrés de la gamme, Défis › Trouve la note / la gamme) — le contenu va jusqu’à la zone sûre sans marge en plus. Le menu de navigation en haut à droite est calé sur ce même bord
 // 1.116.5 — Exercices en paysage (Impro, Modes, Notes guides, Shell voicings, Progressions) : le corps de l’écran va jusqu’à la zone sûre de l’iPhone, sans marge en plus (16 px gagnés de chaque côté pour le manche et la colonne de droite)
 // 1.116.4 — Impro en paysage : le manche prend la hauteur libre sous l’en-tête (cordes espacées jusqu’à 36 px au lieu de 26) : les notes cerclées, au bord du manche ou en case 0, ne dépassent plus
@@ -289,4 +290,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.116.6";
+export const APP_VERSION = "1.117.0";
