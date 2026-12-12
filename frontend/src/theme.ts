@@ -125,6 +125,9 @@ const dark = {
   onTourDimMuted: "#A1A1AA",
   faint: "rgba(255,255,255,0.02)",
   switchThumb: "#F4F4F5",
+  /** The selected tab of a segmented control. */
+  tabOn: "#2A2015",
+  onTabOn: "#FDE68A",
   /** Explorer › Harmonie: tonic, subdominant, dominant. */
   fnT: "#2DD4BF",
   fnTBg: "#0E2A27",
@@ -244,6 +247,8 @@ const light: ThemeColors = {
   onTourDimMuted: "#E4E4E7",
   faint: "rgba(24,24,27,0.02)",
   switchThumb: "#FFFFFF",
+  tabOn: "#F59E0B",
+  onTabOn: "#18181B",
   fnT: "#0D9488",
   fnTBg: "#D5F2EE",
   fnSD: "#7C3AED",
