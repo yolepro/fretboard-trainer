@@ -536,7 +536,7 @@ export function FindChallenge({ kind, onBack, preset, autoStart }: Props) {
   // ---------- Views ----------
 
   const header = (title: string, onLeft: () => void, icon: "back" | "close", right?: React.ReactNode) => (
-    <View style={[styles.header, { paddingTop: insets.top + spacing.sm, paddingLeft: insets.left + spacing.lg, paddingRight: insets.right + navInset + spacing.sm }]}>
+    <View style={[styles.header, { paddingTop: insets.top + spacing.sm, paddingLeft: landscape ? Math.max(insets.left, spacing.lg) : insets.left + spacing.lg, paddingRight: insets.right + navInset + spacing.sm }]}>
       <Pressable testID="challenge-back" onPress={onLeft} style={styles.roundBtn} accessibilityLabel={icon === "back" ? tr("Retour") : tr("Arrêter")}>
         {icon === "back" ? <CaretLeft size={18} color={colors.onSurface} weight="bold" /> : <X size={18} color={colors.onSurface} />}
       </Pressable>

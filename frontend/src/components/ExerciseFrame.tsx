@@ -92,7 +92,7 @@ export function ExerciseHeader({ title, landTitle, onTitle, onBack, backLabel, l
     <View
       style={[
         styles.header,
-        landscape ? { paddingTop: insets.top + spacing.xs, paddingBottom: spacing.xs, paddingRight: LANDSCAPE_NAV_W + spacing.md, gap: spacing.sm } : { paddingTop: insets.top + spacing.sm },
+        landscape ? { paddingTop: insets.top + spacing.xs, paddingBottom: spacing.xs, paddingLeft: Math.max(insets.left, spacing.lg) - insets.left, paddingRight: LANDSCAPE_NAV_W + spacing.md, gap: spacing.sm } : { paddingTop: insets.top + spacing.sm },
       ]}
     >
       <Pressable testID={`${testID}-back`} onPress={onBack} style={({ pressed }) => [styles.round, pressed && styles.pressed]} accessibilityLabel={backLabel ?? tr("Retour")} hitSlop={6}>

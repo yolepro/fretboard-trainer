@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.117.3 — Paysage : le bouton retour et le titre sont calés sur le même bord gauche que le manche (la zone sûre, sans marge en plus) — exercices, Explorer, S’exercer › gammes, Défis
 // 1.117.2 — Paysage : le manche des Modes, Notes guides, Shell voicings et Progressions prend aussi la hauteur libre (cordes espacées de 26 jusqu’à 40 px, comme l’Impro), en laissant la place aux lignes au-dessus / en dessous de lui
 // 1.117.1 — Paysage : le menu hamburger ouvert est opaque (fond plein, ombre) — on ne voit plus les boutons de l’en-tête au travers
 // 1.117.0 — Paysage : le menu des onglets devient un bouton hamburger en haut à droite (les 5 onglets s’ouvrent à sa gauche quand on le touche, un toucher ailleurs le referme). La barre de lecture (tempo, métronome, lecture) se cale contre lui ; dans les exercices à cadre (Impro, Modes, Notes guides, Shell voicings, Progressions) les réglages (tonalité, progression…) remontent dans l’en-tête et le manche de l’Impro gagne la hauteur libérée
@@ -292,4 +293,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.117.2";
+export const APP_VERSION = "1.117.3";
