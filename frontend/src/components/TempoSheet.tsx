@@ -106,7 +106,7 @@ function TempoSheet({ visible, onClose, bpm, min, max, half, defaultBpm, onBpm, 
         <Text style={styles.toggleTitle}>{title}</Text>
         <Text style={styles.toggleSub}>{sub}</Text>
       </View>
-      <Switch value={value} onValueChange={onChange} trackColor={{ false: colors.borderStrong, true: colors.brandPrimary }} thumbColor={colors.surfaceInverse} />
+      <Switch value={value} onValueChange={onChange} trackColor={{ false: colors.borderStrong, true: colors.brandPrimary }} thumbColor={colors.switchThumb} />
     </Pressable>
   );
   return (
@@ -206,7 +206,7 @@ const useStyles = makeStyles((c) => ({
   barTop: { flexDirection: "row", alignItems: "flex-end", gap: 4 },
   barValue: { fontFamily: fonts.display, fontSize: 17, fontWeight: "700", color: c.onSurface, lineHeight: 19 },
   barSub: { fontFamily: fonts.text, fontSize: 11, color: c.onSurfaceTertiary },
-  countText: { fontFamily: fonts.display, fontSize: 22, fontWeight: "700", color: c.brandPrimary },
+  countText: { fontFamily: fonts.display, fontSize: 22, fontWeight: "700", color: c.brandText },
   note: { width: 10, height: 11, marginTop: -2 },
   noteHead: { position: "absolute", left: 0, bottom: 0, width: 7, height: 5, borderRadius: 3, backgroundColor: c.brandPrimary, transform: [{ rotate: "-20deg" }] },
   noteHeadHalf: { backgroundColor: "transparent", borderWidth: 1.3, borderColor: c.brandPrimary },

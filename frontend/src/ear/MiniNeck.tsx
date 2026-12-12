@@ -54,7 +54,7 @@ export function MiniNeck({ string, fret, label }: Props) {
                   style={[
                     styles.num,
                     { left: (f === 0 ? LABEL_W + OPEN_W / 2 : LABEL_W + OPEN_W + (f - 0.5) * fretW) - 10 },
-                    f === fret && { color: colors.brandPrimary, fontWeight: "700" },
+                    f === fret && { color: colors.brandText, fontWeight: "700" },
                   ]}
                 >
                   {f}

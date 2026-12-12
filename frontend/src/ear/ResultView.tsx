@@ -134,7 +134,7 @@ export function ResultView({ sectionLabel, score, count, timeMs, best, isRecord,
 
 const useStyles = makeStyles((c) => ({
   wrap: { flexGrow: 1, paddingHorizontal: spacing.lg, paddingVertical: spacing.lg, alignItems: "center", justifyContent: "center" },
-  progress: { alignSelf: "stretch", marginTop: spacing.lg, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: c.brandPrimary, backgroundColor: "rgba(28,30,36,0.80)", gap: 2 },
+  progress: { alignSelf: "stretch", marginTop: spacing.lg, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: c.brandPrimary, backgroundColor: c.panel, gap: 2 },
   progressHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" },
   progressTitle: { fontFamily: fonts.display, fontSize: 17, fontWeight: "700", color: c.onSurface },
   progressHint: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary, marginTop: 4 },

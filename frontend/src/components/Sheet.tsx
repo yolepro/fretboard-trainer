@@ -65,7 +65,7 @@ export function SheetBlock({ children, style }: { children: ReactNode; style?: o
 }
 
 const useStyles = makeStyles((c) => ({
-  backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(10,11,14,0.30)" },
+  backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: c.backdropSoft },
   backdropTap: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
   sheet: {
     overflow: "hidden",
@@ -78,7 +78,7 @@ const useStyles = makeStyles((c) => ({
     alignSelf: "center",
   },
   // See-through frame, exactly like the key wheel: the screen behind stays visible (no blur).
-  tint: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(28,30,36,0.80)" },
+  tint: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.panel },
   handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: c.borderStrong, alignSelf: "center", marginTop: spacing.sm },
   header: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xs },
   title: { flex: 1, fontFamily: fonts.display, fontSize: 20, fontWeight: "700", color: c.onSurface },

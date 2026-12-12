@@ -176,7 +176,7 @@ export function ScalePicker({
                           })}
                         </View>
                       </View>
-                      {selected ? <Check size={20} color={colors.brandPrimary} weight="bold" /> : null}
+                      {selected ? <Check size={20} color={colors.brandText} weight="bold" /> : null}
                     </Pressable>
                   );
                 })}

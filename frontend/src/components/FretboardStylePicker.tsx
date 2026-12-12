@@ -127,6 +127,6 @@ const useStyles = makeStyles((c) => ({
   previewNote: { position: "absolute", left: 50, top: PREVIEW_H / 2 - 7, width: 14, height: 14, borderRadius: 7 },
   cardText: { flex: 1 },
   name: { fontFamily: fonts.display, fontSize: 15, fontWeight: "700", color: c.onSurfaceSecondary },
-  nameSelected: { color: c.brandPrimary },
+  nameSelected: { color: c.brandText },
   desc: { fontFamily: fonts.text, fontSize: 12, color: c.muted, marginTop: 2 },
 }));

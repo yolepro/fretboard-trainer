@@ -95,7 +95,7 @@ export function TheoryScreen({ id, onClose, onStart }: Props) {
               const major = (top - pc + 12) % 12 === 4;
               return (
                 <View key={k} style={[styles.chip, major ? styles.chipMaj : styles.chipMin]}>
-                  <Text style={[styles.chipText, { color: major ? colors.brandPrimary : "#93C5FD" }]}>
+                  <Text style={[styles.chipText, { color: major ? colors.brandText : colors.blueText }]}>
                     {nameOf(pc)}–{nameOf(top)} {major ? tr("maj.") : tr("min.")}
                   </Text>
                 </View>
@@ -109,7 +109,7 @@ export function TheoryScreen({ id, onClose, onStart }: Props) {
             {b.items.map((c, k) => (
               <View key={k} style={styles.card}>
                 <Text style={styles.cardTitle}>{t(c.title)}</Text>
-                <Text style={[styles.cardBig, { color: c.accent ? colors.brandPrimary : "#60A5FA" }]}>{t(c.big)}</Text>
+                <Text style={[styles.cardBig, { color: c.accent ? colors.brandText : colors.blueText }]}>{t(c.big)}</Text>
                 <Text style={styles.cardSub}>{t(c.sub)}</Text>
               </View>
             ))}
@@ -159,8 +159,8 @@ export function TheoryScreen({ id, onClose, onStart }: Props) {
                 </Text>
               ))}
             </View>
-            {line(tr("7e"), colors.degree7th, (c) => c.seventh, "#2A2215")}
-            {line(tr("3ce"), colors.degree3rd, (c) => c.third, "#16233A")}
+            {line(tr("7e"), colors.degree7th, (c) => c.seventh, colors.amberTint)}
+            {line(tr("3ce"), colors.degree3rd, (c) => c.third, colors.blueTint)}
           </View>
         );
       }
@@ -175,7 +175,7 @@ export function TheoryScreen({ id, onClose, onStart }: Props) {
               return (
                 <View key={k} style={[styles.chip, styles.chord, kind === "maj" ? styles.chipMaj : kind === "min" ? styles.chipMin : styles.chipDim]}>
                   <Text style={styles.chordRoman}>{R[k]}</Text>
-                  <Text style={[styles.chipText, { color: kind === "maj" ? colors.brandPrimary : kind === "min" ? "#93C5FD" : colors.onSurfaceSecondary }]}>
+                  <Text style={[styles.chipText, { color: kind === "maj" ? colors.brandText : kind === "min" ? colors.blueText : colors.onSurfaceSecondary }]}>
                     {nameOf(pc)}
                     {Q[k] ? sym(Q[k]) : ""}
                   </Text>
@@ -254,7 +254,7 @@ export function TheoryScreen({ id, onClose, onStart }: Props) {
             <View style={styles.actions}>
               {page.example ? (
                 <Pressable testID="theory-listen" onPress={listen} style={({ pressed }) => [styles.btn, pressed && styles.pressed]}>
-                  <Play size={14} color={colors.brandPrimary} weight="fill" />
+                  <Play size={14} color={colors.brandText} weight="fill" />
                   <Text style={styles.btnText}>{t(page.example.label)}</Text>
                 </Pressable>
               ) : null}
@@ -282,8 +282,8 @@ export function TheoryScreen({ id, onClose, onStart }: Props) {
 const useStyles = makeStyles((c) => ({
   screen: { flex: 1, backgroundColor: c.surface },
   top: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
-  tag: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 14, backgroundColor: "#2A2215" },
-  tagText: { fontFamily: fonts.text, fontSize: 13, fontWeight: "700", color: c.brandPrimary },
+  tag: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 14, backgroundColor: c.amberTint },
+  tagText: { fontFamily: fonts.text, fontSize: 13, fontWeight: "700", color: c.brandText },
   close: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
   content: { paddingHorizontal: spacing.lg },
   inner: { width: "100%", maxWidth: 640, alignSelf: "center", gap: 14 },
@@ -295,28 +295,28 @@ const useStyles = makeStyles((c) => ({
   btnText: { fontFamily: fonts.text, fontSize: 15, fontWeight: "700", color: c.onSurface },
   btnMainText: { color: c.onBrandPrimary },
   h2: { fontFamily: fonts.display, fontSize: 21, fontWeight: "700", color: c.onSurface, marginTop: spacing.md },
-  num: { color: c.brandPrimary },
+  num: { color: c.brandText },
   p: { fontFamily: fonts.text, fontSize: 15, lineHeight: 23, color: c.onSurfaceSecondary },
-  small: { fontFamily: fonts.text, fontSize: 14, lineHeight: 21, color: "#A1A1AA" },
+  small: { fontFamily: fonts.text, fontSize: 14, lineHeight: 21, color: c.textSecondary },
   bold: { fontWeight: "700", color: c.onSurface },
   box: { borderRadius: radius.md, backgroundColor: c.surfaceSecondary, padding: 12, gap: 10 },
   row8: { flexDirection: "row", gap: 4 },
   cell: { flex: 1, borderRadius: 10, paddingVertical: 6, alignItems: "center", gap: 2 },
   cellText: { fontFamily: fonts.text, fontSize: 15, fontWeight: "700", color: c.onSurface },
   cellDeg: { fontFamily: fonts.text, fontSize: 11, color: c.onSurfaceSecondary },
-  dimText: { color: "#71717A" },
+  dimText: { color: c.muted },
   caption: { fontFamily: fonts.text, fontSize: 13, color: c.onSurfaceSecondary, textAlign: "center" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   chip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12 },
-  chipMaj: { backgroundColor: "#2A2215" },
-  chipMin: { backgroundColor: "#16233A" },
+  chipMaj: { backgroundColor: c.amberTint },
+  chipMin: { backgroundColor: c.blueTint },
   chipDim: { backgroundColor: c.surfaceSecondary },
   chord: { alignItems: "center", minWidth: 56, gap: 2 },
   chordRoman: { fontFamily: fonts.text, fontSize: 11, fontWeight: "700", color: c.onSurfaceTertiary },
   modeRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 4 },
   modeBar: { width: 6, height: 18, borderRadius: 3, backgroundColor: c.brandPrimary },
   modeName: { flex: 1, fontFamily: fonts.text, fontSize: 15, fontWeight: "600", color: c.onSurface },
-  modeDeg: { fontFamily: fonts.text, fontSize: 14, fontWeight: "700", color: c.brandPrimary },
+  modeDeg: { fontFamily: fonts.text, fontSize: 14, fontWeight: "700", color: c.brandText },
   chipText: { fontFamily: fonts.text, fontSize: 13, fontWeight: "700" },
   cards: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   card: { flexGrow: 1, flexBasis: "28%", borderRadius: radius.md, backgroundColor: c.surfaceSecondary, padding: 14, gap: 6 },
@@ -324,7 +324,7 @@ const useStyles = makeStyles((c) => ({
   cardTitle: { fontFamily: fonts.text, fontSize: 15, fontWeight: "700", color: c.onSurface },
   cardBig: { fontFamily: fonts.display, fontSize: 22, fontWeight: "700", color: c.onSurface },
   cardSub: { fontFamily: fonts.text, fontSize: 13, lineHeight: 19, color: c.onSurfaceSecondary },
-  roman: { fontFamily: fonts.text, fontSize: 13, fontWeight: "700", color: c.brandPrimary },
+  roman: { fontFamily: fonts.text, fontSize: 13, fontWeight: "700", color: c.brandText },
   gRow: { flexDirection: "row", gap: 6, alignItems: "center" },
   gLabel: { width: 44, fontFamily: fonts.text, fontSize: 14, fontWeight: "700" },
   gHead: { flex: 1, textAlign: "center", fontFamily: fonts.text, fontSize: 14, fontWeight: "700", color: c.onSurface },
@@ -336,6 +336,6 @@ const useStyles = makeStyles((c) => ({
   stepNumText: { fontFamily: fonts.text, fontSize: 13, fontWeight: "700", color: c.onSurface },
   stepText: { flex: 1, fontFamily: fonts.text, fontSize: 15, lineHeight: 22, color: c.onSurfaceSecondary },
   keep: { borderRadius: 18, borderWidth: 1.5, borderColor: c.brandPrimary, padding: 16, gap: 8, marginTop: spacing.md },
-  keepLabel: { fontFamily: fonts.text, fontSize: 12, fontWeight: "700", letterSpacing: 1, textTransform: "uppercase", color: c.brandPrimary },
+  keepLabel: { fontFamily: fonts.text, fontSize: 12, fontWeight: "700", letterSpacing: 1, textTransform: "uppercase", color: c.brandText },
   pressed: { opacity: 0.85 },
 }));

@@ -1012,7 +1012,7 @@ export default function FingeringScreen() {
             <Text style={[styles.title, styles.titleCompact]} testID="fingering-title" numberOfLines={1}>
               {exerciseShort}
             </Text>
-            {brokenOffsets ? <CaretDown size={14} color={colors.brandPrimary} weight="bold" /> : null}
+            {brokenOffsets ? <CaretDown size={14} color={colors.brandText} weight="bold" /> : null}
           </Pressable>
           {theoryI}
           {pairs ? <KeyButton rootPc={rootPc} nameOf={nameOf} onChange={setRootPc} /> : null}
@@ -1064,7 +1064,7 @@ export default function FingeringScreen() {
               <Text style={[styles.title, { flexShrink: 1 }, brokenOffsets && styles.titleInButton]} testID="fingering-title" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
                 {exerciseTitle}
               </Text>
-              {brokenOffsets ? <CaretDown size={18} color={colors.brandPrimary} weight="bold" /> : null}
+              {brokenOffsets ? <CaretDown size={18} color={colors.brandText} weight="bold" /> : null}
               {theoryI}
             </View>
             {pairs ? <Text style={styles.titleSub}>{tr("Paire {a} & {b}", { a: nameOf(pairA), b: nameOf(pairB) })}</Text> : null}
@@ -1184,10 +1184,10 @@ const useStyles = makeStyles((c) => ({
   backBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   kicker: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  titleButton: { alignSelf: "flex-start", maxWidth: "100%", paddingLeft: spacing.md, paddingRight: spacing.sm, paddingVertical: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: c.brandPrimary, backgroundColor: "#2A2215", flexShrink: 1 },
+  titleButton: { alignSelf: "flex-start", maxWidth: "100%", paddingLeft: spacing.md, paddingRight: spacing.sm, paddingVertical: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: c.brandPrimary, backgroundColor: c.amberTint, flexShrink: 1 },
   titleInButton: { fontSize: 22, flexShrink: 1 },
   // Playback bar: loop, metronome, tempo, play — the same in portrait (bottom) and landscape (end of the pill row).
-  playbar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(28,30,36,0.80)" },
+  playbar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: c.panel },
   playbarLandscape: { padding: 4, borderRadius: 26, width: 300, flexShrink: 0 },
   barToggle: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   barToggleOn: { backgroundColor: c.brandTertiary, borderColor: c.brandPrimary },
@@ -1216,7 +1216,7 @@ const useStyles = makeStyles((c) => ({
     backgroundColor: c.surfaceTertiary,
   },
   pickerText: { fontFamily: fonts.display, fontSize: 14, fontWeight: "700", color: c.onSurface },
-  brand: { fontFamily: fonts.display, fontSize: 12, letterSpacing: 3, color: c.brandPrimary },
+  brand: { fontFamily: fonts.display, fontSize: 12, letterSpacing: 3, color: c.brandText },
   title: { fontFamily: fonts.display, fontSize: 26, fontWeight: "700", color: c.onSurface },
   titleCompact: { fontSize: 20 },
   titleSub: { fontFamily: fonts.text, fontSize: 15, fontWeight: "400", color: c.onSurfaceTertiary },
@@ -1253,7 +1253,7 @@ const useStyles = makeStyles((c) => ({
   hint: { fontFamily: fonts.text, fontSize: 13, color: c.onSurfaceTertiary, paddingHorizontal: spacing.lg, marginTop: spacing.xs },
   motifRow: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: spacing.lg, marginTop: spacing.sm },
   motifSlot: { width: 34, height: 38, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center" },
-  motifSlotOn: { borderColor: c.brandPrimary, backgroundColor: "#2A2215" },
+  motifSlotOn: { borderColor: c.brandPrimary, backgroundColor: c.amberTint },
   motifSlotNext: { borderColor: c.brandPrimary, borderStyle: "dashed" },
   motifSlotText: { fontFamily: fonts.display, fontSize: 18, fontWeight: "700", color: c.onSurface },
   motifPreview: { flex: 1, marginLeft: spacing.sm, fontFamily: fonts.text, fontSize: 13, fontWeight: "600", color: c.onSurfaceSecondary },

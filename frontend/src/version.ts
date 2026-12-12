@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.116.0 — Mode jour : Réglages › Affichage › Thème (Sombre, Jour, Système). Palette « papier et érable » (fond blanc cassé, manche érable clair, degrés un cran plus foncés, encarts crème), photo du studio délavée, barre d’état sombre. Les couleurs écrites dans les écrans passent par le thème (ambre en texte = brandText)
 // 1.115.3 — Impro : une note hors de la gamme majeure de la position ne s’affiche plus deux fois (sur le sol en haut du cadre et sur le si en bas) — celle du si, hors de la forme, est masquée. Concerne Modal dorien (E♭ sur Cm7, Pos. 5), So What (B♭m7, Pos. 2, 4, 5), la cadence andalouse et le II–V–I mineur (G♯, Pos. 2), le blues (E♭, Pos. 5)
 // 1.115.2 — Impro : toucher un accord de la frise (sans avoir mis en pause) montre seulement sa gamme ; les notes de passage vers l’accord suivant ne s’affichent qu’en pause
 // 1.115.1 — Impro, Pause : l’écran reste tel qu’il était (l’anticipation comprise : cibles suivantes en orange, notes qui arrivent en pointillés, qui partent estompées). Bouton « Passage vers … » (actif par défaut en pause) : l’accord suivant affiché avec celui-ci sur le manche, et sous le manche, pour chaque cible, la cible la plus proche de l’accord suivant — reste, ½ ton, 1 ton
@@ -282,4 +283,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.115.3";
+export const APP_VERSION = "1.116.0";

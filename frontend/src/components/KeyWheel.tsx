@@ -132,7 +132,7 @@ export function KeyWheelView({ rootPc, onChange, size }: { rootPc: number; nameO
                 {keyName(pc)}
               </SvgText>
               <Path d={sector(c, rIn + 2, rMid - 2, a0, a1)} fill={colors.surfaceTertiary} stroke={on ? colors.brandPrimary : colors.borderStrong} strokeWidth={on ? 2 : 1} />
-              <SvgText x={c + rm * Math.cos(am)} y={c + rm * Math.sin(am) + size * 0.012} fill={on ? colors.brandPrimary : colors.onSurface} fontSize={size * 0.034} fontFamily={fonts.text} textAnchor="middle">
+              <SvgText x={c + rm * Math.cos(am)} y={c + rm * Math.sin(am) + size * 0.012} fill={on ? colors.brandText : colors.onSurface} fontSize={size * 0.034} fontFamily={fonts.text} textAnchor="middle">
                 {`${keyName(pc, true)}m`}
               </SvgText>
             </React.Fragment>
@@ -142,7 +142,7 @@ export function KeyWheelView({ rootPc, onChange, size }: { rootPc: number; nameO
         <SvgText x={c} y={c + size * 0.012} fill={colors.onSurface} fontSize={size * 0.1} fontWeight="700" fontFamily={fonts.display} textAnchor="middle">
           {keyName(rootPc)}
         </SvgText>
-        <SvgText x={c} y={c + size * 0.078} fill={colors.brandPrimary} fontSize={size * 0.038} fontFamily={fonts.text} textAnchor="middle">
+        <SvgText x={c} y={c + size * 0.078} fill={colors.brandText} fontSize={size * 0.038} fontFamily={fonts.text} textAnchor="middle">
           {sig}
         </SvgText>
       </Svg>
@@ -214,9 +214,9 @@ const useStyles = makeStyles((c) => ({
   dot: { position: "absolute", backgroundColor: c.muted },
   dotOn: { backgroundColor: c.brandPrimary },
   pressed: { opacity: 0.85, transform: [{ scale: 0.96 }] },
-  backdrop: { flex: 1, backgroundColor: "rgba(10,11,14,0.30)", alignItems: "center", justifyContent: "center" },
+  backdrop: { flex: 1, backgroundColor: c.backdropSoft, alignItems: "center", justifyContent: "center" },
   // Same see-through frame as the settings sheets.
-  card: { backgroundColor: "rgba(28,30,36,0.80)", borderWidth: 1, borderColor: c.border, borderRadius: radius.lg, paddingVertical: spacing.md, paddingHorizontal: spacing.lg, alignItems: "center", gap: spacing.sm },
+  card: { backgroundColor: c.panel, borderWidth: 1, borderColor: c.border, borderRadius: radius.lg, paddingVertical: spacing.md, paddingHorizontal: spacing.lg, alignItems: "center", gap: spacing.sm },
   title: { fontFamily: fonts.display, fontSize: 17, fontWeight: "700", color: c.onSurface },
   hint: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary },
 }));

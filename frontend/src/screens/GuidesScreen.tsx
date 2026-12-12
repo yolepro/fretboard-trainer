@@ -41,7 +41,6 @@ const TEMPOS = [60, 70, 80, 90, 100, 120];
 const MAJOR = SCALES.find((f) => f.id === "major")!;
 const NO_DEGREES = new Map();
 const NO_LAYERS = new Set<DegreeKey>();
-const TURQUOISE = "#2DD4BF";
 
 /**
  * S’exercer › Arpèges › Les notes guides (FS-13, mockups 53 to 55): only the 3rd and the 7th of each chord of a chord
@@ -453,7 +452,7 @@ const useStyles = makeStyles((c) => ({
   timeline: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
   step: { minWidth: 0, height: 58, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 2 },
   stepRow: { height: 34, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 6, gap: 4 },
-  stepOn: { borderColor: c.brandPrimary, borderWidth: 2, backgroundColor: "#2A2215" },
+  stepOn: { borderColor: c.brandPrimary, borderWidth: 2, backgroundColor: c.amberTint },
   stepChord: { flexShrink: 1, fontFamily: fonts.text, fontSize: 12, fontWeight: "700", color: c.onSurface },
   stepNotes: { fontFamily: fonts.text, fontSize: 10.5, fontWeight: "700", color: c.onSurfaceTertiary },
   progressTrack: { width: "70%", height: 3, borderRadius: 2, backgroundColor: c.surfaceTertiary, overflow: "hidden" },
@@ -464,7 +463,7 @@ const useStyles = makeStyles((c) => ({
   explain: { gap: 4, padding: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary },
   explainLine: { fontFamily: fonts.text, fontSize: 13, lineHeight: 19, color: c.onSurfaceSecondary },
   tag: { fontWeight: "700", color: c.onSurfaceTertiary },
-  tagMoved: { color: TURQUOISE },
+  tagMoved: { color: c.teal },
   hint: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary, lineHeight: 17, paddingHorizontal: spacing.lg },
   pressed: { opacity: 0.85 },
 }));

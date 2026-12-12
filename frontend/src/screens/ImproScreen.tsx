@@ -41,7 +41,6 @@ import { tr } from "@/src/i18n";
 const MAJOR = SCALES.find((f) => f.id === "major")!;
 const NO_DEGREES = new Map();
 const NO_LAYERS = new Set<DegreeKey>();
-const AMBER = "#FFB020";
 const ROLE_COLOR: Record<string, "degreeRoot" | "degree3rd" | "degree5th" | "degree7th"> = { root: "degreeRoot", third: "degree3rd", fifth: "degree5th", seventh: "degree7th" };
 
 /**
@@ -366,7 +365,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
             <Text key={from}>
               <Text style={{ color: colors[ROLE_COLOR[curTargets.get(from)!]] }}>{nameOf(from)}</Text>
               {d === 0 ? " = " : " → "}
-              <Text style={{ color: AMBER }}>{nameOf(to)}</Text>
+              <Text style={{ color: colors.nextText }}>{nameOf(to)}</Text>
               <Text style={styles.small}> ({d === 0 ? tr("reste") : d === 1 ? tr("½ ton") : d === 2 ? tr("1 ton") : tr("{n} demi-tons", { n: d })})</Text>
               {"   "}
             </Text>
@@ -377,7 +376,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
         <>
           <View style={styles.sep} />
           <Text style={styles.explainLine} testID="impro-next">
-            <Text style={[styles.tag, anticipating && { color: AMBER }]}>{tr("Ensuite")} : </Text>
+            <Text style={[styles.tag, anticipating && { color: colors.nextText }]}>{tr("Ensuite")} : </Text>
             <Text style={styles.strong}>{chordName(next)}</Text> · {nameOf(scaleOf(next).root)} {tr(scaleOf(next).name)}
           </Text>
           <Text style={styles.explainLine}>
@@ -557,8 +556,8 @@ const useStyles = makeStyles((c) => ({
   timeline: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
   step: { minWidth: 0, height: 58, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 2 },
   stepRow: { height: 34, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 6, gap: 4 },
-  stepOn: { borderColor: c.brandPrimary, borderWidth: 2, backgroundColor: "#2A2215" },
-  stepSoon: { borderColor: AMBER, borderWidth: 2, borderStyle: "dashed" },
+  stepOn: { borderColor: c.brandPrimary, borderWidth: 2, backgroundColor: c.amberTint },
+  stepSoon: { borderColor: c.next, borderWidth: 2, borderStyle: "dashed" },
   stepChord: { flexShrink: 1, fontFamily: fonts.text, fontSize: 12, fontWeight: "700", color: c.onSurface },
   stepNotes: { flexShrink: 1, fontFamily: fonts.text, fontSize: 10, fontWeight: "600", color: c.onSurfaceTertiary },
   progressTrack: { width: "70%", height: 3, borderRadius: 2, backgroundColor: c.surfaceTertiary, overflow: "hidden" },
@@ -574,10 +573,10 @@ const useStyles = makeStyles((c) => ({
   small: { fontSize: 11, fontWeight: "500", color: c.onSurfaceTertiary },
   strong: { fontWeight: "700", color: c.onSurface },
   explain: { gap: 4, padding: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary },
-  explainOn: { borderColor: AMBER },
+  explainOn: { borderColor: c.next },
   explainLine: { fontFamily: fonts.text, fontSize: 13, lineHeight: 19, color: c.onSurfaceSecondary },
   tag: { fontWeight: "700", color: c.onSurfaceTertiary },
   hint: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary, lineHeight: 17, paddingHorizontal: spacing.lg },
-  avoid: { color: "#FF8A8D" },
+  avoid: { color: c.avoidText },
   pressed: { opacity: 0.85 },
 }));

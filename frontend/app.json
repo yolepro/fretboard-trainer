@@ -2,11 +2,11 @@
   "expo": {
     "name": "FretStudio",
     "slug": "frontend",
-    "version": "1.115.3",
+    "version": "1.116.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "frontend",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.emergent.fretboardtrainer.rcsjo6",

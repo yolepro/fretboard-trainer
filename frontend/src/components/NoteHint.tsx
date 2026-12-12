@@ -50,7 +50,7 @@ export function NoteHint({ targetMidi, pitchClassOnly, degree, degreeLabel, name
   return (
     <View style={styles.card} testID="note-hint-card">
       <View style={styles.titleRow}>
-        <Lightbulb size={18} color={colors.brandPrimary} weight="fill" />
+        <Lightbulb size={18} color={colors.brandText} weight="fill" />
         <Text style={styles.title}>
           {tr("Aide : {note} se joue ici", { note: `${nameOf(pc)}${pitchClassOnly ? "" : octaveOf(targetMidi)}` })}
         </Text>

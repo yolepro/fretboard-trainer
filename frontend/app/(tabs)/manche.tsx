@@ -149,11 +149,11 @@ export default function ExplorerTab() {
                 >
                   <View style={[styles.cardIcon, it.bible && styles.cardIconBible]}>
                     {g.id === "harmony" ? (
-                      <MusicNotes size={18} color="#A78BFA" weight="bold" />
+                      <MusicNotes size={18} color={colors.violet} weight="bold" />
                     ) : g.id === "scales" ? (
                       <Eye size={18} color={colors.brandSecondary} weight="bold" />
                     ) : it.bible ? (
-                      <BookOpen size={18} color={colors.brandPrimary} weight="bold" />
+                      <BookOpen size={18} color={colors.brandText} weight="bold" />
                     ) : (
                       <HandPointing size={18} color={colors.onSurfaceSecondary} />
                     )}
@@ -184,7 +184,7 @@ const useStyles = makeStyles((c) => ({
   list: { paddingHorizontal: spacing.lg, gap: spacing.lg, paddingTop: spacing.sm },
   section: { gap: spacing.sm },
   sectionHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  newBadge: { fontFamily: fonts.text, fontSize: 10, fontWeight: "700", color: "#101114", backgroundColor: c.brandPrimary, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2, overflow: "hidden" },
+  newBadge: { fontFamily: fonts.text, fontSize: 10, fontWeight: "700", color: c.onBrandPrimary, backgroundColor: c.brandPrimary, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2, overflow: "hidden" },
   sectionTitle: { fontFamily: fonts.text, fontSize: 12, letterSpacing: 1.2, textTransform: "uppercase", fontWeight: "600", color: c.onSurfaceTertiary },
   lead: { fontFamily: fonts.text, fontSize: 13, color: c.onSurfaceTertiary, lineHeight: 18, marginTop: -2 },
   cards: { gap: spacing.sm },
@@ -199,14 +199,14 @@ const useStyles = makeStyles((c) => ({
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: c.border,
-    backgroundColor: "rgba(28,30,36,0.80)",
+    backgroundColor: c.panel,
   },
   cardWide: { width: "48.5%" },
   cardCurrent: { borderColor: c.brandPrimary },
-  cardBible: { borderColor: "#5C4518", backgroundColor: "#2A2215" },
+  cardBible: { borderColor: c.amberTintBorder, backgroundColor: c.amberTint },
   cardSoon: { opacity: 0.6 },
   cardIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
-  cardIconBible: { backgroundColor: "rgba(245,158,11,0.16)" },
+  cardIconBible: { backgroundColor: c.amberWash },
   cardText: { flex: 1, minWidth: 0, gap: 2 },
   cardName: { fontFamily: fonts.display, fontSize: 16, fontWeight: "700", color: c.onSurface },
   cardMeta: { fontFamily: fonts.text, fontSize: 13, color: c.onSurfaceTertiary },

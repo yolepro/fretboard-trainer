@@ -381,7 +381,7 @@ const useStyles = makeStyles((c) => ({
   chordChip: { flexGrow: 1, minWidth: 54, height: 54, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center" },
   chordChipOn: { borderColor: c.brandPrimary, backgroundColor: c.brandTertiary },
   chordName: { fontFamily: fonts.display, fontSize: 17, fontWeight: "700", color: c.onSurface },
-  chordNameOn: { color: c.brandPrimary },
+  chordNameOn: { color: c.brandText },
   chordRoman: { fontFamily: fonts.text, fontSize: 11, color: c.onSurfaceTertiary },
   bleed: { marginHorizontal: -spacing.lg },
   sectionTitle: { fontFamily: fonts.text, fontSize: 11, letterSpacing: 1.2, textTransform: "uppercase", fontWeight: "600", color: c.onSurfaceTertiary },
@@ -391,7 +391,7 @@ const useStyles = makeStyles((c) => ({
   rowHead: { flexDirection: "row", justifyContent: "space-between", gap: spacing.sm },
   rowName: { fontFamily: fonts.text, fontSize: 14, fontWeight: "700", color: c.onSurface },
   rowRight: { fontFamily: fonts.display, fontSize: 12, color: c.onSurfaceTertiary },
-  rowChords: { fontFamily: fonts.display, fontSize: 13, fontWeight: "600", color: c.brandPrimary },
+  rowChords: { fontFamily: fonts.display, fontSize: 13, fontWeight: "600", color: c.brandText },
   rowMeta: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary },
   pressed: { opacity: 0.85 },
 }));

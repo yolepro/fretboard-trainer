@@ -52,7 +52,7 @@ export function SheetButton({ onPress, testID, tour }: { onPress: () => void; te
   const { colors } = useTheme();
   return (
     <Pressable ref={tour ? tourRef("sheet-btn") : undefined} testID={testID} onPress={onPress} style={({ pressed }) => [styles.infoLand, pressed && styles.pressed]} accessibilityLabel={tr("Réglages de l’exercice")} hitSlop={6}>
-      <SlidersHorizontal size={20} color={colors.brandPrimary} weight="bold" />
+      <SlidersHorizontal size={20} color={colors.brandText} weight="bold" />
     </Pressable>
   );
 }
@@ -154,7 +154,7 @@ export function PlayBar({ landscape, ...t }: TransportProps & { landscape: boole
   const controls = (
     <>
       <Pressable ref={tourRef("loop")} testID={`${t.testID}-loop`} onPress={() => t.onLoop(!t.loop)} style={[styles.smallBtn, t.loop && styles.smallBtnOn]} accessibilityLabel={tr("Boucle")}>
-        <Repeat size={18} color={t.loop ? colors.brandPrimary : colors.onSurfaceTertiary} weight="bold" />
+        <Repeat size={18} color={t.loop ? colors.brandText : colors.onSurfaceTertiary} weight="bold" />
       </Pressable>
       <PlayTempo
         testID={`${t.testID}-tempo`}
@@ -298,7 +298,7 @@ const useStyles = makeStyles((c) => ({
   content: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.lg, gap: spacing.sm },
   body: { flex: 1, flexDirection: "row", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
   bottom: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
-  bar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(28,30,36,0.80)" },
+  bar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: c.panel },
   inline: { flexDirection: "row", alignItems: "center", gap: spacing.sm, flexShrink: 0 },
   smallBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "transparent" },
   smallBtnOn: { borderColor: c.brandPrimary },

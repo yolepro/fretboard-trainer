@@ -119,14 +119,14 @@ export function ExerciseLibrary({ currentId, onPick }: Props) {
         ))}
         {/* Scores and records live in Défis. */}
         <Pressable testID="library-to-defis" onPress={() => router.navigate("/ear" as never)} style={({ pressed }) => [styles.toDefis, pressed && styles.pressed]} accessibilityRole="button">
-          <Trophy size={20} color={colors.brandPrimary} weight="duotone" />
+          <Trophy size={20} color={colors.brandText} weight="duotone" />
           <View style={styles.cardText}>
             <Text style={styles.toDefisTitle}>{tr("Envie de te mesurer ?")}</Text>
             <Text style={styles.cardMeta} numberOfLines={2}>
               {tr("Chrono et records : Trouve le degré, Reconnais l’accord… sont dans Défis.")}
             </Text>
           </View>
-          <CaretRight size={18} color={colors.brandPrimary} weight="bold" />
+          <CaretRight size={18} color={colors.brandText} weight="bold" />
         </Pressable>
       </ScrollView>
     </View>
@@ -144,7 +144,7 @@ const useStyles = makeStyles((c) => ({
   cards: { gap: spacing.sm },
   cardIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   toDefis: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 60, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderStyle: "dashed", borderColor: c.brandPrimary },
-  toDefisTitle: { fontFamily: fonts.display, fontSize: 15, fontWeight: "700", color: c.brandPrimary },
+  toDefisTitle: { fontFamily: fonts.display, fontSize: 15, fontWeight: "700", color: c.brandText },
   cardsWide: { flexDirection: "row", flexWrap: "wrap" },
   card: {
     flexDirection: "row",
@@ -156,7 +156,7 @@ const useStyles = makeStyles((c) => ({
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: c.border,
-    backgroundColor: "rgba(28,30,36,0.80)",
+    backgroundColor: c.panel,
   },
   cardWide: { width: "48.5%" },
   cardCurrent: { borderColor: c.brandPrimary },

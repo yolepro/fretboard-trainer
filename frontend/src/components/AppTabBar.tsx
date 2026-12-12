@@ -29,7 +29,7 @@ export function AppTabBar({ state, descriptors, navigation }: BottomTabBarProps)
   const items = state.routes.map((route, index) => {
     const { options } = descriptors[route.key];
     const focused = state.index === index;
-    const color = focused ? colors.brandPrimary : colors.muted;
+    const color = focused ? colors.brandText : colors.muted;
     const label = typeof options.title === "string" ? options.title : route.name;
     // Expo Router doesn't always hand the tab bar a `navigation` object (web): fall back on the router, by path.
     const nav = (navigation ?? (descriptors[route.key] as { navigation?: typeof navigation }).navigation) as typeof navigation | undefined;
@@ -138,11 +138,11 @@ const useStyles = makeStyles((c) => ({
   item: { flex: 1, alignItems: "center", justifyContent: "center", gap: 2 },
   label: { fontFamily: fonts.display, fontSize: 11 },
   floatWrap: { position: "absolute" },
-  floatBar: { flexDirection: "row", gap: 4, padding: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(28,30,36,0.80)" },
+  floatBar: { flexDirection: "row", gap: 4, padding: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: c.border, backgroundColor: c.panel },
   floatBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   floatBtnOn: { backgroundColor: c.surfaceTertiary },
   pressed: { opacity: 0.85, transform: [{ scale: 0.96 }] },
-  backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", alignItems: "center", justifyContent: "center", padding: spacing.lg },
+  backdrop: { flex: 1, backgroundColor: c.backdrop, alignItems: "center", justifyContent: "center", padding: spacing.lg },
   dialog: { width: "100%", maxWidth: 360, padding: spacing.lg, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, gap: spacing.sm },
   dialogTitle: { fontFamily: fonts.display, fontSize: 20, fontWeight: "700", color: c.onSurface },
   dialogText: { fontFamily: fonts.text, fontSize: 14, lineHeight: 20, color: c.onSurfaceSecondary, marginBottom: spacing.sm },

@@ -271,7 +271,7 @@ export function Tour({ on }: { on: Ex }) {
   }
   const arrowLeft = rect ? Math.min(bubbleW - 36, Math.max(20, rect.x + rect.w / 2 - bubbleLeft - 8)) : 0;
 
-  const dim = "rgba(8,9,11,0.74)";
+  const dim = colors.tourDim;
   const bottomTop = Animated.add(ay, ah);
   const rightLeft = Animated.add(ax, aw);
   return (
@@ -376,7 +376,7 @@ export function Tour({ on }: { on: Ex }) {
   );
 }
 
-const useStyles = makeStyles(() => ({
+const useStyles = makeStyles((c) => ({
   overlay: { flex: 1 },
   full: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0 },
   turn: { alignItems: "center", justifyContent: "center", padding: spacing.xl, gap: spacing.lg },
@@ -397,9 +397,9 @@ const useStyles = makeStyles(() => ({
   quit: { fontFamily: fonts.text, fontSize: 13, color: "#71717A", padding: 4 },
   phone: { width: 58, height: 100, borderRadius: 12, borderWidth: 3, alignItems: "center", paddingTop: 6 },
   phoneNotch: { width: 18, height: 4, borderRadius: 2 },
-  turnTitle: { fontFamily: fonts.display, fontSize: 22, fontWeight: "700", color: "#F4F4F5", textAlign: "center" },
-  turnText: { fontFamily: fonts.text, fontSize: 15, color: "#D4D4D8", textAlign: "center" },
+  turnTitle: { fontFamily: fonts.display, fontSize: 22, fontWeight: "700", color: c.onTourDim, textAlign: "center" },
+  turnText: { fontFamily: fonts.text, fontSize: 15, color: c.onTourDimSoft, textAlign: "center" },
   turnActions: { flexDirection: "row", gap: spacing.xl, marginTop: spacing.sm },
-  turnLink: { fontFamily: fonts.text, fontSize: 15, fontWeight: "600", color: "#F4F4F5", padding: 6 },
-  turnQuit: { fontFamily: fonts.text, fontSize: 13, color: "#A1A1AA", padding: 4 },
+  turnLink: { fontFamily: fonts.text, fontSize: 15, fontWeight: "600", color: c.onTourDim, padding: 6 },
+  turnQuit: { fontFamily: fonts.text, fontSize: 13, color: c.onTourDimMuted, padding: 4 },
 }));

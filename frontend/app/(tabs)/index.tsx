@@ -113,7 +113,7 @@ const useStyles = makeStyles((c) => ({
   tagline: { fontFamily: fonts.display, fontSize: 18, fontWeight: "700", color: c.onSurface, textAlign: "center" },
   card: { alignSelf: "center", width: "100%", maxWidth: 560, paddingVertical: spacing.md, paddingHorizontal: spacing.lg, gap: spacing.md },
   feature: { gap: 2, alignItems: "flex-start" },
-  featureTitle: { fontFamily: fonts.display, fontSize: 14, fontWeight: "700", color: c.brandPrimary, textAlign: "left" },
+  featureTitle: { fontFamily: fonts.display, fontSize: 14, fontWeight: "700", color: c.brandText, textAlign: "left" },
   featureText: { fontFamily: fonts.text, fontSize: 13, lineHeight: 18, color: c.onSurfaceSecondary, textAlign: "left" },
   resumeRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm, paddingHorizontal: spacing.sm, borderRadius: radius.md },
   resumeFirst: { backgroundColor: c.surfaceTertiary },

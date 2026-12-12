@@ -196,7 +196,7 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
   const same = chords.filter((c) => c.fn === shown.fn && c.deg !== shown.deg);
   const name = progName(prog);
 
-  const tag = (f: Fn) => <Text style={[styles.tag, { backgroundColor: FUNCTIONS[f].color }]}>{f}</Text>;
+  const tag = (f: Fn) => <Text style={[styles.tag, { backgroundColor: colors[FUNCTIONS[f].color] }]}>{f}</Text>;
 
   // ---------- Pieces shared by portrait and landscape ----------
   const pills = (
@@ -266,9 +266,9 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
             key={i}
             testID={`harmony-degree-${i}`}
             onPress={() => pickDegree(i)}
-            style={({ pressed }) => [styles.tile, { height: h }, on && { backgroundColor: f.bg, borderColor: f.color, borderWidth: 2 }, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.tile, { height: h }, on && { backgroundColor: colors[f.bg], borderColor: colors[f.color], borderWidth: 2 }, pressed && styles.pressed]}
           >
-            <Text style={[styles.tileRoman, { color: f.color }]} numberOfLines={1} adjustsFontSizeToFit>
+            <Text style={[styles.tileRoman, { color: colors[f.color] }]} numberOfLines={1} adjustsFontSizeToFit>
               {c.roman}
             </Text>
             <Text style={styles.tileChord} numberOfLines={1} adjustsFontSizeToFit>
@@ -281,12 +281,12 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
     </View>
   );
   const card = (
-    <View style={[styles.card, { borderColor: fn.color }]}>
+    <View style={[styles.card, { borderColor: colors[fn.color] }]}>
       <View style={styles.cardHead}>
         <Text style={styles.cardTitle}>
           {shown.roman} · {nameOfChord(shown)}
         </Text>
-        <Text style={[styles.fnName, { color: fn.color }]}>{tr(fn.name)}</Text>
+        <Text style={[styles.fnName, { color: colors[fn.color] }]}>{tr(fn.name)}</Text>
       </View>
       <Text style={styles.muted}>
         {notesOf(shown.pcs)} · {tr("fondamentale sur la corde {n}", { n: v.bass })}
@@ -306,7 +306,7 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
                 <Text style={styles.swapChord}>
                   {c.roman} · {nameOfChord(c)}
                 </Text>
-                <Text style={[styles.swapCommon, { color: fn.color }]}>
+                <Text style={[styles.swapCommon, { color: colors[fn.color] }]}>
                   {common.length === 1 ? tr("1 note commune") : tr("{n} notes communes", { n: common.length })} : {notesOf(common)}
                 </Text>
               </View>
@@ -320,8 +320,8 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
   const families = (stacked: boolean) => (
     <View style={[styles.families, stacked && styles.familiesStacked]}>
       {FN_ORDER.map((f) => (
-        <View key={f} style={[styles.family, { backgroundColor: FUNCTIONS[f].bg, borderColor: FUNCTIONS[f].color }]}>
-          <Text style={[styles.familyName, { color: FUNCTIONS[f].color }]} numberOfLines={1} adjustsFontSizeToFit>
+        <View key={f} style={[styles.family, { backgroundColor: colors[FUNCTIONS[f].bg], borderColor: colors[FUNCTIONS[f].color] }]}>
+          <Text style={[styles.familyName, { color: colors[FUNCTIONS[f].color] }]} numberOfLines={1} adjustsFontSizeToFit>
             {tr(FUNCTIONS[f].name)}
             {stacked ? <Text style={styles.familyFeel}>{`  ${tr(FUNCTIONS[f].feel)}`}</Text> : null}
           </Text>
@@ -356,7 +356,7 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
             key={i}
             testID={`harmony-slot-${i}`}
             onPress={() => tapSlot(i)}
-            style={({ pressed }) => [styles.slot, { height: h, backgroundColor: f.bg, borderColor: f.color, borderWidth: changed ? 2 : 1 }, i === slot && styles.slotOn, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.slot, { height: h, backgroundColor: colors[f.bg], borderColor: colors[f.color], borderWidth: changed ? 2 : 1 }, i === slot && styles.slotOn, pressed && styles.pressed]}
           >
             <Text style={styles.slotChord} numberOfLines={1} adjustsFontSizeToFit>
               {nameOfChord(c)}
@@ -568,7 +568,7 @@ const useStyles = makeStyles((c) => ({
   tile: { flex: 1, minWidth: 0, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center", gap: 3, paddingHorizontal: 2 },
   tileRoman: { fontFamily: fonts.display, fontSize: 13, fontWeight: "700" },
   tileChord: { fontFamily: fonts.display, fontSize: 12, fontWeight: "600", color: c.onSurface },
-  tag: { fontFamily: fonts.text, fontSize: 9.5, fontWeight: "700", color: "#101114", paddingHorizontal: 5, paddingVertical: 1, borderRadius: 6, overflow: "hidden" },
+  tag: { fontFamily: fonts.text, fontSize: 9.5, fontWeight: "700", color: c.onBrandPrimary, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 6, overflow: "hidden" },
   card: { padding: spacing.md, borderRadius: radius.md, borderWidth: 1, backgroundColor: c.surfaceSecondary, gap: 4 },
   cardHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: spacing.sm, flexWrap: "wrap" },
   cardTitle: { fontFamily: fonts.display, fontSize: 20, fontWeight: "700", color: c.onSurface },
@@ -593,11 +593,11 @@ const useStyles = makeStyles((c) => ({
   slotOn: { transform: [{ translateY: -2 }] },
   slotChord: { fontFamily: fonts.display, fontSize: 17, fontWeight: "700", color: c.onSurface },
   slotRoman: { fontFamily: fonts.text, fontSize: 11, color: c.onSurfaceSecondary },
-  progName: { fontFamily: fonts.display, fontSize: 14, fontWeight: "600", color: c.brandPrimary },
+  progName: { fontFamily: fonts.display, fontSize: 14, fontWeight: "600", color: c.brandText },
   reset: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: spacing.md, borderRadius: 17, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceTertiary },
   resetText: { fontFamily: fonts.text, fontSize: 12, fontWeight: "600", color: c.onSurface },
   bottom: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
-  playbar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(28,30,36,0.80)" },
+  playbar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: c.panel },
   playTitle: { fontFamily: fonts.text, fontSize: 14, fontWeight: "600", color: c.onSurface },
   playSub: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary },
   playRound: { width: 48, height: 48, borderRadius: 24, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },

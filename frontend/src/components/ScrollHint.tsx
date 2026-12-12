@@ -62,16 +62,16 @@ export function HintScrollRow({ children, testID, style, contentContainerStyle }
   );
 }
 
-const useStyles = makeStyles(() => ({
+const useStyles = makeStyles((c) => ({
   wrap: { position: "relative" },
   hint: { position: "absolute", top: 0, bottom: 0, right: 0, flexDirection: "row", alignItems: "center" },
-  hintFade: { width: 16, alignSelf: "stretch", backgroundColor: "rgba(16,17,20,0.25)" },
+  hintFade: { width: 16, alignSelf: "stretch", backgroundColor: c.scrollFade },
   hintSign: {
     alignSelf: "stretch",
     width: 28,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(16,17,20,0.55)",
+    backgroundColor: c.scrollHint,
     opacity: 0.75,
   },
 }));

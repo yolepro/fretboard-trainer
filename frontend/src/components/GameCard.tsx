@@ -92,7 +92,7 @@ export function GameCard({
                   <Text style={[styles.pillText, (p.onPress || p.random) && styles.pillTextEdit]} numberOfLines={1}>
                     {p.label}
                   </Text>
-                  {p.onPress ? <CaretRight size={12} color={colors.brandPrimary} weight="bold" /> : null}
+                  {p.onPress ? <CaretRight size={12} color={colors.brandText} weight="bold" /> : null}
                 </Pressable>
               ))}
             </View>
@@ -247,7 +247,7 @@ export function FamilyTitle({ title, lead }: { title: string; lead?: string }) {
 const useStyles = makeStyles((c) => ({
   disabled: { opacity: 0.55 },
   disabledTag: { fontFamily: fonts.text, fontSize: 10, fontWeight: "600", letterSpacing: 0.4, color: c.onSurfaceTertiary, borderWidth: 1, borderColor: c.borderStrong, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 3, overflow: "hidden" },
-  card: { borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(28,30,36,0.80)" },
+  card: { borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.panel },
   cardOn: { borderColor: c.brandPrimary, backgroundColor: c.brandTertiary },
   head: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 56, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   badges: { flexDirection: "row", alignItems: "center", gap: 4, minWidth: 60 },
@@ -260,7 +260,7 @@ const useStyles = makeStyles((c) => ({
   pillEdit: { borderWidth: 1, borderColor: c.brandPrimary },
   pillRandom: { borderWidth: 1, borderColor: c.brandPrimary },
   pillText: { flexShrink: 1, fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceSecondary },
-  pillTextEdit: { color: c.brandPrimary },
+  pillTextEdit: { color: c.brandText },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" },
   rowLabel: { fontFamily: fonts.text, fontSize: 13, color: c.onSurfaceTertiary, marginRight: 4 },
   start: { marginTop: spacing.xs, height: 56, borderRadius: radius.pill, backgroundColor: c.brandPrimary, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingHorizontal: spacing.md },

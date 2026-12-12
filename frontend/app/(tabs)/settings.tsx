@@ -18,6 +18,7 @@ import {
   Plus,
   SpeakerHigh,
   Stack,
+  Sun,
   Target,
   TextAa,
   Trash,
@@ -63,7 +64,7 @@ function Row({
   return (
     <View style={styles.row} testID={testID}>
       <View style={styles.iconBox}>
-        <Icon size={20} color={colors.brandPrimary} weight="duotone" />
+        <Icon size={20} color={colors.brandText} weight="duotone" />
       </View>
       <View style={styles.rowText}>
         <Text style={styles.rowTitle}>{title}</Text>
@@ -142,7 +143,7 @@ export default function SettingsScreen() {
       value={value}
       onValueChange={onChange}
       trackColor={{ false: colors.surfaceTertiary, true: colors.brandPrimary }}
-      thumbColor={colors.onSurface}
+      thumbColor={colors.switchThumb}
     />
   );
 
@@ -158,6 +159,15 @@ export default function SettingsScreen() {
           <View style={styles.inlineChips}>
             <Chip testID="language-fr" label="Français" selected={settings.language === "fr"} onPress={() => update({ language: "fr" })} />
             <Chip testID="language-en" label="English" selected={settings.language === "en"} onPress={() => update({ language: "en" })} />
+          </View>
+        </Group>
+
+        <Group title={tr("Affichage")}>
+          <Row testID="setting-theme" icon={Sun} title={tr("Thème")} subtitle={tr("« Système » suit le réglage clair / sombre du téléphone")} />
+          <View style={styles.inlineChips}>
+            <Chip testID="theme-dark" label={tr("Sombre")} selected={settings.theme === "dark"} onPress={() => update({ theme: "dark" })} />
+            <Chip testID="theme-light" label={tr("Jour")} selected={settings.theme === "light"} onPress={() => update({ theme: "light" })} />
+            <Chip testID="theme-system" label={tr("Système")} selected={settings.theme === "system"} onPress={() => update({ theme: "system" })} />
           </View>
         </Group>
 
@@ -416,7 +426,7 @@ export default function SettingsScreen() {
         <Group title={tr("Aide")}>
           <Pressable testID="help-onboarding" onPress={() => writePref(SHARED, "onboarded", false)} style={({ pressed }) => [styles.row, pressed && styles.pressed]} accessibilityRole="button">
             <View style={styles.iconBox}>
-              <Eye size={20} color={colors.brandPrimary} weight="duotone" />
+              <Eye size={20} color={colors.brandText} weight="duotone" />
             </View>
             <View style={styles.rowText}>
               <Text style={styles.rowTitle}>{tr("Revoir l’accueil")}</Text>
@@ -436,7 +446,7 @@ export default function SettingsScreen() {
             accessibilityRole="button"
           >
             <View style={styles.iconBox}>
-              <Target size={20} color={colors.brandPrimary} weight="duotone" />
+              <Target size={20} color={colors.brandText} weight="duotone" />
             </View>
             <View style={styles.rowText}>
               <Text style={styles.rowTitle}>{tr("Revoir le tour guidé")}</Text>

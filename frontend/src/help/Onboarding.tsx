@@ -85,9 +85,9 @@ export function Onboarding() {
     <View key="1" style={styles.page}>
       <Text style={styles.h1}>{tr("Trois façons d’avancer")}</Text>
       <Text style={styles.lead}>{tr("Un onglet pour chacune, en bas de l’écran.")}</Text>
-      {tab(<Compass size={22} color={colors.brandPrimary} weight="bold" />, tr("Explorer · comprendre"), tr("Formes d’accords, gammes, arpèges et harmonie, sur tout le manche."))}
-      {tab(<MusicNotes size={22} color={colors.brandPrimary} weight="bold" />, tr("S’exercer · jouer"), tr("Gammes, arpèges et impro en boucle, à ton tempo, avec une rythmique."))}
-      {tab(<Trophy size={22} color={colors.brandPrimary} weight="bold" />, tr("Défis · te mesurer"), tr("Trouve notes et gammes au chrono, reconnais intervalles et accords."))}
+      {tab(<Compass size={22} color={colors.brandText} weight="bold" />, tr("Explorer · comprendre"), tr("Formes d’accords, gammes, arpèges et harmonie, sur tout le manche."))}
+      {tab(<MusicNotes size={22} color={colors.brandText} weight="bold" />, tr("S’exercer · jouer"), tr("Gammes, arpèges et impro en boucle, à ton tempo, avec une rythmique."))}
+      {tab(<Trophy size={22} color={colors.brandText} weight="bold" />, tr("Défis · te mesurer"), tr("Trouve notes et gammes au chrono, reconnais intervalles et accords."))}
       <View style={styles.tip}>
         <View style={styles.iCircle}>
           <Text style={styles.iText}>i</Text>
@@ -194,7 +194,7 @@ const useStyles = makeStyles((c) => ({
   screen: { flex: 1, backgroundColor: c.surface },
   top: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: spacing.lg, minHeight: 44 },
   dots: { flexDirection: "row", gap: 6 },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#3F434C" },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: c.borderStrong },
   dotOn: { width: 22, backgroundColor: c.brandPrimary },
   skip: { fontFamily: fonts.text, fontSize: 15, color: c.onSurfaceTertiary, padding: 6 },
   scroll: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.lg },
@@ -203,7 +203,7 @@ const useStyles = makeStyles((c) => ({
   logo: { width: 112, height: 112, alignSelf: "center", marginBottom: spacing.sm },
   h1: { fontFamily: fonts.display, fontSize: 30, lineHeight: 34, fontWeight: "700", color: c.onSurface },
   lead: { fontFamily: fonts.text, fontSize: 16, lineHeight: 24, color: c.onSurfaceSecondary },
-  label: { fontFamily: fonts.text, fontSize: 13, fontWeight: "700", letterSpacing: 1, textTransform: "uppercase", color: "#A1A1AA", marginTop: spacing.md },
+  label: { fontFamily: fonts.text, fontSize: 13, fontWeight: "700", letterSpacing: 1, textTransform: "uppercase", color: c.textSecondary, marginTop: spacing.md },
   listRow: { flexDirection: "row", gap: 14, alignItems: "center" },
   num: { width: 32, height: 32, borderRadius: 16, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
   numText: { fontFamily: fonts.text, fontSize: 14, fontWeight: "700", color: c.onSurface },
@@ -213,23 +213,23 @@ const useStyles = makeStyles((c) => ({
   roleDot: { width: 24, height: 24, borderRadius: 12 },
   roleText: { flex: 1, fontFamily: fonts.text, fontSize: 15, color: c.onSurface },
   bold: { fontWeight: "700" },
-  note: { fontFamily: fonts.text, fontSize: 13, lineHeight: 19, color: "#A1A1AA" },
+  note: { fontFamily: fonts.text, fontSize: 13, lineHeight: 19, color: c.textSecondary },
   tabCard: { flexDirection: "row", gap: 14, padding: 14, borderRadius: 18, backgroundColor: c.surfaceSecondary, borderWidth: 1, borderColor: c.border, alignItems: "center" },
   tabIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
   tabTitle: { fontFamily: fonts.display, fontSize: 17, fontWeight: "700", color: c.onSurface },
   tabText: { fontFamily: fonts.text, fontSize: 14, lineHeight: 20, color: c.onSurfaceSecondary },
-  tip: { flexDirection: "row", gap: 10, alignItems: "center", padding: 12, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: "#3F434C" },
+  tip: { flexDirection: "row", gap: 10, alignItems: "center", padding: 12, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: c.borderStrong },
   iCircle: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderColor: c.onSurface, alignItems: "center", justifyContent: "center" },
   iText: { fontFamily: fonts.display, fontSize: 14, fontWeight: "700", color: c.onSurface },
   tipText: { flex: 1, fontFamily: fonts.text, fontSize: 13, lineHeight: 19, color: c.onSurfaceSecondary },
-  circle: { alignSelf: "center", borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(255,255,255,0.02)", marginVertical: spacing.xs },
+  circle: { alignSelf: "center", borderWidth: 1, borderColor: c.border, backgroundColor: c.faint, marginVertical: spacing.xs },
   circleMid: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
   circleMidText: { fontFamily: fonts.text, fontSize: 11, fontWeight: "700", letterSpacing: 0.6, textTransform: "uppercase", color: c.onSurfaceTertiary },
-  circleMidArrow: { fontSize: 15, color: c.brandPrimary, marginBottom: 2 },
+  circleMidArrow: { fontSize: 15, color: c.brandText, marginBottom: 2 },
   key: { position: "absolute", width: KEY, height: KEY, borderRadius: KEY / 2, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center" },
-  keyOn: { backgroundColor: "#2A2215", borderWidth: 2, borderColor: c.brandPrimary },
+  keyOn: { backgroundColor: c.amberTint, borderWidth: 2, borderColor: c.brandPrimary },
   keyText: { fontFamily: fonts.text, fontSize: 14, fontWeight: "700", color: c.onSurface },
-  keyTextOn: { color: c.brandPrimary },
+  keyTextOn: { color: c.brandText },
   bottom: { flexDirection: "row", gap: 10, paddingHorizontal: spacing.lg },
   btn: { height: 54, borderRadius: 27, alignItems: "center", justifyContent: "center", paddingHorizontal: 20 },
   btnBack: { width: 110, backgroundColor: c.surfaceTertiary },

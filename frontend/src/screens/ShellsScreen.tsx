@@ -28,7 +28,6 @@ const TEMPOS = [60, 70, 80, 90, 100, 120];
 const BARS = [1, 2, 4];
 const NO_DEGREES = new Map();
 const NO_LAYERS = new Set<DegreeKey>();
-const TURQUOISE = "#2DD4BF";
 const STRUM_MS = 18; // the strings of a strum, low to high
 const TWELVE = "251x12"; // « II–V–I dans les 12 tonalités »: fixed shells (shells.ts, TWELVE_KEYS)
 const TWELVE_NAME = "II–V–I dans les 12 tonalités";
@@ -455,7 +454,7 @@ const useStyles = makeStyles((c) => ({
   timeline: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
   step: { minWidth: 0, height: 52, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 2 },
   stepRow: { height: 34, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 6, gap: 4 },
-  stepOn: { borderColor: c.brandPrimary, borderWidth: 2, backgroundColor: "#2A2215" },
+  stepOn: { borderColor: c.brandPrimary, borderWidth: 2, backgroundColor: c.amberTint },
   stepChord: { flexShrink: 1, fontFamily: fonts.text, fontSize: 12, fontWeight: "700", color: c.onSurface },
   stepSub: { fontFamily: fonts.text, fontSize: 10.5, fontWeight: "600", color: c.onSurfaceTertiary },
   curRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: spacing.sm },
@@ -464,7 +463,7 @@ const useStyles = makeStyles((c) => ({
   explain: { gap: 4, padding: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary },
   explainLine: { fontFamily: fonts.text, fontSize: 13, lineHeight: 19, color: c.onSurfaceSecondary },
   tag: { fontWeight: "700", color: c.onSurfaceTertiary },
-  tagMoved: { color: TURQUOISE },
+  tagMoved: { color: c.teal },
   hint: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary, lineHeight: 17, paddingHorizontal: spacing.lg },
   pressed: { opacity: 0.85 },
 }));

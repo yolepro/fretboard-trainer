@@ -6,11 +6,14 @@ import { formulaAccidental } from "@/src/music/score";
 import { loadPrefs } from "@/src/prefs";
 import { setMixLevels } from "@/src/audio/mix";
 import { deviceLang, setLang, type Lang } from "@/src/i18n";
+import { setColorScheme, type ThemeMode } from "@/src/theme";
 import { DEFAULT_FRETBOARD_STYLE, isFretboardStyle, type FretboardStyleId } from "@/src/fretboardStyles";
 
 export type Settings = {
   /** App language (French or English); the device language by default. */
   language: Lang;
+  /** 1.116 — Réglages › Thème: dark (default), day, or the phone's setting. */
+  theme: ThemeMode;
   fretboardStyle: FretboardStyleId;
   notation: Notation;
   accidental: Accidental;
@@ -54,6 +57,7 @@ export type Settings = {
 
 const DEFAULTS: Settings = {
   language: deviceLang(),
+  theme: "dark",
   fretboardStyle: DEFAULT_FRETBOARD_STYLE,
   notation: "english",
   accidental: "sharp",
@@ -108,6 +112,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
             // 1.103: « Basse, batterie » split in two — the bass keeps the old level.
             mixBass: typeof saved?.mixBass === "number" ? saved.mixBass : typeof saved?.mixBand === "number" ? saved.mixBand : DEFAULTS.mixBass,
             fretboardStyle: isFretboardStyle(saved?.fretboardStyle) ? saved.fretboardStyle : DEFAULT_FRETBOARD_STYLE,
+            theme: saved?.theme === "light" || saved?.theme === "system" ? saved.theme : "dark",
             language: saved?.language === "fr" || saved?.language === "en" ? saved.language : deviceLang(),
             fretCount: fc >= MIN_FRETS && fc <= MAX_FRETS ? Math.round(fc) : 22,
           };
@@ -136,6 +141,11 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   setFretCount(settings.fretCount);
   setMixLevels({ guitar: settings.mixGuitar, bass: settings.mixBass, drums: settings.mixDrums, click: settings.mixClick });
   setLang(settings.language);
+
+  // The theme: an override of the phone's light / dark setting (none for « Système »).
+  useEffect(() => {
+    setColorScheme(settings.theme === "system" ? null : settings.theme);
+  }, [settings.theme]);
 
   const update = useCallback((patch: Partial<Settings>) => {
     setSettings((prev) => {

@@ -707,7 +707,7 @@ const useStyles = makeStyles((c) => ({
   headRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingLeft: spacing.lg, paddingBottom: spacing.xs, minHeight: 48 },
   title: { flex: 1, fontFamily: fonts.display, fontSize: 28, fontWeight: "700", color: c.onSurface },
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
-  segment: { flexDirection: "row", marginHorizontal: spacing.lg, marginBottom: spacing.xs, padding: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(28,30,36,0.80)" },
+  segment: { flexDirection: "row", marginHorizontal: spacing.lg, marginBottom: spacing.xs, padding: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: c.border, backgroundColor: c.panel },
   segBtn: { flex: 1, height: 36, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   segBtnOn: { backgroundColor: c.brandPrimary },
   segText: { fontFamily: fonts.display, fontSize: 14, color: c.onSurfaceTertiary },

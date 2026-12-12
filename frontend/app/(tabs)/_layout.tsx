@@ -17,7 +17,7 @@ export default function TabsLayout() {
   if (usesNativeTabs) {
     return (
       <>
-      <NativeTabs tintColor={colors.brandPrimary}>
+      <NativeTabs tintColor={colors.brandText}>
         <NativeTabs.Trigger name="index">
           <NativeTabs.Trigger.Icon sf="house.fill" />
           <NativeTabs.Trigger.Label>{tr("Accueil")}</NativeTabs.Trigger.Label>
@@ -50,7 +50,7 @@ export default function TabsLayout() {
       tabBar={(props) => <AppTabBar {...props} />}
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.brandPrimary,
+        tabBarActiveTintColor: colors.brandText,
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: {
           backgroundColor: colors.surfaceSecondary,
