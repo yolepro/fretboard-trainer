@@ -237,7 +237,10 @@ export function ExerciseFrame({ theoryId, landTitle, testID, title, onBack, back
   );
 
   if (landscape) {
-    const availW = width - insets.left - insets.right - 2 * spacing.lg;
+    // 1.116.5 — the body reaches the safe area itself (no extra margin inside it): the bands on the sides are narrower.
+    const edgeL = Math.max(insets.left, spacing.lg);
+    const edgeR = Math.max(insets.right, spacing.lg);
+    const availW = width - edgeL - edgeR;
     const sideW = Math.round(Math.max(230, availW * 0.3));
     const leftW = availW - sideW - spacing.md;
     const { left, side } = land(leftW, sideW);
@@ -246,7 +249,7 @@ export function ExerciseFrame({ theoryId, landTitle, testID, title, onBack, back
       <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID={`${testID}-screen`}>
         <StudioBackground />
         {header(transport ? <PlayBar landscape {...transport} /> : null)}
-        <View style={[styles.body, { paddingBottom: insets.bottom + spacing.sm }]}>
+        <View style={[styles.body, { paddingBottom: insets.bottom + spacing.sm, marginLeft: edgeL - insets.left - spacing.lg, marginRight: edgeR - insets.right - spacing.lg }]}>
           {/* The left column scrolls when it is too tall; its pills stay in view under it. */}
           <View style={{ width: leftW, gap: spacing.sm }}>
             <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
