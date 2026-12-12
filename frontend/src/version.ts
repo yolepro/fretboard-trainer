@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.115.2 — Impro : toucher un accord de la frise (sans avoir mis en pause) montre seulement sa gamme ; les notes de passage vers l’accord suivant ne s’affichent qu’en pause
 // 1.115.1 — Impro, Pause : l’écran reste tel qu’il était (l’anticipation comprise : cibles suivantes en orange, notes qui arrivent en pointillés, qui partent estompées). Bouton « Passage vers … » (actif par défaut en pause) : l’accord suivant affiché avec celui-ci sur le manche, et sous le manche, pour chaque cible, la cible la plus proche de l’accord suivant — reste, ½ ton, 1 ton
 // 1.115.0 — Impro : bouton Pause — la lecture s’arrête sur l’accord en cours, Lecture repart du début de cet accord tout de suite, sans décompte ; un bouton Stop (pendant la lecture ou en pause) ramène au premier accord. Toucher un accord de la frise prépare aussi la reprise depuis lui. Changer un réglage oublie la pause
 // 1.114.1 — Impro : retour aux positions d’avant la 1.114.0 (celles de la gamme majeure de la tonalité, fixes pour tous les accords)
@@ -280,4 +281,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.115.1";
+export const APP_VERSION = "1.115.2";

@@ -275,11 +275,12 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
     }
     startPad(Math.min(at, n - 1), true, resume);
   };
-  // A chord picked in the timeline: Play goes on from it, as after a pause.
+  // A chord picked in the timeline: shown alone (its scale), Play starts from it. The way to the next chord
+  // (« Passage ») is only for a real pause.
   const pick = (i: number) => {
     stop();
     setAt(i);
-    setPaused(true);
+    setPaused(false);
   };
   const onNotePress = (midi: number) => {
     resumeWebAudio();
