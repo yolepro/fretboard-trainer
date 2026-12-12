@@ -335,6 +335,7 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
         metronome,
         onMetronome: setMetronome,
         count,
+        preparing: !!(g.preparing),
         sub: g.preparing ? tr("Préparation…") : groove.style !== "none" ? grooveLabel(groove) : tr("Tempo"),
         groove,
         onGroove: setGroove,

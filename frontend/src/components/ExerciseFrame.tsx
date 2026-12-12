@@ -12,7 +12,7 @@
  *   over the play bar; landscape: a left column and a side column).
  */
 import React, { createContext, useContext, useState, type ReactNode } from "react";
-import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CaretLeft, Pause, Play, Repeat, SlidersHorizontal, Stop } from "phosphor-react-native";
 
@@ -135,6 +135,8 @@ export type TransportProps = {
   onMetronome: (v: boolean) => void;
   count: number | null;
   sub?: string; // under the tempo (the rhythm, « Préparation… »)
+  /** The sound is being computed: the play button turns (both orientations — landscape has no « Préparation… »). */
+  preparing?: boolean;
   groove?: GrooveValue; // absent: no rhythm button
   onGroove?: (g: GrooveValue) => void;
   noneName?: string; // the name of « no rhythm » (Nappe…)
@@ -171,7 +173,7 @@ export function PlayBar({ landscape, ...t }: TransportProps & { landscape: boole
       {t.groove && t.onGroove ? <GroovePicker value={t.groove} onChange={t.onGroove} noneName={t.noneName} testID={`${t.testID}-groove`} variant={landscape ? "compact" : "button"} tour /> : null}
     </>
   );
-  const playIcon = t.playing ? t.pause ? <Pause size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" /> : <Stop size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" /> : <Play size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" />;
+  const playIcon = t.preparing ? <ActivityIndicator size="small" color={colors.onBrandPrimary} /> : t.playing ? t.pause ? <Pause size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" /> : <Stop size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" /> : <Play size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" />;
   const stopBtn =
     t.pause && (t.playing || t.pause.paused) ? (
       <Pressable testID={`${t.testID}-stop`} onPress={t.pause.onStop} hitSlop={6} style={({ pressed }) => [styles.smallBtn, pressed && styles.pressed]} accessibilityLabel={tr("Stop")}>
@@ -181,7 +183,7 @@ export function PlayBar({ landscape, ...t }: TransportProps & { landscape: boole
   const play = (
     <>
       {stopBtn}
-      <Pressable ref={tourRef("play")} testID={`${t.testID}-play`} onPress={t.onPlay} style={({ pressed }) => [styles.play, small && styles.playSmall, pressed && styles.pressed]} accessibilityLabel={t.playing ? (t.pause ? tr("Pause") : tr("Arrêter")) : t.pause?.paused ? tr("Reprendre") : tr("Écouter")}>
+      <Pressable ref={tourRef("play")} testID={`${t.testID}-play`} onPress={t.onPlay} style={({ pressed }) => [styles.play, small && styles.playSmall, pressed && styles.pressed]} accessibilityLabel={t.preparing ? tr("Préparation…") : t.playing ? (t.pause ? tr("Pause") : tr("Arrêter")) : t.pause?.paused ? tr("Reprendre") : tr("Écouter")}>
         {playIcon}
       </Pressable>
     </>

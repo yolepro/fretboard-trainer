@@ -516,6 +516,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
         metronome,
         onMetronome: setMetronome,
         count,
+        preparing: !!(preparing),
         sub: preparing ? tr("Préparation…") : groove.style !== "none" ? grooveLabel(groove) : comp === "none" ? tr(COMPS.find((c) => c.id === comp)!.name) : tr("Nappe de synthé"),
         groove,
         onGroove: setGroove,

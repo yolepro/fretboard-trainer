@@ -405,6 +405,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
         metronome,
         onMetronome: setMetronome,
         count,
+        preparing: !!(preparing || g.preparing),
         sub: preparing || g.preparing ? tr("Préparation…") : groove.style !== "none" ? grooveLabel(groove) : tr("Basse + 3ce et 7e"),
         groove,
         onGroove: setGroove,

@@ -407,6 +407,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
         metronome,
         onMetronome: setMetronome,
         count,
+        preparing: !!(preparing),
         sub: preparing ? tr("Préparation…") : backing !== "none" ? grooveLabel(groove) : tr(rhythmMeta.name),
         groove,
         onGroove: setGroove,
