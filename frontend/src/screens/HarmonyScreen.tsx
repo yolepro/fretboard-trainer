@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { landEdges } from "@/src/components/landEdges";
 import { useTheory } from "@/src/help/useTheory";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -403,7 +404,7 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
 
   // ---------- Landscape: everything to choose on one line at the top, the neck on the left, the explanations on the side ----------
   if (landscape) {
-    const availW = width - insets.left - insets.right - 2 * spacing.lg;
+    const { availW, bodyMargin } = landEdges(width, insets); // up to the safe area (1.116.5)
     // The neck is shortened (frets 0–12 on screen) to leave room for the degrees and the explanations on its right.
     const panelW = Math.round(Math.max(260, Math.min(460, availW * 0.46)));
     const leftW = availW - panelW - spacing.md;
@@ -435,7 +436,7 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
           </>
         }
         />
-        <View style={[styles.bodyRow, { paddingBottom: spacing.xs }]}>
+        <View style={[styles.bodyRow, { paddingBottom: spacing.xs, ...bodyMargin }]}>
           <View style={{ width: leftW, gap: spacing.sm }}>
             {fretboard(fitScale(leftW, 12), rowH)}
             <Text style={styles.muted} numberOfLines={1}>

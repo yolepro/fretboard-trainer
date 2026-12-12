@@ -618,7 +618,7 @@ export function FindChallenge({ kind, onBack, preset, autoStart }: Props) {
           contentContainerStyle={[
             styles.runContent,
             { paddingBottom: bottom + spacing.lg },
-            landscape && { paddingLeft: insets.left + spacing.lg, paddingRight: insets.right + spacing.lg, gap: spacing.sm },
+            landscape && { paddingLeft: Math.max(insets.left, spacing.lg), paddingRight: Math.max(insets.right, spacing.lg), gap: spacing.sm }, // up to the safe area (1.116.5)
           ]}
           showsVerticalScrollIndicator={false}
         >

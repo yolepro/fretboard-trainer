@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { landEdges } from "@/src/components/landEdges";
 import { NeckArrows } from "@/src/components/NeckArrows";
 import { useTheory } from "@/src/help/useTheory";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
@@ -276,7 +277,7 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
 
   // ---------- Landscape: the whole neck on the left, the score on the side ----------
   if (landscape) {
-    const availW = width - insets.left - insets.right - 2 * spacing.lg;
+    const { availW, bodyMargin } = landEdges(width, insets); // up to the safe area (1.116.5)
     const panelW = Math.round(Math.max(210, Math.min(380, availW * 0.3)));
     const leftW = availW - panelW - spacing.md;
     const bodyH = height - insets.top - insets.bottom - 48 - spacing.xs - spacing.sm;
@@ -312,7 +313,7 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
             </>
           }
         />
-        <View style={[styles.body, { paddingBottom: insets.bottom + spacing.sm }]}>
+        <View style={[styles.body, { paddingBottom: insets.bottom + spacing.sm, ...bodyMargin }]}>
           <View style={{ width: leftW, gap: spacing.sm }}>
             <View>
               {fretboard(fitScale(leftW, 15), rowH)}

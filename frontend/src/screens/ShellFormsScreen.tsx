@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { landEdges } from "@/src/components/landEdges";
 import { NeckArrows } from "@/src/components/NeckArrows";
 import { useTheory } from "@/src/help/useTheory";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
@@ -199,7 +200,7 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
   const keyWheel = <KeyWheel visible={keyOpen} rootPc={rootPc} nameOf={nameOf} onClose={() => setKeyOpen(false)} onChange={setRootPc} />;
 
   if (landscape) {
-    const availW = width - insets.left - insets.right - 2 * spacing.lg;
+    const { availW, bodyMargin } = landEdges(width, insets); // up to the safe area (1.116.5)
     const sideW = Math.round(Math.max(240, availW * 0.32));
     const leftW = availW - sideW - spacing.md;
     return (
@@ -218,7 +219,7 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
             </>
           }
         />
-        <View style={[styles.body, { paddingBottom: insets.bottom + spacing.sm }]}>
+        <View style={[styles.body, { paddingBottom: insets.bottom + spacing.sm, ...bodyMargin }]}>
           <ScrollView style={{ width: leftW, flexGrow: 0 }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
             <View>
               {fretboard(fitScale(leftW, 15), 26)}

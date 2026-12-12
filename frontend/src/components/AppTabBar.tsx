@@ -85,7 +85,7 @@ export function AppTabBar({ state, descriptors, navigation }: BottomTabBarProps)
     return (
       <>
         {confirm}
-      <View pointerEvents="box-none" style={[styles.floatWrap, { top: insets.top + spacing.xs, right: insets.right + spacing.md }]}>
+      <View pointerEvents="box-none" style={[styles.floatWrap, { top: insets.top + spacing.xs, right: Math.max(insets.right, spacing.lg) }]}>
         <View style={styles.floatBar} testID="tab-bar-landscape">
           {items.map((it) => (
             <Pressable
