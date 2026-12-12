@@ -95,7 +95,7 @@ export function AppTabBar({ state, descriptors, navigation }: BottomTabBarProps)
         {/* Open: a touch anywhere else folds it back. */}
         {open ? <Pressable testID="tab-menu-outside" style={styles.outside} onPress={() => setOpen(false)} accessibilityLabel={tr("Fermer le menu")} /> : null}
         <View pointerEvents="box-none" style={[styles.floatWrap, { top: insets.top + spacing.xs, right: Math.max(insets.right, spacing.lg) }]}>
-          <View style={styles.floatBar} testID="tab-bar-landscape">
+          <View style={[styles.floatBar, open && styles.floatBarOpen]} testID="tab-bar-landscape">
             {open
               ? items.map((it) => (
                   <Pressable
@@ -165,6 +165,8 @@ const useStyles = makeStyles((c) => ({
   floatWrap: { position: "absolute" },
   outside: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
   floatBar: { flexDirection: "row", gap: 4, padding: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: c.border, backgroundColor: c.panel },
+  // Open, over the header: opaque (the buttons behind showed through the panel's transparency).
+  floatBarOpen: { backgroundColor: c.surfaceSecondary, borderColor: c.borderStrong, shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
   floatBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   floatBtnOn: { backgroundColor: c.surfaceTertiary },
   pressed: { opacity: 0.85, transform: [{ scale: 0.96 }] },
