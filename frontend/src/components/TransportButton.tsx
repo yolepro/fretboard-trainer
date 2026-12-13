@@ -173,13 +173,13 @@ export function TransportButton(p: Props) {
             <ScrollView contentContainerStyle={styles.panelBody} showsVerticalScrollIndicator={false}>
               {/* The tempo */}
               <View style={styles.tempoRow}>
-                <Pressable testID={`${p.testID}-minus`} onPress={() => p.onBpm(Math.max(p.min, p.bpm - 5))} style={({ pressed }) => [styles.round, pressed && styles.pressed]} accessibilityLabel={tr("Moins vite")}>
+                <Pressable testID={`${p.testID}-minus`} onPress={() => p.onBpm(Math.max(p.min, p.bpm - 1))} style={({ pressed }) => [styles.round, pressed && styles.pressed]} accessibilityLabel={tr("Moins vite")}>
                   <Text style={styles.roundText}>−</Text>
                 </Pressable>
                 <Text style={styles.tempo}>
                   {p.bpm} <Text style={styles.tempoUnit}>bpm</Text>
                 </Text>
-                <Pressable testID={`${p.testID}-plus`} onPress={() => p.onBpm(Math.min(p.max, p.bpm + 5))} style={({ pressed }) => [styles.round, pressed && styles.pressed]} accessibilityLabel={tr("Plus vite")}>
+                <Pressable testID={`${p.testID}-plus`} onPress={() => p.onBpm(Math.min(p.max, p.bpm + 1))} style={({ pressed }) => [styles.round, pressed && styles.pressed]} accessibilityLabel={tr("Plus vite")}>
                   <Text style={styles.roundText}>+</Text>
                 </Pressable>
               </View>

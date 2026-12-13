@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.123.1 — Panneau du tempo : − et + changent le tempo de 1 en 1 (au lieu de 5)
 // 1.123.0 — Portrait : le bouton de tempo de toutes les barres de lecture (S’exercer, Explorer, Impro, Modes, Notes guides, Shell voicings, Progressions, Harmonie) ouvre le même panneau qu’en paysage (tempo − / + et curseur, tuiles Boucle / Métronome / Lent-Normal, rythmique, accélération et record), au-dessus du bouton ; il montre la note de l’allure (noire, croches, triolets, doubles croches) au lieu d’une noire toujours la même
 // 1.122.1 — Triades en Normal (6/8) : le tempo affiche l’icône de triolet (trois croches avec « 3 ») et le libellé « triolets (6/8) »
 // 1.122.0 — Triades (S’exercer) : Lent en 3/4 à la noire (une triade par mesure), Normal en 6/8 en croches (deux triades par mesure, pulsation à la noire pointée) — plus de triolets ni de mesure en 2/2 à la blanche ; partition, tempo (♩. = en 6/8), métronome, décompte (une mesure entière) et icônes du bouton composé suivent
@@ -304,4 +305,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.123.0";
+export const APP_VERSION = "1.123.1";
