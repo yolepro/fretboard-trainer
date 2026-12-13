@@ -170,8 +170,8 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
       const t0 = Date.now() + 30;
       for (let k = 0; k * beat < passMs - 1; k++) {
         if (webAudioScheduling) {
-          if (metroRef.current) playClick(k % 4, settings.volume * 0.7, t0 + k * beat);
-        } else timers.current.push(setTimeout(() => metroRef.current && playClick(k % 4, settings.volume * 0.7), k * beat));
+          if (metroRef.current) playClick(k % 4, settings.volume, t0 + k * beat);
+        } else timers.current.push(setTimeout(() => metroRef.current && playClick(k % 4, settings.volume), k * beat));
       }
       starts.forEach((t, i) => timers.current.push(setTimeout(() => setIdx(i), t)));
       timers.current.push(setTimeout(() => (loopRef.current ? run() : setPlaying(false)), metroRef.current ? passMs : total));

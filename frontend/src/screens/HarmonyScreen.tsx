@@ -11,7 +11,7 @@ import { Fretboard, fitScale, type ChordMark } from "@/src/components/Fretboard"
 import { KeyWheel } from "@/src/components/KeyWheel";
 import { Pill, PillRow } from "@/src/components/Pill";
 import { StudioBackground } from "@/src/components/StudioBackground";
-import { ExerciseHeader, InfoNote, InfoScope } from "@/src/components/ExerciseFrame";
+import { ExerciseHeader, InfoNote, InfoScope, LoopMetronome } from "@/src/components/ExerciseFrame";
 import { initAudio, playChordNotes, playClick, playNote, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
 import { startCountIn } from "@/src/audio/countIn";
 import { PlayTempo } from "@/src/components/PlayTempo";
@@ -162,8 +162,8 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
       const t0 = Date.now() + 30;
       for (let k = 0; k * beat < passMs - 1; k++) {
         if (webAudioScheduling) {
-          if (metroRef.current) playClick(k % 4, settings.volume * 0.7, t0 + k * beat);
-        } else timers.current.push(setTimeout(() => metroRef.current && playClick(k % 4, settings.volume * 0.7), k * beat));
+          if (metroRef.current) playClick(k % 4, settings.volume, t0 + k * beat);
+        } else timers.current.push(setTimeout(() => metroRef.current && playClick(k % 4, settings.volume), k * beat));
       }
       marks.forEach(([at, d, i]) => timers.current.push(setTimeout(() => (tab === "degrees" ? setSel(d) : setSlot(i)), at)));
       timers.current.push(setTimeout(() => (loopRef.current ? pass() : setPlaying(false)), loopRef.current || metroRef.current ? passMs : t));
@@ -427,7 +427,8 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
           {/* Only the key up here: the other settings are in the bar at the bottom. */}
           {pills}
           <View style={styles.transportPill}>
-            <PlayTempo testID="harmony-tempo" compact bpm={tempo} onBpm={setTempo} loop={loop} onLoop={setLoop} metronome={metronome} onMetronome={setMetronome} count={count} />
+            <LoopMetronome testID="harmony" loop={loop} onLoop={setLoop} metronome={metronome} onMetronome={setMetronome} />
+          <PlayTempo testID="harmony-tempo" compact bpm={tempo} onBpm={setTempo} loop={loop} onLoop={setLoop} metronome={metronome} onMetronome={setMetronome} count={count} />
             <GroovePicker value={groove} onChange={setGroove} noneName="Sans rythmique" testID="harmony-groove" variant="compact" />
             <Pressable testID="harmony-play" onPress={play} style={({ pressed }) => [styles.playRound, styles.playRoundSmall, pressed && styles.pressed]} accessibilityLabel={playing ? tr("Arrêter") : playLabel}>
               {playIcon}
@@ -524,6 +525,7 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
               {tab === "degrees" ? `I${sym("∆7")} → VII${sym("ø")} → I${sym("∆7")}` : tr("Les 4 accords à la suite")}
             </Text>
           </View>
+          <LoopMetronome testID="harmony" loop={loop} onLoop={setLoop} metronome={metronome} onMetronome={setMetronome} />
           <PlayTempo testID="harmony-tempo" compact bpm={tempo} onBpm={setTempo} loop={loop} onLoop={setLoop} metronome={metronome} onMetronome={setMetronome} count={count} />
           <GroovePicker value={groove} onChange={setGroove} noneName="Sans rythmique" testID="harmony-groove" variant="compact" />
           <Pressable testID="harmony-play" onPress={play} style={({ pressed }) => [styles.playRound, pressed && styles.pressed]} accessibilityLabel={playing ? tr("Arrêter") : tr("Écouter")}>

@@ -15,7 +15,7 @@ import { landEdges } from "@/src/components/landEdges";
 import React, { createContext, useContext, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CaretLeft, Pause, Play, Repeat, SlidersHorizontal, Stop } from "phosphor-react-native";
+import { CaretLeft, Metronome, Pause, Play, Repeat, SlidersHorizontal, Stop } from "phosphor-react-native";
 
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { GroovePicker, type GrooveValue } from "@/src/components/GroovePicker";
@@ -149,6 +149,25 @@ export type TransportProps = {
   testID: string;
 };
 
+/**
+ * FS-65: the loop and the metronome, two buttons always in view before the tempo (the play bars of every exercise,
+ * Harmonie). Their sheet no longer repeats them.
+ */
+export function LoopMetronome({ testID, loop, onLoop, metronome, onMetronome }: { testID: string; loop: boolean; onLoop: (v: boolean) => void; metronome: boolean; onMetronome: (v: boolean) => void }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  return (
+    <>
+      <Pressable ref={tourRef("loop")} testID={`${testID}-loop`} onPress={() => onLoop(!loop)} style={[styles.smallBtn, loop && styles.smallBtnOn]} accessibilityLabel={tr("Boucle")} accessibilityState={{ selected: loop }}>
+        <Repeat size={18} color={loop ? colors.brandText : colors.onSurfaceTertiary} weight="bold" />
+      </Pressable>
+      <Pressable testID={`${testID}-metronome`} onPress={() => onMetronome(!metronome)} style={[styles.smallBtn, metronome && styles.smallBtnOn]} accessibilityLabel={tr("Métronome")} accessibilityState={{ selected: metronome }}>
+        <Metronome size={18} color={metronome ? colors.brandText : colors.onSurfaceTertiary} weight="bold" />
+      </Pressable>
+    </>
+  );
+}
+
 export function PlayBar({ landscape, ...t }: TransportProps & { landscape: boolean }) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -156,9 +175,7 @@ export function PlayBar({ landscape, ...t }: TransportProps & { landscape: boole
   const small = landscape;
   const controls = (
     <>
-      <Pressable ref={tourRef("loop")} testID={`${t.testID}-loop`} onPress={() => t.onLoop(!t.loop)} style={[styles.smallBtn, t.loop && styles.smallBtnOn]} accessibilityLabel={tr("Boucle")}>
-        <Repeat size={18} color={t.loop ? colors.brandText : colors.onSurfaceTertiary} weight="bold" />
-      </Pressable>
+      <LoopMetronome testID={t.testID} loop={t.loop} onLoop={t.onLoop} metronome={t.metronome} onMetronome={t.onMetronome} />
       <PlayTempo
         testID={`${t.testID}-tempo`}
         compact={landscape}

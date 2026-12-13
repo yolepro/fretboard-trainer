@@ -249,8 +249,8 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
     const t0 = Date.now() + 30; // as the chord notes
     for (let k = 0; k * beat < t - 1; k++) {
       if (webAudioScheduling) {
-        if (metroRef.current) playClick(k % 4, settings.volume * 0.7, t0 + k * beat);
-      } else timers.current.push(setTimeout(() => metroRef.current && playClick(k % 4, settings.volume * 0.7), k * beat));
+        if (metroRef.current) playClick(k % 4, settings.volume, t0 + k * beat);
+      } else timers.current.push(setTimeout(() => metroRef.current && playClick(k % 4, settings.volume), k * beat));
     }
     starts.forEach((s, k) => timers.current.push(setTimeout(() => setAt(from + k), s)));
     timers.current.push(setTimeout(() => (loopRef.current ? run(0) : setPlaying(false)), t));

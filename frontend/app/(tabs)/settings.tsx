@@ -12,6 +12,7 @@ import {
   Hash,
   Info,
   Lock,
+  Metronome,
   Minus,
   MusicNotes,
   Palette,
@@ -32,7 +33,8 @@ import { Slider } from "@/src/components/Slider";
 import { MicTester } from "@/src/components/MicTester";
 import { Chip } from "@/src/components/Chip";
 import { FretboardStylePicker } from "@/src/components/FretboardStylePicker";
-import { playNote } from "@/src/audio/sampler";
+import { playClick, playNote } from "@/src/audio/sampler";
+import { setClickSound } from "@/src/audio/click";
 import { usesNativeTabs } from "@/src/navigation";
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { useSettings } from "@/src/settings";
@@ -201,6 +203,27 @@ export default function SettingsScreen() {
               <Text style={styles.mixValue}>{settings[k] === 0 ? tr("Coupé") : `${Math.round(settings[k] * 100)} %`}</Text>
             </View>
           ))}
+          <View style={styles.sep} />
+          {/* FS-65: one click sound for every count-in and metronome; choosing one plays a bar of it. */}
+          <Row testID="setting-click-sound" icon={Metronome} title={tr("Son du métronome")} subtitle={tr("Le même pour tous les décomptes et métronomes")} />
+          <View style={styles.inlineChips}>
+            {([
+              ["clave", "Claves"],
+              ["tick", "Clic électronique"],
+            ] as const).map(([k, label]) => (
+              <Chip
+                key={k}
+                testID={`click-sound-${k}`}
+                label={tr(label)}
+                selected={settings.clickSound === k}
+                onPress={() => {
+                  update({ clickSound: k });
+                  setClickSound(k); // now, for the preview
+                  for (let b = 0; b < 4; b++) setTimeout(() => playClick(b, settings.volume), b * 450);
+                }}
+              />
+            ))}
+          </View>
           <View style={styles.sep} />
           <Row
             testID="setting-test-sound"

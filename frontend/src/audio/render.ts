@@ -5,6 +5,7 @@
  *
  * Same time grid as runSequence (sequencer.ts), so the screen and the sound stay together.
  */
+import { clickSound, mixClick } from "@/src/audio/click";
 import { Platform } from "react-native";
 import { createAudioPlayer, type AudioPlayer } from "expo-audio";
 
@@ -63,14 +64,14 @@ export type RenderSpec = {
   from?: number;
 };
 
-type Pcm = { rate: number; notes: Record<number, string>; high: string; low: string };
+type Pcm = { rate: number; notes: Record<number, string> };
 let pcm: Pcm | null = null;
 function samples(): Pcm {
   if (!pcm) {
     // Loaded on first use only (3 MB of samples): app start is not slowed down.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const P = require("@/src/audio/pcm") as typeof import("@/src/audio/pcm");
-    pcm = { rate: P.PCM_RATE, notes: P.NOTES, high: P.CLAVE_HIGH, low: P.CLAVE_LOW };
+    pcm = { rate: P.PCM_RATE, notes: P.NOTES };
   }
   return pcm;
 }
@@ -177,12 +178,6 @@ export function mixNoteInto(mix: Float32Array, midi: number, at: number, gain: n
   const ns = noteSample(midi);
   if (ns) mixIn(mix, ns.s, at, gain, ns.rate, maxLen);
 }
-/** Adds a metronome click (the accented clave or the soft one) at `at` (samples). */
-export function mixClickInto(mix: Float32Array, accent: boolean, at: number, gain: number) {
-  const P = samples();
-  if (!P.high) return;
-  mixIn(mix, accent ? sample("high", P.high) : sample("low", P.low), at, gain);
-}
 
 /** Length of the loop: whole beats (as runSequence). */
 export const cycleMsOf = (s: RenderSpec) => Math.max(1, Math.ceil((s.midis.length * s.noteMs) / s.beatMs - 1e-6)) * s.beatMs;
@@ -199,7 +194,7 @@ type Rendered = {
 };
 const cache = new Map<string, Rendered>();
 const keyOf = (s: RenderSpec) =>
-  JSON.stringify([s.midis, Math.round(s.noteMs), Math.round(s.beatMs), s.beats, s.firstBeat, s.loop, s.volume, s.metronome, s.from ?? 0, mixLevels]);
+  JSON.stringify([s.midis, Math.round(s.noteMs), Math.round(s.beatMs), s.beats, s.firstBeat, s.loop, s.volume, s.metronome, s.from ?? 0, mixLevels, clickSound()]);
 
 /** Mixes the sequence into a WAV (data URI). Cached: the same sequence is mixed only once. */
 export function renderSequence(spec: RenderSpec): Rendered | null {
@@ -219,11 +214,9 @@ export function renderSequence(spec: RenderSpec): Rendered | null {
   const offMs = from * spec.noteMs; // the part of the first pass skipped (a whole number of beats)
   const durationMs = countInMs + passes * cycleMs - offMs + (spec.loop ? 0 : tail);
   const mix = new Float32Array(ms(durationMs));
-  const high = sample("high", P.high);
-  const low = sample("low", P.low);
 
   // The levels of Réglages › Audio › Mixage (E7): the notes are the guitar, the count-in and the metronome the clicks.
-  for (let b = 0; b < spec.beats; b++) mixIn(mix, spec.firstBeat + b === 0 ? high : low, ms(b * spec.beatMs), spec.volume * mixLevels.click);
+  for (let b = 0; b < spec.beats; b++) mixClick(mix, rate, ms(b * spec.beatMs), spec.firstBeat + b === 0, spec.volume); // the clicks: click.ts (FS-65)
   const n = spec.midis.length;
   for (let p = 0; p < passes; p++) {
     for (let i = p === 0 ? from : 0; i < n; i++) {
@@ -244,7 +237,7 @@ export function renderSequence(spec: RenderSpec): Rendered | null {
     const clicks = Math.round((passes * cycleMs - offMs) / spec.beatMs);
     for (let k = 0; k < clicks; k++) {
       const inPass = (k + fromBeat) % cycleBeats;
-      mixIn(mix, inPass % spec.metronome.barPulses === 0 ? high : low, ms(countInMs + k * spec.beatMs), spec.metronome.volume * mixLevels.click);
+      mixClick(mix, rate, ms(countInMs + k * spec.beatMs), inPass % spec.metronome.barPulses === 0, spec.metronome.volume);
     }
   }
 

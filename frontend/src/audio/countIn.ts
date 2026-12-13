@@ -22,8 +22,8 @@ export function startCountIn(
   const t0 = Date.now() + 30;
   for (let k = 0; k < beats; k++) {
     // Web: on the audio clock (exact); iOS / Android: one player per beat of the bar (playClick(0…3)).
-    if (webAudioScheduling) playClick(k % 4, volume * 0.7, t0 + k * beat);
-    else timers.push(setTimeout(() => playClick(k % 4, volume * 0.7), k * beat));
+    if (webAudioScheduling) playClick(k % 4, volume, t0 + k * beat);
+    else timers.push(setTimeout(() => playClick(k % 4, volume), k * beat));
     timers.push(setTimeout(() => onCount((k % 4) + 1), k * beat));
   }
   timers.push(

@@ -2,6 +2,7 @@ import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-aud
 
 import { loadWebBuffer, playWebBuffer, stopWebVoices, webAudioScheduling } from "@/src/audio/webAudio";
 import { mixLevels } from "@/src/audio/mix";
+import { CLICK_LEVEL, clickAsset, clickSound, type ClickSound } from "@/src/audio/click";
 
 // Acoustic guitar samples E2 (MIDI 40) → D5 (MIDI 74), bundled locally (works offline).
 const SAMPLES: Record<number, number> = {
@@ -243,18 +244,28 @@ export function preloadNotes(midis: number[]) {
   });
 }
 
-// ---- Count-in claves ----
-const CLICKS = {
-  high: require("../../assets/sounds/clave_high.wav"),
-  low: require("../../assets/sounds/clave_low.wav"),
-};
-const CLICK_COUNT = 4; // one dedicated player per count-in beat: each beat always has its own, ready-to-play sound
-const clickPlayers: AudioPlayer[] = [];
-const clickReady: boolean[] = [];
+// ---- Count-in and metronome clicks (the sound chosen in Réglages: click.ts, FS-65) ----
+const CLICK_COUNT = 4; // one dedicated player per beat of the bar: each beat always has its own, ready-to-play sound
+let clickPlayers: AudioPlayer[] = [];
+let clickReady: boolean[] = [];
+let clickOf: ClickSound | null = null; // the sound the players were made with
 
 function clickPlayer(i: number) {
+  if (clickOf !== clickSound()) {
+    // The sound changed in Réglages: new players.
+    clickPlayers.forEach((p) => {
+      try {
+        p.remove();
+      } catch {
+        // ignore
+      }
+    });
+    clickPlayers = [];
+    clickReady = [];
+    clickOf = clickSound();
+  }
   if (!clickPlayers[i]) {
-    clickPlayers[i] = createAudioPlayer(i === 0 ? CLICKS.high : CLICKS.low);
+    clickPlayers[i] = createAudioPlayer(clickAsset(i));
     clickReady[i] = true;
   }
   return clickPlayers[i];
@@ -263,8 +274,8 @@ function clickPlayer(i: number) {
 export function preloadClicks() {
   initAudio();
   if (webAudioScheduling) {
-    loadWebBuffer(CLICKS.high);
-    loadWebBuffer(CLICKS.low);
+    loadWebBuffer(clickAsset(0));
+    loadWebBuffer(clickAsset(1));
   }
   try {
     for (let i = 0; i < CLICK_COUNT; i++) clickPlayer(i);
@@ -273,14 +284,15 @@ export function preloadClicks() {
   }
 }
 
-/** Count-in click: beat 0 is the accented (higher) clave, beats 1–3 the softer one. */
+/** A click (count-in, metronome): beat 0 of the bar is the accented sound, the others the softer one. `volume`: Réglages › Volume. */
 export function playClick(beat: number, volume = 1, atMs?: number) {
   initAudio();
-  volume *= mixLevels.click; // Réglages › Audio › Mixage (E7)
+  volume *= mixLevels.click * CLICK_LEVEL; // Réglages › Audio › Mixage (E7), the same level as the mixed clicks
   const i = Math.max(0, Math.min(CLICK_COUNT - 1, beat));
   if (atMs !== undefined && webAudioScheduling) {
-    if (playWebBuffer(i === 0 ? CLICKS.high : CLICKS.low, atMs, volume)) return;
-    setTimeout(() => playClick(beat, mixLevels.click ? volume / mixLevels.click : 0), Math.max(0, atMs - Date.now())); // the level: once
+    if (playWebBuffer(clickAsset(i), atMs, volume)) return;
+    const level = mixLevels.click * CLICK_LEVEL;
+    setTimeout(() => playClick(beat, level ? volume / level : 0), Math.max(0, atMs - Date.now())); // the level: once
     return;
   }
   try {

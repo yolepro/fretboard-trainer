@@ -4,7 +4,8 @@
  * mixed AHEAD into one sound: the rhythm cannot drift. On the web the guitar is played live (no samples to mix).
  * Swing: the off-beat eighth falls on the last third of the beat.
  */
-import { decodeInt16, mixClickInto, mixNoteInto, pcmRate } from "@/src/audio/render";
+import { mixClick } from "@/src/audio/click";
+import { decodeInt16, mixNoteInto, pcmRate } from "@/src/audio/render";
 import type { DrumName } from "@/src/audio/drums";
 import { mixLevels } from "@/src/audio/mix";
 
@@ -191,19 +192,6 @@ function drumSound(rate: number, name: DrumName): Float32Array {
   return s;
 }
 
-/** A metronome click synthesized (the web has no click samples to mix): a short « tick », higher on the 1. */
-function clickSound(rate: number, accent: boolean): Float32Array {
-  const key = `c${rate}:${accent ? 1 : 0}`;
-  let s = cache.get(key);
-  if (!s) {
-    const len = Math.round(0.04 * rate);
-    const f = accent ? 1800 : 1200;
-    s = new Float32Array(len);
-    for (let i = 0; i < len; i++) s[i] = Math.exp(-i / (0.006 * rate)) * Math.sin((2 * Math.PI * f * i) / rate);
-    cache.set(key, s);
-  }
-  return s;
-}
 
 /**
  * Adds a sound at `at`, cut after `len` samples with a 30 ms fade. `wrap`: what rings past the end goes on from that
@@ -237,12 +225,11 @@ export function renderSwing(spec: SwingSpec): { mix: Float32Array; rate: number;
   const v = spec.volume * mixLevels.drums; // the drums (Réglages › Audio › Mixage, E7)
   const vb = spec.volume * mixLevels.bass; // the bass
   const vg = spec.volume * mixLevels.guitar;
-  const vc = spec.volume * mixLevels.click;
   const rock = spec.style === "rock";
-  // A click: the samples (iOS / Android), else synthesized (web).
-  const click = (accent: boolean, pos: number, gain: number) => (samplesRate ? mixClickInto(mix, accent, pos, gain) : add(mix, clickSound(rate, accent), pos, gain * 0.6, Infinity, rate));
+  // A click: the same sound and level as everywhere (click.ts, FS-65).
+  const click = (accent: boolean, pos: number) => mixClick(mix, rate, pos, accent, spec.volume);
   // The count-in: one click per beat, the 1 accented.
-  for (let b = 0; b < Math.round(countInMs / beatMs); b++) click(b % 4 === 0, len(b * beatMs), 0.55 * vc);
+  for (let b = 0; b < Math.round(countInMs / beatMs); b++) click(b % 4 === 0, len(b * beatMs));
   // The drums (and the metronome), bar after bar.
   for (let k = 0; k < totalBars; k++) {
     const tb = k * barMs;
@@ -267,7 +254,7 @@ export function renderSwing(spec: SwingSpec): { mix: Float32Array; rate: number;
         else d(e % 2 ? "hat_b" : "hat_a", e * 0.5, 1);
       }
       if (k % 4 === 0) d("crash", 0, k === 0 ? 0.8 : 0.6);
-      if (spec.metronome) for (let b = 0; b < 4; b++) click(b === 0, at(tb + b * beatMs), 0.5 * vc);
+      if (spec.metronome) for (let b = 0; b < 4; b++) click(b === 0, at(tb + b * beatMs));
       continue;
     }
     // Swing, the same recorded kit (sticks). Ride: ding (1), ding-da (2, and), ding (3), ding-da (4, and) — short and
@@ -280,7 +267,7 @@ export function renderSwing(spec: SwingSpec): { mix: Float32Array; rate: number;
     for (let b = 0; b < 4; b++) j("kick_feather", b, 0.09);
     [[2 + SWING], [1 + SWING, 3 + SWING], [], [SWING, 2]][k % 4].forEach((b) => j(k % 2 ? "comp_b" : "comp_a", b, 0.18));
     if (totalBars >= 4 && k === totalBars - 1) j("kick_bomb", 3 + SWING, 0.3);
-    if (spec.metronome) for (let b = 0; b < 4; b++) click(b === 0, at(tb + b * beatMs), 0.5 * vc);
+    if (spec.metronome) for (let b = 0; b < 4; b++) click(b === 0, at(tb + b * beatMs));
   }
   let beat = 0;
   spec.chords.forEach((c, ci) => {
@@ -305,7 +292,7 @@ export function renderSwing(spec: SwingSpec): { mix: Float32Array; rate: number;
  */
 export function addMetronome(mix: Float32Array, rate: number, beatMs: number, volume: number) {
   const n = Math.floor((mix.length / rate) * 1000 / beatMs + 1e-6);
-  for (let b = 0; b < n; b++) add(mix, clickSound(rate, b % 4 === 0), Math.round((b * beatMs * rate) / 1000), 0.35 * volume * mixLevels.click, Infinity, rate);
+  for (let b = 0; b < n; b++) mixClick(mix, rate, Math.round((b * beatMs * rate) / 1000), b % 4 === 0, volume); // click.ts (FS-65)
 }
 
 /** The same sound after `bars` bars of count-in clicks (E2): { mix, preMs }. */
@@ -315,7 +302,7 @@ export function withCountIn(mix: Float32Array, rate: number, beatMs: number, bar
   const preMs = beats * beatMs;
   const pre = Math.round((preMs * rate) / 1000);
   const out = new Float32Array(pre + mix.length);
-  for (let b = 0; b < beats; b++) add(out, clickSound(rate, b % 4 === 0), Math.round((b * beatMs * rate) / 1000), 0.4 * volume * mixLevels.click, Infinity, rate);
+  for (let b = 0; b < beats; b++) mixClick(out, rate, Math.round((b * beatMs * rate) / 1000), b % 4 === 0, volume);
   for (let i = 0; i < mix.length; i++) out[pre + i] += mix[i]; // added: the last click's tail stays
   return { mix: out, preMs };
 }

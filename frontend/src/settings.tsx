@@ -7,6 +7,7 @@ import { loadPrefs } from "@/src/prefs";
 import { setMixLevels } from "@/src/audio/mix";
 import { deviceLang, setLang, type Lang } from "@/src/i18n";
 import { setColorScheme, type ThemeMode } from "@/src/theme";
+import { setClickSound, type ClickSound } from "@/src/audio/click";
 import { DEFAULT_FRETBOARD_STYLE, isFretboardStyle, type FretboardStyleId } from "@/src/fretboardStyles";
 
 export type Settings = {
@@ -49,6 +50,8 @@ export type Settings = {
   mixBass: number;
   mixDrums: number;
   mixClick: number;
+  /** FS-65 — the sound of every count-in and metronome click: the claves or an electronic tick. */
+  clickSound: ClickSound;
   /** Set once the 1.84 default groove (Jazz) was applied to saved settings. */
   grooveDefaultV: number;
   /** Set once the 1.20 defaults (score + tab shown in both orientations) were applied to saved settings. */
@@ -84,6 +87,7 @@ const DEFAULTS: Settings = {
   mixBass: 1,
   mixDrums: 0.6, // the recorded kit (1.102) is louder than the synthesized one was
   mixClick: 1,
+  clickSound: "clave",
 };
 
 const KEY = "fretstudio_settings_v2";
@@ -112,6 +116,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
             // 1.103: « Basse, batterie » split in two — the bass keeps the old level.
             mixBass: typeof saved?.mixBass === "number" ? saved.mixBass : typeof saved?.mixBand === "number" ? saved.mixBand : DEFAULTS.mixBass,
             fretboardStyle: isFretboardStyle(saved?.fretboardStyle) ? saved.fretboardStyle : DEFAULT_FRETBOARD_STYLE,
+            clickSound: saved?.clickSound === "tick" ? "tick" : "clave",
             theme: saved?.theme === "light" || saved?.theme === "system" ? saved.theme : "dark",
             language: saved?.language === "fr" || saved?.language === "en" ? saved.language : deviceLang(),
             fretCount: fc >= MIN_FRETS && fc <= MAX_FRETS ? Math.round(fc) : 22,
@@ -140,6 +145,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   // The music helpers read the neck length from the theory module: keep it in step before the screens render.
   setFretCount(settings.fretCount);
   setMixLevels({ guitar: settings.mixGuitar, bass: settings.mixBass, drums: settings.mixDrums, click: settings.mixClick });
+  setClickSound(settings.clickSound); // the same click everywhere (click.ts)
   setLang(settings.language);
 
   // The theme: an override of the phone's light / dark setting (none for « Système »).

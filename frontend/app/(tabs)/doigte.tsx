@@ -443,7 +443,7 @@ export default function FingeringScreen() {
     firstBeat: countOffset,
     loop: loop && !speedOn,
     volume: settings.volume,
-    metronome: metronome ? { barPulses: pulse.barPulses, volume: settings.volume * 0.8 } : null,
+    metronome: metronome ? { barPulses: pulse.barPulses, volume: settings.volume } : null,
   });
   useEffect(() => {
     if (!renderedPlayback || playing || !sequence.length) return;
@@ -566,13 +566,13 @@ export default function FingeringScreen() {
         setBeat(null);
         showStep(n, webAudioScheduling);
       },
-      onClick: metronome ? (k) => playClick(k % pulse.barPulses, settings.volume * 0.8) : undefined,
+      onClick: metronome ? (k) => playClick(k % pulse.barPulses, settings.volume) : undefined,
       // Web: sounds scheduled ahead on the audio clock (notes, count-in and metronome stay exactly together).
       audio: webAudioScheduling
         ? {
             beat: (b, at) => playClick((countOffset + b) % pulse.barPulses, settings.volume, at),
             note: (n, at) => playNote(sequence[n].midi, settings.volume, at),
-            click: metronome ? (k, at) => playClick(k % pulse.barPulses, settings.volume * 0.8, at) : undefined,
+            click: metronome ? (k, at) => playClick(k % pulse.barPulses, settings.volume, at) : undefined,
             cancel: stopWebNotes,
           }
         : undefined,
@@ -1029,8 +1029,16 @@ export default function FingeringScreen() {
           {/* Landscape: no room under the score — this button opens the sheet with the description, the legend and the settings. */}
           <SheetButton tour onPress={() => setSheet("exercise")} testID="fingering-info-btn" />
           <View ref={tourRef("playbar")} collapsable={false} style={styles.transportPill} testID="transport-pill">
+            {/* FS-65: loop and metronome always in view, as in portrait. */}
+            <Pressable testID="loop-toggle" onPress={() => setLoop(!loop)} style={({ pressed }) => [styles.barToggle, styles.barToggleSmall, loop && styles.barToggleOn, pressed && styles.pressed]} accessibilityLabel={tr("Boucle")} accessibilityState={{ selected: loop }}>
+              <Repeat size={18} color={loop ? colors.onBrandTertiary : colors.onSurfaceTertiary} weight="bold" />
+            </Pressable>
+            <Pressable testID="metronome-toggle" onPress={() => setMetronome(!metronome)} style={({ pressed }) => [styles.barToggle, styles.barToggleSmall, metronome && styles.barToggleOn, pressed && styles.pressed]} accessibilityLabel={tr("Métronome")} accessibilityState={{ selected: metronome }}>
+              <Metronome size={18} color={metronome ? colors.onBrandTertiary : colors.onSurfaceTertiary} weight="bold" />
+            </Pressable>
             <TempoButton
               tour
+              playbackInSheet={false}
               count={beat}
               bpm={bpm}
               min={MIN_BPM}
@@ -1191,6 +1199,7 @@ const useStyles = makeStyles((c) => ({
   playbarLandscape: { padding: 4, borderRadius: 26, width: 300, flexShrink: 0 },
   barToggle: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   barToggleOn: { backgroundColor: c.brandTertiary, borderColor: c.brandPrimary },
+  barToggleSmall: { width: 40, height: 40, borderRadius: 20 },
   stopBig: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceTertiary, borderWidth: 1, borderColor: c.border, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   stopSmall: { width: 36, height: 36, borderRadius: 18, backgroundColor: c.surfaceTertiary, borderWidth: 1, borderColor: c.border, alignItems: "center", justifyContent: "center" },
   playBig: { width: 56, height: 56, borderRadius: 28, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center", flexShrink: 0 },

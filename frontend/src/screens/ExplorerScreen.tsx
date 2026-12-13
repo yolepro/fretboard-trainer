@@ -223,7 +223,7 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
     firstBeat: countFirst,
     loop,
     volume: settings.volume,
-    metronome: metronome ? { barPulses: 4, volume: settings.volume * 0.8 } : null,
+    metronome: metronome ? { barPulses: 4, volume: settings.volume } : null,
   });
   useEffect(() => {
     if (!renderedPlayback || playing || !path.length) return;
@@ -292,13 +292,13 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
         if (!webAudioScheduling) playClick((countFirst + b) % 4, settings.volume);
         setBeat(((countFirst + b) % 4) + 1);
       },
-      onClick: metronome ? (k) => playClick(k % 4, settings.volume * 0.8) : undefined,
+      onClick: metronome ? (k) => playClick(k % 4, settings.volume) : undefined,
       // Web: sounds scheduled ahead on the audio clock (notes, count-in and metronome stay exactly together).
       audio: webAudioScheduling
         ? {
             beat: (b, at) => playClick((countFirst + b) % 4, settings.volume, at),
             note: (i, at) => playNote(path[i].midi, settings.volume, at),
-            click: metronome ? (k, at) => playClick(k % 4, settings.volume * 0.8, at) : undefined,
+            click: metronome ? (k, at) => playClick(k % 4, settings.volume, at) : undefined,
             cancel: stopWebNotes,
           }
         : undefined,
@@ -447,7 +447,14 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
             </PillRow>
           </View>
           <View style={styles.transportPill} testID="transport-pill">
-            <TempoButton count={beat} bpm={bpm} min={30} max={200} defaultBpm={80} onBpm={setBpm} loop={loop} onLoop={setLoop} metronome={metronome} onMetronome={setMetronome} />
+            {/* FS-65: loop and metronome always in view, as in portrait. */}
+            <Pressable testID="loop-toggle" onPress={() => setLoop(!loop)} style={({ pressed }) => [styles.barToggle, styles.barToggleSmall, loop && styles.barToggleOn, pressed && styles.pressed]} accessibilityLabel={tr("Boucle")} accessibilityState={{ selected: loop }}>
+              <Repeat size={18} color={loop ? colors.onBrandTertiary : colors.onSurfaceTertiary} weight="bold" />
+            </Pressable>
+            <Pressable testID="metronome-toggle" onPress={() => setMetronome(!metronome)} style={({ pressed }) => [styles.barToggle, styles.barToggleSmall, metronome && styles.barToggleOn, pressed && styles.pressed]} accessibilityLabel={tr("Métronome")} accessibilityState={{ selected: metronome }}>
+              <Metronome size={18} color={metronome ? colors.onBrandTertiary : colors.onSurfaceTertiary} weight="bold" />
+            </Pressable>
+            <TempoButton playbackInSheet={false} count={beat} bpm={bpm} min={30} max={200} defaultBpm={80} onBpm={setBpm} loop={loop} onLoop={setLoop} metronome={metronome} onMetronome={setMetronome} />
             {playButton(true)}
           </View>
             </>
@@ -573,6 +580,7 @@ const useStyles = makeStyles((c) => ({
   playbar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: c.panel },
   barToggle: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   barToggleOn: { backgroundColor: c.brandTertiary, borderColor: c.brandPrimary },
+  barToggleSmall: { width: 40, height: 40, borderRadius: 20 },
   // Landscape: metronome + play grouped in one rounded square, same look as the setting pills.
   transportPill: { flexDirection: "row", alignItems: "center", gap: 6, padding: 4, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceTertiary, flexShrink: 0 },
   header: {
