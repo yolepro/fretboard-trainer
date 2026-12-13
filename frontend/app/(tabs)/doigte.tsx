@@ -81,7 +81,7 @@ import { FINGER_LEGEND, fingerLabel, pickSequence, placedNotes, scaleFingering, 
 const LANDSCAPE_ROW_MIN = 22;
 
 // Note values per notes-per-beat of the exercise: [slow pace, normal pace].
-const PACE_NOTES: Record<number, [string, string]> = { 2: ["noires", "croches"], 3: ["triolets de noires", "triolets"], 4: ["croches", "doubles croches"] };
+const PACE_NOTES: Record<number, [string, string]> = { 2: ["noires", "croches"], 3: ["noires (3/4)", "croches (6/8)"], 4: ["croches", "doubles croches"] };
 
 export default function FingeringScreen() {
   const insets = useSafeAreaInsets();
@@ -317,7 +317,7 @@ export default function FingeringScreen() {
   const pulse = pulseOf(rhythmId, slow, brokenOffsets);
   // Count-in: one bar, or only its second half when the tempo is slow (under 70), so the wait stays short.
   // Réglages › Exercices (E2): no count-in, 2 bars, or 1 bar (half of it under 70).
-  const countBeats = settings.countIn === 0 ? 0 : settings.countIn === 2 ? 2 * pulse.barPulses : bpm < 70 ? pulse.barPulses / 2 : pulse.barPulses;
+  const countBeats = settings.countIn === 0 ? 0 : settings.countIn === 2 ? 2 * pulse.barPulses : bpm < 70 && pulse.barPulses === 4 ? pulse.barPulses / 2 : pulse.barPulses; // half a bar: only in 4/4 (3/4 and 6/8 count the whole bar)
   const countOffset = countBeats === pulse.barPulses / 2 ? pulse.barPulses / 2 : 0; // half a bar counts "3, 4" (or "2" in 2/2)
   const commitBpm = useCallback(
     (text: string) => {

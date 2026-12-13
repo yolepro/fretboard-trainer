@@ -317,6 +317,8 @@ const EN: Record<string, string> = {
   "sur la corde {s} ({l})": "on string {s} ({l})",
   "C’est ça !": "That’s it!",
   "Résultats": "Results",
+  "croches (6/8)": "eighth notes (6/8)",
+  "noires (3/4)": "quarter notes (3/4)",
   "Tempo": "Tempo",
   "Le même dans tous les exercices": "The same in every exercise",
   "La même pour toutes les progressions d’accords": "The same for every chord progression",

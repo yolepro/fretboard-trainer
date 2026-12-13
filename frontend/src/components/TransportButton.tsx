@@ -42,17 +42,17 @@ type Props = {
 };
 
 // ---- The note values of a pace ----
-type NoteKind = "quarter" | "eighths" | "quarterTriplet" | "eighthTriplet" | "sixteenths";
+type NoteKind = "quarter" | "eighths" | "eighths3" | "quarterTriplet" | "eighthTriplet" | "sixteenths";
 /** [slow, normal] for 2, 3, 4 notes per beat — as the score of S’exercer (noires / croches, triolets…). */
 const PACE_NOTES: Record<number, [NoteKind, NoteKind]> = {
   2: ["quarter", "eighths"],
-  3: ["quarterTriplet", "eighthTriplet"],
+  3: ["quarter", "eighths3"], // the triads: 3/4 in quarter notes, 6/8 in eighth notes (1.122)
   4: ["eighths", "sixteenths"],
 };
 
 export function NoteIcon({ kind, color, accent, size = 1 }: { kind: NoteKind; color: string; accent: string; size?: number }) {
-  const xs = kind === "quarter" ? [3] : kind === "eighths" ? [3, 13] : kind === "sixteenths" ? [3, 10, 17, 24] : kind === "quarterTriplet" ? [3, 12, 21] : [3, 10.5, 18];
-  const beams = kind === "eighths" || kind === "eighthTriplet" ? 1 : kind === "sixteenths" ? 2 : 0;
+  const xs = kind === "quarter" ? [3] : kind === "eighths" ? [3, 13] : kind === "eighths3" ? [3, 10.5, 18] : kind === "sixteenths" ? [3, 10, 17, 24] : kind === "quarterTriplet" ? [3, 12, 21] : [3, 10.5, 18];
+  const beams = kind === "eighths" || kind === "eighths3" || kind === "eighthTriplet" ? 1 : kind === "sixteenths" ? 2 : 0;
   const triplet = kind === "quarterTriplet" || kind === "eighthTriplet";
   const w = xs[xs.length - 1] + 7;
   const top = triplet ? 9 : 3;

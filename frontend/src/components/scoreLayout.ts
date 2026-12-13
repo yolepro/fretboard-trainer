@@ -106,21 +106,8 @@ export function layoutScore(model: ScoreModel, opts: { showTab: boolean; tempo?:
     const sx = (i: number) => nx[i] + (down ? -5 : 5);
     const stemLen = 26;
     if (beams === 0) {
-      // Separate stems (quarter notes); a flat bracket for the triplets.
+      // Separate stems (quarter notes). The triads are 3/4 or 6/8 since 1.122: no triplet bracket any more.
       idx.forEach((i) => staff.push({ t: "line", x1: sx(i), y1: noteY(events[i]), x2: sx(i), y2: noteY(events[i]) + dir * stemLen, w: 1.3, c: "ink" }));
-      if (perBeat === 3 && idx.length === 3) {
-        const ends = idx.map((i) => noteY(events[i]) + dir * stemLen);
-        const ty = (down ? Math.max(...ends) : Math.min(...ends)) + dir * 8;
-        const xF = sx(idx[0]);
-        const xL = sx(idx[2]);
-        const xc = (xF + xL) / 2;
-        const tick = -dir * 4;
-        staff.push({ t: "line", x1: xF, y1: ty, x2: xc - 7, y2: ty, w: 1, c: "muted" });
-        staff.push({ t: "line", x1: xc + 7, y1: ty, x2: xL, y2: ty, w: 1, c: "muted" });
-        staff.push({ t: "line", x1: xF, y1: ty, x2: xF, y2: ty + tick, w: 1, c: "muted" });
-        staff.push({ t: "line", x1: xL, y1: ty, x2: xL, y2: ty + tick, w: 1, c: "muted" });
-        staff.push({ t: "text", x: xc, y: ty + 4, s: "3", size: 12, c: "muted", anchor: "middle", italic: true });
-      }
       return;
     }
     if (idx.length === 1) {
@@ -152,17 +139,6 @@ export function layoutScore(model: ScoreModel, opts: { showTab: boolean; tempo?:
     for (let b = 0; b < beams; b++) {
       const off = -dir * b * 5;
       staff.push({ t: "line", x1: xF, y1: by(xF) + off, x2: xL, y2: by(xL) + off, w: 3.4, c: "ink" });
-    }
-    if (perBeat === 3 && idx.length === 3) {
-      const yb = Math.min(by(xF), by(xL)) * (down ? 0 : 1) + Math.max(by(xF), by(xL)) * (down ? 1 : 0);
-      const ty = yb + dir * 9;
-      const xc = (xF + xL) / 2;
-      const tick = -dir * 4;
-      staff.push({ t: "line", x1: xF, y1: ty, x2: xc - 7, y2: ty, w: 1, c: "muted" });
-      staff.push({ t: "line", x1: xc + 7, y1: ty, x2: xL, y2: ty, w: 1, c: "muted" });
-      staff.push({ t: "line", x1: xF, y1: ty, x2: xF, y2: ty + tick, w: 1, c: "muted" });
-      staff.push({ t: "line", x1: xL, y1: ty, x2: xL, y2: ty + tick, w: 1, c: "muted" });
-      staff.push({ t: "text", x: xc, y: ty + 4, s: "3", size: 12, c: "muted", anchor: "middle", italic: true });
     }
   });
 
@@ -211,7 +187,10 @@ export function layoutScore(model: ScoreModel, opts: { showTab: boolean; tempo?:
     if (opts.tempo.half) shapes.push({ t: "path", d: "M -3.8,0.6 A 4,2.9 -20 1 0 3.8,-0.6 A 4,2.9 -20 1 0 -3.8,0.6", tx: 11, ty: 13, c: "ink", w: 1.4 });
     else shapes.push({ t: "ellipse", cx: 11, cy: 13, rx: 4.2, ry: 3.1, rot: -20, c: "ink" });
     shapes.push({ t: "line", x1: 14.9, y1: 12, x2: 14.9, y2: 0.5, w: 1.2, c: "ink" });
-    shapes.push({ t: "text", x: 20, y: 16.5, s: `= ${opts.tempo.bpm}`, size: 12, c: "ink", bold: true });
+    // 6/8: the pulse is the dotted quarter.
+    const dotted = model.timeSig[1] === 8;
+    if (dotted) shapes.push({ t: "ellipse", cx: 18.6, cy: 13.4, rx: 1.4, ry: 1.4, c: "ink" });
+    shapes.push({ t: "text", x: dotted ? 23 : 20, y: 16.5, s: `= ${opts.tempo.bpm}`, size: 12, c: "ink", bold: true });
   }
 
   if (opts.picks)

@@ -111,10 +111,10 @@ export type ScoreModel = {
   events: ScoreEvent[];
   groups: ScoreGroup[];
   perBeat: number;
-  /** Slow pace: a group lasts 2 beats (quarter notes, quarter-note triplets, eighth notes): 2 groups per bar. */
+  /** Slow pace: a group lasts 2 beats (quarter notes, eighth notes): 2 groups per bar — the triads: 3/4 (1.122). */
   slow: boolean;
   groupsPerBar: number;
-  /** Time signature: 4/4, or 2/2 when the pulse is the half note (slow triplets). */
+  /** Time signature: 4/4; the triads (1.122): 3/4 in quarter notes (Lent), 6/8 in eighth notes (Normal). */
   timeSig: [number, number];
   keySig: KeySignature;
   /** Pitch letters of the key signature accidentals in drawing order (for the layout). */
@@ -183,7 +183,7 @@ export function buildScoreModel(inp: ScoreInput): ScoreModel {
   const groups: ScoreGroup[] = [];
   let state = new Map<number, number>(); // step -> accidental currently in force in the bar
   let bar = 0;
-  const groupsPerBar = inp.slow ? 2 : 4;
+  const groupsPerBar = inp.perBeat === 3 ? (inp.slow ? 1 : 2) : inp.slow ? 2 : 4;
 
   inp.steps.forEach((st, i) => {
     const group = Math.floor(i / inp.perBeat);
@@ -220,5 +220,5 @@ export function buildScoreModel(inp: ScoreInput): ScoreModel {
     const end = Math.min(inp.steps.length, start + inp.perBeat) - 1;
     groups.push({ start, end, label: groupLabel(inp.kind, inp.steps.slice(start, end + 1), inp.perBeat, spelled, inp.notation) });
   }
-  return { events, groups, perBeat: inp.perBeat, slow: !!inp.slow, groupsPerBar, timeSig: inp.slow && inp.perBeat === 3 ? [2, 2] : [4, 4], keySig: sig, barCount: Math.ceil(groupCount / groupsPerBar) };
+  return { events, groups, perBeat: inp.perBeat, slow: !!inp.slow, groupsPerBar, timeSig: inp.perBeat === 3 ? (inp.slow ? [3, 4] : [6, 8]) : [4, 4], keySig: sig, barCount: Math.ceil(groupCount / groupsPerBar) };
 }
