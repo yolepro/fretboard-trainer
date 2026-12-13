@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
+import { clampTempo, useSharedGroove, useSharedLoop, useSharedMetronome, useSharedTempo } from "@/src/playPrefs";
 import { useLandRowH } from "@/src/components/landEdges";
 import { Pressable, Text, View } from "react-native";
 
@@ -16,7 +18,7 @@ import { positionLadder } from "@/src/music/exercises";
 import { RATE as PAD_RATE, playPads, synthPads, type PadPlayback } from "@/src/audio/pad";
 import { addMetronome, renderSwing, withCountIn } from "@/src/audio/backing";
 import { grooveHits, tonesOf } from "@/src/audio/groove";
-import { grooveLabel, type GrooveValue } from "@/src/components/GroovePicker";
+import { grooveLabel } from "@/src/components/GroovePicker";
 import { mixLevels } from "@/src/audio/mix";
 import { resumeWebAudio } from "@/src/audio/webAudio";
 import {
@@ -40,7 +42,7 @@ import {
 } from "@/src/music/modes";
 import { boxVariant, buildDegreeMap, cellKey, hasFullSecond, formulaDegrees, pcOf, scaleBoxes, SCALES, TUNING, type BoxWindow, type DegreeKey } from "@/src/music/theory";
 import { useSettings, useFormulaNames, useChordSym } from "@/src/settings";
-import { SHARED, usePref, okGroove, okPc, okTempo, oneOf } from "@/src/prefs";
+import { SHARED, usePref, okPc, oneOf } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -78,11 +80,12 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
   const [playedCell, setPlayedCell] = useState<{ string: number; fret: number } | null>(null); // the guitar's note now
   const [playing, setPlaying] = useState(false);
   useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays
-  const [loop, setLoop] = usePref("modes", "loop", true);
-  const [tempo, setTempo] = usePref("modes", "tempo", settings.startTempo, okTempo);
-  const [metronome, setMetronome] = usePref("modes", "metronome", settings.startMetronome);
+  const [loop, setLoop] = useSharedLoop(); // 1.121: shared
+  const [tempoPref, setTempo] = useSharedTempo(); // 1.121: shared
+  const tempo = clampTempo(tempoPref, TEMPO_MIN, TEMPO_MAX);
+  const [metronome, setMetronome] = useSharedMetronome();
   // FS-67: Rock or Jazz under the modes (or the synth pad: « Nappe »), as in the other exercises.
-  const [groove, setGroove] = usePref<GrooveValue>("modes", "groove", { style: settings.startGroove, guitar: true }, okGroove);
+  const [groove, setGroove] = useSharedGroove();
   const [count, setCount] = useState<number | null>(null); // the count-in beat
   const [posStep, setPosStep] = useState<number | null>(null); // null: the position with the root on the low E
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);

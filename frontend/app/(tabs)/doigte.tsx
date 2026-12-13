@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { clampTempo, useSharedLoop, useSharedMetronome, useSharedScale, useSharedTempo } from "@/src/playPrefs";
 import { TransportButton } from "@/src/components/TransportButton";
 import { useKeepAwakeWhile } from "@/src/keepAwake";
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
@@ -67,7 +68,7 @@ import {
 } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
 import { useSettings, useFormulaNames, useChordSym } from "@/src/settings";
-import { SHARED, usePref, okPc, okTempo } from "@/src/prefs";
+import { SHARED, usePref, okPc } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 import { GuidesScreen } from "@/src/screens/GuidesScreen";
@@ -91,7 +92,7 @@ export default function FingeringScreen() {
   const sym = useChordSym(); // ∆7 / ø or maj7 / m7♭5 (M2)
 
   const [rootPc, setRootPc] = usePref<number>(SHARED, "key", 0, okPc);
-  const [scaleId, setScaleId] = usePref("practice", "scale", "major", (id) => SCALES.some((s) => s.id === id));
+  const [scaleId, setScaleId] = useSharedScale(); // 1.121: one scale for the whole app
   const [position, setPosition] = useState(0);
   const [variants, setVariants] = useState<number[]>([]);
   const [exerciseId, setExerciseId] = useState<ExerciseId>("scale");
@@ -103,19 +104,19 @@ export default function FingeringScreen() {
   const [customs, setCustoms] = useState<Record<3 | 4, number[]>>({ 3: [], 4: [] }); // empty until the player types one
   const [draft, setDraft] = useState<number[] | null>(null); // a custom motif being typed (not full yet)
   const custom = customs[brokenSize];
-  const [bpm, setBpm] = usePref("practice", "tempo", settings.startTempo, okTempo);
-  const [bpmText, setBpmText] = useState(String(bpm));
-  const [metronome, setMetronome] = usePref("practice", "metronome", settings.startMetronome);
-  const [loop, setLoop] = usePref("practice", "loop", false);
+  const [bpmPref, setBpm] = useSharedTempo(); // 1.121: one tempo for the whole app (seen here within the exercise's range)
+  const [bpmText, setBpmText] = useState(String(bpmPref));
+  const [metronome, setMetronome] = useSharedMetronome();
+  const [loop, setLoop] = useSharedLoop();
   // Speed trainer (M5 / FS-72): after each pass played through, the tempo goes up by `speedStep` (no count-in between).
-  const [speedOn, setSpeedOn] = usePref("practice", "speed", false);
+  const [speedOn, setSpeedOn] = usePref(SHARED, "speed", false);
   const [pickMode, setPickMode] = usePref<PickMode>("practice", "pickMode", "alternate", (m) => ["alternate", "sweep", "economy"].includes(m));
-  const [speedStep, setSpeedStep] = usePref<number>("practice", "speedStep", 4, (n) => [2, 4, 8].includes(n));
+  const [speedStep, setSpeedStep] = usePref<number>(SHARED, "speedStep", 4, (n) => [2, 4, 8].includes(n));
   const [records, setRecords] = usePref<Record<string, number>>(SHARED, "records", {}, (r) => typeof r === "object" && !Array.isArray(r));
   const noCount = useRef(false); // the next start goes on without a count-in (speed trainer)
   const autoStart = useRef(false); // start again once the new tempo is set
   // Slow pace (default): a group of notes lasts 2 beats instead of 1, the BPM keeps a usual value.
-  const [slow, setSlow] = useState(true);
+  const [slow, setSlow] = usePref(SHARED, "slow", true); // 1.121: kept, and the same in every exercise
   const [beat, setBeat] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
   useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays
@@ -302,6 +303,8 @@ export default function FingeringScreen() {
   // offer sweep and economy picking too.
   const showPicks = settings.showPicks;
   const picks = useMemo(() => (showPicks ? pickSequence(sequence, arp && !horizontal ? pickMode : "alternate") : null), [showPicks, sequence, arp, horizontal, pickMode]);
+  const maxBpm = maxBpmFor(rhythmId, slow, brokenOffsets);
+  const bpm = clampTempo(bpmPref, MIN_BPM, maxBpm); // the shared tempo, within this exercise's range
   const { layout } = useScore(sequence, pairs ? "triads" : arp ? "path" : exerciseId, exercise.perBeat, rootPc, scoreFormula, tabOn, slow, bpm, pulseOf(rhythmId, slow, brokenOffsets).half, picks);
   const rowH = isLandscape
     ? Math.max(
@@ -311,7 +314,6 @@ export default function FingeringScreen() {
     : 34;
 
   // Tempo is in beats (quarter notes) per minute; each exercise has its own ceiling (its fastest notes stay playable).
-  const maxBpm = maxBpmFor(rhythmId, slow, brokenOffsets);
   const pulse = pulseOf(rhythmId, slow, brokenOffsets);
   // Count-in: one bar, or only its second half when the tempo is slow (under 70), so the wait stays short.
   // Réglages › Exercices (E2): no count-in, 2 bars, or 1 bar (half of it under 70).
@@ -326,19 +328,8 @@ export default function FingeringScreen() {
     },
     [maxBpm],
   );
-  // Each exercise starts at its own comfortable tempo (eighths 80, triplets 60, sixteenths 50) — when it changes, not
-  // when the screen opens: the tempo remembered from the last visit stays (E9).
-  const tempoMounted = useRef(false);
-  useEffect(() => {
-    if (!tempoMounted.current) {
-      tempoMounted.current = true;
-      return;
-    }
-    commitBpm(String(defaultBpmFor(rhythmId, slow, brokenOffsets)));
-  }, [rhythmId, slow, commitBpm, exercise.perBeat]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (bpm > maxBpm) commitBpm(String(maxBpm));
-  }, [bpm, maxBpm, commitBpm]);
+  // 1.121: the tempo is the app's (no more a comfortable tempo per exercise, no more lowering it when an exercise is
+  // faster): an exercise whose ceiling is lower plays at its ceiling, the shared value stays.
 
   // Load the audio players of every note of the exercise ahead of time: no delay when it starts.
   useEffect(() => {

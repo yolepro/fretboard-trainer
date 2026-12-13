@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { clampTempo, useSharedGroove, useSharedLoop, useSharedMetronome, useSharedTempo } from "@/src/playPrefs";
 import { TransportButton } from "@/src/components/TransportButton";
 import { landEdges } from "@/src/components/landEdges";
 import { useTheory } from "@/src/help/useTheory";
@@ -18,7 +19,7 @@ import { startCountIn } from "@/src/audio/countIn";
 import { PlayTempo, TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
 import { chordOnce } from "@/src/audio/chordPlay";
 import { tonesOf, useGroove } from "@/src/audio/groove";
-import { GroovePicker, type GrooveValue } from "@/src/components/GroovePicker";
+import { GroovePicker } from "@/src/components/GroovePicker";
 import { resumeWebAudio, webAudioScheduling } from "@/src/audio/webAudio";
 import { chordNum } from "@/src/music/cadences";
 import {
@@ -43,7 +44,7 @@ import {
 import { TUNING, cellKey, degreeKeyFromNum, type BoxWindow, type DegreeKey, type IntervalDef } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
 import { useSettings, useKeyNames, useChordSym } from "@/src/settings";
-import { SHARED, usePref, okGroove, okPc, okTempo, oneOf } from "@/src/prefs";
+import { SHARED, usePref, okPc, oneOf } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -74,10 +75,11 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
   const [slot, setSlot] = useState(0);
   const [lastFn, setLastFn] = useState<Fn>("SD");
   const [playing, setPlaying] = useState(false);
-  const [groove, setGroove] = usePref<GrooveValue>("harmony", "groove", { style: settings.startGroove, guitar: true }, okGroove);
-  const [tempo, setTempo] = usePref("harmony", "tempo", settings.startTempo, okTempo); // E1: the same tempo sheet as everywhere
-  const [loop, setLoop] = usePref("harmony", "loop", true);
-  const [metronome, setMetronome] = usePref("harmony", "metronome", settings.startMetronome);
+  const [groove, setGroove] = useSharedGroove();
+  const [tempoPref, setTempo] = useSharedTempo(); // 1.121: shared
+  const tempo = clampTempo(tempoPref, TEMPO_MIN, TEMPO_MAX); // E1: the same tempo sheet as everywhere
+  const [loop, setLoop] = useSharedLoop(); // 1.121: shared
+  const [metronome, setMetronome] = useSharedMetronome();
   const [count, setCount] = useState<number | null>(null); // the count-in beat
   const loopRef = useRef(loop);
   loopRef.current = loop;

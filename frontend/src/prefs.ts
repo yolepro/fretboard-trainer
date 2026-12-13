@@ -54,6 +54,17 @@ export async function loadPrefs() {
     cache._meta = { ...(cache._meta ?? {}), modesScale: 1 };
     save();
   }
+  // 1.121: one saving for the whole app — the tempo, metronome, loop, rhythm, scale and speed trainer kept by each
+  // exercise are forgotten once; the shared values start from Réglages › Exercices (the loop: off).
+  if (!cache._meta?.shared121) {
+    Object.entries(cache).forEach(([screen, p]) => {
+      if (screen === SHARED || screen === "_meta") return;
+      ["tempo", "metronome", "loop", "groove", "speed", "speedStep"].forEach((k) => delete p[k]);
+      if (screen === "practice" || screen.startsWith("explorer:")) delete p.scale;
+    });
+    cache._meta = { ...(cache._meta ?? {}), shared121: 1 };
+    save();
+  }
   readyFns.forEach((fn) => fn());
   // The screens already open (the Accueil, at start-up) get the stored values now.
   listeners.forEach((fns, id) => {

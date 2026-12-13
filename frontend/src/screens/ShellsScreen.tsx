@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
+import { clampTempo, useSharedGroove, useSharedLoop, useSharedMetronome, useSharedTempo } from "@/src/playPrefs";
 import { useLandRowH } from "@/src/components/landEdges";
 import { Pressable, Text, View } from "react-native";
 
@@ -17,11 +19,11 @@ import { guideChords, guideProgById, moveTag, movesOf, type GuideChord } from "@
 import { BASSES, RHYTHMS, progressionShells, rhythmPlan, twelveKeys, type Bass, type ShellRhythm } from "@/src/music/shells";
 import { renderSwing } from "@/src/audio/backing";
 import { grooveHits } from "@/src/audio/groove";
-import { grooveLabel, type GrooveValue } from "@/src/components/GroovePicker";
+import { grooveLabel } from "@/src/components/GroovePicker";
 import { playPads, type PadPlayback } from "@/src/audio/pad";
 import { cellKey, pcOf, type BoxWindow, type DegreeKey } from "@/src/music/theory";
 import { useSettings, useKeyNames, useChordSym } from "@/src/settings";
-import { SHARED, usePref, okGroove, okPc, okTempo, oneOf } from "@/src/prefs";
+import { SHARED, usePref, okPc, oneOf } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -56,13 +58,14 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
   const [at, setAt] = useState(0);
   const [playing, setPlaying] = useState(false);
   useKeepAwakeWhile(playing);
-  const [loop, setLoop] = usePref("shells", "loop", true);
-  const [tempo, setTempo] = usePref("shells", "tempo", settings.startTempo, okTempo);
+  const [loop, setLoop] = useSharedLoop(); // 1.121: shared
+  const [tempoPref, setTempo] = useSharedTempo(); // 1.121: shared
+  const tempo = clampTempo(tempoPref, TEMPO_MIN, TEMPO_MAX);
   // The groove (shared rhythm patterns): Jazz by default (the guitar in the chosen comping rhythm), Rock (its own strum),
   // or none (the guitar alone, with the metronome); with or without the guitar.
-  const [groove, setGroove] = usePref<GrooveValue>("shells", "groove", { style: settings.startGroove, guitar: true }, okGroove);
+  const [groove, setGroove] = useSharedGroove();
   const backing = groove.style;
-  const [metronome, setMetronome] = usePref("shells", "metronome", settings.startMetronome); // the swing backing keeps the time
+  const [metronome, setMetronome] = useSharedMetronome(); // the swing backing keeps the time
   const metroRef = useRef(metronome);
   metroRef.current = metronome;
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);

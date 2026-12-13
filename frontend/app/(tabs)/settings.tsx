@@ -1,4 +1,5 @@
 import React from "react";
+import { useSharedGroove, useSharedMetronome, useSharedTempo } from "@/src/playPrefs";
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { Pressable, ScrollView, Switch, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -95,6 +96,10 @@ export default function SettingsScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const { settings, update, nameOf } = useSettings();
+  // 1.121: the playback is the same in every exercise — Réglages shows and changes those shared values.
+  const [tempo, setTempo] = useSharedTempo();
+  const [metronome, setMetronome] = useSharedMetronome();
+  const [groove, setGroove] = useSharedGroove();
   // Mes résultats: what is recorded per family, and a sheet to erase the chosen families.
   const [summary, setSummary] = React.useState<Record<Family, FamilySummary> | null>(null);
   const [resetOpen, setResetOpen] = React.useState(false);
@@ -291,34 +296,34 @@ export default function SettingsScreen() {
           <Row
             testID="setting-start-tempo"
             icon={Target}
-            title={tr("Tempo de départ")}
-            subtitle={tr("Un exercice jamais ouvert démarre à ce tempo ; ensuite il garde le sien")}
+            title={tr("Tempo")}
+            subtitle={tr("Le même dans tous les exercices ; le changer dans un exercice le change ici")}
             right={
               <View style={styles.stepper}>
-                <Pressable testID="start-tempo-decrease" onPress={() => update({ startTempo: Math.max(40, settings.startTempo - 5) })} style={styles.stepBtn}>
+                <Pressable testID="start-tempo-decrease" onPress={() => setTempo(Math.max(40, tempo - 5))} style={styles.stepBtn}>
                   <Minus size={16} color={colors.onSurface} />
                 </Pressable>
-                <Text style={styles.stepValue} testID="start-tempo-value">{`♩ ${settings.startTempo}`}</Text>
-                <Pressable testID="start-tempo-increase" onPress={() => update({ startTempo: Math.min(200, settings.startTempo + 5) })} style={styles.stepBtn}>
+                <Text style={styles.stepValue} testID="start-tempo-value">{`♩ ${tempo}`}</Text>
+                <Pressable testID="start-tempo-increase" onPress={() => setTempo(Math.min(220, tempo + 5))} style={styles.stepBtn}>
                   <Plus size={16} color={colors.onSurface} />
                 </Pressable>
               </View>
             }
           />
           <View style={styles.sep} />
-          <Row testID="setting-start-groove" icon={MusicNotes} title={tr("Rythmique de départ")} subtitle={tr("Pour les progressions d’accords, tant que l’exercice n’a pas la sienne")} />
+          <Row testID="setting-start-groove" icon={MusicNotes} title={tr("Rythmique")} subtitle={tr("La même pour toutes les progressions d’accords")} />
           <View style={styles.inlineChips}>
             {(["none", "rock", "jazz"] as const).map((g) => (
-              <Chip key={g} testID={`start-groove-${g}`} label={tr(g === "none" ? "Sans rythmique" : g === "rock" ? "Rock" : "Jazz")} selected={settings.startGroove === g} onPress={() => update({ startGroove: g })} />
+              <Chip key={g} testID={`start-groove-${g}`} label={tr(g === "none" ? "Sans rythmique" : g === "rock" ? "Rock" : "Jazz")} selected={groove.style === g} onPress={() => setGroove({ ...groove, style: g })} />
             ))}
           </View>
           <View style={styles.sep} />
           <Row
             testID="setting-start-metronome"
             icon={Waveform}
-            title={tr("Métronome au départ")}
-            subtitle={tr("Allumé dans un exercice jamais ouvert")}
-            right={sw(settings.startMetronome, (v) => update({ startMetronome: v }), "switch-start-metronome")}
+            title={tr("Métronome")}
+            subtitle={tr("Le même dans tous les exercices")}
+            right={sw(metronome, setMetronome, "switch-start-metronome")}
           />
           <View style={styles.sep} />
           <Row testID="setting-count-in" icon={Waveform} title={tr("Décompte")} subtitle={tr("Les mesures comptées avant que l’exercice ne joue")} />

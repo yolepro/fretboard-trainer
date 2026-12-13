@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
+import { clampTempo, useSharedGroove, useSharedLoop, useSharedMetronome, useSharedTempo } from "@/src/playPrefs";
 import { useLandRowH } from "@/src/components/landEdges";
 import { Pressable, Text, View, useWindowDimensions } from "react-native";
 
@@ -14,7 +16,7 @@ import { startCountIn } from "@/src/audio/countIn";
 import { chordOnce } from "@/src/audio/chordPlay";
 import { resumeWebAudio, webAudioScheduling } from "@/src/audio/webAudio";
 import { tonesOf, useGroove } from "@/src/audio/groove";
-import { grooveLabel, type GrooveValue } from "@/src/components/GroovePicker";
+import { grooveLabel } from "@/src/components/GroovePicker";
 import {
   ALL_CADENCES,
   CADENCES,
@@ -29,7 +31,7 @@ import {
 import type { Played, Voicing } from "@/src/music/chordShapes";
 import { TUNING, cellKey, degreeKeyFromNum, pcOf, type BoxWindow, type DegreeKey, type IntervalDef } from "@/src/music/theory";
 import { useSettings, useKeyNames, useChordSym } from "@/src/settings";
-import { SHARED, usePref, okGroove, okPc, okTempo, oneOf } from "@/src/prefs";
+import { SHARED, usePref, okPc, oneOf } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -60,14 +62,15 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
   const [cadId, setCadId] = usePref("progressions", "cadence", "pop4");
   const [style, setStyle] = usePref<ChordStyle>("progressions", "style", "simple", oneOf<ChordStyle>(["simple", "triads", "four"]));
   const [idx, setIdx] = useState(0);
-  const [tempo, setTempo] = usePref("progressions", "tempo", settings.startTempo, okTempo);
-  const [loop, setLoop] = usePref("progressions", "loop", true);
-  const [metronome, setMetronome] = usePref("progressions", "metronome", settings.startMetronome);
+  const [tempoPref, setTempo] = useSharedTempo(); // 1.121: shared
+  const tempo = clampTempo(tempoPref, TEMPO_MIN, TEMPO_MAX);
+  const [loop, setLoop] = useSharedLoop(); // 1.121: shared
+  const [metronome, setMetronome] = useSharedMetronome();
   const [count, setCount] = useState<number | null>(null); // the count-in beat
   const metroRef = useRef(metronome);
   metroRef.current = metronome;
   // The groove (rhythm pattern): Rock for the Pop & rock / minor progressions, Jazz for the jazz ones — changeable.
-  const [groove, setGroove] = usePref<GrooveValue>("progressions", "groove", { style: settings.startGroove, guitar: true }, okGroove);
+  const [groove, setGroove] = useSharedGroove();
   const g = useGroove();
   const [playing, setPlaying] = useState(false);
   useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays

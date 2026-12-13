@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
+import { clampTempo, useSharedGroove, useSharedLoop, useSharedMetronome, useSharedTempo } from "@/src/playPrefs";
 import { useLandRowH } from "@/src/components/landEdges";
 import { Pressable, Text, View, useWindowDimensions } from "react-native";
 
@@ -14,7 +16,7 @@ import { playNote } from "@/src/audio/sampler";
 import { RATE as PAD_RATE, playPads, synthPads, type PadPlayback } from "@/src/audio/pad";
 import { useGroove } from "@/src/audio/groove";
 import { addMetronome, withCountIn } from "@/src/audio/backing";
-import { grooveLabel, type GrooveValue } from "@/src/components/GroovePicker";
+import { grooveLabel } from "@/src/components/GroovePicker";
 import { resumeWebAudio } from "@/src/audio/webAudio";
 import { CADENCES } from "@/src/music/cadences";
 import { guideChords, guideProgById, twoStringVoicings } from "@/src/music/guides";
@@ -35,7 +37,7 @@ import {
 } from "@/src/music/impro";
 import { boxVariant, cellKey, hasFullSecond, pcOf, scaleBoxes, SCALES, TUNING, type BoxWindow, type DegreeKey } from "@/src/music/theory";
 import { useSettings, useKeyNames, useChordSym } from "@/src/settings";
-import { SHARED, usePref, okGroove, okPc, okTempo, oneOf } from "@/src/prefs";
+import { SHARED, usePref, okPc, oneOf } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -74,9 +76,10 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   const [paused, setPaused] = useState(false);
   const [passage, setPassage] = useState(true); // paused: the next chord shown with this one (the way across)
   useKeepAwakeWhile(playing);
-  const [loop, setLoop] = usePref("impro", "loop", true);
-  const [tempo, setTempo] = usePref("impro", "tempo", settings.startTempo, okTempo);
-  const [metronome, setMetronome] = usePref("impro", "metronome", settings.startMetronome);
+  const [loop, setLoop] = useSharedLoop(); // 1.121: shared
+  const [tempoPref, setTempo] = useSharedTempo(); // 1.121: shared
+  const tempo = clampTempo(tempoPref, TEMPO_MIN, TEMPO_MAX);
+  const [metronome, setMetronome] = useSharedMetronome();
   const [count, setCount] = useState<number | null>(null);
   const [posStep, setPosStep] = useState<number | null>(null);
 
@@ -156,7 +159,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   const poll = useRef<ReturnType<typeof setInterval> | null>(null);
   const token = useRef(0);
   const [preparing, setPreparing] = useState(false);
-  const [groove, setGroove] = usePref<GrooveValue>("impro", "groove", { style: settings.startGroove, guitar: true }, okGroove);
+  const [groove, setGroove] = useSharedGroove();
   const g = useGroove();
   const stop = () => {
     g.stop();

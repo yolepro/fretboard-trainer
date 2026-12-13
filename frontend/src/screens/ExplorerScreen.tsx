@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { clampTempo, useSharedLoop, useSharedMetronome, useSharedScale, useSharedTempo } from "@/src/playPrefs";
 import { TransportButton } from "@/src/components/TransportButton";
 import { useTheory } from "@/src/help/useTheory";
 import { useKeepAwakeWhile } from "@/src/keepAwake";
@@ -40,7 +41,7 @@ import {
 } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
 import { useSettings, useFormulaNames, useChordSym } from "@/src/settings";
-import { SHARED, usePref, okPc, okTempo } from "@/src/prefs";
+import { SHARED, usePref, okPc } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -58,7 +59,7 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
 
   const [mode, setMode] = useState<Mode>(initialMode);
   const [rootPc, setRootPc] = usePref<number>(SHARED, "key", 0, okPc);
-  const [scaleId, setScaleId] = usePref(`explorer:${initialMode}`, "scale", "major", (id) => SCALES.some((s) => s.id === id));
+  const [scaleId, setScaleId] = useSharedScale(); // 1.121: one scale for the whole app
   const [chordId, setChordId] = usePref(`explorer:${initialMode}`, "chord", "maj7", (id) => CHORDS.some((c) => c.id === id));
   // All notes share one color; selected degrees get their own color (tonic by default)
   const [colored, setColored] = useState<Set<DegreeKey>>(new Set(["root"]));
@@ -75,9 +76,10 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
   const [sheet, setSheet] = useState<null | "formula" | "display">(null);
   const closeSheet = () => setSheet(null);
   // Listening: eighth notes at this tempo (quarter note), with the same options as the Doigté section.
-  const [bpm, setBpm] = usePref(`explorer:${initialMode}`, "tempo", settings.startTempo, okTempo);
-  const [loop, setLoop] = usePref(`explorer:${initialMode}`, "loop", false);
-  const [metronome, setMetronome] = usePref(`explorer:${initialMode}`, "metronome", settings.startMetronome);
+  const [bpmPref, setBpm] = useSharedTempo(); // 1.121: shared
+  const bpm = clampTempo(bpmPref, 30, 200);
+  const [loop, setLoop] = useSharedLoop();
+  const [metronome, setMetronome] = useSharedMetronome();
   const [beat, setBeat] = useState<number | null>(null);
   const cancelRef = useRef<(() => void) | null>(null);
 
