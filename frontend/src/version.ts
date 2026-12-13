@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.124.0 — Manche : une note (même cerclée, ou avec un bord épais) n’est jamais plus large que sa case — elle rapetisse dans les cases étroites au lieu de déborder. Impro en paysage, « Tout le manche » : 16 cases à l’écran (0 à 15), le reste en faisant glisser le manche
 // 1.123.1 — Panneau du tempo : − et + changent le tempo de 1 en 1 (au lieu de 5)
 // 1.123.0 — Portrait : le bouton de tempo de toutes les barres de lecture (S’exercer, Explorer, Impro, Modes, Notes guides, Shell voicings, Progressions, Harmonie) ouvre le même panneau qu’en paysage (tempo − / + et curseur, tuiles Boucle / Métronome / Lent-Normal, rythmique, accélération et record), au-dessus du bouton ; il montre la note de l’allure (noire, croches, triolets, doubles croches) au lieu d’une noire toujours la même
 // 1.122.1 — Triades en Normal (6/8) : le tempo affiche l’icône de triolet (trois croches avec « 3 ») et le libellé « triolets (6/8) »
@@ -305,4 +306,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.123.1";
+export const APP_VERSION = "1.124.0";

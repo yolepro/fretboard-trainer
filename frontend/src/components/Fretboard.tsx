@@ -136,7 +136,8 @@ const NoteColumn = memo(function NoteColumn({
   colors,
 }: ColumnProps) {
   if (colMarks) {
-    const node = Math.min(NODE, rowH / zoom - 2);
+    // 1.124: never wider than its fret (with a tonic ring or a thick border round it): a note never spills onto the next fret.
+    const node = Math.max(14, Math.min(NODE, rowH / zoom - 2, width / zoom - 9));
     const big = zoom > 1 ? { transform: [{ scale: zoom }] } : null;
     return (
       <View style={{ width }}>
@@ -195,7 +196,7 @@ const NoteColumn = memo(function NoteColumn({
         const isActive = activeString === s;
         const isNext = ((nextMask >> s) & 1) === 1;
         const meta = key ? DEGREE_META[key] : null;
-        const node = Math.min(NODE, rowH / zoom - 2);
+        const node = Math.max(14, Math.min(NODE, rowH / zoom - 2, width / zoom - 9)); // within its fret (1.124)
         const uniform = !!(coloredLayers && key && !coloredLayers.has(key));
         const bg = meta ? (uniform ? colors.degreeUniform : colors[meta.color]) : undefined;
         const fg = meta ? (uniform ? colors.onDegreeUniform : colors[meta.on]) : undefined;

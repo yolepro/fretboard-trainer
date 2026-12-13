@@ -542,7 +542,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
       landscape={(leftW, sideW) => ({
         left: (
           <>
-            {fretboard(fitScale(leftW, whole ? settings.fretCount : 12), landRowH)}
+            {fretboard(fitScale(leftW, whole ? Math.min(15, settings.fretCount) : 12), landRowH) /* whole neck: 16 frets in view (0–15), the rest by sliding the neck (1.124) */}
           </>
         ),
         side: (
