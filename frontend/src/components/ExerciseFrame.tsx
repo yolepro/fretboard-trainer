@@ -324,10 +324,10 @@ const useStyles = makeStyles((c) => ({
   body: { flex: 1, flexDirection: "row", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
   bottom: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
   bar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: c.panel },
-  inline: { flexDirection: "row", alignItems: "center", gap: spacing.sm, flexShrink: 0 },
-  smallBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "transparent" },
+  inline: { flexDirection: "row", alignItems: "center", gap: spacing.sm, flexShrink: 1, minWidth: 0 }, // shrinks (tempo, rhythm) so the play button stays in the bar
+  smallBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "transparent" },
   smallBtnOn: { borderColor: c.brandPrimary },
-  play: { width: 48, height: 48, borderRadius: 24, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },
+  play: { width: 48, height: 48, borderRadius: 24, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   playSmall: { width: 40, height: 40, borderRadius: 20 },
   info: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary, lineHeight: 17 },
   pressed: { opacity: 0.85 },

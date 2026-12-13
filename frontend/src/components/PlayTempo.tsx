@@ -50,5 +50,5 @@ export function PlayTempo({ bpm, onBpm, loop, onLoop, metronome, onMetronome, co
       playbackInSheet={false} // loop and metronome are buttons of the bar (FS-65)
     />
   );
-  return compact ? button : <View style={{ width: 132, flexShrink: 1, minWidth: 88 }}>{button}</View>;
+  return compact ? button : <View style={{ width: 132, flexShrink: 1, minWidth: 80 }}>{button}</View>;
 }

@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.119.1 — Barre de lecture en portrait : avec le bouton métronome en plus, le tempo et la rythmique se resserrent (boutons 38 px) pour que le bouton lecture reste dans la barre sur iPhone. Paysage : les boutons du menu hamburger ouvert sont plus serrés (36 px, sans espace)
 // 1.119.0 — FS-65 : un seul module de clic (src/audio/click.ts) pour tous les décomptes et métronomes — même son, même accent sur le 1, même niveau, qu’il soit joué en direct ou mixé (Modes, Notes guides, Impro, rythmiques, gammes…). Réglages › Audio › Son du métronome : Claves ou Clic électronique (un aperçu d’une mesure à chaque choix). Le bouton métronome est toujours visible, entre la boucle et le tempo, dans toutes les barres de lecture (Impro, Modes, Notes guides, Shell voicings, Progressions, Harmonie, et en paysage dans S’exercer et Explorer)
 // 1.118.0 — Grand écran (web, tablette : plus petit côté ≥ 600 px) : le manche et la partition / tablature grandissent avec la hauteur de la fenêtre (jusqu’à ×1,6 : cordes 34 → 54 px, notes 26 → 42 px) ; rien ne change sur téléphone. Web : le thème choisi (Sombre / Clair) est de nouveau appliqué (il suivait le navigateur)
 // 1.117.4 — Thème clair : le logo (Accueil, bienvenue) montre le médiator seul, sans son disque sombre. Réglages › Thème : « Jour » devient « Clair »
@@ -296,4 +297,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.119.0";
+export const APP_VERSION = "1.119.1";

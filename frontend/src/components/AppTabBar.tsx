@@ -14,7 +14,7 @@ import { tourRef } from "@/src/help/tourTargets";
  * Width taken by the landscape navigation at the top right: headers keep this much room on their right.
  * 1.117 — a hamburger button (40 + its 4 px frame), the tabs open over the header when it is touched.
  */
-export const LANDSCAPE_NAV_W = 40 + 2 * 4 + 2;
+export const LANDSCAPE_NAV_W = 36 + 2 * 3 + 2; // 1.119.1: tighter buttons
 
 /**
  * The app's tab bar. Portrait: the usual bar at the bottom (icon + label). Landscape: a compact row of icons at the
@@ -164,10 +164,10 @@ const useStyles = makeStyles((c) => ({
   label: { fontFamily: fonts.display, fontSize: 11 },
   floatWrap: { position: "absolute" },
   outside: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
-  floatBar: { flexDirection: "row", gap: 4, padding: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: c.border, backgroundColor: c.panel },
+  floatBar: { flexDirection: "row", gap: 0, padding: 3, borderRadius: radius.pill, borderWidth: 1, borderColor: c.border, backgroundColor: c.panel },
   // Open, over the header: opaque (the buttons behind showed through the panel's transparency).
   floatBarOpen: { backgroundColor: c.surfaceSecondary, borderColor: c.borderStrong, shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
-  floatBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  floatBtn: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   floatBtnOn: { backgroundColor: c.surfaceTertiary },
   pressed: { opacity: 0.85, transform: [{ scale: 0.96 }] },
   backdrop: { flex: 1, backgroundColor: c.backdrop, alignItems: "center", justifyContent: "center", padding: spacing.lg },

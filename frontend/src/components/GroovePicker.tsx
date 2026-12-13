@@ -89,7 +89,7 @@ export function GroovePicker({
 }
 
 const useStyles = makeStyles((c) => ({
-  button: { flexShrink: 1, minWidth: 64, maxWidth: 120, height: 48, paddingHorizontal: spacing.sm, borderRadius: radius.pill, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
+  button: { flexShrink: 1, minWidth: 60, maxWidth: 120, height: 48, paddingHorizontal: spacing.sm, borderRadius: radius.pill, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
   buttonCompact: { height: 44, minWidth: 56 },
   buttonOn: { borderColor: c.brandPrimary },
   buttonText: { fontFamily: fonts.display, fontSize: 14, fontWeight: "700", color: c.onSurface },
