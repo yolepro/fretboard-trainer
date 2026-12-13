@@ -81,7 +81,7 @@ import { FINGER_LEGEND, fingerLabel, pickSequence, placedNotes, scaleFingering, 
 const LANDSCAPE_ROW_MIN = 22;
 
 // Note values per notes-per-beat of the exercise: [slow pace, normal pace].
-const PACE_NOTES: Record<number, [string, string]> = { 2: ["noires", "croches"], 3: ["noires (3/4)", "croches (6/8)"], 4: ["croches", "doubles croches"] };
+const PACE_NOTES: Record<number, [string, string]> = { 2: ["noires", "croches"], 3: ["noires (3/4)", "triolets (6/8)"], 4: ["croches", "doubles croches"] };
 
 export default function FingeringScreen() {
   const insets = useSafeAreaInsets();

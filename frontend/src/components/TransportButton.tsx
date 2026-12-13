@@ -46,7 +46,7 @@ type NoteKind = "quarter" | "eighths" | "eighths3" | "quarterTriplet" | "eighthT
 /** [slow, normal] for 2, 3, 4 notes per beat — as the score of S’exercer (noires / croches, triolets…). */
 const PACE_NOTES: Record<number, [NoteKind, NoteKind]> = {
   2: ["quarter", "eighths"],
-  3: ["quarter", "eighths3"], // the triads: 3/4 in quarter notes, 6/8 in eighth notes (1.122)
+  3: ["quarter", "eighthTriplet"], // the triads: 3/4 in quarter notes, 6/8 felt as triplets (1.122.1)
   4: ["eighths", "sixteenths"],
 };
 

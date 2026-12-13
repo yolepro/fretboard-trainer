@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.122.1 — Triades en Normal (6/8) : le tempo affiche l’icône de triolet (trois croches avec « 3 ») et le libellé « triolets (6/8) »
 // 1.122.0 — Triades (S’exercer) : Lent en 3/4 à la noire (une triade par mesure), Normal en 6/8 en croches (deux triades par mesure, pulsation à la noire pointée) — plus de triolets ni de mesure en 2/2 à la blanche ; partition, tempo (♩. = en 6/8), métronome, décompte (une mesure entière) et icônes du bouton composé suivent
 // 1.121.0 — Une seule sauvegarde pour toute l’app : la tonalité, la gamme (S’exercer et Explorer), le tempo, le métronome, la boucle (non par défaut), la rythmique, l’allure Lent / Normal et l’accélération sont les mêmes dans tous les exercices et dans Réglages › Exercices (qui montre et change ces valeurs). Un exercice plus limité joue le tempo commun dans sa plage sans le changer. Les anciennes sauvegardes par exercice de ces réglages sont oubliées une fois (départ : les valeurs de Réglages). Les options propres à un écran restent à lui
 // 1.120.1 — S’exercer (iPhone) : le décompte est de nouveau joué au lancement (depuis 1.110.8 la lecture sautait par-dessus : elle se plaçait après lui dans le fichier). Une carte dont l’exercice ne va pas avec la gamme gardée (triades sur une gamme demi-ton / ton…) s’ouvre sur la gamme majeure au lieu d’afficher la gamme simple ; revenu sur une gamme qui le permet, l’exercice de la carte revient
@@ -302,4 +303,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.122.0";
+export const APP_VERSION = "1.122.1";
