@@ -322,7 +322,7 @@ const EN: Record<string, string> = {
   "Thème": "Theme",
   "« Système » suit le réglage clair / sombre du téléphone": "“System” follows the phone’s light / dark setting",
   "Sombre": "Dark",
-  "Jour": "Day",
+  "Clair": "Light",
   "Passage vers {c}": "Way to {c}",
   "Passages": "Ways across",
   "reste": "stays",

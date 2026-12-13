@@ -15,6 +15,10 @@ import { APP_VERSION } from "@/src/version";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
+// The logo: the pick on its dark disc; the light theme shows the pick alone (1.117.4).
+const LOGO = require("@/assets/images/logo.png");
+const LOGO_LIGHT = require("@/assets/images/logo-light.png");
+
 const FEATURES = [
   {
     title: "Explorer",
@@ -38,7 +42,7 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const styles = useStyles();
   useSettings(); // re-render when the language changes
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const router = useRouter();
   const keyName = useKeyName();
   // E10: the exercises opened last, with the working key — one touch opens them again, as they were left.
@@ -62,7 +66,7 @@ export default function HomeScreen() {
       <StudioBackground />
       <ScrollView contentContainerStyle={styles.center} showsVerticalScrollIndicator={false}>
         <Image
-          source={require("@/assets/images/logo.png")}
+          source={scheme === "light" ? LOGO_LIGHT : LOGO}
           style={{ width: logoSize, height: logoSize }}
           contentFit="contain"
           testID="home-logo"

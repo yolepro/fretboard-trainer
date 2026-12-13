@@ -166,7 +166,7 @@ export default function SettingsScreen() {
           <Row testID="setting-theme" icon={Sun} title={tr("Thème")} subtitle={tr("« Système » suit le réglage clair / sombre du téléphone")} />
           <View style={styles.inlineChips}>
             <Chip testID="theme-dark" label={tr("Sombre")} selected={settings.theme === "dark"} onPress={() => update({ theme: "dark" })} />
-            <Chip testID="theme-light" label={tr("Jour")} selected={settings.theme === "light"} onPress={() => update({ theme: "light" })} />
+            <Chip testID="theme-light" label={tr("Clair")} selected={settings.theme === "light"} onPress={() => update({ theme: "light" })} />
             <Chip testID="theme-system" label={tr("Système")} selected={settings.theme === "system"} onPress={() => update({ theme: "system" })} />
           </View>
         </Group>

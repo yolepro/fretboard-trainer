@@ -15,6 +15,10 @@ import { requestOpen } from "@/src/resume";
 import { useKeyName } from "@/src/settings";
 import { fonts, makeStyles, spacing, useTheme } from "@/src/theme";
 
+// The logo: the pick on its dark disc; the light theme shows the pick alone (1.117.4).
+const LOGO = require("@/assets/images/logo.png");
+const LOGO_LIGHT = require("@/assets/images/logo-light.png");
+
 const KEYS = [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5]; // the usual circle: C at the top, fifths clockwise, fourths anticlockwise
 
 export function Onboarding() {
@@ -24,7 +28,7 @@ export function Onboarding() {
   const [step, setStep] = useState(0);
   const router = useRouter();
   const styles = useStyles();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const insets = useSafeAreaInsets();
   const keyName = useKeyName();
   const { width, height } = useWindowDimensions();
@@ -69,7 +73,7 @@ export function Onboarding() {
 
   const pages = [
     <View key="0" style={styles.page}>
-      <Image source={require("@/assets/images/logo.png")} style={styles.logo} accessibilityLabel="FretStudio" />
+      <Image source={scheme === "light" ? LOGO_LIGHT : LOGO} style={styles.logo} accessibilityLabel="FretStudio" />
       <Text style={styles.h1}>{tr("Bienvenue dans FretStudio")}</Text>
       <Text style={styles.lead}>{tr("Connais ton manche par cœur : notes, gammes, accords, avec le son et la partition.")}</Text>
       <Text style={styles.label}>{tr("En 4 écrans")}</Text>
