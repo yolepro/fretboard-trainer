@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.118.0 — Grand écran (web, tablette : plus petit côté ≥ 600 px) : le manche et la partition / tablature grandissent avec la hauteur de la fenêtre (jusqu’à ×1,6 : cordes 34 → 54 px, notes 26 → 42 px) ; rien ne change sur téléphone. Web : le thème choisi (Sombre / Clair) est de nouveau appliqué (il suivait le navigateur)
 // 1.117.4 — Thème clair : le logo (Accueil, bienvenue) montre le médiator seul, sans son disque sombre. Réglages › Thème : « Jour » devient « Clair »
 // 1.117.3 — Paysage : le bouton retour et le titre sont calés sur le même bord gauche que le manche (la zone sûre, sans marge en plus) — exercices, Explorer, S’exercer › gammes, Défis
 // 1.117.2 — Paysage : le manche des Modes, Notes guides, Shell voicings et Progressions prend aussi la hauteur libre (cordes espacées de 26 jusqu’à 40 px, comme l’Impro), en laissant la place aux lignes au-dessus / en dessous de lui
@@ -294,4 +295,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.117.4";
+export const APP_VERSION = "1.118.0";

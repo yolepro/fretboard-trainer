@@ -1,7 +1,7 @@
 // Design tokens for FretStudio — dark studio theme and day theme (1.116) (from /app/design_guidelines.json).
 // Components import `useTheme()` / `makeStyles` from here. No color literals in components.
 
-import { useMemo } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { Appearance, StyleSheet, useColorScheme } from "react-native";
 
 export type ColorScheme = "light" | "dark";
@@ -264,15 +264,31 @@ export const themes: { light: ThemeColors; dark: ThemeColors } = { light, dark }
 /** Réglages › Thème: dark (default), day, or the phone's setting. */
 export type ThemeMode = "dark" | "light" | "system";
 
+// The chosen theme (Réglages › Thème), null: the phone's / browser's setting. Kept here too: on the web
+// Appearance.setColorScheme does nothing and useColorScheme only reports the browser's setting (1.118).
+let chosen: ColorScheme | null = defaultScheme;
+const listeners = new Set<() => void>();
+
 export function setColorScheme(scheme: ColorScheme | null) {
+  chosen = scheme;
   Appearance.setColorScheme?.(scheme ?? "unspecified");
+  listeners.forEach((l) => l());
 }
 
 setColorScheme?.(defaultScheme);
 
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+};
+const getChosen = () => chosen;
+
 export function useTheme(): { scheme: ColorScheme; colors: ThemeColors } {
   const system = useColorScheme();
-  const scheme: ColorScheme = (system === "light" || system === "dark") && themes[system] ? system : defaultScheme;
+  const picked = useSyncExternalStore(subscribe, getChosen, getChosen);
+  const scheme: ColorScheme = picked ?? ((system === "light" || system === "dark") && themes[system] ? system : defaultScheme);
   return { scheme, colors: themes[scheme] ?? dark };
 }
 

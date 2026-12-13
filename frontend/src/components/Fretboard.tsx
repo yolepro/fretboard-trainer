@@ -1,5 +1,5 @@
 import React, { memo, useEffect, useMemo, useRef } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Dimensions, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 
 import {
   DEGREE_META,
@@ -25,11 +25,21 @@ const STRING_THICK = [1, 1.4, 1.8, 2.4, 3, 3.6];
 const baseFretWidth = (n: number) => (n === 0 ? OPEN_W : 78 * Math.pow(2, -n / 28));
 export const fretWidth = (n: number, scale = 1) => Math.round(baseFretWidth(n) * scale);
 
-/** Scale factor so frets 0..lastFret fit exactly in `available` px (never enlarges). */
+/**
+ * Big screens (web, tablet — 1.118): the neck is drawn bigger. 1 on a phone (its smaller side under 600 px); else it
+ * grows with the window's height, up to 1.6 (strings 34 → 54 px apart, notes 26 → 42 px).
+ */
+export function bigZoom(width: number, height: number) {
+  if (Math.min(width, height) < 600) return 1;
+  return Math.max(1, Math.min(1.6, height / 640));
+}
+
+/** Scale factor so frets 0..lastFret fit exactly in `available` px (never enlarges — on a big screen, up to its zoom). */
 export function fitScale(available: number, lastFret: number) {
   let w = 0;
   for (let f = 0; f <= lastFret; f++) w += baseFretWidth(f);
-  return Math.min(1, available / w);
+  const { width, height } = Dimensions.get("window");
+  return Math.min(bigZoom(width, height), available / w);
 }
 
 /** A chord shape drawn note by note (Explorer › formes): played notes filled, the other shapes as rings, × = muted. */
@@ -76,6 +86,8 @@ type Props = {
 };
 
 type ColumnProps = {
+  /** Big screens: the notes are drawn this much bigger (the row height already includes it). */
+  zoom: number;
   fret: number;
   width: number;
   rowH: number;
@@ -106,6 +118,7 @@ const NoteColumn = memo(function NoteColumn({
   fret: f,
   width,
   rowH,
+  zoom,
   degreeMap,
   visibleLayers,
   coloredLayers,
@@ -123,7 +136,8 @@ const NoteColumn = memo(function NoteColumn({
   colors,
 }: ColumnProps) {
   if (colMarks) {
-    const node = Math.min(NODE, rowH - 2);
+    const node = Math.min(NODE, rowH / zoom - 2);
+    const big = zoom > 1 ? { transform: [{ scale: zoom }] } : null;
     return (
       <View style={{ width }}>
         {TUNING.map((open, s) => {
@@ -131,6 +145,7 @@ const NoteColumn = memo(function NoteColumn({
           const meta = m ? DEGREE_META[m.degree] : null;
           return (
             <Pressable key={s} testID={`note-s${s}-f${f}`} onPress={() => onNotePress(open + f, s, f)} style={[styles.slot, { height: rowH }]} hitSlop={2}>
+              <View style={big}>
               <TonicWrap on={!!m?.tonic} color={colors.onSurface}>
               {m && meta && m.kind === "played" ? (
                 <View style={[styles.node, { backgroundColor: colors[meta.color], width: node, height: node, borderRadius: node / 2 }, m.ring && styles.movedNode, m.next && styles.nextNode, activeString === s && styles.activeNode]}>
@@ -156,12 +171,14 @@ const NoteColumn = memo(function NoteColumn({
                 <Text style={styles.mutedMark}>×</Text>
               ) : null}
               </TonicWrap>
+              </View>
             </Pressable>
           );
         })}
       </View>
     );
   }
+  const big = zoom > 1 ? { transform: [{ scale: zoom }] } : null;
   const inPosition = (string: number) =>
     !windowRange ||
     (windowRange.cells ? windowRange.cells.has(cellKey(string, f)) : f >= windowRange.min && f <= windowRange.max);
@@ -178,12 +195,13 @@ const NoteColumn = memo(function NoteColumn({
         const isActive = activeString === s;
         const isNext = ((nextMask >> s) & 1) === 1;
         const meta = key ? DEGREE_META[key] : null;
-        const node = Math.min(NODE, rowH - 2);
+        const node = Math.min(NODE, rowH / zoom - 2);
         const uniform = !!(coloredLayers && key && !coloredLayers.has(key));
         const bg = meta ? (uniform ? colors.degreeUniform : colors[meta.color]) : undefined;
         const fg = meta ? (uniform ? colors.onDegreeUniform : colors[meta.on]) : undefined;
         return (
           <Pressable key={s} testID={`note-s${s}-f${f}`} onPress={() => onNotePress(midi, s, f)} style={[styles.slot, { height: rowH }]} hitSlop={2}>
+            <View style={big}>
             {highlighted && meta ? (
               <View
                 style={[
@@ -206,6 +224,7 @@ const NoteColumn = memo(function NoteColumn({
                 </Text>
               </View>
             ) : null}
+            </View>
           </Pressable>
         );
       })}
@@ -224,7 +243,7 @@ function FretboardImpl({
   activeMidi,
   onNotePress,
   fretScale = 1,
-  rowH = 34,
+  rowH: baseRowH = 34,
   windowRange = null,
   nextCells = null,
   marks = null,
@@ -235,6 +254,10 @@ function FretboardImpl({
   const { colors } = useTheme();
   const { settings } = useSettings();
   const palette = useMemo(() => fretboardPalette(settings.fretboardStyle, colors), [settings.fretboardStyle, colors]);
+  const win = useWindowDimensions();
+  const zoom = bigZoom(win.width, win.height); // big screens: rows and notes grow (1.118)
+  const rowH = Math.round(baseRowH * zoom);
+  const nodeW = Math.min(NODE, baseRowH - 2) * zoom;
   const markerDims = MARKER_SIZE[palette.markerShape];
   // Marker centered on a row boundary-free position: `centerRow` is a multiple of rowH (rows 2, 3, 4 of 6).
   const markerStyle = (centerRow: number) => ({
@@ -398,9 +421,9 @@ function FretboardImpl({
               pointerEvents="none"
               style={{
                 position: "absolute",
-                left: widths.slice(0, barre.fret).reduce((a, b) => a + b, 0) + widths[barre.fret] / 2 - Math.min(NODE, rowH - 2) / 2 - 2,
+                left: widths.slice(0, barre.fret).reduce((a, b) => a + b, 0) + widths[barre.fret] / 2 - nodeW / 2 - 2,
                 top: rowH * barre.from + 1,
-                width: Math.min(NODE, rowH - 2) + 4,
+                width: nodeW + 4,
                 height: rowH * (barre.to - barre.from + 1) - 2,
                 borderRadius: rowH,
                 backgroundColor: colors.ghostFill,
@@ -418,6 +441,7 @@ function FretboardImpl({
                 fret={f}
                 width={widths[f]}
                 rowH={rowH}
+                zoom={zoom}
                 degreeMap={degreeMap}
                 visibleLayers={visibleLayers}
                 coloredLayers={coloredLayers}
@@ -444,7 +468,7 @@ function FretboardImpl({
             const marked = SINGLE_MARKERS.includes(f) || DOUBLE_MARKERS.includes(f);
             return (
               <View key={`fn${f}`} style={[styles.fretNumCell, { width: widths[f] }]}>
-                <Text testID={`fret-number-${f}`} style={[styles.fretNum, marked && styles.fretNumMarked, marked && { color: palette.markerText }]}>
+                <Text testID={`fret-number-${f}`} style={[styles.fretNum, marked && styles.fretNumMarked, marked && { color: palette.markerText }, zoom > 1 && { fontSize: Math.round(11 * zoom) }]}>
                   {f}
                 </Text>
               </View>
