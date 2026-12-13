@@ -208,7 +208,7 @@ export function PlayBar({ landscape, ...t }: TransportProps & { landscape: boole
   );
   if (landscape)
     return (
-      <View ref={tourRef("playbar")} collapsable={false} style={styles.inline}>
+      <View ref={tourRef("playbar")} collapsable={false} style={[styles.inline, styles.inlineLand]}>
         {controls}
         {play}
       </View>
@@ -325,6 +325,7 @@ const useStyles = makeStyles((c) => ({
   bottom: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
   bar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: c.panel },
   inline: { flexDirection: "row", alignItems: "center", gap: spacing.sm, flexShrink: 1, minWidth: 0 }, // shrinks (tempo, rhythm) so the play button stays in the bar
+  inlineLand: { flexShrink: 0 }, // landscape: the whole bar keeps its width (the title and the pills give way), next to the menu
   smallBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "transparent" },
   smallBtnOn: { borderColor: c.brandPrimary },
   play: { width: 48, height: 48, borderRadius: 24, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
