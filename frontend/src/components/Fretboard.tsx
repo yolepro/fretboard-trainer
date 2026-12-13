@@ -22,7 +22,9 @@ const OPEN_W = 46;
 const NODE = 26;
 const STRING_THICK = [1, 1.4, 1.8, 2.4, 3, 3.6];
 
-const baseFretWidth = (n: number) => (n === 0 ? OPEN_W : 78 * Math.pow(2, -n / 28));
+// The frets narrow up the neck as on a guitar, gently (1.124.1: case 22 is 1.2× narrower than case 1, was 1.7×): the
+// high frets stay wide enough for their notes.
+const baseFretWidth = (n: number) => (n === 0 ? OPEN_W : 78 * Math.pow(2, -n / 84));
 export const fretWidth = (n: number, scale = 1) => Math.round(baseFretWidth(n) * scale);
 
 /**
