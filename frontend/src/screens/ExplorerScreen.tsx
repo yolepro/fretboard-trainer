@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { TransportButton } from "@/src/components/TransportButton";
 import { useTheory } from "@/src/help/useTheory";
 import { useKeepAwakeWhile } from "@/src/keepAwake";
 import { shortName } from "@/src/music/shortNames";
@@ -447,14 +448,8 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
             </PillRow>
           </View>
           <View style={styles.transportPill} testID="transport-pill">
-            {/* FS-65: loop and metronome always in view, as in portrait. */}
-            <Pressable testID="loop-toggle" onPress={() => setLoop(!loop)} style={({ pressed }) => [styles.barToggle, styles.barToggleSmall, loop && styles.barToggleOn, pressed && styles.pressed]} accessibilityLabel={tr("Boucle")} accessibilityState={{ selected: loop }}>
-              <Repeat size={18} color={loop ? colors.onBrandTertiary : colors.onSurfaceTertiary} weight="bold" />
-            </Pressable>
-            <Pressable testID="metronome-toggle" onPress={() => setMetronome(!metronome)} style={({ pressed }) => [styles.barToggle, styles.barToggleSmall, metronome && styles.barToggleOn, pressed && styles.pressed]} accessibilityLabel={tr("Métronome")} accessibilityState={{ selected: metronome }}>
-              <Metronome size={18} color={metronome ? colors.onBrandTertiary : colors.onSurfaceTertiary} weight="bold" />
-            </Pressable>
-            <TempoButton playbackInSheet={false} count={beat} bpm={bpm} min={30} max={200} defaultBpm={80} onBpm={setBpm} loop={loop} onLoop={setLoop} metronome={metronome} onMetronome={setMetronome} />
+            {/* 1.120: one compound button (loop, metronome, tempo) — its panel opens under it. */}
+            <TransportButton testID="tempo-button" bpm={bpm} min={30} max={200} onBpm={setBpm} loop={loop} onLoop={setLoop} metronome={metronome} onMetronome={setMetronome} count={beat} />
             {playButton(true)}
           </View>
             </>

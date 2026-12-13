@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { TransportButton } from "@/src/components/TransportButton";
 import { landEdges } from "@/src/components/landEdges";
 import { useTheory } from "@/src/help/useTheory";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
@@ -14,7 +15,7 @@ import { StudioBackground } from "@/src/components/StudioBackground";
 import { ExerciseHeader, InfoNote, InfoScope, LoopMetronome } from "@/src/components/ExerciseFrame";
 import { initAudio, playChordNotes, playClick, playNote, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
 import { startCountIn } from "@/src/audio/countIn";
-import { PlayTempo } from "@/src/components/PlayTempo";
+import { PlayTempo, TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
 import { chordOnce } from "@/src/audio/chordPlay";
 import { tonesOf, useGroove } from "@/src/audio/groove";
 import { GroovePicker, type GrooveValue } from "@/src/components/GroovePicker";
@@ -427,9 +428,7 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
           {/* Only the key up here: the other settings are in the bar at the bottom. */}
           {pills}
           <View style={styles.transportPill}>
-            <LoopMetronome testID="harmony" loop={loop} onLoop={setLoop} metronome={metronome} onMetronome={setMetronome} />
-          <PlayTempo testID="harmony-tempo" compact bpm={tempo} onBpm={setTempo} loop={loop} onLoop={setLoop} metronome={metronome} onMetronome={setMetronome} count={count} />
-            <GroovePicker value={groove} onChange={setGroove} noneName="Sans rythmique" testID="harmony-groove" variant="compact" />
+            <TransportButton testID="harmony-transport" bpm={tempo} min={TEMPO_MIN} max={TEMPO_MAX} onBpm={setTempo} loop={loop} onLoop={setLoop} metronome={metronome} onMetronome={setMetronome} count={count} groove={{ value: groove, onChange: setGroove, noneName: "Sans rythmique" }} />
             <Pressable testID="harmony-play" onPress={play} style={({ pressed }) => [styles.playRound, styles.playRoundSmall, pressed && styles.pressed]} accessibilityLabel={playing ? tr("Arrêter") : playLabel}>
               {playIcon}
             </Pressable>

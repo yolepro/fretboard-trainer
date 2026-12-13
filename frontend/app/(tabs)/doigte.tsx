@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { TransportButton } from "@/src/components/TransportButton";
 import { useKeepAwakeWhile } from "@/src/keepAwake";
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { resumeWebAudio, stopWebNotes, webAudioScheduling } from "@/src/audio/webAudio";
@@ -1029,29 +1030,20 @@ export default function FingeringScreen() {
           {/* Landscape: no room under the score — this button opens the sheet with the description, the legend and the settings. */}
           <SheetButton tour onPress={() => setSheet("exercise")} testID="fingering-info-btn" />
           <View ref={tourRef("playbar")} collapsable={false} style={styles.transportPill} testID="transport-pill">
-            {/* FS-65: loop and metronome always in view, as in portrait. */}
-            <Pressable testID="loop-toggle" onPress={() => setLoop(!loop)} style={({ pressed }) => [styles.barToggle, styles.barToggleSmall, loop && styles.barToggleOn, pressed && styles.pressed]} accessibilityLabel={tr("Boucle")} accessibilityState={{ selected: loop }}>
-              <Repeat size={18} color={loop ? colors.onBrandTertiary : colors.onSurfaceTertiary} weight="bold" />
-            </Pressable>
-            <Pressable testID="metronome-toggle" onPress={() => setMetronome(!metronome)} style={({ pressed }) => [styles.barToggle, styles.barToggleSmall, metronome && styles.barToggleOn, pressed && styles.pressed]} accessibilityLabel={tr("Métronome")} accessibilityState={{ selected: metronome }}>
-              <Metronome size={18} color={metronome ? colors.onBrandTertiary : colors.onSurfaceTertiary} weight="bold" />
-            </Pressable>
-            <TempoButton
-              tour
-              playbackInSheet={false}
-              count={beat}
+            {/* 1.120: one compound button (loop, metronome, pace, tempo, speed trainer) — its panel opens under it. */}
+            <TransportButton
+              testID="tempo-button"
               bpm={bpm}
               min={MIN_BPM}
               max={maxBpm}
-              half={pulse.half}
-              defaultBpm={defaultBpmFor(rhythmId, slow, brokenOffsets)}
               onBpm={(v) => commitBpm(String(v))}
-              pace={{ slow, onChange: setSlow, slowLabel: `${tr("Lent")} · ${tr(paceNotes[0])}`, normalLabel: `${tr("Normal")} · ${tr(paceNotes[1])}` }}
               loop={loop}
               onLoop={setLoop}
               metronome={metronome}
               onMetronome={setMetronome}
-              speed={{ on: speedOn, onToggle: setSpeedOn, step: speedStep, onStep: setSpeedStep, record: recordKey ? records[recordKey] ?? null : null }}
+              count={beat}
+              pace={{ slow, onChange: setSlow, perBeat: exercise.perBeat }}
+              speed={{ on: speedOn, onToggle: setSpeedOn, step: speedStep, onStep: setSpeedStep }}
             />
             {stopButton(true)}
             <Pressable ref={tourRef("play")} testID="fingering-play" onPress={togglePlay} style={({ pressed }) => [styles.playRound, pressed && styles.pressed, empty && styles.dim]} accessibilityLabel={playing ? tr("Pause") : pausedAt !== null ? tr("Reprendre") : tr("Jouer")}>

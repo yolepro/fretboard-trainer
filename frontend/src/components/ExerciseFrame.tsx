@@ -11,6 +11,7 @@
  * - ExerciseFrame: the screen itself — background, safe areas, header, pills, content (portrait: a scrolling column
  *   over the play bar; landscape: a left column and a side column).
  */
+import { TransportButton } from "@/src/components/TransportButton";
 import { landEdges } from "@/src/components/landEdges";
 import React, { createContext, useContext, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
@@ -20,7 +21,7 @@ import { CaretLeft, Metronome, Pause, Play, Repeat, SlidersHorizontal, Stop } fr
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { GroovePicker, type GrooveValue } from "@/src/components/GroovePicker";
 import { PillRow } from "@/src/components/Pill";
-import { PlayTempo } from "@/src/components/PlayTempo";
+import { PlayTempo, TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { usesNativeTabs } from "@/src/navigation";
 import { TheoryScreen } from "@/src/help/TheoryScreen";
@@ -209,7 +210,21 @@ export function PlayBar({ landscape, ...t }: TransportProps & { landscape: boole
   if (landscape)
     return (
       <View ref={tourRef("playbar")} collapsable={false} style={[styles.inline, styles.inlineLand]}>
-        {controls}
+        {/* 1.120: one compound button (loop, metronome, tempo, rhythm) — its panel opens under it. */}
+        <TransportButton
+          testID={`${t.testID}-transport`}
+          bpm={t.tempo}
+          min={TEMPO_MIN}
+          max={TEMPO_MAX}
+          onBpm={t.onTempo}
+          loop={t.loop}
+          onLoop={t.onLoop}
+          metronome={t.metronome}
+          onMetronome={t.onMetronome}
+          count={t.count}
+          sub={t.preparing || !t.groove ? t.sub : undefined}
+          groove={t.groove && t.onGroove ? { value: t.groove, onChange: t.onGroove, noneName: t.noneName } : undefined}
+        />
         {play}
       </View>
     );
