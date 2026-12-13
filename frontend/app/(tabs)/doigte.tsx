@@ -5,7 +5,6 @@ import { useKeepAwakeWhile } from "@/src/keepAwake";
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { resumeWebAudio, stopWebNotes, webAudioScheduling } from "@/src/audio/webAudio";
 import { MAJOR, PAIR_FORMULA, PAIR_STYLES, pairRoots, pairSequence, type PairStyle } from "@/src/music/triadPairs";
-import { TempoButton } from "@/src/components/TempoSheet";
 import { KeyButton, KeySplit, KeyWheel, KeyWheelView, useSheetWheelSize } from "@/src/components/KeyWheel";
 import { NeckArrows } from "@/src/components/NeckArrows";
 import { ExerciseLibrary, PRESETS, type ExercisePreset } from "@/src/components/ExerciseLibrary";
@@ -39,7 +38,6 @@ import {
   buildExercise,
   buildHorizontalGroups,
   defOf,
-  defaultBpmFor,
   exerciseAllowed,
   maxBpmFor,
   patternName,
@@ -964,24 +962,23 @@ export default function FingeringScreen() {
       <Pressable testID="metronome-toggle" onPress={() => setMetronome(!metronome)} style={({ pressed }) => [styles.barToggle, metronome && styles.barToggleOn, pressed && styles.pressed]} accessibilityLabel={tr("Métronome")} accessibilityState={{ selected: metronome }}>
         <Metronome size={20} color={metronome ? colors.onBrandTertiary : colors.onSurfaceTertiary} weight="bold" />
       </Pressable>
-      <TempoButton
-        tour
+      {/* 1.123: the same button and panel as in landscape (TransportButton), as a wide bar button. */}
+      <TransportButton
+        testID="tempo-button"
         variant="bar"
-        playbackInSheet={false}
-        count={beat}
         bpm={bpm}
         min={MIN_BPM}
         max={maxBpm}
-        half={pulse.half}
-        subLabel={tr(slow ? paceNotes[0] : paceNotes[1])}
-        defaultBpm={defaultBpmFor(rhythmId, slow, brokenOffsets)}
         onBpm={(v) => commitBpm(String(v))}
-        pace={{ slow, onChange: setSlow, slowLabel: `${tr("Lent")} · ${tr(paceNotes[0])}`, normalLabel: `${tr("Normal")} · ${tr(paceNotes[1])}` }}
         loop={loop}
         onLoop={setLoop}
         metronome={metronome}
         onMetronome={setMetronome}
-        speed={{ on: speedOn, onToggle: setSpeedOn, step: speedStep, onStep: setSpeedStep, record: recordKey ? records[recordKey] ?? null : null }}
+        count={beat}
+        sub={tr(slow ? paceNotes[0] : paceNotes[1])}
+        pace={{ slow, onChange: setSlow, perBeat: exercise.perBeat }}
+        speed={{ on: speedOn, onToggle: setSpeedOn, step: speedStep, onStep: setSpeedStep }}
+        record={recordKey ? records[recordKey] ?? null : null}
       />
       {stopButton(false)}
       <Pressable ref={tourRef("play")} testID="fingering-play" onPress={togglePlay} style={({ pressed }) => [styles.playBig, pressed && styles.pressed, empty && styles.dim]} accessibilityLabel={playing ? tr("Pause") : pausedAt !== null ? tr("Reprendre") : tr("Jouer")}>

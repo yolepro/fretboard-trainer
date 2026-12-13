@@ -23,7 +23,6 @@ import { playRendered, prerender, renderedPlayback, type RenderSpec } from "@/sr
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { ExerciseHeader } from "@/src/components/ExerciseFrame";
 import { playClick, playNote, preloadClicks, preloadNotes, initAudio } from "@/src/audio/sampler";
-import { TempoButton } from "@/src/components/TempoSheet";
 import { positionLadder, windowNotes } from "@/src/music/exercises";
 import {
   CHORDS,
@@ -516,21 +515,7 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
               <Pressable testID="metronome-toggle" onPress={() => setMetronome(!metronome)} style={({ pressed }) => [styles.barToggle, metronome && styles.barToggleOn, pressed && styles.pressed]} accessibilityLabel={tr("Métronome")} accessibilityState={{ selected: metronome }}>
                 <Metronome size={20} color={metronome ? colors.onBrandTertiary : colors.onSurfaceTertiary} weight="bold" />
               </Pressable>
-              <TempoButton
-                variant="bar"
-                playbackInSheet={false}
-                count={beat}
-                bpm={bpm}
-                min={30}
-                max={200}
-                subLabel={tr("croches")}
-                defaultBpm={80}
-                onBpm={setBpm}
-                loop={loop}
-                onLoop={setLoop}
-                metronome={metronome}
-                onMetronome={setMetronome}
-              />
+              <TransportButton testID="tempo-button" variant="bar" bpm={bpm} min={30} max={200} onBpm={setBpm} loop={loop} onLoop={setLoop} metronome={metronome} onMetronome={setMetronome} count={beat} sub={tr("croches")} />
               {playButton(false)}
             </View>
           </View>

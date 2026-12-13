@@ -39,6 +39,11 @@ type Props = {
   speed?: { on: boolean; onToggle: (v: boolean) => void; step: number; onStep: (n: number) => void };
   /** Under the tempo instead of the rhythm (« Préparation… »). */
   sub?: string;
+  /** "compact" (landscape headers): icons + tempo; "bar" (portrait play bars, 1.123): the note, the tempo and a
+   * sub-label, wide — the loop and the metronome are buttons of their own next to it. Both open the same panel. */
+  variant?: "compact" | "bar";
+  /** The best tempo held (speed trainer), shown in the panel. */
+  record?: number | null;
 };
 
 // ---- The note values of a pace ----
@@ -83,9 +88,14 @@ export function TransportButton(p: Props) {
   const { settings } = useSettings();
   const win = useWindowDimensions();
   const anchor = useRef<View>(null);
-  const [at, setAt] = useState<{ top: number; right: number } | null>(null);
+  const PANEL_W = 320;
+  // The panel opens under the button — or above it when the button is low on the screen (the portrait play bars).
+  const [at, setAt] = useState<{ top?: number; bottom?: number; left: number } | null>(null);
   const open = () =>
-    anchor.current?.measureInWindow((x, y, w, h) => setAt({ top: y + h + 6, right: Math.max(8, win.width - (x + w)) }));
+    anchor.current?.measureInWindow((x, y, w, h) => {
+      const left = Math.max(8, Math.min(win.width - PANEL_W - 8, x + w - PANEL_W));
+      setAt(y > win.height / 2 ? { bottom: win.height - y + 6, left } : { top: y + h + 6, left });
+    });
   const close = () => setAt(null);
 
   const paceKinds = p.pace ? PACE_NOTES[p.pace.perBeat] ?? PACE_NOTES[2] : null;
@@ -109,16 +119,34 @@ export function TransportButton(p: Props) {
         ref={(r) => {
           (anchor as MutableRefObject<View | null>).current = r;
           tourRef("tempo")(r); // the guided tour: the tempo, the loop and the rhythm are all here in landscape
-          tourRef("loop")(r);
-          if (p.groove) tourRef("groove")(r);
+          if (p.variant !== "bar") {
+            tourRef("loop")(r); // portrait: the loop and the rhythm have buttons of their own
+            if (p.groove) tourRef("groove")(r);
+          }
         }}
         collapsable={false}
         testID={p.testID}
         onPress={open}
         accessibilityRole="button"
         accessibilityLabel={`${tr("Tempo et lecture")} : ${p.bpm} bpm`}
-        style={({ pressed }) => [styles.button, p.count != null && styles.buttonCount, pressed && styles.pressed]}
+        style={({ pressed }) => [p.variant === "bar" ? styles.barButton : styles.button, p.count != null && styles.buttonCount, pressed && styles.pressed]}
       >
+        {p.variant === "bar" ? (
+          p.count != null ? (
+            <Text style={styles.countBar}>{p.count}</Text>
+          ) : (
+            <>
+              <View style={styles.barTop}>
+                <NoteIcon kind={paceKinds ? paceKinds[p.pace!.slow ? 0 : 1] : "quarter"} color={colors.brandText} accent={colors.brandText} size={0.75} />
+                <Text style={styles.barValue}>{p.bpm}</Text>
+              </View>
+              <Text style={styles.barSub} numberOfLines={1}>
+                {small}
+              </Text>
+            </>
+          )
+        ) : (
+        <>
         <View style={styles.icons}>
           <Repeat size={13} color={p.loop ? on : off} weight="bold" />
           <Metronome size={13} color={p.metronome ? on : off} weight="bold" />
@@ -134,12 +162,14 @@ export function TransportButton(p: Props) {
           </Text>
         </View>
         <CaretDown size={11} color={colors.onSurfaceTertiary} weight="bold" />
+        </>
+        )}
       </Pressable>
 
       <Modal visible={at !== null} transparent animationType="fade" onRequestClose={close} supportedOrientations={["portrait", "landscape", "landscape-left", "landscape-right"]}>
         <Pressable testID={`${p.testID}-outside`} style={styles.outside} onPress={close} accessibilityLabel={tr("Fermer")} />
         {at ? (
-          <View style={[styles.panel, { top: at.top, right: at.right, maxHeight: win.height - at.top - 8 }]} testID={`${p.testID}-panel`}>
+          <View style={[styles.panel, { width: PANEL_W, top: at.top, bottom: at.bottom, left: at.left, maxHeight: at.top !== undefined ? win.height - at.top - 8 : win.height - (at.bottom ?? 0) - 8 }]} testID={`${p.testID}-panel`}>
             <ScrollView contentContainerStyle={styles.panelBody} showsVerticalScrollIndicator={false}>
               {/* The tempo */}
               <View style={styles.tempoRow}>
@@ -214,6 +244,7 @@ export function TransportButton(p: Props) {
                     <Text style={styles.speedText}>{tr("Accélérer à chaque passage")}</Text>
                     <Switch testID={`${p.testID}-speed`} value={p.speed.on} onValueChange={p.speed.onToggle} trackColor={{ false: colors.borderStrong, true: colors.brandPrimary }} thumbColor={colors.switchThumb} />
                   </View>
+                  {p.record ? <Text style={styles.hint}>{tr("Record dans cette tonalité : ♩ {n}", { n: p.record })}</Text> : null}
                   {p.speed.on ? (
                     <ChipRow testID={`${p.testID}-speed-step`}>
                       {[2, 4, 8].map((n) => (
@@ -246,7 +277,12 @@ const useStyles = makeStyles((c) => ({
   small: { fontFamily: fonts.text, fontSize: 10, fontWeight: "700", color: c.brandText, maxWidth: 72 },
   pressed: { opacity: 0.85 },
   outside: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
-  panel: { position: "absolute", width: 320, borderRadius: radius.lg, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surfaceSecondary, shadowColor: "#000", shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
+  barButton: { flex: 1, minWidth: 0, height: 48, borderRadius: radius.pill, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.sm },
+  barTop: { flexDirection: "row", alignItems: "flex-end", gap: 4 },
+  barValue: { fontFamily: fonts.display, fontSize: 17, fontWeight: "700", color: c.onSurface, lineHeight: 19 },
+  barSub: { fontFamily: fonts.text, fontSize: 11, color: c.onSurfaceTertiary },
+  countBar: { fontFamily: fonts.display, fontSize: 22, fontWeight: "700", color: c.brandText },
+  panel: { position: "absolute", borderRadius: radius.lg, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surfaceSecondary, shadowColor: "#000", shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
   panelBody: { padding: spacing.md, gap: spacing.md },
   tempoRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   round: { width: 40, height: 40, borderRadius: 20, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },

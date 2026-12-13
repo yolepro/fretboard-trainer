@@ -188,6 +188,7 @@ export function PlayBar({ landscape, ...t }: TransportProps & { landscape: boole
         onMetronome={t.onMetronome}
         count={t.count}
         sub={t.sub}
+        groove={t.groove && t.onGroove ? { value: t.groove, onChange: t.onGroove, noneName: t.noneName } : undefined}
       />
       {t.groove && t.onGroove ? <GroovePicker value={t.groove} onChange={t.onGroove} noneName={t.noneName} testID={`${t.testID}-groove`} variant={landscape ? "compact" : "button"} tour /> : null}
     </>

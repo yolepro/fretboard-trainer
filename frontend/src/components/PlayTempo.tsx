@@ -6,8 +6,8 @@
 import React from "react";
 import { View } from "react-native";
 
-import { TempoButton } from "@/src/components/TempoSheet";
-import { useSettings } from "@/src/settings";
+import { TransportButton } from "@/src/components/TransportButton";
+import type { GrooveValue } from "@/src/components/GroovePicker";
 
 type Props = {
   bpm: number;
@@ -20,35 +20,35 @@ type Props = {
   count?: number | null;
   /** Under the tempo: the groove, « Préparation… »… */
   sub?: string;
-  /** Landscape / narrow bars: the round button. */
+  /** Landscape / narrow bars: the compound button. */
   compact?: boolean;
+  /** The rhythm, in the panel (the screens that play one). */
+  groove?: { value: GrooveValue; onChange: (g: GrooveValue) => void; noneName?: string };
   testID?: string;
 };
 
 export const TEMPO_MIN = 40;
 export const TEMPO_MAX = 220;
 
-export function PlayTempo({ bpm, onBpm, loop, onLoop, metronome, onMetronome, count, sub, compact, testID }: Props) {
-  const { settings } = useSettings();
-  // The wide button fills its parent: here it gets a box of its own, so it never pushes the play button out of the bar
-  // (the transports are rows sized by their content). Narrow bars and landscape headers: the round button.
+/** 1.123: the same button and panel as in landscape (TransportButton) — portrait shows it as a wide bar button. */
+export function PlayTempo({ bpm, onBpm, loop, onLoop, metronome, onMetronome, count, sub, compact, groove, testID = "tempo" }: Props) {
   const button = (
-    <TempoButton
+    <TransportButton
       testID={testID}
-      variant={compact ? "round" : "bar"}
+      variant={compact ? "compact" : "bar"}
       bpm={bpm}
       min={TEMPO_MIN}
       max={TEMPO_MAX}
-      defaultBpm={settings.startTempo}
       onBpm={onBpm}
       loop={loop}
       onLoop={onLoop}
       metronome={metronome}
       onMetronome={onMetronome}
       count={count}
-      subLabel={sub}
-      playbackInSheet={false} // loop and metronome are buttons of the bar (FS-65)
+      sub={sub}
+      groove={groove}
     />
   );
-  return compact ? button : <View style={{ width: 132, flexShrink: 1, minWidth: 80 }}>{button}</View>;
+  // The wide button fills its parent: here it gets a box of its own, so it never pushes the play button out of the bar.
+  return compact ? button : <View style={{ width: 132, flexShrink: 1, minWidth: 80, flexDirection: "row" }}>{button}</View>;
 }
