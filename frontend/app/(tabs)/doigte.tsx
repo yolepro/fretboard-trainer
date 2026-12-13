@@ -209,6 +209,13 @@ export default function FingeringScreen() {
   useEffect(() => {
     if (!exerciseAllowed(exerciseId, formula)) setExerciseId("scale");
   }, [formula, exerciseId]);
+  // 1.120.1: back on a scale that allows it, the card's own exercise comes back (triads, thirds…), so the screen and the
+  // card opened agree again.
+  useEffect(() => {
+    const own = PRESETS.find((x) => x.id === presetId)?.exerciseId;
+    if (own && own !== exerciseId && exerciseId === "scale" && exerciseAllowed(own, formula)) setExerciseId(own);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formula, presetId]);
 
   // Horizontal mode: needs groups of 2+ notes (no single-note scale) and a 7-note or pentatonic scale (no special scale).
   const horizontalOk = !pairs && (arp || (!formula.special && exerciseId !== "broken")); // broken scales: in a position only
@@ -410,6 +417,9 @@ export default function FingeringScreen() {
     }
     setSubject(p.subject);
     if (p.exerciseId) setExerciseId(p.exerciseId);
+    // 1.120.1: a card whose exercise does not fit the scale kept (triads on a half-whole scale…) opens on the major
+    // scale of the same key, instead of quietly showing the plain scale.
+    if (p.exerciseId && !exerciseAllowed(p.exerciseId, formula)) setScaleId("major");
     if (p.pattern) {
       setBrokenId(p.pattern);
       setBrokenSize((BROKEN_PATTERNS.find((b) => b.id === p.pattern)?.offsets.length ?? 3) === 4 ? 4 : 3);
@@ -515,7 +525,9 @@ export default function FingeringScreen() {
           },
           onEnd: finish,
         },
-        spec.beats * spec.beatMs + base * spec.noteMs,
+        // Where the file starts: a resume (no count-in in its spec) seeks to its note; a fresh start plays from 0, so its
+        // count-in is heard (1.120.1 — it was skipped since 1.110.8: the seek jumped over it).
+        spec.beats ? 0 : base * spec.noteMs,
         // Speed trainer: each next pass, faster, starts right after the one before (mixed while it plays).
         speedOn
           ? {

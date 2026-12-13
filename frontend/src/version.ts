@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.120.1 — S’exercer (iPhone) : le décompte est de nouveau joué au lancement (depuis 1.110.8 la lecture sautait par-dessus : elle se plaçait après lui dans le fichier). Une carte dont l’exercice ne va pas avec la gamme gardée (triades sur une gamme demi-ton / ton…) s’ouvre sur la gamme majeure au lieu d’afficher la gamme simple ; revenu sur une gamme qui le permet, l’exercice de la carte revient
 // 1.120.0 — Paysage : un bouton composé remplace boucle, métronome, tempo et rythmique (icônes boucle / métronome ambre ou grises, note de l’allure, tempo, rythmique ; le temps du décompte). Un toucher ouvre un panneau sous le bouton : tempo (− / + et curseur), tuiles Boucle, Métronome et Lent / Normal (interrupteur noire ⟷ croches, triolets ou doubles croches selon l’exercice), rythmique, accélération — chacun seulement où l’exercice le propose. Lecture à côté. Impro, Modes, Notes guides, Shell voicings, Progressions, Harmonie, S’exercer, Explorer. Le portrait ne change pas
 // 1.119.2 — Paysage : la barre de lecture garde sa largeur dans l’en-tête (le titre et les réglages cèdent la place) : le bouton lecture ne passe plus sous le menu hamburger (régression de 1.119.1)
 // 1.119.1 — Barre de lecture en portrait : avec le bouton métronome en plus, le tempo et la rythmique se resserrent (boutons 38 px) pour que le bouton lecture reste dans la barre sur iPhone. Paysage : les boutons du menu hamburger ouvert sont plus serrés (36 px, sans espace)
@@ -299,4 +300,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.120.0";
+export const APP_VERSION = "1.120.1";
