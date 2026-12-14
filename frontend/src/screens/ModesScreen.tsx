@@ -17,7 +17,7 @@ import { mixNoteInto, pcmRate } from "@/src/audio/render";
 import { positionLadder } from "@/src/music/exercises";
 import { RATE as PAD_RATE, playPads, synthPads, type PadPlayback } from "@/src/audio/pad";
 import { addMetronome, renderSwing, withCountIn } from "@/src/audio/backing";
-import { grooveHits, tonesOf, type GrooveStyle } from "@/src/audio/groove";
+import { grooveHits, tonesOf, type GrooveStyle, FOUR_FOUR } from "@/src/audio/groove";
 import { grooveLabel } from "@/src/components/GroovePicker";
 import { mixLevels } from "@/src/audio/mix";
 import { resumeWebAudio } from "@/src/audio/webAudio";
@@ -85,7 +85,9 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
   const tempo = clampTempo(tempoPref, TEMPO_MIN, TEMPO_MAX);
   const [metronome, setMetronome] = useSharedMetronome();
   // FS-67: Rock or Jazz under the modes (or the synth pad: « Nappe »), as in the other exercises.
-  const [groove, setGroove] = useSharedGroove();
+  const [sharedGroove, setGroove] = useSharedGroove();
+  // This screen keeps its own bars of 4: a waltz or a 12/8 ballad chosen elsewhere is played as Jazz here.
+  const groove = useMemo(() => (FOUR_FOUR.includes(sharedGroove.style) ? sharedGroove : { ...sharedGroove, style: "jazz" as const }), [sharedGroove]);
   const [count, setCount] = useState<number | null>(null); // the count-in beat
   const [posStep, setPosStep] = useState<number | null>(null); // null: the position with the root on the low E
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -526,6 +528,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
         sub: preparing ? tr("Préparation…") : groove.style !== "none" ? grooveLabel(groove) : comp === "none" ? tr(COMPS.find((c) => c.id === comp)!.name) : tr("Nappe de synthé"),
         groove,
         onGroove: setGroove,
+        grooveOnly: FOUR_FOUR,
         noneName: "Nappe",
         playing,
         onPlay: play,

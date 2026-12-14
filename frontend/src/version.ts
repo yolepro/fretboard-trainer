@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.128.0 — Rythmiques (FS-77, lot 3) : Valse (jazz, 3/4 — chaque mesure de la progression devient une mesure à 3 temps ; métronome, décompte et boucle à 3 temps) et Ballade (12/8 : charley en croches ternaires, guitare en arpèges, basse ronde) ; Rock et Funk retrouvent la basse d’avant (la contrebasse modale reste en Jazz, Bossa, Valse, Ballade) ; panneau du tempo : la rythmique en tuiles (nom + style · mesure) et « + guitare » en interrupteur ; Shell voicings et Modes (mesures de 4) ne proposent que les rythmiques en 4/4
 // 1.127.0 — Web : la glissière du tempo suit la souris (la piste était aplatie à 0 px de haut dans le panneau ; événements pointeur du navigateur, pointeur capturé jusqu’au relâchement). Portrait : plus de bouton Rythmique dans les barres de lecture (exercices, Harmonie) — la rythmique se choisit dans le panneau du tempo ; le bouton tempo prend toute la place libre jusqu’au bouton lecture
 // 1.126.0 — Rythmiques (FS-77, lot 2) : Bossa nova (cross-stick en clave, shaker, contrebasse fondamentale / quinte, guitare « batida ») et Funk (charley et caisse claire en paradiddle avec notes fantômes, basse slap, guitare « chicken scratch », grosse crash) dans le choix de la rythmique ; nouvelle basse par synthèse modale pour tous les grooves (contrebasse en Jazz et Bossa, électrique en Rock, slap en Funk) ; jeu humain (micro-décalages, nuances, coups doux plus sourds, chaque instrument avec sa mise en place) ; timbre de guitare propre à chaque groove (web compris)
 // 1.125.0 — Rythmiques (FS-77, lot 1) : Rock et Jazz lus depuis des motifs (une grille par instrument et par mesure, src/audio/patterns.ts) au lieu d’être écrits en dur — même son ; swing selon le tempo (le « da » en triolet jusqu’à 140, plus droit au-delà : 0,60 à 220) pour la batterie et la guitare (Rythmique Jazz, Shell voicings, Modes) ; web : les notes de guitare démarrent sur le temps (les ~50 ms de silence en tête des enregistrements sont sautés)
@@ -311,4 +312,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.127.0";
+export const APP_VERSION = "1.128.0";

@@ -12,7 +12,7 @@ import { CaretDown, Metronome, Repeat } from "phosphor-react-native";
 
 import { Chip, ChipRow } from "@/src/components/Chip";
 import { Slider } from "@/src/components/Slider";
-import { GROOVES } from "@/src/audio/groove";
+import { GROOVES, type GrooveChoice } from "@/src/audio/groove";
 import type { GrooveValue } from "@/src/components/GroovePicker";
 import { tourRef } from "@/src/help/tourTargets";
 import { tr } from "@/src/i18n";
@@ -34,7 +34,7 @@ type Props = {
   /** S’exercer: Lent / Normal; `perBeat` (2, 3, 4) picks the notes drawn (eighths, triplets, sixteenths). */
   pace?: { slow: boolean; onChange: (slow: boolean) => void; perBeat: number };
   /** The screens that play a rhythm. */
-  groove?: { value: GrooveValue; onChange: (g: GrooveValue) => void; noneName?: string };
+  groove?: { value: GrooveValue; onChange: (g: GrooveValue) => void; noneName?: string; only?: GrooveChoice[] };
   /** The speed trainer (S’exercer). */
   speed?: { on: boolean; onToggle: (v: boolean) => void; step: number; onStep: (n: number) => void };
   /** Under the tempo instead of the rhythm (« Préparation… »). */
@@ -214,24 +214,47 @@ export function TransportButton(p: Props) {
                 ) : null}
               </View>
 
-              {/* The rhythm */}
+              {/* The rhythm: a tile per groove (name, style · time signature), the guitar on or off */}
               {p.groove ? (
                 <View style={styles.block}>
-                  <Text style={styles.label}>{tr("Rythmique")}</Text>
-                  <ChipRow testID={`${p.testID}-groove`}>
-                    {GROOVES.map((g) => (
-                      <Chip
-                        key={g.id}
-                        testID={`${p.testID}-groove-${g.id}`}
-                        label={g.id === "none" && p.groove!.noneName ? tr(p.groove!.noneName) : tr(g.name)}
-                        selected={p.groove!.value.style === g.id}
-                        onPress={() => p.groove!.onChange({ ...p.groove!.value, style: g.id })}
-                      />
-                    ))}
+                  <View style={styles.grooveHead}>
+                    <Text style={styles.label}>{tr("Rythmique")}</Text>
                     {p.groove.value.style !== "none" ? (
-                      <Chip testID={`${p.testID}-guitar`} label={tr("+ guitare")} selected={p.groove.value.guitar} onPress={() => p.groove!.onChange({ ...p.groove!.value, guitar: !p.groove!.value.guitar })} />
+                      <View style={styles.guitarRow}>
+                        <Text style={styles.guitarText}>{tr("+ guitare")}</Text>
+                        <Switch
+                          testID={`${p.testID}-guitar`}
+                          value={p.groove.value.guitar}
+                          onValueChange={(v) => p.groove!.onChange({ ...p.groove!.value, guitar: v })}
+                          trackColor={{ false: colors.borderStrong, true: colors.brandPrimary }}
+                          thumbColor={colors.switchThumb}
+                          style={styles.smallSwitch}
+                        />
+                      </View>
                     ) : null}
-                  </ChipRow>
+                  </View>
+                  <View style={styles.grooveGrid} testID={`${p.testID}-groove`}>
+                    {GROOVES.filter((g) => !p.groove!.only || p.groove!.only.includes(g.id)).map((g) => {
+                      const sel = p.groove!.value.style === g.id;
+                      return (
+                        <Pressable
+                          key={g.id}
+                          testID={`${p.testID}-groove-${g.id}`}
+                          onPress={() => p.groove!.onChange({ ...p.groove!.value, style: g.id })}
+                          accessibilityRole="radio"
+                          accessibilityState={{ selected: sel }}
+                          style={({ pressed }) => [styles.grooveTile, sel && styles.grooveTileOn, pressed && styles.pressed]}
+                        >
+                          <Text style={[styles.grooveName, sel && styles.grooveNameOn]} numberOfLines={1}>
+                            {g.id === "none" && p.groove!.noneName ? tr(p.groove!.noneName) : tr(g.name)}
+                          </Text>
+                          <Text style={styles.grooveMeta} numberOfLines={1}>
+                            {tr(g.meta)}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
                 </View>
               ) : null}
 
@@ -297,6 +320,16 @@ const useStyles = makeStyles((c) => ({
   switchKnob: { width: 10, height: 10, borderRadius: 5, marginLeft: 2, backgroundColor: c.brandPrimary },
   switchKnobRight: { marginLeft: 16 },
   block: { gap: spacing.xs },
+  grooveHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 28 },
+  guitarRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  guitarText: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary },
+  smallSwitch: { transform: [{ scaleX: 0.8 }, { scaleY: 0.8 }] },
+  grooveGrid: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  grooveTile: { width: "31.5%", minHeight: 48, borderRadius: radius.md, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surfaceTertiary, paddingHorizontal: 8, paddingVertical: 6, justifyContent: "center", gap: 1 },
+  grooveTileOn: { borderColor: c.brandPrimary, backgroundColor: c.amberTint },
+  grooveName: { fontFamily: fonts.text, fontSize: 13, fontWeight: "700", color: c.onSurface },
+  grooveNameOn: { color: c.brandText },
+  grooveMeta: { fontFamily: fonts.text, fontSize: 10, color: c.onSurfaceTertiary },
   label: { fontFamily: fonts.text, fontSize: 11, fontWeight: "700", letterSpacing: 0.8, textTransform: "uppercase", color: c.onSurfaceTertiary },
   speedRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   speedText: { flex: 1, fontFamily: fonts.text, fontSize: 13, color: c.onSurface },

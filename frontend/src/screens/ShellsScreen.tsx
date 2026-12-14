@@ -18,7 +18,7 @@ import { CADENCES } from "@/src/music/cadences";
 import { guideChords, guideProgById, moveTag, movesOf, type GuideChord } from "@/src/music/guides";
 import { BASSES, RHYTHMS, progressionShells, rhythmPlan, twelveKeys, type Bass, type ShellRhythm } from "@/src/music/shells";
 import { renderSwing } from "@/src/audio/backing";
-import { grooveHits } from "@/src/audio/groove";
+import { grooveHits, FOUR_FOUR } from "@/src/audio/groove";
 import { swingHits } from "@/src/audio/patterns";
 import { grooveLabel } from "@/src/components/GroovePicker";
 import { playPads, type PadPlayback } from "@/src/audio/pad";
@@ -64,7 +64,9 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
   const tempo = clampTempo(tempoPref, TEMPO_MIN, TEMPO_MAX);
   // The groove (shared rhythm patterns): Jazz by default (the guitar in the chosen comping rhythm), Rock (its own strum),
   // or none (the guitar alone, with the metronome); with or without the guitar.
-  const [groove, setGroove] = useSharedGroove();
+  const [sharedGroove, setGroove] = useSharedGroove();
+  // This screen keeps its own bars of 4: a waltz or a 12/8 ballad chosen elsewhere is played as Jazz here.
+  const groove = useMemo(() => (FOUR_FOUR.includes(sharedGroove.style) ? sharedGroove : { ...sharedGroove, style: "jazz" as const }), [sharedGroove]);
   const backing = groove.style;
   const [metronome, setMetronome] = useSharedMetronome(); // the swing backing keeps the time
   const metroRef = useRef(metronome);
@@ -422,6 +424,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
         sub: preparing ? tr("Préparation…") : backing !== "none" ? grooveLabel(groove) : tr(rhythmMeta.name),
         groove,
         onGroove: setGroove,
+        grooveOnly: FOUR_FOUR,
         noneName: "Guitare seule",
         playing,
         onPlay: play,

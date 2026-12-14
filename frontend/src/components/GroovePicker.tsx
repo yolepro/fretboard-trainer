@@ -23,6 +23,7 @@ export function GroovePicker({
   value,
   onChange,
   noneName,
+  only,
   testID = "groove",
   variant = "pill",
   tour = false,
@@ -30,6 +31,7 @@ export function GroovePicker({
   value: GrooveValue;
   onChange: (v: GrooveValue) => void;
   noneName?: string;
+  only?: GrooveChoice[]; // the grooves this screen can play (else all)
   testID?: string;
   /** "button": in the playback bar, between the tempo and play (« Jazz » over « Rythmique »); "compact": landscape. */
   variant?: "pill" | "button" | "compact";
@@ -66,7 +68,7 @@ export function GroovePicker({
       <Sheet visible={open} onClose={() => setOpen(false)} title={tr("Rythmique")} testID={`${testID}-sheet`}>
         <SectionLabel>{tr("Style")}</SectionLabel>
         <ChipRow testID={`${testID}-style`}>
-          {GROOVES.map((g) => (
+          {GROOVES.filter((g) => !only || only.includes(g.id)).map((g) => (
             <Chip key={g.id} testID={`${testID}-style-${g.id}`} label={g.id === "none" && noneName ? tr(noneName) : tr(g.name)} selected={value.style === g.id} onPress={() => onChange({ ...value, style: g.id })} />
           ))}
         </ChipRow>

@@ -15,13 +15,20 @@ import { resumeWebAudio } from "@/src/audio/webAudio";
 export type GrooveStyle = GrooveId;
 /** none: the screen's own playback (each chord once, or its pad). */
 export type GrooveChoice = GrooveStyle | "none";
-export const GROOVES: { id: GrooveChoice; name: string; hint: string }[] = [
-  { id: "rock", name: "Rock", hint: "Basse sur la fondamentale en croches, grosse caisse sur 1 et 3, caisse claire sur 2 et 4, charley en croches ; la guitare gratte « 1, 2, 2-et, 3-et, 4 »." },
-  { id: "jazz", name: "Jazz", hint: "En swing : walking bass, ride (« ding, ding-da ding »), charley sur 2 et 4 ; la guitare en Charleston (le 1 et le « et » du 2)." },
-  { id: "bossa", name: "Bossa nova", hint: "Contrebasse sur la fondamentale et la quinte, cross-stick en clave bossa, shaker en croches ; la guitare en « batida » de João Gilberto, accords courts." },
-  { id: "funk", name: "Funk", hint: "Doubles croches : charley et caisse claire en paradiddle (notes fantômes), basse slap, guitare « chicken scratch » — accords courts et grattés étouffés." },
-  { id: "none", name: "Sans rythmique", hint: "Les accords seuls, comme avant." },
+/** The grooves, as the rhythm panel shows them (name, then style · time signature). */
+export const GROOVES: { id: GrooveChoice; name: string; meta: string; hint: string }[] = [
+  { id: "jazz", name: "Jazz", meta: "swing · 4/4", hint: "En swing : walking bass, ride (« ding, ding-da ding »), charley sur 2 et 4 ; la guitare en Charleston (le 1 et le « et » du 2)." },
+  { id: "bossa", name: "Bossa nova", meta: "latin · 4/4", hint: "Contrebasse sur la fondamentale et la quinte, cross-stick en clave bossa, shaker en croches ; la guitare en « batida » de João Gilberto, accords courts." },
+  { id: "valse", name: "Valse", meta: "jazz · 3/4", hint: "Valse jazz : chaque mesure de la progression devient une mesure à 3 temps ; ride « ding, ding-da, ding », walking bass, la guitare sur le 2 et le 3." },
+  { id: "ballade", name: "Ballade", meta: "lent · 12/8", hint: "Ballade en 12/8 : chaque temps divisé en trois croches (le tempo compte les temps) ; caisse claire sur 2 et 4, basse ronde, la guitare en arpèges." },
+  { id: "funk", name: "Funk", meta: "16es · 4/4", hint: "Doubles croches : charley et caisse claire en paradiddle (notes fantômes), basse en notes courtes, guitare « chicken scratch » — accords courts et grattés étouffés." },
+  { id: "rock", name: "Rock", meta: "croches · 4/4", hint: "Basse sur la fondamentale en croches, grosse caisse sur 1 et 3, caisse claire sur 2 et 4, charley en croches ; la guitare gratte « 1, 2, 2-et, 3-et, 4 »." },
+  { id: "none", name: "Sans rythmique", meta: "accords seuls", hint: "Les accords seuls, comme avant." },
 ];
+/** The grooves in 4/4 — for the screens that keep their own bars of 4 (Shell voicings, Modes). */
+export const FOUR_FOUR: GrooveChoice[] = ["jazz", "bossa", "funk", "rock", "none"];
+/** The bars of a groove: 4 beats, or 3 (Valse). */
+export const beatsPerBar = (style: GrooveChoice) => (style === "none" ? 4 : PATTERNS[style].beatsPerBar);
 
 /**
  * The guitar's attacks in a chord of `beats` beats: [start, length] in beats — the groove's pattern (patterns.ts): Rock
@@ -91,14 +98,17 @@ export function useGroove() {
     resumeWebAudio();
     setActive(true);
     const beat = 60000 / o.tempo;
+    // A waltz plays each bar of 4 beats as a bar of 3: every chord lasts 3/4 of its beats.
+    const B = PATTERNS[o.style].beatsPerBar;
+    const scaled = chords.map((c) => (B === 4 ? c : { ...c, beats: (c.beats * B) / 4, hits: undefined }));
     const starts: number[] = [];
     let total = 0;
-    chords.slice(from).forEach((c) => {
+    scaled.slice(from).forEach((c) => {
       starts.push(total);
       total += c.beats;
     });
     const own = o.style === "rock" || o.style === "jazz"; // the screen's attacks fit these two; Bossa and Funk have their own
-    const part = chords.slice(from).map((c, k) => ({
+    const part = scaled.slice(from).map((c, k) => ({
       ...c,
       hits: c.hits && own ? (o.style === "jazz" ? swingHits(c.hits, o.tempo) : c.hits) : grooveHits(o.style, c.beats, o.tempo, starts[k]),
       comp: o.guitar ? c.comp.slice().sort((a, b) => a - b) : null,
@@ -116,7 +126,7 @@ export function useGroove() {
     // guitar is in the mix: played live (web, or the samples not decoded yet), it is scheduled one pass at a time, so
     // each pass is started again — else the bass and drums looped on alone after the first passes.
     const nativeLoop = o.loop && from === 0 && (r.guitarMixed || !o.guitar);
-    const durationMs = Math.ceil(total / 4) * 4 * beat;
+    const durationMs = Math.ceil(total / B - 1e-6) * B * beat;
     const p = await playPads(
       r.mix,
       nativeLoop,
@@ -156,7 +166,7 @@ export function useGroove() {
     poll.current = setInterval(() => {
       const pos = p.positionMs();
       if (pos < pre) {
-        onCount?.((Math.floor(pos / beat) % 4) + 1);
+        onCount?.((Math.floor(pos / beat) % B) + 1);
         onIndex(from);
         return;
       }

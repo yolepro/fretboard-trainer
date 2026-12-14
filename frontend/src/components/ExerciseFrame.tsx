@@ -20,6 +20,7 @@ import { CaretLeft, Metronome, Pause, Play, Repeat, SlidersHorizontal, Stop } fr
 
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { type GrooveValue } from "@/src/components/GroovePicker";
+import type { GrooveChoice } from "@/src/audio/groove";
 import { PillRow } from "@/src/components/Pill";
 import { PlayTempo, TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
 import { StudioBackground } from "@/src/components/StudioBackground";
@@ -142,6 +143,7 @@ export type TransportProps = {
   groove?: GrooveValue; // absent: no rhythm button
   onGroove?: (g: GrooveValue) => void;
   noneName?: string; // the name of « no rhythm » (Nappe…)
+  grooveOnly?: GrooveChoice[]; // the grooves this screen can play (Shell voicings, Modes: 4/4 only)
   playing: boolean;
   onPlay: () => void;
   /** With a pause: Play while playing pauses (the screen keeps its place, onPlay goes on from it), and this Stop
@@ -188,7 +190,7 @@ export function PlayBar({ landscape, ...t }: TransportProps & { landscape: boole
         onMetronome={t.onMetronome}
         count={t.count}
         sub={t.sub}
-        groove={t.groove && t.onGroove ? { value: t.groove, onChange: t.onGroove, noneName: t.noneName } : undefined}
+        groove={t.groove && t.onGroove ? { value: t.groove, onChange: t.onGroove, noneName: t.noneName, only: t.grooveOnly } : undefined}
       />
       {/* 1.125: no Rythmique button — the rhythm is chosen in the tempo's panel; the tempo takes the room. */}
     </>
@@ -224,7 +226,7 @@ export function PlayBar({ landscape, ...t }: TransportProps & { landscape: boole
           onMetronome={t.onMetronome}
           count={t.count}
           sub={t.preparing || !t.groove ? t.sub : undefined}
-          groove={t.groove && t.onGroove ? { value: t.groove, onChange: t.onGroove, noneName: t.noneName } : undefined}
+          groove={t.groove && t.onGroove ? { value: t.groove, onChange: t.onGroove, noneName: t.noneName, only: t.grooveOnly } : undefined}
         />
         {play}
       </View>

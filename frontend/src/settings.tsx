@@ -37,7 +37,7 @@ export type Settings = {
   chordSymbols: ChordSymbols;
   /** E6 — how an exercise starts the first time (or after « Réglages des exercices par défaut »). */
   startTempo: number;
-  startGroove: "none" | "rock" | "jazz" | "bossa" | "funk";
+  startGroove: "none" | "rock" | "jazz" | "bossa" | "funk" | "valse" | "ballade";
   startMetronome: boolean;
   /** Bars counted in before an exercise plays (0, 1 or 2) — every exercise (E2). */
   countIn: 0 | 1 | 2;

@@ -16,7 +16,7 @@ import type { DrumName } from "@/src/audio/drums";
 import type { Tone } from "@/src/audio/dsp";
 
 export type Level = "x" | "o" | "g";
-export type GrooveId = "rock" | "jazz" | "bossa" | "funk";
+export type GrooveId = "rock" | "jazz" | "bossa" | "funk" | "valse" | "ballade";
 export type Lane =
   | "kick" | "snare" | "hat" | "hatOpen" | "crash" | "crashBig" | "ride" | "hatFoot" | "kickFeather" | "comp" | "bomb" | "xstick" | "shaker"
   | "bass" | "guitar";
@@ -24,16 +24,19 @@ export type DrumLane = Exclude<Lane, "bass" | "guitar">;
 export type Bar = Partial<Record<Lane, string>>;
 export type Pattern = {
   id: GrooveId;
-  stepsPerBeat: number; // 4: sixteenths · 3: eighth-note triplets (swing) · 2: eighths
+  stepsPerBeat: number; // 4: sixteenths · 3: eighth-note triplets (swing, 12/8) · 2: eighths
+  beatsPerBar: number; // 4, or 3 (a waltz): the progression's bars of 4 beats are then played as bars of 3
   swing: boolean;
   drumGain: number; // the whole kit, against the bass and the guitar
   gains?: Partial<Record<DrumLane, Partial<Record<Level, number>>>>; // this groove's levels, instead of LANES' ones
   bars: Bar[];
   first?: Bar;
   fill?: Bar;
-  /** eighths: rockLine() · walking: walkOf() (backing.ts) · bossa / funk: the rhythm of the bass lane, its notes by rule. */
-  bass: "eighths" | "walking" | "bossa" | "funk";
-  bassSound: "upright" | "electric" | "slap";
+  /** eighths: rockLine() · walking: walkOf() (backing.ts) · bossa / funk / ballad: the rhythm of the bass lane, its notes by rule. */
+  bass: "eighths" | "walking" | "bossa" | "funk" | "ballad";
+  /** classic: the bass the app always had (3 sine partials, round and short) · upright: modal synthesis (FS-77). */
+  bassSound: "classic" | "upright";
+  arp?: boolean; // the guitar picks the chord one note per step (a ballad) instead of strumming it
   guitarGain: number;
   guitarTone?: Tone; // the guitar's colour in this groove
   guitarMax?: number; // the longest a chord rings, in beats (short stabs)
@@ -80,23 +83,32 @@ const funkBar = (hat: string, hatOpen: string, guitar: string): Bar => ({
   hat, hatOpen, snare: ".g..x.gg.g..x.gg", kick: "x..o......oo....", bass: "o..o..o...oo..oo", guitar,
 });
 
+// Jazz waltz (3/4, swung): ride « ding, ding-da, ding », hi-hat (foot) on 2, the kick feathered on the 1, a few snare
+// answers; walking bass on each beat; guitar on 2 (and 3 every other bar).
+const valseBar = (comp: string, guitar: string): Bar => ({ ride: "x..o.go..", hatFoot: "...o.....", kickFeather: "g........", comp, bass: "o..o..o..", guitar });
+// Ballad in 12/8 (4 beats of 3 eighths): hi-hat on every eighth (the beats louder), kick on 1 and the « and » of 2,
+// snare on 2 and 4 (a little late); round bass leading to the next chord; guitar picked one note per eighth.
+const balladeBar: Bar = { hat: "xooxooxooxoo", snare: "...x.....x..", kick: "x....ox.....", bass: "o....oo..o.o", guitar: "xoooooxooooo" };
+
 export const PATTERNS: Record<GrooveId, Pattern> = {
   rock: {
     id: "rock",
     stepsPerBeat: 4,
+    beatsPerBar: 4,
     swing: false,
     drumGain: 0.6,
     bars: [{ ...rockA, crash: "o..............." }, rockB, rockA, rockB],
     first: { crash: "x..............." },
     fill: { snare: "....x.......ooxx", hat: "o.o.o.o.o.o.....", hatOpen: "................" },
     bass: "eighths",
-    bassSound: "electric",
+    bassSound: "classic",
     guitarGain: 0.32,
     strumMs: 18,
   },
   jazz: {
     id: "jazz",
     stepsPerBeat: 3,
+    beatsPerBar: 4,
     swing: true,
     drumGain: 1,
     bars: [swingBar("........o..."), swingBar(".....o.....o"), swingBar("............"), swingBar("..o...o.....")],
@@ -111,6 +123,7 @@ export const PATTERNS: Record<GrooveId, Pattern> = {
   bossa: {
     id: "bossa",
     stepsPerBeat: 2,
+    beatsPerBar: 4,
     swing: false,
     drumGain: 1,
     gains: { kickFeather: { x: 0.36, o: 0.26, g: 0.12 } },
@@ -126,6 +139,7 @@ export const PATTERNS: Record<GrooveId, Pattern> = {
   funk: {
     id: "funk",
     stepsPerBeat: 4,
+    beatsPerBar: 4,
     swing: false,
     drumGain: 0.85,
     gains: {
@@ -141,12 +155,54 @@ export const PATTERNS: Record<GrooveId, Pattern> = {
       funkBar("x.og.o..x.og....", ".............o..", "x..o..o.ggoog.og"),
     ],
     bass: "funk",
-    bassSound: "slap",
-    guitarGain: 0.38,
+    bassSound: "classic",
+    guitarGain: 0.34,
     guitarTone: { hp: 140, lp: 9000, peaks: [[1500, 3, 1], [4000, 2, 1]] },
     guitarMax: 0.4,
     strumMs: 3,
     feel: { hat: [0, 9, 0, 9], guitar: [0, 9, 0, 9], snare: [0, 9, 0, 9], bass: [0, 9, 0, 9] }, // sixteenths « in the pocket »
+  },
+  valse: {
+    id: "valse",
+    stepsPerBeat: 3,
+    beatsPerBar: 3,
+    swing: true,
+    drumGain: 1,
+    gains: { kickFeather: { x: 0.2, o: 0.16, g: 0.12 } },
+    bars: [
+      valseBar(".ggggg...", "...o..x.."),
+      valseBar(".........", "...o....."),
+      valseBar(".ggggg...", "...o..x.."),
+      valseBar(".......g.", "...o....."),
+      valseBar(".ggggg...", "...o..x.."),
+      valseBar(".........", "...o..x.."),
+      valseBar(".........", "...o..x.."),
+      valseBar(".......g.", "...o....."),
+    ],
+    bass: "walking",
+    bassSound: "upright",
+    guitarGain: 0.42,
+    guitarTone: { lp: 3400 },
+    guitarMax: 1.6,
+    strumMs: 10,
+    feel: { ride: [-7, -7, -7], bass: [3, 3, 3] },
+  },
+  ballade: {
+    id: "ballade",
+    stepsPerBeat: 3,
+    beatsPerBar: 4,
+    swing: false,
+    drumGain: 0.85,
+    gains: { hat: { x: 0.3, o: 0.2, g: 0.13 }, snare: { x: 0.72, o: 0.55, g: 0.2 }, kick: { x: 0.8, o: 0.6, g: 0.4 }, crash: { x: 0.38, o: 0.3, g: 0.18 } },
+    bars: [{ ...balladeBar, crash: "x..........." }, balladeBar, balladeBar, balladeBar],
+    fill: { snare: "...x.....ggo" },
+    bass: "ballad",
+    bassSound: "upright",
+    arp: true,
+    guitarGain: 0.34,
+    guitarTone: { lp: 7500 },
+    strumMs: 0,
+    feel: { snare: [12, 12, 12], guitar: [4, 4, 4] }, // the backbeat laid back
   },
 };
 
@@ -191,20 +247,22 @@ export function hitsOf(p: Pattern, cells: string | undefined, tempo: number): { 
 export type GuitarHit = [number, number] | [number, number, Level];
 
 /**
- * The guitar's attacks in a chord of `beats` beats starting at beat `startBeat` of the progression. The pattern's
+ * The guitar's attacks in a chord of `beats` beats starting at beat `startBeat` of the progression (beats of the
+ * groove's own bars: 3 a bar in a waltz). The pattern's
  * guitar lane, bar after bar from the chord's start (the bar of the cycle: the progression's bar where the chord
  * starts, then the next ones), each attack held until 9/10 of the way to the next one (at most `guitarMax` beats) and
  * cut where the chord ends.
  */
 export function guitarHits(p: Pattern, beats: number, tempo: number, startBeat = 0): GuitarHit[] {
-  const first = Math.floor(startBeat / 4);
+  const B = p.beatsPerBar;
+  const first = Math.floor(startBeat / B);
   const all: { at: number; level: Level }[] = [];
-  for (let j = 0; j * 4 < beats + 4; j++)
-    hitsOf(p, p.bars[(first + j) % p.bars.length].guitar, tempo).forEach((h) => all.push({ at: j * 4 + h.beat, level: h.level }));
+  for (let j = 0; j * B < beats + B; j++)
+    hitsOf(p, p.bars[(first + j) % p.bars.length].guitar, tempo).forEach((h) => all.push({ at: j * B + h.beat, level: h.level }));
   const out: GuitarHit[] = [];
   all.forEach((h, j) => {
     if (h.at >= beats) return;
-    const next = j + 1 < all.length ? all[j + 1].at : h.at + 4;
+    const next = j + 1 < all.length ? all[j + 1].at : h.at + B;
     let len = Math.min(0.9 * (next - h.at), beats - h.at);
     if (p.guitarMax) len = Math.min(len, p.guitarMax);
     out.push(h.level === "o" ? [h.at, len] : [h.at, len, h.level]);
