@@ -137,7 +137,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   const passageOn = paused && passage && n > 1;
   const shownNext = anticipating || passageOn ? next : null;
 
-  const cells = useMemo(() => improCells(cur, shownNext, { mode, targets, lo, hi }), [cur, shownNext, mode, targets, lo, hi]);
+  const cells = useMemo(() => improCells(cur, shownNext, { mode, targets, lo, hi, wholeNeck: whole }), [cur, shownNext, mode, targets, lo, hi, whole]);
   const marks = useMemo(() => {
     const m = new Map<string, ChordMark>();
     cells.forEach((c) => {

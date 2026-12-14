@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.124.2 — Impro en paysage, « Tout le manche » : les notes de la corde de Si sont de nouveau affichées (le tri des doublons Sol / Si, prévu pour une seule position, les retirait presque toutes sur le manche entier)
 // 1.124.1 — Manche : les cases se resserrent moins en montant (la case 22 est 1,2 fois plus étroite que la case 1, au lieu de 1,7) : les cases aiguës sont plus larges, leurs notes moins réduites
 // 1.124.0 — Manche : une note (même cerclée, ou avec un bord épais) n’est jamais plus large que sa case — elle rapetisse dans les cases étroites au lieu de déborder. Impro en paysage, « Tout le manche » : 16 cases à l’écran (0 à 15), le reste en faisant glisser le manche
 // 1.123.1 — Panneau du tempo : − et + changent le tempo de 1 en 1 (au lieu de 5)
@@ -307,4 +308,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.124.1";
+export const APP_VERSION = "1.124.2";

@@ -175,7 +175,7 @@ export type ImproCell = {
  * The notes to draw in frets lo…hi: the current scale with its targets; with `next` (the anticipation), the next
  * chord's targets, the notes that come and the ones that go.
  */
-export function improCells(cur: ImproChord, next: ImproChord | null, o: { mode: ImproScaleMode; targets: ImproTargets; lo: number; hi: number }): ImproCell[] {
+export function improCells(cur: ImproChord, next: ImproChord | null, o: { mode: ImproScaleMode; targets: ImproTargets; lo: number; hi: number; wholeNeck?: boolean }): ImproCell[] {
   const scaleOf = (c: ImproChord) => new Set(scaleIn(c, o.mode).pcs);
   const curScale = scaleOf(cur);
   const curT = targetsIn(cur, o.targets, o.mode);
@@ -197,6 +197,9 @@ export function improCells(cur: ImproChord, next: ImproChord | null, o: { mode: 
     }
   // G and B are a major third apart: a note outside the major key's positions can fall twice in the frame — on G at
   // its top fret and on B at its bottom fret (E♭ over Cm7, frets 4–8). The one on B is outside the position's shape.
+  // Only within one position (1.124.2): over the whole neck nearly every note of B is also on G four frets higher,
+  // so the filter emptied the B string.
+  if (o.wholeNeck) return out;
   const onG = new Set(out.filter((c) => c.string === 2).map((c) => c.midi));
   return out.filter((c) => !(c.string === 1 && onG.has(c.midi)));
 }
