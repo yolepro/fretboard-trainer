@@ -76,6 +76,9 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
   const [bar, setBar] = useState(0); // within the mode, 0-based
   const [playedCell, setPlayedCell] = useState<{ string: number; fret: number } | null>(null); // the guitar's note now
   const [playing, setPlaying] = useState(false);
+  // Pause (1.130, as in Impro): stopped on a mode, Play goes on from the start of that mode at once (no count-in);
+  // Stop: back to the first mode.
+  const [paused, setPaused] = useState(false);
   useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays
   const [loop, setLoop] = useSharedLoop(); // 1.121: shared
   const [tempoPref, setTempo] = useSharedTempo(); // 1.121: shared
@@ -201,7 +204,16 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     },
     [],
   );
-  useEffect(stop, [rootPc, order, bars, tempo, tonic, guitarLine, pIdx, metronome, groove]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    stop();
+    setPaused(false);
+  }, [rootPc, order, bars, tempo, tonic, guitarLine, pIdx, metronome, groove]); // eslint-disable-line react-hooks/exhaustive-deps
+  const stopAll = () => {
+    stop();
+    setPaused(false);
+    setAt(0);
+    setBar(0);
+  };
 
   /** Plays the run from mode `from`; at the end, loops from the first mode (a new draw in random order). */
   const startRun = async (steps: ModeStep[], from: number, first = true) => {
@@ -241,7 +253,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     };
     const onEnd = () => {
       if (my !== token.current) return;
-      if (!loop) return stop();
+      if (!loop) return stopAll(); // the end: the next Play starts from the first mode
       const next = order === "random" ? runOf("random") : steps;
       setRun(next);
       startRun(next, 0, false);
@@ -330,13 +342,20 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     follow(() => (nativeLoop && !preMs ? p.positionMs() % durationMs : p.positionMs())); // after an intro, it is counted once
   };
   const play = () => {
-    if (playing) return stop();
+    if (playing) {
+      stop(); // the mode stays: Play goes on from it
+      setPaused(true);
+      return;
+    }
+    const resume = paused;
+    setPaused(false);
     resumeWebAudio();
     setPlaying(true);
-    startRun(run, at);
+    startRun(run, at, !resume); // resumed: no count-in
   };
   const pick = (i: number) => {
     stop();
+    setPaused(false);
     setAt(i);
     setBar(0);
   };
@@ -516,6 +535,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
         grooveOnly: FOUR_FOUR,
         noneName: "Nappe",
         playing,
+        pause: { paused, onStop: stopAll },
         onPlay: play,
         testID: "modes",
       }}
