@@ -1,6 +1,7 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 
 import { loadWebBuffer, playWebBuffer, stopWebVoices, webAudioScheduling } from "@/src/audio/webAudio";
+import type { Tone } from "@/src/audio/dsp";
 import { mixLevels } from "@/src/audio/mix";
 import { CLICK_LEVEL, clickAsset, clickSound, type ClickSound } from "@/src/audio/click";
 
@@ -176,7 +177,9 @@ export function stopChordNotes() {
   chordBases.clear();
 }
 
-export function playChordNotes(notes: { midi: number; at: number }[], volume = 1) {
+/** A note of a chord: when (ms from now), and optionally how long (ms), how loud (× volume) and its tone (web). */
+export type ChordNote = { midi: number; at: number; len?: number; gain?: number; tone?: Tone };
+export function playChordNotes(notes: ChordNote[], volume = 1) {
   initAudio();
   volume *= mixLevels.guitar; // Réglages › Audio › Mixage (E7)
   stopChordNotes(); // the previous chord must not ring under this one
@@ -184,7 +187,9 @@ export function playChordNotes(notes: { midi: number; at: number }[], volume = 1
   current = null;
   const now = Date.now();
   if (webAudioScheduling) {
-    const allReady = notes.every((n) => playWebBuffer(SAMPLES[resolve(n.midi).base], now + 30 + n.at, volume, resolve(n.midi).rate, false, chordVoices));
+    const allReady = notes.every((n) =>
+      playWebBuffer(SAMPLES[resolve(n.midi).base], now + 30 + n.at, volume * (n.gain ?? 1), resolve(n.midi).rate, false, chordVoices, n.len !== undefined || n.tone ? { lenMs: n.len, tone: n.tone } : undefined),
+    );
     if (allReady) return;
   }
   notes.forEach((n) =>
@@ -194,7 +199,7 @@ export function playChordNotes(notes: { midi: number; at: number }[], volume = 1
       const p = getPlayer(base);
       clearRelease(base);
       try {
-        p.volume = volume;
+        p.volume = Math.min(1, volume * (n.gain ?? 1));
         p.shouldCorrectPitch = false;
         p.setPlaybackRate(rate);
         if (fresh.has(base)) {

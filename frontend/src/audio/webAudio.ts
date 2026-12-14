@@ -1,6 +1,8 @@
 import { Platform } from "react-native";
 import { Asset } from "expo-asset";
 
+import type { Tone } from "@/src/audio/dsp";
+
 /**
  * Web only: sample-accurate playback with the Web Audio API. HTML <audio> elements (what expo-audio uses on the
  * web) start with a variable delay and their seeks are asynchronous, so notes and metronome drift apart. Here every
@@ -101,6 +103,7 @@ export function playWebBuffer(
   rate = 1,
   mono = false,
   group?: Set<{ src: AudioBufferSourceNode; gain: GainNode }>, // collects the voices (to stop just them later)
+  opts?: { lenMs?: number; tone?: Tone }, // cut after lenMs (a short fade); filtered (the groove's guitar colour)
 ): boolean {
   const c = webCtx();
   const buf = buffers.get(mod);
@@ -111,8 +114,28 @@ export function playWebBuffer(
   src.playbackRate.setValueAtTime(rate, t);
   const gain = c.createGain();
   gain.gain.setValueAtTime(volume, t);
-  src.connect(gain).connect(c.destination);
+  let node: AudioNode = src;
+  const t2 = opts?.tone;
+  const filter = (type: BiquadFilterType, f: number, q: number, g = 0) => {
+    const b = c.createBiquadFilter();
+    b.type = type;
+    b.frequency.value = f;
+    b.Q.value = q;
+    b.gain.value = g;
+    node.connect(b);
+    node = b;
+  };
+  if (t2?.hp) filter("highpass", t2.hp, 0.6);
+  (t2?.peaks ?? []).forEach(([f, g, q]) => filter("peaking", f, q ?? 1, g));
+  if (t2?.lp) filter("lowpass", t2.lp, 0.6);
+  node.connect(gain).connect(c.destination);
   src.start(t, onsets.get(mod) ?? 0);
+  if (opts?.lenMs !== undefined) {
+    const end = t + opts.lenMs / 1000;
+    gain.gain.setValueAtTime(volume, end);
+    gain.gain.setTargetAtTime(0.0001, end, 0.02);
+    src.stop(end + 0.15);
+  }
   const voice = { src, gain };
   live.add(voice);
   group?.add(voice);

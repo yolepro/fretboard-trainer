@@ -177,11 +177,18 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
     const beat = 60000 / tempo;
     const barMs = 4 * beat;
     const plan = rhythmPlan(n, rhythmEff, bars, true);
+    let startAt = 0;
+    const startOf = chords.slice(from).map((_, k) => {
+      const s = startAt;
+      startAt += plan[from + k].beats;
+      return s;
+    });
     const part = chords.slice(from).map((c, k) => ({
       root: c.root,
       tones: [pcOf(c.third - c.root), c.quality === "ø" ? 6 : 7, pcOf(c.seventh - c.root)],
       beats: plan[from + k].beats,
-      hits: backing === "rock" ? grooveHits("rock", plan[from + k].beats, tempo) : swingHits(plan[from + k].hits, tempo),
+      // Jazz: the shells' own rhythm (Réglages), swung; the other grooves: their pattern's.
+      hits: backing === "jazz" ? swingHits(plan[from + k].hits, tempo) : grooveHits(backing === "none" ? "jazz" : backing, plan[from + k].beats, tempo, startOf[k]),
       comp: groove.guitar ? shells[from + k].notes.map((x) => x.midi).sort((a, b) => a - b) : null,
     }));
     const startsBeat: number[] = [];
@@ -194,7 +201,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
     await new Promise((r) => setTimeout(r, 30));
     if (my !== token.current) return;
     // The count-in (Réglages › Exercices), mixed into the sound: first pass only — the loop then starts on the chords.
-    const r = renderSwing({ style: backing === "rock" ? "rock" : "swing", chords: part, tempo, metronome, volume: settings.volume, countIn: first ? settings.countIn : 0 });
+    const r = renderSwing({ style: backing === "none" ? "jazz" : backing, chords: part, tempo, metronome, volume: settings.volume, countIn: first ? settings.countIn : 0 });
     const pre = r.countInMs;
     // The count-in heard once, then the passes chained with no gap (playPads' intro); the live guitar (web): each pass restarted.
     const nativeLoop = loop && from === 0 && (r.guitarMixed || !groove.guitar);
@@ -214,9 +221,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
     pad.current = p;
     if (!r.guitarMixed && groove.guitar) {
       // Web: the guitar live, on the same grid (each pass is restarted by the backing's end).
-      const seq: { midi: number; at: number }[] = [];
-      part.forEach((c, k) => c.hits.forEach(([a]) => (c.comp ?? []).forEach((m, s) => seq.push({ midi: m, at: pre + (startsBeat[k] + a) * beat + s * STRUM_MS }))));
-      playChordNotes(seq, settings.volume * 0.85);
+      playChordNotes(r.live, settings.volume * 0.85);
     }
     if (poll.current) clearInterval(poll.current);
     poll.current = setInterval(() => {

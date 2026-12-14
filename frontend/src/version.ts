@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.126.0 — Rythmiques (FS-77, lot 2) : Bossa nova (cross-stick en clave, shaker, contrebasse fondamentale / quinte, guitare « batida ») et Funk (charley et caisse claire en paradiddle avec notes fantômes, basse slap, guitare « chicken scratch », grosse crash) dans le choix de la rythmique ; nouvelle basse par synthèse modale pour tous les grooves (contrebasse en Jazz et Bossa, électrique en Rock, slap en Funk) ; jeu humain (micro-décalages, nuances, coups doux plus sourds, chaque instrument avec sa mise en place) ; timbre de guitare propre à chaque groove (web compris)
 // 1.125.0 — Rythmiques (FS-77, lot 1) : Rock et Jazz lus depuis des motifs (une grille par instrument et par mesure, src/audio/patterns.ts) au lieu d’être écrits en dur — même son ; swing selon le tempo (le « da » en triolet jusqu’à 140, plus droit au-delà : 0,60 à 220) pour la batterie et la guitare (Rythmique Jazz, Shell voicings, Modes) ; web : les notes de guitare démarrent sur le temps (les ~50 ms de silence en tête des enregistrements sont sautés)
 // 1.124.2 — Impro en paysage, « Tout le manche » : les notes de la corde de Si sont de nouveau affichées (le tri des doublons Sol / Si, prévu pour une seule position, les retirait presque toutes sur le manche entier)
 // 1.124.1 — Manche : les cases se resserrent moins en montant (la case 22 est 1,2 fois plus étroite que la case 1, au lieu de 1,7) : les cases aiguës sont plus larges, leurs notes moins réduites
@@ -309,4 +310,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.125.0";
+export const APP_VERSION = "1.126.0";

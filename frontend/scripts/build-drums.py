@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds src/audio/drums.ts: the drum kits (rock and jazz) as raw PCM (22 050 Hz, mono, 16-bit, base64), for iOS, Android and the web.
+"""Builds src/audio/drums.ts: the drum kits (rock, jazz, bossa, funk) as raw PCM (22 050 Hz, mono, 16-bit, base64), for iOS, Android and the web.
 The sounds (assets/sounds/drums/*.wav) are hits of the DRS Kit by DrumGizmo (CC BY 4.0,
 https://github.com/sfzinstruments/DrumGizmo.DRSKit), each a mono mix of its close mic, the overheads and the room.
 Run from frontend/: python3 scripts/build-drums.py   (needs ffmpeg)."""
@@ -7,7 +7,8 @@ import base64, os, subprocess
 
 RATE = 22050
 NAMES = ["kick_a", "kick_b", "snare_a", "snare_b", "snare_ghost", "hat_a", "hat_b", "hat_open", "crash",
-         "ride_a", "ride_b", "ride_skip", "hat_foot", "kick_feather", "kick_bomb", "comp_a", "comp_b"]  # rock, then jazz (each jazz hit at full scale)
+         "ride_a", "ride_b", "ride_skip", "hat_foot", "kick_feather", "kick_bomb", "comp_a", "comp_b",
+         "xstick", "shaker_a", "shaker_b", "shaker_c", "crash_big"]  # rock, jazz (each jazz hit at full scale), then bossa / funk (scripts/make-drum-extras.py)
 
 def pcm(path):
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-ac", "1", "-ar", str(RATE), "-f", "s16le", "-"], capture_output=True, check=True).stdout

@@ -132,7 +132,7 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
       return;
     }
     const jazz = CADENCES.find((grp) => grp.items.some((c) => c.id === cadId))?.id === "jazz";
-    setGroove((v) => (v.style === "none" ? v : { ...v, style: jazz ? "jazz" : "rock" }));
+    setGroove((v) => (v.style === "rock" || v.style === "jazz" ? { ...v, style: jazz ? "jazz" : "rock" } : v)); // Bossa, Funk (or none): kept
   }, [cadId]);
 
   /** One bar per chord (4 beats), played as set in Réglages › Accords : façon de jouer. */

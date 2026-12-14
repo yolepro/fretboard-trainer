@@ -12,12 +12,12 @@ import { NeckArrows } from "@/src/components/NeckArrows";
 import { Pill } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
 import { ExerciseFrame, InfoNote, useInfoShown } from "@/src/components/ExerciseFrame";
-import { playChordNotes, playNote, stopChordNotes } from "@/src/audio/sampler";
+import { playChordNotes, playNote, stopChordNotes, type ChordNote } from "@/src/audio/sampler";
 import { mixNoteInto, pcmRate } from "@/src/audio/render";
 import { positionLadder } from "@/src/music/exercises";
 import { RATE as PAD_RATE, playPads, synthPads, type PadPlayback } from "@/src/audio/pad";
 import { addMetronome, renderSwing, withCountIn } from "@/src/audio/backing";
-import { grooveHits, tonesOf } from "@/src/audio/groove";
+import { grooveHits, tonesOf, type GrooveStyle } from "@/src/audio/groove";
 import { grooveLabel } from "@/src/components/GroovePicker";
 import { mixLevels } from "@/src/audio/mix";
 import { resumeWebAudio } from "@/src/audio/webAudio";
@@ -274,7 +274,8 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     await new Promise((r) => setTimeout(r, 30)); // let the screen show « Préparation… »
     if (my !== token.current) return;
     const samplesRate = pcmRate(); // iOS / Android: the guitar is mixed into the same sound
-    const live: { midi: number; at: number }[] = []; // web: the guitar played live, on the same clock
+    const live: ChordNote[] = []; // web: the guitar played live, on the same clock
+    const partStart = (k: number) => partBars.slice(0, k).reduce((t, b) => t + b * 4, 0); // the beat where mode k starts
     let mix: Float32Array;
     let rate: number | undefined;
     if (groove.style !== "none") {
@@ -289,15 +290,15 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
           tones: tonesOf(pcOf(r), m.tones.map((t) => pcOf(r + t))),
           second: formulaOf(m.id).intervals.find((x) => x.num === 2)?.semi ?? 2, // the walking bass's 2nd: ♭2 in phrygian, locrian
           beats,
-          hits: grooveHits(groove.style as "rock" | "jazz", beats, tempo),
+          hits: grooveHits(groove.style as GrooveStyle, beats, tempo, partStart(k)),
           comp: groove.guitar ? m.tones.slice(0, 4).map((t) => chordRoot + t).sort((a, b) => a - b) : null,
         };
       });
-      const r = renderSwing({ style: groove.style === "rock" ? "rock" : "swing", chords, tempo, metronome, volume: settings.volume, countIn: countBars });
+      const r = renderSwing({ style: groove.style as GrooveStyle, chords, tempo, metronome, volume: settings.volume, countIn: countBars });
       mix = r.mix;
       rate = r.rate;
       preMs = r.countInMs;
-      if (!r.guitarMixed) chords.forEach((c, k) => c.comp && c.hits.forEach(([a]) => c.comp!.forEach((m, s) => live.push({ midi: m, at: preMs + starts[k] + a * beat + s * 18 }))));
+      if (!r.guitarMixed) live.push(...r.live);
       const lineGain = 0.55 * settings.volume * mixLevels.guitar; // the line over the comping
       if (samplesRate) notes.forEach(([m, t, d]) => mixNoteInto(mix, m, Math.round(((preMs + t) * samplesRate) / 1000), lineGain, Math.round((d * samplesRate) / 1000)));
     } else {
