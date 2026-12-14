@@ -289,7 +289,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
           tones: tonesOf(pcOf(r), m.tones.map((t) => pcOf(r + t))),
           second: formulaOf(m.id).intervals.find((x) => x.num === 2)?.semi ?? 2, // the walking bass's 2nd: ♭2 in phrygian, locrian
           beats,
-          hits: grooveHits(groove.style as "rock" | "jazz", beats),
+          hits: grooveHits(groove.style as "rock" | "jazz", beats, tempo),
           comp: groove.guitar ? m.tones.slice(0, 4).map((t) => chordRoot + t).sort((a, b) => a - b) : null,
         };
       });

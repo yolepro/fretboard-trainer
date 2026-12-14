@@ -19,6 +19,7 @@ import { guideChords, guideProgById, moveTag, movesOf, type GuideChord } from "@
 import { BASSES, RHYTHMS, progressionShells, rhythmPlan, twelveKeys, type Bass, type ShellRhythm } from "@/src/music/shells";
 import { renderSwing } from "@/src/audio/backing";
 import { grooveHits } from "@/src/audio/groove";
+import { swingHits } from "@/src/audio/patterns";
 import { grooveLabel } from "@/src/components/GroovePicker";
 import { playPads, type PadPlayback } from "@/src/audio/pad";
 import { cellKey, pcOf, type BoxWindow, type DegreeKey } from "@/src/music/theory";
@@ -180,7 +181,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
       root: c.root,
       tones: [pcOf(c.third - c.root), c.quality === "ø" ? 6 : 7, pcOf(c.seventh - c.root)],
       beats: plan[from + k].beats,
-      hits: backing === "rock" ? grooveHits("rock", plan[from + k].beats) : plan[from + k].hits,
+      hits: backing === "rock" ? grooveHits("rock", plan[from + k].beats, tempo) : swingHits(plan[from + k].hits, tempo),
       comp: groove.guitar ? shells[from + k].notes.map((x) => x.midi).sort((a, b) => a - b) : null,
     }));
     const startsBeat: number[] = [];

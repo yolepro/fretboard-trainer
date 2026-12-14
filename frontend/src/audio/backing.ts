@@ -1,20 +1,21 @@
 /**
- * A swing backing track (S’exercer › Shell voicings): a walking bass, the ride cymbal (« ding, ding-da ding »), the
- * hi-hat on 2 and 4 — synthesized — and, on iOS / Android, the guitar comping (the samples) and the metronome, all
- * mixed AHEAD into one sound: the rhythm cannot drift. On the web the guitar is played live (no samples to mix).
- * Swing: the off-beat eighth falls on the last third of the beat.
+ * The backing track of a groove (Rock, Jazz): the bass, the drums — read from the groove's pattern (patterns.ts, FS-77)
+ * — and, on iOS / Android, the guitar comping (the samples) and the metronome, all mixed AHEAD into one sound: the
+ * rhythm cannot drift. On the web the guitar is played live (no samples to mix).
+ * Swing: the off-beat eighth falls where swingRatio() puts it at this tempo (a triplet up to 140 bpm).
  */
 import { mixClick } from "@/src/audio/click";
 import { decodeInt16, mixNoteInto, pcmRate } from "@/src/audio/render";
 import type { DrumName } from "@/src/audio/drums";
 import { mixLevels } from "@/src/audio/mix";
+import { LANES, PATTERNS, barOf, hitsOf, type Lane } from "@/src/audio/patterns";
 
 export type SwingChord = {
   root: number; // pc
   tones: number[]; // semitones above the root: 3rd, 5th, 7th (the walking bass)
   second?: number; // the scale's 2nd, in semitones (1 in phrygian / locrian); 2 when left out
   beats: number; // how long the chord lasts (the whole progression: whole bars of 4)
-  hits: [number, number][]; // the guitar attacks: [start, length] in beats from the chord's start
+  hits: [number, number][]; // the guitar attacks: [start, length] in beats from the chord's start (already swung: swingHits)
   comp: number[] | null; // the guitar chord (midis, low to high), or null
 };
 export type SwingSpec = {
@@ -28,8 +29,6 @@ export type SwingSpec = {
 };
 
 const WEB_RATE = 22050;
-const DRUM_GAIN = 0.6; // the recorded kit, against the bass and the guitar
-const SWING = 2 / 3;
 const STRUM_MS = 18;
 
 /**
@@ -230,43 +229,18 @@ export function renderSwing(spec: SwingSpec): { mix: Float32Array; rate: number;
   const click = (accent: boolean, pos: number) => mixClick(mix, rate, pos, accent, spec.volume);
   // The count-in: one click per beat, the 1 accented.
   for (let b = 0; b < Math.round(countInMs / beatMs); b++) click(b % 4 === 0, len(b * beatMs));
-  // The drums (and the metronome), bar after bar.
+  // The drums (and the metronome), bar after bar: each lane of the pattern's bar, hit by hit.
+  const pat = PATTERNS[rock ? "rock" : "jazz"];
   for (let k = 0; k < totalBars; k++) {
     const tb = k * barMs;
-    if (rock) {
-      // A real kit (drumSound). Kick on 1, 3 and the « and » of 3 (and of 2 every other bar); snare on 2 and 4, a ghost
-      // note before the next 1; closed hi-hat on every eighth, opened on the last one every other bar; a crash every
-      // 4 bars; a short snare fill at the end of a loop of 4 bars or more. Two hits of each drum take turns, so the
-      // same sound is never repeated like a machine.
-      const d = (name: DrumName, b: number, gain: number) => add(mix, drumSound(rate, name), at(tb + b * beatMs), gain * DRUM_GAIN * v, Infinity, rate, at(0));
-      const odd = k % 2 === 1;
-      const fill = totalBars >= 4 && k === totalBars - 1;
-      [0, 2, 2.5].forEach((b, j) => d(j % 2 ? "kick_b" : "kick_a", b, 1));
-      if (odd) d("kick_b", 1.5, 0.75);
-      d(k % 2 ? "snare_b" : "snare_a", 1, 1);
-      if (fill) [3, 3.25, 3.5, 3.75].forEach((b, j) => d(j % 2 ? "snare_b" : "snare_a", b, 0.55 + 0.15 * j));
-      else {
-        d(k % 2 ? "snare_a" : "snare_b", 3, 1);
-        d("snare_ghost", 3.75, 0.9);
-      }
-      for (let e = 0; e < (fill ? 6 : 8); e++) {
-        if (odd && e === 7) d("hat_open", 3.5, 0.9);
-        else d(e % 2 ? "hat_b" : "hat_a", e * 0.5, 1);
-      }
-      if (k % 4 === 0) d("crash", 0, k === 0 ? 0.8 : 0.6);
-      if (spec.metronome) for (let b = 0; b < 4; b++) click(b === 0, at(tb + b * beatMs));
-      continue;
-    }
-    // Swing, the same recorded kit (sticks). Ride: ding (1), ding-da (2, and), ding (3), ding-da (4, and) — short and
-    // soft, the 2 and 4 a little stronger, the « da » softer; hi-hat (foot) on 2 and 4; the kick feathered on every beat;
-    // a few soft snare hits answering the ride (comping, a figure over 4 bars); a kick on the « and » of 4 at the end
-    // of a loop of 4 bars or more, to set up the 1.
-    const j = (name: DrumName, b: number, gain: number) => add(mix, drumSound(rate, name), at(tb + b * beatMs), gain * v, Infinity, rate, at(0));
-    [0, 1, 1 + SWING, 2, 3, 3 + SWING].forEach((b, i) => (b % 1 ? j("ride_skip", b, 0.11) : j((k + i) % 2 ? "ride_b" : "ride_a", b, b === 1 || b === 3 ? 0.27 : 0.22)));
-    [1, 3].forEach((b) => j("hat_foot", b, 0.18));
-    for (let b = 0; b < 4; b++) j("kick_feather", b, 0.09);
-    [[2 + SWING], [1 + SWING, 3 + SWING], [], [SWING, 2]][k % 4].forEach((b) => j(k % 2 ? "comp_b" : "comp_a", b, 0.18));
-    if (totalBars >= 4 && k === totalBars - 1) j("kick_bomb", 3 + SWING, 0.3);
+    const bar = barOf(pat, k, totalBars);
+    (Object.keys(bar) as Lane[]).forEach((lane) => {
+      if (lane === "guitar") return;
+      const L = LANES[lane];
+      hitsOf(pat, bar[lane], spec.tempo).forEach((h) =>
+        add(mix, drumSound(rate, L.sound(h.level, k, h.i)), at(tb + h.beat * beatMs), L.gain[h.level] * pat.drumGain * v, Infinity, rate, at(0)),
+      );
+    });
     if (spec.metronome) for (let b = 0; b < 4; b++) click(b === 0, at(tb + b * beatMs));
   }
   let beat = 0;
@@ -280,7 +254,7 @@ export function renderSwing(spec: SwingSpec): { mix: Float32Array; rate: number;
       walkOf(c, spec.chords[(ci + 1) % spec.chords.length].root, ci).forEach((m, b) => add(mix, bassSound(rate, m), at(t0 + b * beatMs), 0.3 * vb, len(beatMs * 0.92), rate));
     // The guitar (samples only): strummed low to high, each attack cut after its length.
     if (c.comp && samplesRate)
-      c.hits.forEach(([a, hitLen]) => c.comp!.forEach((m, s) => mixNoteInto(mix, m, at(t0 + a * beatMs + s * STRUM_MS), (rock ? 0.32 : 0.55) * vg, len(hitLen * beatMs))));
+      c.hits.forEach(([a, hitLen]) => c.comp!.forEach((m, s) => mixNoteInto(mix, m, at(t0 + a * beatMs + s * STRUM_MS), pat.guitarGain * vg, len(hitLen * beatMs))));
     beat += c.beats;
   });
   return { mix, rate, barMs, guitarMixed: !!samplesRate, countInMs };

@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { renderSwing } from "@/src/audio/backing";
+import { PATTERNS, guitarHits, swingHits } from "@/src/audio/patterns";
 import { playPads, type PadPlayback } from "@/src/audio/pad";
 import { playChordNotes, stopChordNotes } from "@/src/audio/sampler";
 import { resumeWebAudio } from "@/src/audio/webAudio";
@@ -20,15 +21,12 @@ export const GROOVES: { id: GrooveChoice; name: string; hint: string }[] = [
   { id: "none", name: "Sans rythmique", hint: "Les accords seuls, comme avant." },
 ];
 
-/** The guitar's attacks in a chord of `beats` beats: [start, length] in beats. */
-export function grooveHits(style: GrooveStyle, beats: number): [number, number][] {
-  const bar: [number, number][] =
-    style === "rock"
-      ? [[0, 0.9], [1, 0.45], [1.5, 0.9], [2.5, 0.45], [3, 0.9]]
-      : [[0, 1.5], [1 + 2 / 3, 2.1]]; // Charleston, swung
-  const out: [number, number][] = [];
-  for (let b = 0; b < beats; b += 4) bar.forEach(([a, l]) => b + a < beats && out.push([b + a, Math.min(l, beats - b - a)]));
-  return out;
+/**
+ * The guitar's attacks in a chord of `beats` beats: [start, length] in beats — the groove's pattern (patterns.ts): Rock
+ * « 1, 2, 2-and, 3-and, 4 », Jazz the Charleston, its « and » swung as the tempo wants it.
+ */
+export function grooveHits(style: GrooveStyle, beats: number, tempo = 120): [number, number][] {
+  return guitarHits(PATTERNS[style], beats, tempo);
 }
 
 /** 3rd, 5th and 7th of a chord from its pitch classes (for the walking bass): the closest to each. */
@@ -91,7 +89,7 @@ export function useGroove() {
     resumeWebAudio();
     setActive(true);
     const beat = 60000 / o.tempo;
-    const part = chords.slice(from).map((c) => ({ ...c, hits: c.hits ?? grooveHits(o.style, c.beats), comp: o.guitar ? c.comp.slice().sort((a, b) => a - b) : null }));
+    const part = chords.slice(from).map((c) => ({ ...c, hits: c.hits ? (o.style === "jazz" ? swingHits(c.hits, o.tempo) : c.hits) : grooveHits(o.style, c.beats, o.tempo), comp: o.guitar ? c.comp.slice().sort((a, b) => a - b) : null }));
     const starts: number[] = [];
     let total = 0;
     part.forEach((c) => {

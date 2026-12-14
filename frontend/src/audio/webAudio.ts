@@ -37,6 +37,22 @@ export function resumeWebAudio() {
 }
 
 const buffers = new Map<number, AudioBuffer>();
+/**
+ * Where each sound really starts (seconds): the guitar recordings open on ~50 ms of silence (and an mp3 adds its own
+ * padding), so a note started on the beat was heard late. Playback starts at the first sample above 2 % of the peak,
+ * minus 1 ms — the iOS / Android mixes already cut it (scripts/build-pcm.py).
+ */
+const onsets = new Map<number, number>();
+function onsetOf(buf: AudioBuffer): number {
+  const d = buf.getChannelData(0);
+  let peak = 0;
+  for (let i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i]));
+  if (!peak) return 0;
+  const lim = 0.02 * peak;
+  const max = Math.min(d.length, Math.round(0.25 * buf.sampleRate)); // never more than 250 ms
+  for (let i = 0; i < max; i++) if (Math.abs(d[i]) > lim) return Math.max(0, i / buf.sampleRate - 0.001);
+  return 0;
+}
 const loading = new Map<number, Promise<AudioBuffer | null>>();
 
 /** Decodes a bundled sound (by its require() module id) once; later calls reuse the buffer. */
@@ -53,6 +69,7 @@ export function loadWebBuffer(mod: number): Promise<AudioBuffer | null> {
         const data = await (await fetch(uri)).arrayBuffer();
         const buf = await c.decodeAudioData(data);
         buffers.set(mod, buf);
+        onsets.set(mod, onsetOf(buf));
         return buf;
       } catch {
         return null;
@@ -95,7 +112,7 @@ export function playWebBuffer(
   const gain = c.createGain();
   gain.gain.setValueAtTime(volume, t);
   src.connect(gain).connect(c.destination);
-  src.start(t);
+  src.start(t, onsets.get(mod) ?? 0);
   const voice = { src, gain };
   live.add(voice);
   group?.add(voice);
