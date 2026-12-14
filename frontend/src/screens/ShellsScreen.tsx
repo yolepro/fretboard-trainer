@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { usePause } from "@/src/components/usePause";
 import { TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
 import { clampTempo, useSharedGroove, useSharedLoop, useSharedMetronome, useSharedTempo } from "@/src/playPrefs";
 import { useLandRowH } from "@/src/components/landEdges";
@@ -57,6 +58,8 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
   const setShow = (v: "degree" | "note") => update({ labelMode: v });
   const [sheet, setSheet] = useState<"prog" | "settings" | null>(null);
   const [at, setAt] = useState(0);
+  // Pause (1.131): stopped on a chord, Play goes on from it at once; Stop: back to the first chord.
+  const pz = usePause(() => stop(), () => setAt(0));
   const [playing, setPlaying] = useState(false);
   useKeepAwakeWhile(playing);
   const [loop, setLoop] = useSharedLoop(); // 1.121: shared
@@ -164,9 +167,15 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
     },
     [],
   );
-  useEffect(stop, [keyPc, progId, startBass, rhythm, bars, tempo, groove]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (backing !== "none") stop(); // the metronome is mixed into the backing: changing it restarts
+    stop();
+    pz.clear();
+  }, [keyPc, progId, startBass, rhythm, bars, tempo, groove]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (backing !== "none") {
+      stop(); // the metronome is mixed into the backing: changing it restarts
+      pz.clear();
+    }
   }, [metronome]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => setAt(0), [progId, doubled]);
 
@@ -210,7 +219,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
     const durationMs = Math.ceil(total / 4) * barMs;
     const p = await playPads(r.mix, nativeLoop, () => {
       if (my !== token.current) return;
-      if (!loopRef.current) return stop();
+      if (!loopRef.current) return pz.stopAll(); // the end: the next Play starts from the first chord
       runSwing(0, false);
     }, r.rate, nativeLoop ? pre : 0);
     if (my !== token.current) {
@@ -264,18 +273,21 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
       } else timers.current.push(setTimeout(() => metroRef.current && playClick(k % 4, settings.volume), k * beat));
     }
     starts.forEach((s, k) => timers.current.push(setTimeout(() => setAt(from + k), s)));
-    timers.current.push(setTimeout(() => (loopRef.current ? run(0) : setPlaying(false)), t));
+    timers.current.push(setTimeout(() => (loopRef.current ? run(0) : pz.stopAll()), t));
   };
   const play = () => {
-    if (playing) return stop();
+    if (playing) return pz.pause(); // the chord stays: Play goes on from it
+    const resume = pz.resume(); // resumed: no count-in
     resumeWebAudio();
     initAudio();
     setPlaying(true);
-    if (backing !== "none") runSwing(i0);
+    if (backing !== "none") runSwing(i0, !resume);
+    else if (resume) run(i0);
     else startCountIn(settings.countIn, tempo, settings.volume, setCount, () => run(i0), timers.current);
   };
   const pick = (i: number) => {
     stop();
+    pz.clear();
     setAt(i);
     resumeWebAudio();
     initAudio();
@@ -427,6 +439,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
         grooveOnly: FOUR_FOUR,
         noneName: "Guitare seule",
         playing,
+        pause: { paused: pz.paused, onStop: pz.stopAll },
         onPlay: play,
         testID: "shells-ex",
       }}

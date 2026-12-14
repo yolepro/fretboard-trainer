@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { usePause } from "@/src/components/usePause";
 import { TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
 import { clampTempo, useSharedGroove, useSharedLoop, useSharedMetronome, useSharedTempo } from "@/src/playPrefs";
 import { useLandRowH } from "@/src/components/landEdges";
@@ -67,6 +68,11 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
   const [sheet, setSheet] = useState<"prog" | "settings" | null>(null);
   const [at, setAt] = useState(0);
   const [bar, setBar] = useState(0);
+  // Pause (1.131): stopped on a chord, Play goes on from it at once; Stop: back to the first chord.
+  const pz = usePause(() => stop(), () => {
+    setAt(0);
+    setBar(0);
+  });
   const [playing, setPlaying] = useState(false);
   useKeepAwakeWhile(playing); // FS-52
   const [loop, setLoop] = useSharedLoop(); // 1.121: shared
@@ -179,7 +185,10 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
     },
     [],
   );
-  useEffect(stop, [keyPc, progId, bars, tempo, pIdx, groove, metronome]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    stop();
+    pz.clear();
+  }, [keyPc, progId, bars, tempo, pIdx, groove, metronome]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     setAt(0);
     setBar(0);
@@ -209,7 +218,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
     };
     const onEnd = () => {
       if (my !== token.current) return;
-      if (!loop) return stop();
+      if (!loop) return pz.stopAll(); // the end: the next Play starts from the first chord
       startRun(0, false);
     };
     setPreparing(true);
@@ -237,9 +246,11 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
 
   };
   const play = () => {
-    if (playing) return stop();
+    if (playing) return pz.pause(); // the chord stays: Play goes on from it
+    const resume = pz.resume();
     resumeWebAudio();
     setPlaying(true);
+    const from = Math.min(at, n - 1);
     if (groove.style !== "none") {
       const steps = chords.length % 2 ? [...chords.keys(), chords.length - 1] : [...chords.keys()];
       g.start(
@@ -247,18 +258,19 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
           const c = chords[i];
           return { root: c.root, tones: [pcOf(c.third - c.root), c.quality === "ø" ? 6 : 7, pcOf(c.seventh - c.root)], beats: bars * 4, comp: pairs[i].map((x) => x.midi) };
         }),
-        0,
-        { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume, metronome, countIn: settings.countIn },
+        from,
+        { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume, metronome, countIn: resume ? 0 : settings.countIn },
         (k) => setAt(steps[k]),
         () => setPlaying(false),
         setCount,
       );
       return;
     }
-    startRun(Math.min(at, n - 1));
+    startRun(from, !resume);
   };
   const pick = (i: number) => {
     stop();
+    pz.clear();
     setAt(i);
     setBar(0);
   };
@@ -416,6 +428,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
         onGroove: setGroove,
         noneName: "Nappe",
         playing,
+        pause: { paused: pz.paused, onStop: pz.stopAll },
         onPlay: play,
         testID: "guides",
       }}

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { usePause } from "@/src/components/usePause";
 import { TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
 import { clampTempo, useSharedGroove, useSharedLoop, useSharedMetronome, useSharedTempo } from "@/src/playPrefs";
 import { useLandRowH } from "@/src/components/landEdges";
@@ -62,6 +63,8 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
   const [cadId, setCadId] = usePref("progressions", "cadence", "pop4");
   const [style, setStyle] = usePref<ChordStyle>("progressions", "style", "simple", oneOf<ChordStyle>(["simple", "triads", "four"]));
   const [idx, setIdx] = useState(0);
+  // Pause (1.131): stopped on a chord, Play goes on from it at once; Stop: back to the first chord.
+  const pz = usePause(() => stop(), () => setIdx(0));
   const [tempoPref, setTempo] = useSharedTempo(); // 1.121: shared
   const tempo = clampTempo(tempoPref, TEMPO_MIN, TEMPO_MAX);
   const [loop, setLoop] = useSharedLoop(); // 1.121: shared
@@ -122,7 +125,10 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
     setPlaying(false);
     setCount(null);
   };
-  useEffect(stop, [cadId, keyPc, style, settings.chordStyle, groove, tempo, metronome]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    stop();
+    pz.clear();
+  }, [cadId, keyPc, style, settings.chordStyle, groove, tempo, metronome]); // eslint-disable-line react-hooks/exhaustive-deps
   // Choosing another progression picks its groove (Jazz for the jazz ones, Rock for the others) — not when the screen
   // opens: the groove of the last visit, or Jazz (Réglages), stays.
   const cadMounted = useRef(false);
@@ -137,16 +143,18 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
 
   /** One bar per chord (4 beats), played as set in Réglages › Accords : façon de jouer. */
   const play = () => {
-    if (playing) return stop();
+    if (playing) return pz.pause(); // the chord stays: Play goes on from it
+    const resume = pz.resume(); // resumed: no count-in
     resumeWebAudio();
     initAudio();
+    const from = Math.min(idx, chords.length - 1);
     if (groove.style !== "none") {
       // The groove: 1 bar per chord, bass and drums (and the guitar), looped.
       setPlaying(true);
       g.start(
         chords.map((ch, i) => ({ root: ch.root, tones: tonesOf(ch.root, ch.pcs), beats: 4, comp: voicings[i].notes.map((n) => TUNING[n.string] + n.fret) })),
-        0,
-        { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume, metronome, countIn: settings.countIn },
+        from,
+        { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume, metronome, countIn: resume ? 0 : settings.countIn },
         setIdx,
         () => setPlaying(false),
         setCount,
@@ -154,20 +162,21 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
       return;
     }
     const beat = 60000 / tempo;
-    const seq: { midi: number; at: number }[] = [];
-    // Each chord once, as set in Réglages › Accords : façon de jouer (arpeggio, strum, or both), at the tempo.
-    const starts: number[] = [];
-    let total = 0;
-    voicings.forEach((vo) => {
-      const midis = vo.notes.map((n) => TUNING[n.string] + n.fret);
-      const one = chordOnce(midis, settings.chordStyle, total, beat);
-      starts.push(total);
-      seq.push(...one.hits);
-      total = one.next;
-    });
-    const bars = Math.ceil(total / (4 * beat) - 1e-6);
-    const passMs = Math.max(total, bars * 4 * beat); // whole bars: the metronome and the loop stay on the beat
-    const run = () => {
+    // From chord `start` to the end (a pause goes on from its chord; the loop then starts again from the first one).
+    const run = (start: number) => {
+      const seq: { midi: number; at: number }[] = [];
+      // Each chord once, as set in Réglages › Accords : façon de jouer (arpeggio, strum, or both), at the tempo.
+      const starts: number[] = [];
+      let total = 0;
+      voicings.slice(start).forEach((vo) => {
+        const midis = vo.notes.map((n) => TUNING[n.string] + n.fret);
+        const one = chordOnce(midis, settings.chordStyle, total, beat);
+        starts.push(total);
+        seq.push(...one.hits);
+        total = one.next;
+      });
+      const bars = Math.ceil(total / (4 * beat) - 1e-6);
+      const passMs = Math.max(total, bars * 4 * beat); // whole bars: the metronome and the loop stay on the beat
       playChordNotes(seq, settings.volume * 0.85);
       // The metronome (E2): every beat, the 1 accented — on the audio clock on the web, as the chord notes.
       const t0 = Date.now() + 30;
@@ -176,11 +185,12 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
           if (metroRef.current) playClick(k % 4, settings.volume, t0 + k * beat);
         } else timers.current.push(setTimeout(() => metroRef.current && playClick(k % 4, settings.volume), k * beat));
       }
-      starts.forEach((t, i) => timers.current.push(setTimeout(() => setIdx(i), t)));
-      timers.current.push(setTimeout(() => (loopRef.current ? run() : setPlaying(false)), metroRef.current ? passMs : total));
+      starts.forEach((t, i) => timers.current.push(setTimeout(() => setIdx(start + i), t)));
+      timers.current.push(setTimeout(() => (loopRef.current ? run(0) : pz.stopAll()), metroRef.current ? passMs : total));
     };
     setPlaying(true);
-    startCountIn(settings.countIn, tempo, settings.volume, setCount, run, timers.current);
+    if (resume) run(from);
+    else startCountIn(settings.countIn, tempo, settings.volume, setCount, () => run(from), timers.current);
   };
   const loopRef = useRef(loop);
   loopRef.current = loop;
@@ -345,6 +355,7 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
         groove,
         onGroove: setGroove,
         playing,
+        pause: { paused: pz.paused, onStop: pz.stopAll },
         onPlay: play,
         testID: "cadence",
       }}

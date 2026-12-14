@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.131.0 — Pause partout où une suite d’accords est jouée : Notes guides, Shell voicings, Cadences et progressions, Les degrés de la gamme (en plus d’Impro et des Modes). Lecture → Pause (l’accord reste), Reprendre repart de cet accord sans décompte, Stop revient au début. Logique commune : usePause
 // 1.130.0 — Les modes : Pause comme en Impro (Lecture → Pause, le mode reste à l’écran ; Reprendre repart du début de ce mode sans décompte ; Stop revient au premier mode). Sans boucle, la fin de la suite revient au premier mode
 // 1.129.0 — Les modes : plus de section « Accompagnement » dans les réglages (doublon de la rythmique du panneau tempo, et sans effet hors « Nappe ») ; la Nappe joue toujours accords + basse
 // 1.128.0 — Rythmiques (FS-77, lot 3) : Valse (jazz, 3/4 — chaque mesure de la progression devient une mesure à 3 temps ; métronome, décompte et boucle à 3 temps) et Ballade (12/8 : charley en croches ternaires, guitare en arpèges, basse ronde) ; Rock et Funk retrouvent la basse d’avant (la contrebasse modale reste en Jazz, Bossa, Valse, Ballade) ; panneau du tempo : la rythmique en tuiles (nom + style · mesure) et « + guitare » en interrupteur ; Shell voicings et Modes (mesures de 4) ne proposent que les rythmiques en 4/4
@@ -314,4 +315,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.130.0";
+export const APP_VERSION = "1.131.0";

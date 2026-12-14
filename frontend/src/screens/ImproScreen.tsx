@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { usePause } from "@/src/components/usePause";
 import { TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
 import { clampTempo, useSharedGroove, useSharedLoop, useSharedMetronome, useSharedTempo } from "@/src/playPrefs";
 import { useLandRowH } from "@/src/components/landEdges";
@@ -73,7 +74,8 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   const [left, setLeft] = useState(99); // the beats left in the chord heard (this one included)
   const [playing, setPlaying] = useState(false);
   // Pause: stopped on a chord, Play goes on from the start of that chord at once (no count-in); Stop: back to the start.
-  const [paused, setPaused] = useState(false);
+  const pz = usePause(() => stop(), () => setAt(0)); // shared with the other playback screens
+  const paused = pz.paused;
   const [passage, setPassage] = useState(true); // paused: the next chord shown with this one (the way across)
   useKeepAwakeWhile(playing);
   const [loop, setLoop] = useSharedLoop(); // 1.121: shared
@@ -183,13 +185,8 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   );
   useEffect(() => {
     stop();
-    setPaused(false);
+    pz.clear();
   }, [keyPc, progId, bars, tempo, groove, metronome]); // eslint-disable-line react-hooks/exhaustive-deps
-  const stopAll = () => {
-    stop();
-    setPaused(false);
-    setAt(0);
-  };
   useEffect(() => setAt(0), [progId]);
 
   const startPad = async (from: number, first = true, noCount = false) => {
@@ -246,13 +243,11 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   const play = () => {
     if (playing) {
       const keep = left; // the screen stays as it was: the anticipation too
-      stop(); // the chord stays: Play goes on from it
+      pz.pause(); // the chord stays: Play goes on from it
       setLeft(keep);
-      setPaused(true);
       return;
     }
-    const resume = paused;
-    setPaused(false);
+    const resume = pz.resume();
     resumeWebAudio();
     setPlaying(true);
     if (groove.style !== "none") {
@@ -283,7 +278,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   const pick = (i: number) => {
     stop();
     setAt(i);
-    setPaused(false);
+    pz.clear();
   };
   const onNotePress = (midi: number) => {
     resumeWebAudio();
@@ -522,7 +517,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
         noneName: "Nappe",
         playing,
         onPlay: play,
-        pause: { paused, onStop: stopAll },
+        pause: { paused, onStop: pz.stopAll },
         testID: "impro",
       }}
       pills={
