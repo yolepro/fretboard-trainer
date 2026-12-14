@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.132.0 — Impro en Valse : l’anticipation (notes de l’accord suivant sur le manche, accord suivant en pointillés à droite) revient — les temps de l’accord comptés en mesures de 3 ; « 1 mesure » d’anticipation = 3 temps
 // 1.131.0 — Pause partout où une suite d’accords est jouée : Notes guides, Shell voicings, Cadences et progressions, Les degrés de la gamme (en plus d’Impro et des Modes). Lecture → Pause (l’accord reste), Reprendre repart de cet accord sans décompte, Stop revient au début. Logique commune : usePause
 // 1.130.0 — Les modes : Pause comme en Impro (Lecture → Pause, le mode reste à l’écran ; Reprendre repart du début de ce mode sans décompte ; Stop revient au premier mode). Sans boucle, la fin de la suite revient au premier mode
 // 1.129.0 — Les modes : plus de section « Accompagnement » dans les réglages (doublon de la rythmique du panneau tempo, et sans effet hors « Nappe ») ; la Nappe joue toujours accords + basse
@@ -315,4 +316,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.131.0";
+export const APP_VERSION = "1.132.0";

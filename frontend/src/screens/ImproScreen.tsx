@@ -16,6 +16,7 @@ import { ExerciseFrame } from "@/src/components/ExerciseFrame";
 import { playNote } from "@/src/audio/sampler";
 import { RATE as PAD_RATE, playPads, synthPads, type PadPlayback } from "@/src/audio/pad";
 import { useGroove } from "@/src/audio/groove";
+import { PATTERNS } from "@/src/audio/patterns";
 import { addMetronome, withCountIn } from "@/src/audio/backing";
 import { grooveLabel } from "@/src/components/GroovePicker";
 import { resumeWebAudio } from "@/src/audio/webAudio";
@@ -79,6 +80,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   const [passage, setPassage] = useState(true); // paused: the next chord shown with this one (the way across)
   useKeepAwakeWhile(playing);
   const [loop, setLoop] = useSharedLoop(); // 1.121: shared
+  const [groove, setGroove] = useSharedGroove();
   const [tempoPref, setTempo] = useSharedTempo(); // 1.121: shared
   const tempo = clampTempo(tempoPref, TEMPO_MIN, TEMPO_MAX);
   const [metronome, setMetronome] = useSharedMetronome();
@@ -134,8 +136,13 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
 
   // The anticipation: the last `antic` beats of the chord, while it plays (not at the very end without loop).
   const beatsPer = bars * 4;
+  // The beats of a chord as heard: a waltz plays each bar of 4 as a bar of 3 (1.132 — the anticipation never came:
+  // 3 beats at least were still « left »). « 1 mesure » of anticipation: a bar as heard.
+  const barBeats = groove.style === "none" ? 4 : PATTERNS[groove.style].beatsPerBar;
+  const heardPer = bars * barBeats;
+  const anticBeats = antic === 4 ? barBeats : antic;
   // Paused, the screen stays as it was (the anticipation included); « Passage » shows the next chord with this one.
-  const anticipating = (playing || paused) && count === null && antic > 0 && left <= antic && (loop || at < n - 1) && n > 1;
+  const anticipating = (playing || paused) && count === null && anticBeats > 0 && left <= anticBeats && (loop || at < n - 1) && n > 1;
   const passageOn = paused && passage && n > 1;
   const shownNext = anticipating || passageOn ? next : null;
 
@@ -161,7 +168,6 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   const poll = useRef<ReturnType<typeof setInterval> | null>(null);
   const token = useRef(0);
   const [preparing, setPreparing] = useState(false);
-  const [groove, setGroove] = useSharedGroove();
   const g = useGroove();
   const stop = () => {
     g.stop();
@@ -264,7 +270,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
           setAt(steps[k]);
           // The doubled last chord (odd progressions) is one chord twice as long: the first copy has its beats and the second's left.
           const firstCopy = steps.length !== n && k === steps.length - 2; // k: the index in `steps` (from included)
-          setLeft(b === undefined ? 99 : beatsPer - b + (firstCopy ? beatsPer : 0));
+          setLeft(b === undefined ? 99 : heardPer - b + (firstCopy ? heardPer : 0));
         },
         () => setPlaying(false),
         setCount,
@@ -437,7 +443,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
         </Text>
         {compact ? null : (
           <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: i < at ? "100%" : on && left <= beatsPer ? `${((beatsPer - left + 1) / beatsPer) * 100}%` : "0%" }]} />
+            <View style={[styles.progressFill, { width: i < at ? "100%" : on && left <= heardPer ? `${((heardPer - left + 1) / heardPer) * 100}%` : "0%" }]} />
           </View>
         )}
       </Pressable>
