@@ -23,7 +23,6 @@ import { mixLevels } from "@/src/audio/mix";
 import { resumeWebAudio } from "@/src/audio/webAudio";
 import {
   BARS,
-  COMPS,
   MODES_BRIGHT,
   ORDERS,
   RELATIVE,
@@ -34,7 +33,6 @@ import {
   modeRootOf,
   runOf,
   tonicLine,
-  type Comp,
   type ModeOrder,
   type ModeStep,
   type Show,
@@ -65,7 +63,6 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
   const [keyOpen, setKeyOpen] = useState(false);
   const [order, setOrder] = usePref<ModeOrder>("modes", "order", "scale", oneOf<ModeOrder>(["bright", "scale", "random"]));
   const [bars, setBars] = usePref<number>("modes", "bars", 4, (n) => n >= 1 && n <= 8);
-  const [comp, setComp] = usePref<Comp>("modes", "comp", "chord", oneOf<Comp>(["chord", "bass", "none"]));
   const [show, setShow] = usePref<Show>("modes", "show", "change", oneOf<Show>(["change", "chord", "scale"]));
   // Tonic: fixed (parallel modes, the notes change) or following the degrees (relative modes: same notes, the centre
   // moves). In relative modes the guitar can play a line through the position from each new tonic (tonicLine).
@@ -204,7 +201,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     },
     [],
   );
-  useEffect(stop, [rootPc, order, bars, comp, tempo, tonic, guitarLine, pIdx, metronome, groove]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(stop, [rootPc, order, bars, tempo, tonic, guitarLine, pIdx, metronome, groove]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Plays the run from mode `from`; at the end, loops from the first mode (a new draw in random order). */
   const startRun = async (steps: ModeStep[], from: number, first = true) => {
@@ -265,13 +262,6 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     });
     const countBars = first ? settings.countIn : 0;
     let preMs = 0;
-    if (groove.style === "none" && comp === "none" && !notes.length && !metronome && !countBars) {
-      // No sound: the screen still follows the tempo.
-      const t0 = Date.now();
-      follow(() => Date.now() - t0);
-      timers.current.push(setTimeout(onEnd, durationMs));
-      return;
-    }
     setPreparing(true);
     await new Promise((r) => setTimeout(r, 30)); // let the screen show « Préparation… »
     if (my !== token.current) return;
@@ -310,9 +300,10 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
         const r = modeRootOf(rootPc, m.id, tonic);
         let chordRoot = 48 + r;
         if (chordRoot < 52) chordRoot += 12; // E3…D♯4: the pad sits under the guitar
-        return { bass: comp === "none" ? null : 36 + r, notes: comp === "chord" ? m.tones.map((t) => chordRoot + t) : [], ms: segs[k] };
+        // 1.129: always pad + bass — the rhythm is chosen in the tempo's panel (« Nappe »), no more Accompagnement setting.
+        return { bass: 36 + r, notes: m.tones.map((t) => chordRoot + t), ms: segs[k] };
       }),
-      comp === "none" ? 0 : settings.volume,
+      settings.volume,
       rate,
     );
     if (rate) notes.forEach(([m, t, d]) => mixNoteInto(pads, m, Math.round((t * rate!) / 1000), 0.7 * settings.volume * mixLevels.guitar, Math.round((d * rate!) / 1000)));
@@ -492,12 +483,6 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
           <Chip key={n} testID={`modes-bars-${n}`} label={String(n)} selected={bars === n} onPress={() => setBars(n)} />
         ))}
       </ChipRow>
-      <SectionLabel>{tr("Accompagnement")}</SectionLabel>
-      <ChipRow testID="modes-comp">
-        {COMPS.map((c) => (
-          <Chip key={c.id} testID={`modes-comp-${c.id}`} label={tr(c.name)} selected={comp === c.id} onPress={() => setComp(c.id)} />
-        ))}
-      </ChipRow>
       <SectionLabel>{tr("Sur le manche")}</SectionLabel>
       <ChipRow testID="modes-show">
         {SHOWS.map((s) => (
@@ -525,7 +510,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
         onMetronome: setMetronome,
         count,
         preparing: !!(preparing),
-        sub: preparing ? tr("Préparation…") : groove.style !== "none" ? grooveLabel(groove) : comp === "none" ? tr(COMPS.find((c) => c.id === comp)!.name) : tr("Nappe de synthé"),
+        sub: preparing ? tr("Préparation…") : groove.style !== "none" ? grooveLabel(groove) : tr("Nappe de synthé"),
         groove,
         onGroove: setGroove,
         grooveOnly: FOUR_FOUR,

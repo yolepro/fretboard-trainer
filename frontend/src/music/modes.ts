@@ -33,12 +33,6 @@ export const ORDERS: { id: ModeOrder; name: string; hint: string }[] = [
   { id: "scale", name: "Ordre de la gamme", hint: "Ionien, Dorien, Phrygien, Lydien, Mixolydien, Éolien, Locrien (les degrés de la gamme majeure)." },
   { id: "random", name: "Au hasard", hint: "Un mode tiré au sort à chaque accord : pour reconnaître la couleur sans s’y attendre." },
 ];
-export type Comp = "chord" | "bass" | "none";
-export const COMPS: { id: Comp; name: string }[] = [
-  { id: "chord", name: "Nappe + basse" },
-  { id: "bass", name: "Basse seule" },
-  { id: "none", name: "Aucun" },
-];
 export type Show = "change" | "chord" | "scale";
 export const SHOWS: { id: Show; name: string; hint: string }[] = [
   { id: "change", name: "La note qui change", hint: "La note qui vient de changer est entourée sur le manche." },
