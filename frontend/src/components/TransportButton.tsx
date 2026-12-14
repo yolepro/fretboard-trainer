@@ -119,10 +119,8 @@ export function TransportButton(p: Props) {
         ref={(r) => {
           (anchor as MutableRefObject<View | null>).current = r;
           tourRef("tempo")(r); // the guided tour: the tempo, the loop and the rhythm are all here in landscape
-          if (p.variant !== "bar") {
-            tourRef("loop")(r); // portrait: the loop and the rhythm have buttons of their own
-            if (p.groove) tourRef("groove")(r);
-          }
+          if (p.variant !== "bar") tourRef("loop")(r); // portrait: the loop has a button of its own
+          if (p.groove) tourRef("groove")(r); // the rhythm is chosen in the panel (portrait too since 1.125)
         }}
         collapsable={false}
         testID={p.testID}

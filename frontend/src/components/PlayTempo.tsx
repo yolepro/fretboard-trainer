@@ -49,6 +49,7 @@ export function PlayTempo({ bpm, onBpm, loop, onLoop, metronome, onMetronome, co
       groove={groove}
     />
   );
-  // The wide button fills its parent: here it gets a box of its own, so it never pushes the play button out of the bar.
-  return compact ? button : <View style={{ width: 132, flexShrink: 1, minWidth: 80, flexDirection: "row" }}>{button}</View>;
+  // The wide button fills its parent: here it gets a box of its own, as wide as the bar allows (1.125: no Rythmique
+  // button any more), never pushing the play button out of the bar.
+  return compact ? button : <View style={{ flex: 1, minWidth: 80, flexDirection: "row" }}>{button}</View>;
 }

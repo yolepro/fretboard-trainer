@@ -19,7 +19,6 @@ import { startCountIn } from "@/src/audio/countIn";
 import { PlayTempo, TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
 import { chordOnce } from "@/src/audio/chordPlay";
 import { tonesOf, useGroove } from "@/src/audio/groove";
-import { GroovePicker } from "@/src/components/GroovePicker";
 import { resumeWebAudio, webAudioScheduling } from "@/src/audio/webAudio";
 import { chordNum } from "@/src/music/cadences";
 import {
@@ -528,7 +527,6 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
           </View>
           <LoopMetronome testID="harmony" loop={loop} onLoop={setLoop} metronome={metronome} onMetronome={setMetronome} />
           <PlayTempo testID="harmony-tempo" compact bpm={tempo} onBpm={setTempo} loop={loop} onLoop={setLoop} metronome={metronome} onMetronome={setMetronome} count={count} groove={{ value: groove, onChange: setGroove, noneName: "Sans rythmique" }} />
-          <GroovePicker value={groove} onChange={setGroove} noneName="Sans rythmique" testID="harmony-groove" variant="compact" />
           <Pressable testID="harmony-play" onPress={play} style={({ pressed }) => [styles.playRound, pressed && styles.pressed]} accessibilityLabel={playing ? tr("Arrêter") : tr("Écouter")}>
             {playIcon}
           </Pressable>

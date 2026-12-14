@@ -72,7 +72,7 @@ const steps = (): Step[] => [
     blink: ["groove"],
     title: tr("L’accompagnement"),
     body: [
-      tr("Dans les exercices d’harmonie et d’impro (ici, Impro sur une cadence), le bouton Rythmique choisit qui joue avec toi :"),
+      tr("Dans les exercices d’harmonie et d’impro (ici, Impro sur une cadence), la rythmique, choisie dans le panneau du tempo, décide qui joue avec toi :"),
       tr("Jazz · walking bass, batterie swing, guitare en comping."),
       tr("Rock · basse en croches, batterie binaire."),
       tr("Nappe · un fond tenu, pour entendre l’harmonie sans rythme."),

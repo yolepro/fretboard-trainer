@@ -19,7 +19,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CaretLeft, Metronome, Pause, Play, Repeat, SlidersHorizontal, Stop } from "phosphor-react-native";
 
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
-import { GroovePicker, type GrooveValue } from "@/src/components/GroovePicker";
+import { type GrooveValue } from "@/src/components/GroovePicker";
 import { PillRow } from "@/src/components/Pill";
 import { PlayTempo, TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
 import { StudioBackground } from "@/src/components/StudioBackground";
@@ -190,7 +190,7 @@ export function PlayBar({ landscape, ...t }: TransportProps & { landscape: boole
         sub={t.sub}
         groove={t.groove && t.onGroove ? { value: t.groove, onChange: t.onGroove, noneName: t.noneName } : undefined}
       />
-      {t.groove && t.onGroove ? <GroovePicker value={t.groove} onChange={t.onGroove} noneName={t.noneName} testID={`${t.testID}-groove`} variant={landscape ? "compact" : "button"} tour /> : null}
+      {/* 1.125: no Rythmique button — the rhythm is chosen in the tempo's panel; the tempo takes the room. */}
     </>
   );
   const playIcon = t.preparing ? <ActivityIndicator size="small" color={colors.onBrandPrimary} /> : t.playing ? t.pause ? <Pause size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" /> : <Stop size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" /> : <Play size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" />;
@@ -232,8 +232,7 @@ export function PlayBar({ landscape, ...t }: TransportProps & { landscape: boole
   return (
     <View style={[styles.bottom, { paddingBottom: (usesNativeTabs ? insets.bottom : 0) + spacing.sm }]}>
       <View ref={tourRef("playbar")} collapsable={false} style={styles.bar}>
-        <View style={styles.inline}>{controls}</View>
-        <View style={{ flex: 1 }} />
+        <View style={[styles.inline, { flex: 1 }]}>{controls}</View>
         {play}
       </View>
     </View>
