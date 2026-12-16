@@ -168,10 +168,27 @@ describe("Notes guides (3ce et 7e)", () => {
       });
   });
 
-  // L'aide promet « une case de déplacement au plus » : faux pour ~1 enchaînement sur 6 (jusqu'à 6 cases, ex. Les
-  // bases du rock en E♭ : le premier accord part à vide, loin de la case 5). Chaque accord est choisi d'après le seul
-  // précédent : à refaire sur toute la progression, comme les shells (relevé le 16/12/2026).
-  test.todo("sur 2 cordes : d'un accord au suivant, la main bouge de 2 cases au plus, dans toutes les tonalités");
+  test("sur 2 cordes : d'un accord au suivant (retour au début compris), la main bouge de 3 cases au plus — 5 pour la cadence andalouse, qui descend puis remonte", () => {
+    for (const { p, k, chords } of all())
+      for (const centre of [5, 7]) {
+        const v = twoStringVoicings(chords, centre, 12);
+        const limit = p.id === "andalusian" ? 5 : 3;
+        v.forEach((pair, i) => {
+          const prev = v[(i + v.length - 1) % v.length];
+          const move = Math.max(...pair.map((n, j) => Math.abs(n.fret - prev[j].fret)));
+          if (move > limit) throw new Error(`${p.id} en ${k} (centre ${centre}), accord ${i + 1} : la main bouge de ${move} cases`);
+        });
+      }
+  });
+
+  test("sur 2 cordes : les deux doigts restent à 3 cases au plus l'un de l'autre, et le premier accord à 4 cases au plus du centre de la position", () => {
+    for (const { chords } of all()) {
+      const v = twoStringVoicings(chords, 7, 12);
+      v.forEach((pair) => expect(Math.abs(pair[0].fret - pair[1].fret)).toBeLessThanOrEqual(3));
+      const off = Math.abs((v[0][0].fret + v[0][1].fret) / 2 - 7);
+      if (off > 4) throw new Error(`premier accord à ${off} cases du centre : ${chords.map((c) => c.root + c.quality).join(" ")} → ${v.map((p) => p.map((n) => n.fret).join("/")).join("  ")}`);
+    }
+  });
 
   test("une ligne : une note guide par accord, dans la position, et elle commence sur la 3ce", () => {
     for (const { chords } of all()) {

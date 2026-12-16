@@ -667,7 +667,7 @@ const EN: Record<string, string> = {
   "Sur 2 cordes": "On 2 strings",
   "Dans la position": "In the position",
   "Une ligne": "One line",
-  "Cordes de Ré et Sol : deux doigts, une case de déplacement au plus. Le plus compact.": "D and G strings: two fingers, one fret of movement at most. The most compact.",
+  "Cordes de Ré et Sol : deux doigts, la main bouge de 3 cases au plus d’un accord à l’autre. Le plus compact.": "D and G strings: two fingers, the hand moves 3 frets at most from one chord to the next. The most compact.",
   "Toutes les 3ces et 7es de la position : on voit les voix sur tout le bloc.": "Every 3rd and 7th of the position: you see the voices across the whole box.",
   "Une seule note par accord, la plus proche de la précédente : une vraie ligne mélodique.": "A single note per chord, the closest to the previous one: a real melodic line.",
   "Écouter les {n} accords": "Listen to the {n} chords",
