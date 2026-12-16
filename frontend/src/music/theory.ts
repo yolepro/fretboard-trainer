@@ -328,7 +328,7 @@ function fillMissingNotes(cells: Map<string, number>, pcs: Set<number>, lo: numb
  * 3. Gaps: going up in pitch from the lowest to the highest note, no scale note may be skipped. Each missing note
  *    is added on its own (never a whole fret column), at the place closest to the box. When two places are equally
  *    close, the one whose fret column holds fewer scale notes wins, then the lower fret.
- *    Example, C major Pos. 2 (frets 5–8): B3 is added on the G string at fret 4; G major Pos. 4 (frets 9–12):
+ *    Example, C major Pos. 5 (frets 5–8): B3 is added on the G string at fret 4; G major Pos. 4 (frets 9–12):
  *    C5 is added on the B string at fret 13, so fret 8 never appears.
  */
 function buildScalePosition(rootPc: number, formula: Formula, raw: BoxWindow): BoxWindow {
