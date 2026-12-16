@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { anticipating as isAnticipating, beatsLeftFromGroove, beatsLeftFromPad, chordTiming, grooveSteps, progressWidth } from "@/src/music/improTiming";
 import { usePause } from "@/src/components/usePause";
 import { TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
 import { clampTempo, useSharedGroove, useSharedLoop, useSharedMetronome, useSharedTempo } from "@/src/playPrefs";
@@ -16,7 +17,6 @@ import { ExerciseFrame } from "@/src/components/ExerciseFrame";
 import { playNote } from "@/src/audio/sampler";
 import { RATE as PAD_RATE, playPads, synthPads, type PadPlayback } from "@/src/audio/pad";
 import { useGroove } from "@/src/audio/groove";
-import { PATTERNS } from "@/src/audio/patterns";
 import { addMetronome, withCountIn } from "@/src/audio/backing";
 import { grooveLabel } from "@/src/components/GroovePicker";
 import { resumeWebAudio } from "@/src/audio/webAudio";
@@ -142,13 +142,10 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
 
   // The anticipation: the last `antic` beats of the chord, while it plays (not at the very end without loop).
   const beatsPer = bars * 4;
-  // The beats of a chord as heard: a waltz plays each bar of 4 as a bar of 3 (1.132 — the anticipation never came:
-  // 3 beats at least were still « left »). « 1 mesure » of anticipation: a bar as heard.
-  const barBeats = groove.style === "none" ? 4 : PATTERNS[groove.style].beatsPerBar;
-  const heardPer = bars * barBeats;
-  const anticBeats = antic === 4 ? barBeats : antic;
+  // The beats of a chord as heard (a waltz: bars of 3) and the anticipation: improTiming.ts (tested).
+  const { heard: heardPer, anticBeats } = chordTiming(bars, groove.style, antic);
   // Paused, the screen stays as it was (the anticipation included); « Passage » shows the next chord with this one.
-  const anticipating = (playing || paused) && count === null && anticBeats > 0 && left <= anticBeats && (loop || at < n - 1) && n > 1;
+  const anticipating = isAnticipating({ playing, paused, counting: count !== null, anticBeats, left, loop, at, n });
   const passageOn = paused && passage && n > 1;
   const shownNext = anticipating || passageOn ? next : null;
 
@@ -258,10 +255,9 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
         return;
       }
       if (preMs) setCount(null);
-      const t = raw - preMs;
-      const i = Math.min(part.length - 1, Math.floor(t / seg));
+      const { i, left: l } = beatsLeftFromPad(raw - preMs, seg, beatMs, beatsPer, part.length);
       setAt(from + i);
-      setLeft(beatsPer - Math.floor((t - i * seg) / beatMs));
+      setLeft(l);
     }, 100);
   };
   const play = () => {
@@ -275,7 +271,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
     resumeWebAudio();
     setPlaying(true);
     if (groove.style !== "none") {
-      const steps = n % 2 ? [...guide.keys(), n - 1] : [...guide.keys()]; // an even number of chords for the groove's phrases
+      const steps = grooveSteps(n); // an even number of chords for the groove's phrases
       const from = Math.min(at, n - 1);
       g.start(
         steps.map((i) => {
@@ -286,9 +282,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
         { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume, metronome, countIn: resume ? 0 : settings.countIn },
         (k, b) => {
           setAt(steps[k]);
-          // The doubled last chord (odd progressions) is one chord twice as long: the first copy has its beats and the second's left.
-          const firstCopy = steps.length !== n && k === steps.length - 2; // k: the index in `steps` (from included)
-          setLeft(b === undefined ? 99 : heardPer - b + (firstCopy ? heardPer : 0));
+          setLeft(beatsLeftFromGroove(k, b, steps, n, heardPer));
         },
         () => setPlaying(false),
         setCount,
@@ -461,7 +455,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
         </Text>
         {compact ? null : (
           <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: i < at ? "100%" : on && left <= heardPer ? `${((heardPer - left + 1) / heardPer) * 100}%` : "0%" }]} />
+            <View style={[styles.progressFill, { width: progressWidth(i, at, on, left, heardPer) as `${number}%` }]} />
           </View>
         )}
       </Pressable>

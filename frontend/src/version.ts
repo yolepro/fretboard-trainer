@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.134.0 — Positions ouvertes : la position qui commencerait « en case −1 » est proposée en bas du manche, sur les cordes à vide (E majeur position 1 en cases 0 à 4, penta de A majeur, de B mineur… ; avant, ~1 tonalité sur 3 n’avait aucune position avec les cordes à vide). Notes guides sur 2 cordes : doigtés choisis sur toute la progression, la main bouge de 3 cases au plus (7 avant), l’aide le dit. Impro : calculs de temps et d’anticipation sortis de l’écran et testés
 // 1.133.1 — Modes et Shell voicings en portrait : le panneau du tempo ne propose plus la Valse (ces écrans ne jouent que du 4/4). Socle TDD : typage au vert, tests Jest, CI GitHub
 // 1.133.0 — Impro : chaque accord affiche la position complète de sa propre gamme, la plus proche de la position choisie (Em7 → Gm7 en E dorien, position 1 : 2–5 puis 3–6) ; le manche montre le cadre de tous les accords. Avant, le cadre de la gamme majeure de la tonalité coupait les gammes qui changent de notes (2 398 cas incomplets sur 13 000, 0 maintenant)
 // 1.132.0 — Impro en Valse : l’anticipation (notes de l’accord suivant sur le manche, accord suivant en pointillés à droite) revient — les temps de l’accord comptés en mesures de 3 ; « 1 mesure » d’anticipation = 3 temps
@@ -318,4 +319,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.133.1";
+export const APP_VERSION = "1.134.0";
