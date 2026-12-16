@@ -1,4 +1,5 @@
-# Vérifie chaque push, sur toutes les branches : le typage (tsc) puis les tests (Jest).
+# Vérifie chaque push, sur toutes les branches : le typage (tsc) et les tests (Jest), puis les tests d'écran
+# (Playwright sur la version web).
 # Un rond rouge sur le commit dans GitHub = quelque chose est cassé ; le détail est dans l'onglet Actions.
 name: Typage et tests
 
@@ -29,3 +30,33 @@ jobs:
         run: yarn typecheck
       - name: Tests
         run: yarn test --ci
+
+  ecrans:
+    # Tests d'écran : la version web exportée, pilotée par un vrai navigateur (frontend/e2e).
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Installer les dépendances
+        run: corepack enable && yarn install --frozen-lockfile
+      - name: Installer le navigateur
+        run: yarn playwright install --with-deps chromium
+      - name: Construire la version web
+        run: yarn e2e:build
+      - name: Tests d'écran
+        run: yarn e2e
+      - name: Rapport en cas d'échec
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-tests-ecran
+          path: |
+            frontend/e2e/report
+            frontend/e2e/test-results
+          retention-days: 7
