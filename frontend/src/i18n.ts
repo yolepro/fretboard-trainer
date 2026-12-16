@@ -92,6 +92,7 @@ const EN: Record<string, string> = {
   "Tout le manche": "Whole neck",
   Tout: "All",
   "Pos. {n}": "Pos. {n}",
+  "Zone {i}/{n} · cases {a}–{b}": "Zone {i}/{n} · frets {a}–{b}",
   Corde: "String",
   Case: "Fret",
   "Corde {s} · Case {f}": "String {s} · Fret {f}",

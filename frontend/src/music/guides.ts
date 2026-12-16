@@ -128,6 +128,34 @@ export function twoStringVoicings(chords: GuideChord[], centre: number, maxFret:
   return best!.seq.map((c) => [note(D, c.f1, c.r1), note(G, c.f2, c.r2)]);
 }
 
+/**
+ * Sur 2 cordes, the zones of the neck (1.134.1): the voicings of the progression that really differ, from the lowest to
+ * the highest. The scale positions overlap, and on two strings neighbouring positions gave the very same voicings; the
+ * arrows now move from one zone to the next. Each zone: the voicings computed around a centre (twoStringVoicings),
+ * kept once, if the hand moves smoothly in it; `centre`: their mean fret, `min`/`max`: the frets they use.
+ */
+export type GuideZone = { voicings: GuideNote[][]; centre: number; min: number; max: number };
+export function twoStringZones(chords: GuideChord[], maxFret: number): GuideZone[] {
+  const seen = new Map<string, GuideZone>();
+  for (let c = 0; c <= maxFret; c += 0.5) {
+    const v = twoStringVoicings(chords, c, maxFret);
+    const frets = v.flat().map((n) => n.fret);
+    if (!frets.length) continue;
+    const key = v.map((pair) => pair.map((n) => n.fret).join("/")).join(" ");
+    if (!seen.has(key))
+      seen.set(key, { voicings: v, centre: frets.reduce((t, f) => t + f, 0) / frets.length, min: Math.min(...frets), max: Math.max(...frets) });
+  }
+  // Only smooth zones: the hand moves 3 frets at most, or as little as this progression allows (the Andalusian cadence).
+  const maxMove = (z: GuideZone) =>
+    Math.max(...z.voicings.map((pair, i) => {
+      const prev = z.voicings[(i + z.voicings.length - 1) % z.voicings.length];
+      return Math.max(...pair.map((n, j) => Math.abs(n.fret - (prev[j]?.fret ?? n.fret))));
+    }));
+  const zones = [...seen.values()];
+  const limit = Math.max(3, Math.min(...zones.map(maxMove)));
+  return zones.filter((z) => maxMove(z) <= limit).sort((a, b) => a.centre - b.centre);
+}
+
 /** Une ligne: one guide tone per chord in frets [min, max], the closest to the previous one (starts on the 3rd). */
 export function lineNotes(chords: GuideChord[], min: number, max: number): GuideNote[][] {
   let prev: GuideNote | null = null;

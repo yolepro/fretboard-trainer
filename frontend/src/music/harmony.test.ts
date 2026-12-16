@@ -1,6 +1,6 @@
 // Progressions, degrés de la tonalité, notes guides, shells, modes, paires de triades : les règles d'harmonie.
 import { ALL_CADENCES, QUALITIES, cadenceChords, progressionVoicings, voicingOf } from "@/src/music/cadences";
-import { GUIDE_PROGS, guideChords, guideProgById, lineNotes, movesOf, moveTag, positionNotes, twoStringVoicings } from "@/src/music/guides";
+import { GUIDE_PROGS, guideChords, guideProgById, lineNotes, movesOf, moveTag, positionNotes, twoStringVoicings, twoStringZones } from "@/src/music/guides";
 import { BASSES, degreeChords, degreeVoicing, keyVoicings, swapDegree, fnOfDegree, commonPcs } from "@/src/music/harmony";
 import { MODES_BRIGHT, MODES_SCALE, RELATIVE, changedDegrees, formulaOf, modeById, modeRootOf, runOf, tonicLine } from "@/src/music/modes";
 import { SHELL_QUALITIES, firstShell, progressionShells, rhythmPlan, twelveKeys, type ShellQuality } from "@/src/music/shells";
@@ -188,6 +188,39 @@ describe("Notes guides (3ce et 7e)", () => {
       const off = Math.abs((v[0][0].fret + v[0][1].fret) / 2 - 7);
       if (off > 4) throw new Error(`premier accord à ${off} cases du centre : ${chords.map((c) => c.root + c.quality).join(" ")} → ${v.map((p) => p.map((n) => n.fret).join("/")).join("  ")}`);
     }
+  });
+
+  test("sur 2 cordes, zones du manche : toutes différentes, de la plus grave à la plus aiguë, au moins 2 par progression", () => {
+    for (const { p, k, chords } of all()) {
+      const zones = twoStringZones(chords, 17);
+      const keys = zones.map((z) => z.voicings.map((pair) => pair.map((n) => n.fret).join("/")).join(" "));
+      if (new Set(keys).size !== keys.length) throw new Error(`${p.id} en ${k} : deux zones identiques`);
+      expect(zones.length).toBeGreaterThanOrEqual(2);
+      zones.slice(1).forEach((z, i) => expect(z.centre).toBeGreaterThan(zones[i].centre));
+      zones.forEach((z) => {
+        const frets = z.voicings.flat().map((n) => n.fret);
+        expect([z.min, z.max]).toEqual([Math.min(...frets), Math.max(...frets)]);
+        expect(z.max).toBeLessThanOrEqual(17);
+      });
+    }
+  });
+
+  test("sur 2 cordes, dans chaque zone la main bouge de 3 cases au plus (5 pour la cadence andalouse)", () => {
+    for (const { p, k, chords } of all())
+      twoStringZones(chords, 17).forEach((z, zi) =>
+        z.voicings.forEach((pair, i) => {
+          const prev = z.voicings[(i + z.voicings.length - 1) % z.voicings.length];
+          const move = Math.max(...pair.map((n, j) => Math.abs(n.fret - prev[j].fret)));
+          if (move > (p.id === "andalusian" ? 5 : 3)) throw new Error(`${p.id} en ${k}, zone ${zi + 1} : la main bouge de ${move} cases`);
+        }),
+      );
+  });
+
+  test("Les bases du rock en E♭ : 2 zones, l'une autour de la case 6, l'autre une demi-octave plus haut", () => {
+    const zones = twoStringZones(guideChords(guideProgById("rock"), 3), 17);
+    expect(zones).toHaveLength(2);
+    expect(Math.round(zones[0].centre)).toBe(6);
+    expect(Math.round(zones[1].centre)).toBe(12);
   });
 
   test("une ligne : une note guide par accord, dans la position, et elle commence sur la 3ce", () => {

@@ -30,7 +30,7 @@ import {
   moveTag,
   movesOf,
   positionNotes,
-  twoStringVoicings,
+  twoStringZones,
   type GuideChord,
   type GuideNote,
   type Voice,
@@ -81,6 +81,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
   const [metronome, setMetronome] = useSharedMetronome();
   const [count, setCount] = useState<number | null>(null); // the count-in beat
   const [posStep, setPosStep] = useState<number | null>(null); // null: the position with the tonic on the low E
+  const [zoneStep, setZoneStep] = useState<number | null>(null); // Sur 2 cordes: null = the zone nearest the position
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   const prog = guideProgById(progId);
@@ -123,8 +124,19 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
   const hi = step ? step.box.max : 4;
   const maxFret = Math.min(settings.fretCount, 17);
 
-  // The voicings of the whole progression (they depend on each other: each chord as close as possible to the previous).
-  const pairs = useMemo(() => twoStringVoicings(chords, (lo + hi) / 2, maxFret), [chords, lo, hi, maxFret]);
+  // Sur 2 cordes (1.134.1): the zones of the neck whose voicings really differ — the scale positions overlap, and on two
+  // strings neighbouring positions gave the same voicings. The arrows move from zone to zone; at first, the zone nearest
+  // the position.
+  const zones = useMemo(() => twoStringZones(chords, maxFret), [chords, maxFret]);
+  useEffect(() => setZoneStep(null), [chords]);
+  const nearZone = useMemo(() => {
+    let best = 0;
+    zones.forEach((z, i) => Math.abs(z.centre - (lo + hi) / 2) < Math.abs(zones[best].centre - (lo + hi) / 2) && (best = i));
+    return best;
+  }, [zones, lo, hi]);
+  const zIdx = Math.max(0, Math.min(zoneStep ?? nearZone, zones.length - 1));
+  const zone = zones[zIdx];
+  const pairs = useMemo(() => zone?.voicings ?? chords.map(() => []), [zone, chords]);
   const voicings = useMemo<GuideNote[][]>(() => {
     if (voice === "two") return pairs;
     if (voice === "line") return lineNotes(chords, lo, hi);
@@ -188,7 +200,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
   useEffect(() => {
     stop();
     pz.clear();
-  }, [keyPc, progId, bars, tempo, pIdx, groove, metronome]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [keyPc, progId, bars, tempo, pIdx, zIdx, groove, metronome]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     setAt(0);
     setBar(0);
@@ -318,7 +330,16 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
         windowRange={windowRange}
         marks={marks}
       />
-      {step ? (
+      {voice === "two" && zone ? (
+        <NeckArrows
+          label={tr("Zone {i}/{n} · cases {a}–{b}", { i: zIdx + 1, n: zones.length, a: zone.min, b: zone.max })}
+          onPrev={() => setZoneStep(Math.max(0, zIdx - 1))}
+          onNext={() => setZoneStep(Math.min(zones.length - 1, zIdx + 1))}
+          hasPrev={zIdx > 0}
+          hasNext={zIdx < zones.length - 1}
+          testID="guides-position-arrows"
+        />
+      ) : step ? (
         <NeckArrows
           label={step.two ? `Pos. ${step.p + 1} · ${step.v + 1}/2` : `Pos. ${step.p + 1}`}
           onPrev={() => setPosStep(Math.max(0, pIdx - 1))}
