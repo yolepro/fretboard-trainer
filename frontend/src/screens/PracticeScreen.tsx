@@ -1,0 +1,829 @@
+import React, { useCallback, useMemo, useState } from "react";
+import { clampTempo, useSharedLoop, useSharedMetronome, useSharedTempo } from "@/src/playPrefs";
+import { TransportButton } from "@/src/components/TransportButton";
+import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
+import { MAJOR, PAIR_FORMULA, PAIR_STYLES, pairRoots } from "@/src/music/triadPairs";
+import { KeyButton, KeySplit, KeyWheel, KeyWheelView, useSheetWheelSize } from "@/src/components/KeyWheel";
+import { NeckArrows } from "@/src/components/NeckArrows";
+import { PRESETS } from "@/src/components/ExerciseLibrary";
+import { shortName } from "@/src/music/shortNames";
+import { Pill, PillRow } from "@/src/components/Pill";
+import { Sheet } from "@/src/components/Sheet";
+import { ARP_SHAPES, ARP_TYPES, arpFormula, arpRoutes, arpShapePlacements } from "@/src/music/arpeggios";
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { CaretDown, CaretLeft, Metronome, Pause, Play, Repeat, Stop } from "phosphor-react-native";
+
+import { Fretboard, fitScale } from "@/src/components/Fretboard";
+import { ScalePicker } from "@/src/components/ScalePicker";
+import { Chip, ChipRow, SectionLabel } from "@/src/components/Chip";
+import { Score, useScore } from "@/src/components/Score";
+import { StudioBackground } from "@/src/components/StudioBackground";
+import { SheetButton, InfoNote, InfoScope, useInfoShown } from "@/src/components/ExerciseFrame";
+import { TheoryScreen } from "@/src/help/TheoryScreen";
+import { Tour } from "@/src/help/Tour";
+import { tourRef } from "@/src/help/tourTargets";
+import { hasTheory } from "@/src/help/theory";
+import {
+  BROKEN_PATTERNS,
+  EXTENTS,
+  MIN_BPM,
+  defOf,
+  maxBpmFor,
+  patternName,
+  pulseOf,
+} from "@/src/music/exercises";
+import {
+  buildDegreeMap,
+  formulaDegrees,
+  pcOf,
+  TUNING,
+  type DegreeKey,
+} from "@/src/music/theory";
+import { usesNativeTabs } from "@/src/navigation";
+import { useSettings, useFormulaNames, useChordSym } from "@/src/settings";
+import { SHARED, usePref } from "@/src/prefs";
+import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
+import { tr } from "@/src/i18n";
+import { countIn, groupCells, positionSteps, practicePlan } from "@/src/music/practicePlan";
+import { usePracticePlayback } from "@/src/screens/practice/usePracticePlayback";
+import type { PracticeSettings } from "@/src/screens/practice/usePracticeSettings";
+import { FINGER_LEGEND, fingerLabel, pickSequence, placedNotes, scaleFingering, type PickMode } from "@/src/music/fingering";
+
+const LANDSCAPE_ROW_MIN = 22;
+
+// Note values per notes-per-beat of the exercise: [slow pace, normal pace].
+const PACE_NOTES: Record<number, [string, string]> = { 2: ["noires", "croches"], 3: ["noires (3/4)", "triolets (6/8)"], 4: ["croches", "doubles croches"] };
+
+/**
+ * S'exercer › un exercice (gammes, tierces, triades, arpèges, paires, gammes brisées) : manche, partition, lecture.
+ * Les réglages viennent de l'onglet (usePracticeSettings), les notes de practicePlan, la lecture de usePracticePlayback.
+ */
+export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () => void }) {
+  const insets = useSafeAreaInsets();
+  const bottomChrome = usesNativeTabs ? insets.bottom : 0;
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const { settings, update } = useSettings();
+  const sym = useChordSym(); // ∆7 / ø or maj7 / m7♭5 (M2)
+
+  const {
+    rootPc, setRootPc, scaleId, setScaleId, formula,
+    position, variants, setPosition, setVariants, exerciseId, startOnRoot, setStartOnRoot,
+    brokenId, setBrokenId, brokenSize, customs, setCustoms, draft, setDraft, custom, brokenOffsets,
+    horizontal, setHorizontal, horizontalOk, setIdx, setSetIdx, stringCount, setStringCount, extent, setExtent,
+    arp, pairs, presetId, pairStyle, setPairStyle,
+    arpType, setArpType, arpShape, setArpShape, arpVariant, setArpVariant, towardBody, setTowardBody, arpKind, withSeventh, setWithSeventh,
+  } = s;
+
+  const [bpmPref, setBpm] = useSharedTempo(); // 1.121: one tempo for the whole app (seen here within the exercise's range)
+  const [, setBpmText] = useState(String(bpmPref));
+  const [metronome, setMetronome] = useSharedMetronome();
+  const [loop, setLoop] = useSharedLoop();
+  // Speed trainer (M5 / FS-72): after each pass played through, the tempo goes up by `speedStep` (no count-in between).
+  const [speedOn, setSpeedOn] = usePref(SHARED, "speed", false);
+  const [pickMode, setPickMode] = usePref<PickMode>("practice", "pickMode", "alternate", (m) => ["alternate", "sweep", "economy"].includes(m));
+  const [speedStep, setSpeedStep] = usePref<number>(SHARED, "speedStep", 4, (n) => [2, 4, 8].includes(n));
+  const [records, setRecords] = usePref<Record<string, number>>(SHARED, "records", {}, (r) => typeof r === "object" && !Array.isArray(r));
+  // Slow pace (default): a group of notes lasts 2 beats instead of 1, the BPM keeps a usual value.
+  const [slow, setSlow] = usePref(SHARED, "slow", true); // 1.121: kept, and the same in every exercise
+  // One focused sheet per pill ("exercise" = the title), and the key wheel.
+  const [sheet, setSheet] = useState<null | "exercise" | "scale" | "arpType" | "where" | "variant" | "display">(null);
+  const [keyOpen, setKeyOpen] = useState(false);
+  const closeSheet = () => setSheet(null);
+
+  const { width, height } = useWindowDimensions();
+  const isLandscape = width > height;
+  // Phones in portrait: the menu button is a round icon, the play button has no label.
+  const usableW = width - insets.left - insets.right - 8;
+  const fretScale = isLandscape ? fitScale(usableW, 16) : 1;
+  // Landscape: the tab bar sits at the top right, over the header (no bottom bar).
+  const tabBarH = usesNativeTabs || width > height ? 0 : 49 + insets.bottom;
+
+  // What is shown on the neck and written on the score: the scale, or the chord of the arpeggio.
+  const shown = useMemo(() => (pairs ? PAIR_FORMULA : arp ? arpFormula(arpType) : formula), [pairs, arp, arpType, formula]);
+  const nameOf = useFormulaNames(rootPc, shown); // the notes spelled as in the scale / chord (M1)
+  // The score spells the notes from a 7-note scale (key signature): the major scale for the triad pairs.
+  const scoreFormula = pairs ? MAJOR : shown;
+
+  // The exercise: from its settings to the notes played (src/music/practicePlan.ts).
+  const repeat = loop && !speedOn;
+  const plan = useMemo(
+    () =>
+      practicePlan({
+        rootPc, formula, subject: s.subject, exerciseId, startOnRoot, brokenOffsets, repeat, position, variants, horizontal, setIdx, stringCount, extent,
+        pairStyle, arpType, arpShape, arpVariant, towardBody, arpKind, withSeventh, fretCount: settings.fretCount,
+      }),
+    [rootPc, formula, s.subject, exerciseId, startOnRoot, brokenOffsets, repeat, position, variants, horizontal, setIdx, stringCount, extent, pairStyle, arpType, arpShape, arpVariant, towardBody, arpKind, withSeventh, settings.fretCount],
+  );
+  const { twoStrings, rhythmId, boxes, pos, hasSecond, variant, stringCounts, nStrings, stringSets, setI, arpList, arpV, windowRange } = plan;
+  const sequence = plan.sequence;
+
+  const degreeMap = useMemo(() => buildDegreeMap(rootPc, shown), [rootPc, shown]);
+  const degrees = useMemo(() => formulaDegrees(shown), [shown]);
+  const visibleLayers = useMemo(() => new Set(degrees), [degrees]);
+  const colored = useMemo(() => new Set<DegreeKey>(["root"]), []);
+  const stringSetName = (st: { strings: number[] }) => st.strings.map((x) => nameOf(pcOf(TUNING[x]))).join("·");
+  const exercise = defOf(rhythmId, brokenOffsets);
+
+  // The group of notes being played (or about to be, during the count-in): ringed on the neck.
+  const groupSize = exercise.offsets.length;
+
+  // Score under the fretboard: portrait always; landscape on request (staff only, to save height).
+  const showScore = !isLandscape || settings.showScoreLandscape;
+  // Landscape: the tablature is shown only when the screen is tall enough (tablets); phones keep the staff alone.
+  const landscapeRoom = height - insets.top - tabBarH - bottomChrome - 52 - 22 - 8 - 6 * LANDSCAPE_ROW_MIN - 6;
+  const tabOn = settings.showTab && (!isLandscape || landscapeRoom >= 214);
+  // FS-85 — fingers on the neck: every exercise played in ONE position (the scales — up & down, thirds, triads, 7th
+  // arpeggios, broken — and the 4-note arpeggios). Not the ones that travel along the neck (horizontal, triads on two
+  // strings, triad pairs): no « Doigtés » there.
+  const fingerable = !pairs && !twoStrings && !horizontal;
+  const showFingers = fingerable && settings.showFingers; // Étiquettes › Doigtés (Réglages, or the display sheet)
+  const fingerLabels = useMemo(() => {
+    if (!showFingers) return null;
+    const out = new Map<string, string>();
+    const cells = new Map<string, { midi: number; string: number; fret: number }>();
+    placedNotes(sequence).forEach((n) => cells.set(`${n.string}:${n.fret}`, n)); // the notes the exercise plays
+    scaleFingering([...cells.values()]).forEach((f, k) => out.set(k, fingerLabel(f)));
+    return out;
+  }, [showFingers, sequence]);
+  // The pick strokes, on every exercise: their own setting, with names, degrees or fingers alike — portrait and
+  // landscape (staff only). Strict alternate picking, carried on from one loop to the next; the 4-note arpeggios
+  // offer sweep and economy picking too.
+  const showPicks = settings.showPicks;
+  const picks = useMemo(() => (showPicks ? pickSequence(sequence, arp && !horizontal ? pickMode : "alternate") : null), [showPicks, sequence, arp, horizontal, pickMode]);
+  const maxBpm = maxBpmFor(rhythmId, slow, brokenOffsets);
+  const bpm = clampTempo(bpmPref, MIN_BPM, maxBpm); // the shared tempo, within this exercise's range
+  const { layout } = useScore(sequence, pairs ? "triads" : arp ? "path" : exerciseId, exercise.perBeat, rootPc, scoreFormula, tabOn, slow, bpm, pulseOf(rhythmId, slow, brokenOffsets).half, picks);
+  const rowH = isLandscape
+    ? Math.max(
+        showScore ? LANDSCAPE_ROW_MIN : 26,
+        Math.min(34, Math.floor((height - insets.top - tabBarH - bottomChrome - 52 - 22 - 8 - (showScore ? layout.height + 6 : 0)) / 6)),
+      )
+    : 34;
+
+  // Tempo is in beats (quarter notes) per minute; each exercise has its own ceiling (its fastest notes stay playable).
+  const pulse = pulseOf(rhythmId, slow, brokenOffsets);
+  // Count-in (Réglages › Exercices, E2): no count-in, 2 bars, or 1 bar (half of it under 70).
+  const { beats: countBeats, offset: countOffset } = countIn(settings.countIn, bpm, pulse.barPulses);
+  const commitBpm = useCallback(
+    (text: string) => {
+      const n = parseInt(text, 10);
+      const v = Math.max(MIN_BPM, Math.min(maxBpm, Number.isFinite(n) ? n : 80));
+      setBpm(v);
+      setBpmText(String(v));
+    },
+    [maxBpm],
+  );
+  // 1.121: the tempo is the app's (no more a comfortable tempo per exercise, no more lowering it when an exercise is
+  // faster): an exercise whose ceiling is lower plays at its ceiling, the shared value stays.
+
+  // The best tempo held, per exercise, key and pace (M5): Accueil and the tempo sheet show it.
+  const recordKey = presetId ? `${presetId}|${rootPc}|${slow ? "s" : "n"}` : null;
+  const { beat, playing, stepIdx, pausedAt, active, stopAll, togglePlay, tapNote, onNotePress } = usePracticePlayback({
+    sequence, bpm, maxBpm, slow, pulse, countBeats, countOffset, loop, metronome, speedOn, speedStep,
+    volume: settings.volume, soundOnTap: settings.soundOnTap, recordKey, setRecords, commitBpm,
+  });
+  const nextCells = useMemo(() => groupCells(sequence, groupSize, stepIdx, beat), [groupSize, stepIdx, beat, sequence]);
+
+  const selectPosition = useCallback(
+    (i: number | null) => {
+      if (i === null) return;
+      if (i === pos) {
+        if (!hasSecond[i]) return; // no 2/2 here
+        setVariants((prev) => {
+          const next = Array.from({ length: boxes.length }, (_, k) => prev[k] ?? 0);
+          next[i] = next[i] === 1 ? 0 : 1;
+          return next;
+        });
+      } else {
+        setVariants([]);
+        setPosition(i);
+      }
+    },
+    [pos, boxes.length, hasSecond, setPosition, setVariants],
+  );
+
+  const selectArpShape = (i: number) => {
+    if (i === arpShape) setArpVariant(arpList.length > 1 ? (arpV + 1) % arpList.length : 0);
+    else {
+      setArpShape(i);
+      setArpVariant(0);
+    }
+  };
+  const arpSymbol = sym(ARP_TYPES.find((t) => t.id === arpType)!.symbol);
+  const empty = sequence.length === 0;
+  const modeChips = (
+    <>
+      <Chip testID="mode-position" label={tr("Sur une position")} selected={!horizontal} onPress={() => setHorizontal(false)} />
+      <Chip testID="mode-horizontal" label={tr("Horizontal")} selected={horizontal} dim={!horizontalOk} onPress={() => horizontalOk && setHorizontal(true)} />
+    </>
+  );
+  const stringChips = stringSets.map((st, i) => (
+    <Chip key={i} testID={`hz-strings-${i}`} label={stringSetName(st)} selected={setI === i} onPress={() => setSetIdx(i)} />
+  ));
+
+  const arpTypeChips = ARP_TYPES.map((t) => (
+    <Chip key={t.id} testID={`arp-type-${t.id}`} label={`${nameOf(rootPc)}${sym(t.symbol)}`} selected={arpType === t.id} onPress={() => setArpType(t.id)} />
+  ));
+  const arpShapeChips = ARP_SHAPES.map((name, i) => (
+    <Chip
+      key={name}
+      testID={`arp-shape-${i}`}
+      label={tr(name)}
+      badge={arpShape === i && arpList.length > 1 ? `${arpV + 1}/${arpList.length}` : undefined}
+      badgeTone={arpV === 1 ? "accent" : "primary"}
+      selected={arpShape === i}
+      onPress={() => selectArpShape(i)}
+    />
+  ));
+
+  const [pairA, pairB] = pairRoots(rootPc);
+  const pairStyleChips = PAIR_STYLES.map((st) => (
+    <Chip key={st.id} testID={`pair-style-${st.id}`} label={tr(st.name)} selected={pairStyle === st.id} onPress={() => setPairStyle(st.id)} />
+  ));
+
+  // The played / touched note isn't written out (it goes too fast during the sequence): only a route problem is.
+  const infoContent = empty ? (
+    <Text style={styles.infoMeta} numberOfLines={1}>
+      {horizontal ? tr("Parcours impossible sur ces cordes.") : tr("Position trop courte : essayez 1/2.")}
+    </Text>
+  ) : null;
+
+  // ---- What each pill says: the screen shows everything that is set ----
+  const arpOther = ARP_SHAPES[(arpShape + (towardBody ? 1 : ARP_SHAPES.length - 1)) % ARP_SHAPES.length];
+  const arpBadge = (horizontal ? `${tr(ARP_SHAPES[arpShape])} → ${tr(arpOther)}` : tr("Schéma {name}", { name: tr(ARP_SHAPES[arpShape]) })) + (arpList.length > 1 ? ` · ${arpV + 1}/${arpList.length}` : "");
+  const twoBadge = withSeventh ? tr("2 cordes · avec 7e") : tr("2 cordes · triade");
+  const positionBadge = twoStrings ? twoBadge : arp ? arpBadge : horizontal ? tr("Horizontal · {strings}", { strings: stringSetName(stringSets[setI]) }) : (hasSecond[pos] ? `Pos. ${pos + 1} · ${variant + 1}/2` : `Pos. ${pos + 1}`);
+  const scaleExercise = defOf(exerciseId, brokenOffsets);
+  const preset = PRESETS.find((p) => p.id === presetId);
+  const brokenLabel = brokenOffsets ? `${tr("Gamme brisée")} ${brokenOffsets.map((o) => o + 1).join("")}` : null;
+  const exerciseTitle = brokenLabel ?? (preset ? tr(preset.name) : pairs
+    ? tr("Paires de triades")
+    : arp
+      ? twoStrings
+        ? tr("3 sons sur 2 cordes")
+        : tr("Arpèges 4 sons")
+      : tr(scaleExercise.name));
+  // Landscape: short labels, so that the whole header fits on one row next to the tab bar.
+  const exerciseShort = brokenLabel ?? (pairs ? tr("Paires") : arp ? (twoStrings ? tr("Triades 2 cordes") : tr("Arpèges")) : tr(scaleExercise.name));
+  const whereShort = twoStrings
+    ? withSeventh
+      ? tr("2 cordes · 7e")
+      : tr("2 cordes")
+    : arp
+      ? horizontal
+        ? `${tr(ARP_SHAPES[arpShape])} → ${tr(arpOther)}`
+        : tr("Schéma {name}", { name: tr(ARP_SHAPES[arpShape]) })
+      : horizontal
+        ? stringSetName(stringSets[setI])
+        : (hasSecond[pos] ? `Pos. ${pos + 1} · ${variant + 1}/2` : `Pos. ${pos + 1}`);
+  const modeLabel = !pairs ? (horizontal ? tr("Horizontal") : tr("Sur une position")) : null;
+  const keyLabel = `${nameOf(rootPc)}${arp ? arpSymbol : ""}`;
+  // FS-42: one button for the key and the colour (scale or arpeggio type); the pairs exercises only have a key.
+  // Arpeggios: the chord symbol says it all (G∆7, not « G∆7 · Majeur 7 »).
+  const keyModeLabel = (short: boolean) => (arp ? keyLabel : `${nameOf(rootPc)} · ${short ? shortName(formula) : tr(formula.name)}`);
+  const wheelSize = useSheetWheelSize();
+  const wheelBlock = <KeyWheelView size={wheelSize} rootPc={rootPc} nameOf={nameOf} onChange={setRootPc} />;
+  const paceNotes = PACE_NOTES[exercise.perBeat] ?? ["noires", "croches"];
+
+  // ---- Gammes brisées: the motif of the card's size, chosen or built (tap the degrees) ----
+  const typed = draft ?? custom;
+  const tapDegree = (d: number) => {
+    const next = [...(draft ?? []), d - 1];
+    if (next.length < brokenSize) return setDraft(next);
+    setCustoms({ ...customs, [brokenSize]: next });
+    setDraft(null);
+  };
+  const brokenSheet = (
+    <>
+      <SectionLabel>{tr("Forme")}</SectionLabel>
+      <ChipRow testID="broken-patterns">
+        {BROKEN_PATTERNS.filter((b) => b.offsets.length === brokenSize).map((b) => (
+          <Chip key={b.id} testID={`broken-${b.id}`} label={b.name} selected={brokenId === b.id} onPress={() => setBrokenId(b.id)} />
+        ))}
+        <Chip
+          testID="broken-custom"
+          label={custom.length ? tr("Perso · {m}", { m: custom.map((o) => o + 1).join("") }) : tr("Perso")}
+          selected={brokenId === "custom"}
+          onPress={() => {
+            setBrokenId("custom");
+            if (!custom.length) setDraft([]); // empty boxes, waiting for the degrees
+          }}
+        />
+      </ChipRow>
+      {brokenId === "custom" ? (
+        <>
+          <Text style={styles.hint}>{tr("Touche {n} degrés dans l’ordre : le motif avance ensuite d’une note à chaque groupe.", { n: brokenSize })}</Text>
+          <View style={styles.motifRow} testID="broken-custom-motif">
+            {Array.from({ length: brokenSize }, (_, i) => (
+              <View key={i} style={[styles.motifSlot, i < typed.length && styles.motifSlotOn, draft !== null && i === draft.length && styles.motifSlotNext]}>
+                <Text style={styles.motifSlotText}>{i < typed.length ? typed[i] + 1 : ""}</Text>
+              </View>
+            ))}
+            <Text style={styles.motifPreview} numberOfLines={1}>
+              {draft !== null ? tr("Encore {n}…", { n: brokenSize - draft.length }) : custom.length ? patternName(custom) : ""}
+            </Text>
+          </View>
+          <ChipRow testID="broken-custom-keys">
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((d) => (
+              <Chip key={d} testID={`broken-key-${d}`} label={String(d)} onPress={() => tapDegree(d)} />
+            ))}
+            {draft !== null ? <Chip testID="broken-key-cancel" label={tr("Annuler")} onPress={() => setDraft(null)} /> : null}
+          </ChipRow>
+        </>
+      ) : null}
+    </>
+  );
+
+  // ---- Sheet contents ----
+  // Title sheet: what the exercise is (and, in landscape, the display settings).
+  const infoShown = useInfoShown();
+  // The « Théorie » page (aide): the title opens it (the broken scales' title chooses the motif: their i opens it).
+  const [theoryOpen, setTheoryOpen] = useState(false);
+  const theoryOk = hasTheory(presetId);
+  const onTitle = () => (theoryOk && !brokenOffsets ? setTheoryOpen(true) : setSheet("exercise"));
+  const theoryI = theoryOk ? (
+    <Pressable ref={tourRef("theory-i")} testID="open-theory" onPress={() => setTheoryOpen(true)} hitSlop={8} accessibilityLabel={tr("Théorie")} style={styles.theoryI}>
+      <Text style={styles.theoryIText}>i</Text>
+    </Pressable>
+  ) : null;
+  // What the exercise is: in its sheet, and on the screen behind the « i » of the header.
+  const exerciseHint = (
+    <>
+        {pairs
+          ? tr("Les triades majeures des degrés IV et V de la tonalité ({a} et {b}), à travers les renversements, dans une position de la gamme majeure. Aussi valable en mineur mélodique.", { a: nameOf(pairA), b: nameOf(pairB) })
+          : twoStrings
+            ? tr("La triade sur Mi-La, Ré-Sol puis Si-Mi : fondamentale sur la corde grave, tierce et quinte sur la suivante.")
+            : arp
+              ? horizontal
+                ? tr("L’arpège passe du schéma choisi au schéma voisin en se déplaçant sur le manche.")
+                : tr("5 schémas · ∆7, 7, m7, Ø")
+              : horizontal
+                ? `${tr(scaleExercise.description)} ${tr("Les groupes restent sur les mêmes cordes et montent le long du manche.")}`
+                : tr(scaleExercise.description)}
+    </>
+  );
+  const exerciseSheet = (
+    <>
+      <Text style={styles.hint}>{exerciseHint}</Text>
+      {isLandscape && (showFingers || showPicks) ? (
+        <Text style={styles.hint}>{[showFingers ? tr(FINGER_LEGEND) : null, showPicks && showScore ? tr("médiator : ⊓ aller · V retour") : null].filter(Boolean).join("  —  ")}</Text>
+      ) : null}
+      {brokenOffsets ? brokenSheet : null}
+    </>
+  );
+
+  const whereSheet = twoStrings ? (
+    <>
+      <Text style={styles.hint}>{tr("La triade sur Mi-La, Ré-Sol puis Si-Mi : fondamentale sur la corde grave, tierce et quinte sur la suivante.")}</Text>
+      <SectionLabel>{tr("7e")}</SectionLabel>
+      <ChipRow testID="arp-seventh-selector">
+        <Chip testID="arp-seventh-on" label={tr("Avec la 7e (elle commence)")} selected={withSeventh} onPress={() => setWithSeventh(true)} />
+        <Chip testID="arp-seventh-off" label={tr("Sans la 7e")} selected={!withSeventh} onPress={() => setWithSeventh(false)} />
+      </ChipRow>
+    </>
+  ) : arp ? (
+    // FS-50: the shape is changed with the arrows on the neck; only the direction stays here (horizontal).
+    horizontal ? (
+    <>
+      <SectionLabel>{tr("Déplacement")}</SectionLabel>
+      <ChipRow testID="arp-direction">
+        <Chip testID="arp-toward-body" label={tr("Vers la caisse")} selected={towardBody} onPress={() => setTowardBody(true)} />
+        <Chip testID="arp-toward-nut" label={tr("Vers le sillet")} selected={!towardBody} onPress={() => setTowardBody(false)} />
+      </ChipRow>
+    </>
+    ) : null
+  ) : horizontal ? (
+    <>
+      <SectionLabel>{tr("Cordes")}</SectionLabel>
+      {stringCounts.length > 1 ? (
+        <ChipRow testID="hz-string-count">
+          {stringCounts.map((n) => (
+            <Chip
+              key={n}
+              testID={`hz-string-count-${n}`}
+              label={tr("Sur {n} cordes", { n })}
+              selected={nStrings === n}
+              onPress={() => {
+                setStringCount(n);
+                setSetIdx(0);
+              }}
+            />
+          ))}
+        </ChipRow>
+      ) : null}
+      <ChipRow testID="hz-strings">{stringChips}</ChipRow>
+      <SectionLabel>{tr("Étendue")}</SectionLabel>
+      <ChipRow testID="hz-extent">
+        {EXTENTS.map((e) => (
+          <Chip key={e.id} testID={`hz-extent-${e.id}`} label={tr(e.name)} selected={extent === e.id} onPress={() => setExtent(e.id)} />
+        ))}
+      </ChipRow>
+    </>
+  ) : null;
+  // FS-50: positions and arpeggio shapes change with the arrows on the neck; « Départ » is in the display sheet.
+  const startBlock =
+    !pairs && !twoStrings && !horizontal ? (
+      <>
+        <SectionLabel>{tr("Départ")}</SectionLabel>
+        <ChipRow testID={arp ? "arp-start-selector" : "start-selector"}>
+          <Chip testID={arp ? "arp-start-lowest" : "start-lowest"} label={tr("Note la plus grave")} selected={!startOnRoot} onPress={() => setStartOnRoot(false)} />
+          <Chip testID={arp ? "arp-start-root" : "start-root"} label={tr("Tonique")} selected={startOnRoot} onPress={() => setStartOnRoot(true)} />
+        </ChipRow>
+      </>
+    ) : null;
+  const hasWhere = !!whereSheet; // 2 cordes (7e), horizontal (cordes, déplacement)
+  // The arrows follow the neck, from the nut to the body (the 2/2, an octave up, come after Pos. 5).
+  const posSteps = useMemo(() => positionSteps(boxes, hasSecond), [boxes, hasSecond]);
+  const arrows = twoStrings ? null : arp ? "shape" : !horizontal && posSteps.length > 0 ? "position" : null;
+  // Arpeggio shapes and their placements (1/2, 2/2), in the order of the neck too: the lowest fret first.
+  const shapeSteps = useMemo(() => {
+    if (!arp || twoStrings) return [];
+    const out: { s: number; v: number; at: number }[] = [];
+    ARP_SHAPES.forEach((_, s) => {
+      const list = horizontal ? arpRoutes(arpType, s, rootPc, towardBody) : arpShapePlacements(arpType, s, rootPc);
+      list.forEach((notes, v) => out.push({ s, v, at: Math.min(...notes.map((n) => n.loc.fret)) }));
+    });
+    return out.sort((a, b) => a.at - b.at || a.s - b.s);
+  }, [arp, twoStrings, horizontal, arpType, rootPc, towardBody, settings.fretCount]);
+  // No wrap: at an end there is no arrow (FS-50).
+  const posAt = Math.max(0, posSteps.findIndex((st) => st.p === pos && st.v === variant));
+  const shapeAt = Math.max(0, shapeSteps.findIndex((st) => st.s === arpShape && st.v === arpV));
+  const hasPrev = arrows === "shape" ? shapeAt > 0 : posAt > 0;
+  const hasNext = arrows === "shape" ? shapeAt < shapeSteps.length - 1 : posAt < posSteps.length - 1;
+  const stepBy = (d: number) => {
+    if (arrows === "shape") {
+      const st = shapeSteps[shapeAt + d];
+      if (!st) return;
+      setArpShape(st.s);
+      setArpVariant(st.v);
+      return;
+    }
+    const st = posSteps[posAt + d];
+    if (!st) return;
+    setPosition(st.p);
+    setVariants(Array.from({ length: boxes.length }, (_, k) => (k === st.p ? st.v : 0)));
+  };
+
+  const displaySheet = (
+    <>
+      {startBlock}
+      <SectionLabel>{tr("Partition")}</SectionLabel>
+      <ChipRow testID="tab-selector">
+        <Chip testID="tab-on" label={tr("Notes + tablature")} selected={settings.showTab} onPress={() => update({ showTab: true })} />
+        <Chip testID="tab-off" label={tr("Notes seules")} selected={!settings.showTab} onPress={() => update({ showTab: false })} />
+      </ChipRow>
+      <SectionLabel>{tr("Partition en paysage")}</SectionLabel>
+      <ChipRow testID="score-landscape-selector">
+        <Chip testID="score-landscape-on" label={tr("Affichée")} selected={settings.showScoreLandscape} onPress={() => update({ showScoreLandscape: true })} />
+        <Chip testID="score-landscape-off" label={tr("Masquée")} selected={!settings.showScoreLandscape} onPress={() => update({ showScoreLandscape: false })} />
+      </ChipRow>
+      <SectionLabel>{tr("Étiquettes")}</SectionLabel>
+      <ChipRow testID="label-selector">
+        <Chip testID="label-note" label={tr("Noms des notes")} selected={!showFingers && settings.labelMode === "note"} onPress={() => update({ labelMode: "note", showFingers: false })} />
+        <Chip testID="label-degree" label={tr("Degrés")} selected={!showFingers && settings.labelMode === "degree"} onPress={() => update({ labelMode: "degree", showFingers: false })} />
+        {fingerable ? <Chip testID="label-fingers" label={tr("Doigtés")} selected={settings.showFingers} onPress={() => update({ showFingers: true })} /> : null}
+      </ChipRow>
+      <SectionLabel>{tr("Sens du médiator")}</SectionLabel>
+      <ChipRow testID="picks-selector">
+        <Chip testID="picks-on" label={tr("Affiché")} selected={settings.showPicks} onPress={() => update({ showPicks: true })} />
+        <Chip testID="picks-off" label={tr("Masqué")} selected={!settings.showPicks} onPress={() => update({ showPicks: false })} />
+      </ChipRow>
+      {arp && !horizontal && settings.showPicks ? (
+        <>
+          <SectionLabel>{tr("Jeu de médiator")}</SectionLabel>
+          <ChipRow testID="pick-mode-selector">
+            <Chip testID="pick-mode-alternate" label={tr("Aller-retour strict")} selected={pickMode === "alternate"} onPress={() => setPickMode("alternate")} />
+            <Chip testID="pick-mode-sweep" label={tr("Sweep")} selected={pickMode === "sweep"} onPress={() => setPickMode("sweep")} />
+            <Chip testID="pick-mode-economy" label={tr("Économie")} selected={pickMode === "economy"} onPress={() => setPickMode("economy")} />
+          </ChipRow>
+          <Text style={styles.hint}>
+            {pickMode === "sweep"
+              ? tr("Le médiator suit la ligne : aller en montant, retour en descendant, d’une corde à l’autre d’un seul geste.")
+              : pickMode === "economy"
+                ? tr("Aller-retour sur une même corde ; au changement de corde, le médiator continue vers la nouvelle corde.")
+                : tr("Aller, retour, aller… note après note, sans exception.")}
+          </Text>
+        </>
+      ) : null}
+    </>
+  );
+
+  // ---- The pills: one per setting, each opens only that setting ----
+  const pills = (
+    <>
+      {pairs ? (
+        <Pill testID="pill-key" label={keyLabel} accent onPress={() => setKeyOpen(true)} />
+      ) : (
+        <Pill testID={arp ? "pill-arp-type" : "pill-scale"} label={keyModeLabel(false)} accent onPress={() => setSheet(arp ? "arpType" : "scale")} />
+      )}
+      {hasWhere ? <Pill testID="pill-where" label={positionBadge} onPress={() => setSheet("where")} /> : null}
+      {pairs ? <Pill testID="pill-variant" label={tr(PAIR_STYLES.find((p) => p.id === pairStyle)!.name)} onPress={() => setSheet("variant")} /> : null}
+      <Pill testID="pill-display" label={tr("Affichage")} icon="sliders" onPress={() => setSheet("display")} />
+    </>
+  );
+
+  // Stop (while playing or paused): back to the start of the exercise.
+  const stopButton = (small: boolean) =>
+    playing || pausedAt !== null ? (
+      <Pressable testID="fingering-stop" onPress={stopAll} hitSlop={6} style={({ pressed }) => [small ? styles.stopSmall : styles.stopBig, pressed && styles.pressed]} accessibilityLabel={tr("Stop")}>
+        <Stop size={small ? 16 : 18} color={colors.onSurface} weight="fill" />
+      </Pressable>
+    ) : null;
+
+  // ---- The playback bar: loop, metronome, tempo (+ count-in), play ----
+  const playbackBar = (
+    <View ref={tourRef("playbar")} collapsable={false} style={[styles.playbar, isLandscape && styles.playbarLandscape]} testID="playback-bar">
+      <Pressable ref={tourRef("loop")} testID="loop-toggle" onPress={() => setLoop(!loop)} style={({ pressed }) => [styles.barToggle, loop && styles.barToggleOn, pressed && styles.pressed]} accessibilityLabel={tr("Boucle")} accessibilityState={{ selected: loop }}>
+        <Repeat size={20} color={loop ? colors.onBrandTertiary : colors.onSurfaceTertiary} weight="bold" />
+      </Pressable>
+      <Pressable testID="metronome-toggle" onPress={() => setMetronome(!metronome)} style={({ pressed }) => [styles.barToggle, metronome && styles.barToggleOn, pressed && styles.pressed]} accessibilityLabel={tr("Métronome")} accessibilityState={{ selected: metronome }}>
+        <Metronome size={20} color={metronome ? colors.onBrandTertiary : colors.onSurfaceTertiary} weight="bold" />
+      </Pressable>
+      {/* 1.123: the same button and panel as in landscape (TransportButton), as a wide bar button. */}
+      <TransportButton
+        testID="tempo-button"
+        variant="bar"
+        bpm={bpm}
+        min={MIN_BPM}
+        max={maxBpm}
+        onBpm={(v) => commitBpm(String(v))}
+        loop={loop}
+        onLoop={setLoop}
+        metronome={metronome}
+        onMetronome={setMetronome}
+        count={beat}
+        sub={tr(slow ? paceNotes[0] : paceNotes[1])}
+        pace={{ slow, onChange: setSlow, perBeat: exercise.perBeat }}
+        speed={{ on: speedOn, onToggle: setSpeedOn, step: speedStep, onStep: setSpeedStep }}
+        record={recordKey ? records[recordKey] ?? null : null}
+      />
+      {stopButton(false)}
+      <Pressable ref={tourRef("play")} testID="fingering-play" onPress={togglePlay} style={({ pressed }) => [styles.playBig, pressed && styles.pressed, empty && styles.dim]} accessibilityLabel={playing ? tr("Pause") : pausedAt !== null ? tr("Reprendre") : tr("Jouer")}>
+        {playing ? <Pause size={22} color={colors.onBrandPrimary} weight="fill" /> : <Play size={22} color={colors.onBrandPrimary} weight="fill" />}
+      </Pressable>
+    </View>
+  );
+
+
+  return (
+    <InfoScope>
+    <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="fingering-screen">
+      <StudioBackground />
+      {isLandscape ? (
+        // Landscape: one row aligned with the tab bar — exercise, key, scale, position… then tempo + play.
+        <View ref={tourRef("header")} collapsable={false} style={[styles.header, styles.headerLandscape, { paddingTop: insets.top + spacing.xs, paddingLeft: Math.max(insets.left, spacing.lg) - insets.left, paddingRight: LANDSCAPE_NAV_W + spacing.md }]}>
+<Pressable testID="back-to-library" onPress={onBack} style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]} accessibilityLabel={tr("Exercices")} hitSlop={6}>
+            <CaretLeft size={20} color={colors.onSurface} weight="bold" />
+          </Pressable>
+          <Pressable testID="open-exercise" onPress={onTitle} style={({ pressed }) => [styles.titleRow, brokenOffsets && styles.titleButton, pressed && styles.pressed]} accessibilityRole="button">
+            <Text style={[styles.title, styles.titleCompact]} testID="fingering-title" numberOfLines={1}>
+              {exerciseShort}
+            </Text>
+            {brokenOffsets ? <CaretDown size={14} color={colors.brandText} weight="bold" /> : null}
+          </Pressable>
+          {theoryI}
+          {pairs ? <KeyButton rootPc={rootPc} nameOf={nameOf} onChange={setRootPc} /> : null}
+          <View style={styles.headerPills}>
+            <PillRow inset={false}>
+              {pairs ? null : (
+                <Pill testID={arp ? "pill-arp-type" : "pill-scale"} label={keyModeLabel(true)} accent onPress={() => setSheet(arp ? "arpType" : "scale")} />
+              )}
+              {hasWhere ? <Pill testID="pill-where" label={whereShort} onPress={() => setSheet("where")} /> : null}
+              {pairs ? <Pill testID="pill-variant" label={pairStyle === "alt" ? tr("Alterné") : pairStyle === "up" ? "Up" : "Down"} onPress={() => setSheet("variant")} /> : null}
+            </PillRow>
+            {infoContent}
+          </View>
+          {/* Landscape: no room under the score — this button opens the sheet with the description, the legend and the settings. */}
+          <SheetButton tour onPress={() => setSheet("exercise")} testID="fingering-info-btn" />
+          <View ref={tourRef("playbar")} collapsable={false} style={styles.transportPill} testID="transport-pill">
+            {/* 1.120: one compound button (loop, metronome, pace, tempo, speed trainer) — its panel opens under it. */}
+            <TransportButton
+              testID="tempo-button"
+              bpm={bpm}
+              min={MIN_BPM}
+              max={maxBpm}
+              onBpm={(v) => commitBpm(String(v))}
+              loop={loop}
+              onLoop={setLoop}
+              metronome={metronome}
+              onMetronome={setMetronome}
+              count={beat}
+              pace={{ slow, onChange: setSlow, perBeat: exercise.perBeat }}
+              speed={{ on: speedOn, onToggle: setSpeedOn, step: speedStep, onStep: setSpeedStep }}
+            />
+            {stopButton(true)}
+            <Pressable ref={tourRef("play")} testID="fingering-play" onPress={togglePlay} style={({ pressed }) => [styles.playRound, pressed && styles.pressed, empty && styles.dim]} accessibilityLabel={playing ? tr("Pause") : pausedAt !== null ? tr("Reprendre") : tr("Jouer")}>
+              {playing ? <Pause size={20} color={colors.onBrandPrimary} weight="fill" /> : <Play size={20} color={colors.onBrandPrimary} weight="fill" />}
+            </Pressable>
+          </View>
+        </View>
+      ) : (
+        <View ref={tourRef("header")} collapsable={false} style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
+          <Pressable testID="back-to-library" onPress={onBack} style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]} accessibilityLabel={tr("Exercices")} hitSlop={6}>
+            <CaretLeft size={20} color={colors.onSurface} weight="bold" />
+          </Pressable>
+          {/* The title is the exercise: touching it tells what the exercise is. */}
+          <Pressable testID="open-exercise" onPress={onTitle} style={({ pressed }) => [styles.headerText, pressed && styles.pressed]} accessibilityRole="button">
+            <Text style={styles.kicker}>{modeLabel ? `${tr("S’exercer")} · ${modeLabel}` : tr("S’exercer")}</Text>
+            {/* Gammes brisées: the title is a button (the motif is chosen there). */}
+            <View ref={tourRef("title")} collapsable={false} style={[styles.titleRow, brokenOffsets && styles.titleButton]}>
+              <Text style={[styles.title, { flexShrink: 1 }, brokenOffsets && styles.titleInButton]} testID="fingering-title" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                {exerciseTitle}
+              </Text>
+              {brokenOffsets ? <CaretDown size={18} color={colors.brandText} weight="bold" /> : null}
+              {theoryI}
+            </View>
+            {pairs ? <Text style={styles.titleSub}>{tr("Paire {a} & {b}", { a: nameOf(pairA), b: nameOf(pairB) })}</Text> : null}
+          </Pressable>
+        </View>
+      )}
+
+      {!isLandscape ? <PillRow testID="fingering-pills">{pills}</PillRow> : null}
+
+      <View ref={tourRef("neck")} collapsable={false}>
+        <Fretboard
+          fretScale={fretScale}
+          rowH={rowH}
+          degreeMap={degreeMap}
+          visibleLayers={visibleLayers}
+          coloredLayers={colored}
+          windowRange={windowRange}
+          nextCells={nextCells}
+          labelMode={settings.labelMode}
+          showNeutral={false}
+          nameOf={nameOf}
+          activeMidi={active}
+          labels={fingerLabels}
+          onNotePress={onNotePress}
+        />
+        {arrows ? <NeckArrows label={positionBadge} onPrev={() => stepBy(-1)} onNext={() => stepBy(1)} hasPrev={hasPrev} hasNext={hasNext} testID="fingering-position-arrows" tour /> : null}
+      </View>
+
+      {showScore ? <Score layout={layout} activeIndex={stepIdx} onNotePress={tapNote} testID="fingering-score" /> : null}
+      {/* Behind the « i »: what the exercise is, and (FS-85) what the numbers on the neck and the strokes on the score mean. */}
+      {/* They give way to the play bar: the zone shrinks and scrolls when the screen is full. */}
+      {!isLandscape && infoShown ? (
+        <ScrollView style={styles.infoZone} showsVerticalScrollIndicator={false}>
+          <InfoNote style={styles.legend} testID="exercise-hint">
+            {exerciseHint}
+          </InfoNote>
+          {showFingers || (showPicks && showScore) ? (
+            <InfoNote style={styles.legend} testID="fingers-legend">
+              {[showFingers ? tr(FINGER_LEGEND) : null, showPicks && showScore ? tr("médiator : ⊓ aller · V retour") : null].filter(Boolean).join("  —  ")}
+            </InfoNote>
+          ) : null}
+        </ScrollView>
+      ) : null}
+
+      {!isLandscape ? (
+        <View collapsable={false} style={[styles.bottom, { paddingBottom: bottomChrome + spacing.sm }]}>
+          <View style={styles.bottomRow} testID="fingering-info">
+            {infoContent}
+          </View>
+          {playbackBar}
+        </View>
+      ) : null}
+
+      <KeyWheel visible={keyOpen} rootPc={rootPc} nameOf={nameOf} onClose={() => setKeyOpen(false)} onChange={setRootPc} />
+
+      <Sheet visible={sheet === "exercise"} onClose={closeSheet} title={exerciseTitle} testID="exercise-sheet">
+        {exerciseSheet}
+        {/* Landscape: no "Affichage" pill, its settings are here. */}
+        {isLandscape ? displaySheet : null}
+      </Sheet>
+      <ScalePicker
+        visible={sheet === "scale"}
+        onClose={closeSheet}
+        mode="scale"
+        onModeChange={() => {}}
+        scalesOnly
+        hideAllPosition
+        hideLabels
+        title={tr("Tonalité et mode")}
+        aside={wheelBlock}
+        rootPc={rootPc}
+        onRootChange={setRootPc}
+        selectedId={scaleId}
+        onSelect={setScaleId}
+        nameOf={nameOf}
+        positions={[]}
+        selectedPosition={pos}
+        positionVariants={variants}
+        onPositionChange={selectPosition}
+        labelMode={settings.labelMode}
+        onLabelModeChange={(m) => update({ labelMode: m })}
+      />
+      <Sheet visible={sheet === "arpType"} onClose={closeSheet} title={tr("Tonalité et mode")} testID="arp-type-sheet">
+        <KeySplit aside={wheelBlock}>
+          <ChipRow testID="arp-type-selector">{arpTypeChips}</ChipRow>
+        </KeySplit>
+      </Sheet>
+      <Sheet visible={sheet === "where"} onClose={closeSheet} title={twoStrings ? tr("7e") : arp ? tr("Déplacement") : tr("Cordes")} testID="where-sheet">
+        {whereSheet}
+      </Sheet>
+      <Sheet visible={sheet === "variant"} onClose={closeSheet} title={tr("Variante")} testID="variant-sheet">
+        <ChipRow testID="pair-style-selector">{pairStyleChips}</ChipRow>
+      </Sheet>
+      <Sheet visible={sheet === "display"} onClose={closeSheet} title={tr("Affichage")} testID="display-sheet">
+        {displaySheet}
+      </Sheet>
+      <TheoryScreen id={theoryOpen ? presetId : null} onClose={() => setTheoryOpen(false)} onStart={() => undefined} />
+      <Tour on="scale" />
+    </View>
+    </InfoScope>
+  );
+}
+
+const useStyles = makeStyles((c) => ({
+  segment: { flexDirection: "row", marginHorizontal: spacing.lg, marginTop: spacing.sm, padding: 4, borderRadius: radius.pill, backgroundColor: c.surfaceTertiary },
+  segBtn: { flex: 1, height: 40, alignItems: "center", justifyContent: "center", borderRadius: radius.pill },
+  segBtnActive: { backgroundColor: c.brandPrimary },
+  segText: { fontFamily: fonts.display, fontSize: 14, color: c.onSurfaceTertiary },
+  segTextActive: { color: c.onBrandPrimary, fontWeight: "700" },
+  screen: { flex: 1, backgroundColor: c.surface },
+  headerLandscape: { gap: spacing.sm, paddingBottom: spacing.xs, minHeight: 48 },
+  headerPills: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  // Tempo + play grouped in one pill (landscape header).
+  // Landscape: metronome + play grouped in one rounded square, same look as the setting pills.
+  transportPill: { flexDirection: "row", alignItems: "center", gap: 6, padding: 4, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceTertiary, flexShrink: 0 },
+  playRound: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },
+  backBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  kicker: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  titleButton: { alignSelf: "flex-start", maxWidth: "100%", paddingLeft: spacing.md, paddingRight: spacing.sm, paddingVertical: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: c.brandPrimary, backgroundColor: c.amberTint, flexShrink: 1 },
+  titleInButton: { fontSize: 22, flexShrink: 1 },
+  // Playback bar: loop, metronome, tempo, play — the same in portrait (bottom) and landscape (end of the pill row).
+  playbar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: c.panel },
+  playbarLandscape: { padding: 4, borderRadius: 26, width: 300, flexShrink: 0 },
+  barToggle: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  barToggleOn: { backgroundColor: c.brandTertiary, borderColor: c.brandPrimary },
+  barToggleSmall: { width: 40, height: 40, borderRadius: 20 },
+  stopBig: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceTertiary, borderWidth: 1, borderColor: c.border, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  stopSmall: { width: 36, height: 36, borderRadius: 18, backgroundColor: c.surfaceTertiary, borderWidth: 1, borderColor: c.border, alignItems: "center", justifyContent: "center" },
+  playBig: { width: 56, height: 56, borderRadius: 28, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  bottom: { marginTop: "auto", paddingHorizontal: spacing.md, paddingTop: spacing.sm, gap: spacing.sm },
+  landscapeRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: 2 },
+  header: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.md },
+  headerText: { flex: 1, flexShrink: 1, minWidth: 0 },
+  // Phones in portrait: 4 round buttons of the same size, closer together, that never shrink or get pushed out.
+  headerCompact: { gap: spacing.sm },
+  playBtnRound: { width: 44, paddingHorizontal: 0, justifyContent: "center", flexShrink: 0 },
+  headerTextCompact: { flexShrink: 0, maxWidth: 260 },
+  infoInline: { flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.sm, minWidth: 0 },
+  roundMenuBtn: { flexShrink: 0, width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: c.borderStrong, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
+  pickerBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    height: 44,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: c.borderStrong,
+    backgroundColor: c.surfaceTertiary,
+  },
+  pickerText: { fontFamily: fonts.display, fontSize: 14, fontWeight: "700", color: c.onSurface },
+  brand: { fontFamily: fonts.display, fontSize: 12, letterSpacing: 3, color: c.brandText },
+  title: { fontFamily: fonts.display, fontSize: 26, fontWeight: "700", color: c.onSurface },
+  titleCompact: { fontSize: 20 },
+  titleSub: { fontFamily: fonts.text, fontSize: 15, fontWeight: "400", color: c.onSurfaceTertiary },
+  playBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    height: 44,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.pill,
+    backgroundColor: c.brandPrimary,
+  },
+  playText: { fontFamily: fonts.display, fontSize: 14, fontWeight: "700", color: c.onBrandPrimary },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.97 }] },
+  dim: { opacity: 0.4 },
+  infoBar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, height: 40, paddingHorizontal: spacing.lg },
+  infoBottom: { marginTop: "auto", flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 36, paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
+  bottomInfo: { marginTop: "auto", paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: 2, alignItems: "flex-start" },
+  bottomBadge: { fontFamily: fonts.text, fontSize: 14, color: c.onSurfaceSecondary },
+  bottomRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 26, paddingHorizontal: spacing.sm },
+  infoNote: { fontFamily: fonts.display, fontSize: 18, fontWeight: "700", color: c.onSurface },
+  infoMeta: { flex: 1, fontFamily: fonts.text, fontSize: 13, color: c.onSurfaceTertiary },
+  bpmRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.lg, marginTop: spacing.sm },
+  stepBtn: { minWidth: 44, height: 40, paddingHorizontal: spacing.sm, borderRadius: radius.pill, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
+  okBtn: { borderColor: c.brandPrimary },
+  stepText: { fontFamily: fonts.display, fontSize: 16, fontWeight: "700", color: c.onSurface },
+  bpmInput: { width: 72, height: 40, borderRadius: radius.md, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surfaceTertiary, textAlign: "center", fontFamily: fonts.display, fontSize: 18, fontWeight: "700", color: c.onSurface },
+  bpmHint: { flex: 1, fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary },
+  divider: { width: 1, height: 24, backgroundColor: c.borderStrong, marginHorizontal: spacing.xs },
+  theoryI: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: c.onSurfaceTertiary, alignItems: "center", justifyContent: "center", marginLeft: 6, flexShrink: 0 },
+  theoryIText: { fontFamily: fonts.display, fontSize: 12, fontWeight: "700", color: c.onSurfaceTertiary, lineHeight: 14 },
+  infoZone: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
+  legend: { fontFamily: fonts.text, fontSize: 11, color: c.onSurfaceTertiary, textAlign: "center", paddingHorizontal: spacing.lg, marginTop: 2 },
+  hint: { fontFamily: fonts.text, fontSize: 13, color: c.onSurfaceTertiary, paddingHorizontal: spacing.lg, marginTop: spacing.xs },
+  motifRow: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: spacing.lg, marginTop: spacing.sm },
+  motifSlot: { width: 34, height: 38, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center" },
+  motifSlotOn: { borderColor: c.brandPrimary, backgroundColor: c.amberTint },
+  motifSlotNext: { borderColor: c.brandPrimary, borderStyle: "dashed" },
+  motifSlotText: { fontFamily: fonts.display, fontSize: 18, fontWeight: "700", color: c.onSurface },
+  motifPreview: { flex: 1, marginLeft: spacing.sm, fontFamily: fonts.text, fontSize: 13, fontWeight: "600", color: c.onSurfaceSecondary },
+}));

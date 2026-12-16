@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.136.0 — S’exercer : écran réorganisé en coulisses (calcul des notes de chaque exercice testé sur les 12 tonalités et toutes les positions, lecture à part, bibliothèque à part) et vérifié par des tests d’écran ; rien ne change à l’usage
 // 1.135.0 — Défis › Trouve sur le manche : écran réorganisé en coulisses (règles du défi testées à part, déroulement, affichage) et vérifié par des tests d’écran automatiques ; rien ne change à l’usage
 // 1.134.1 — Notes guides sur 2 cordes : les flèches passent d’une zone du manche à l’autre (« Zone 1/2 · cases 5–7 »), chacune avec des doigtés vraiment différents ; avant, plusieurs positions donnaient les mêmes
 // 1.134.0 — Positions ouvertes : la position qui commencerait « en case −1 » est proposée en bas du manche, sur les cordes à vide (E majeur position 1 en cases 0 à 4, penta de A majeur, de B mineur… ; avant, ~1 tonalité sur 3 n’avait aucune position avec les cordes à vide). Notes guides sur 2 cordes : doigtés choisis sur toute la progression, la main bouge de 3 cases au plus (7 avant), l’aide le dit. Impro : calculs de temps et d’anticipation sortis de l’écran et testés
@@ -321,4 +322,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.135.0";
+export const APP_VERSION = "1.136.0";
