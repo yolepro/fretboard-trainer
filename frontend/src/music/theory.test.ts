@@ -182,10 +182,31 @@ describe("Positions des gammes (5 positions, 12 tonalités)", () => {
       }
   });
 
-  // Cordes à vide : dans ~1 tonalité sur 3 (E majeur, penta de A majeur, penta de B mineur…), les notes en case 0
-  // (parfois 1) ne sont dans aucune position — une position qui commencerait « en case −1 » est remontée en case 11,
-  // et sa 2/2 est coupée par le bout du manche. Choix de conception à trancher (16/12/2026).
-  test.todo("cordes à vide : toute note de la gamme en case 0 ou 1 appartient à une position (E majeur, A penta majeure…)");
+  test("cordes à vide : toute note de la gamme en case 0 ou 1 appartient à une position (E majeur, penta de A majeur, penta de B mineur…)", () => {
+    for (const f of [...SEVEN, ...PENTAS])
+      for (const k of KEYS) {
+        const boxes = scaleBoxes(k, f, f.intervals.length === 7);
+        const pcs = pcsIn(k, f);
+        const inSome = (string: number, fret: number) =>
+          boxes.some((b) =>
+            [b, ...(hasFullSecond(b, 22) ? [boxVariant(b, 1)] : [])].some((x) => (x.cells ? x.cells.has(cellKey(string, fret)) : fret >= x.min && fret <= x.max)),
+          );
+        TUNING.forEach((open, string) => {
+          for (let fret = 0; fret <= 1; fret++)
+            if (pcs.has(pcOf(open + fret)) && !inSome(string, fret)) throw new Error(`${f.name} en ${k} : corde ${string} case ${fret} hors de toute position`);
+        });
+      }
+  });
+
+  test("E majeur : la position 1 existe aussi en position ouverte (cases 0 à 4), du mi grave à vide au mi aigu à vide", () => {
+    const p1 = scaleBoxes(E, scale("major"), true)[0];
+    expect(hasFullSecond(p1, 22)).toBe(true);
+    const open = boxVariant(p1, 1);
+    expect([open.min, open.max]).toEqual([0, 4]);
+    expect(open.cells!.has(cellKey(5, 4))).toBe(true); // sol dièse en case 4 du mi grave
+    expect(open.cells!.has(cellKey(5, 0))).toBe(true); // mi grave à vide
+    expect(open.cells!.has(cellKey(0, 0))).toBe(true); // mi aigu à vide
+  });
 
   test("exemples du code : C majeur position 5 (cases 5 à 8) prend le si sur la corde de sol en case 4 ; G majeur position 4 prend le do en case 13 de la corde de si, jamais la case 8", () => {
     const c5 = scaleBoxes(C, scale("major"), true)[4];
@@ -195,15 +216,17 @@ describe("Positions des gammes (5 positions, 12 tonalités)", () => {
     expect([...g4.cells!].some((k) => k.endsWith(":8"))).toBe(false);
   });
 
-  test("une position 2/2 n'est proposée que si elle est complète sur un manche de 22 cases", () => {
+  test("une position 2/2 n'est proposée que si elle est complète sur un manche de 22 cases (sauf les notes sous le mi grave à vide)", () => {
     for (const f of SEVEN)
       for (const k of KEYS)
         scaleBoxes(k, f, true).forEach((b) => {
-          if (hasFullSecond(b, 22)) {
-            const w = boxVariant(b, 1);
-            expect(w.cells!.size).toBeGreaterThanOrEqual(b.cells!.size);
-            expect(w.max).toBeLessThanOrEqual(22);
-          }
+          if (!hasFullSecond(b, 22)) return;
+          const w = boxVariant(b, 1);
+          const d = w.min > b.min ? 12 : -12;
+          const have = new Set(cellsOf(w).map(midiOf));
+          cellsOf(b).map(midiOf).map((m) => m + d).filter((m) => m >= TUNING[5]).forEach((m) => expect(have.has(m)).toBe(true));
+          expect(w.max).toBeLessThanOrEqual(22);
+          expect(w.min).toBeGreaterThanOrEqual(0);
         });
   });
 });

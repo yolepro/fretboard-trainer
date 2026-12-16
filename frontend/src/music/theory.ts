@@ -267,13 +267,17 @@ export function scaleBoxes(rootPc: number, formula: Formula, fillGaps = false): 
     const first = shifted(delta);
     const up = shifted(delta + 12);
     // 2/2 = same shape one octave higher; if the end of the neck would cut it, the octave below is used instead
-    // when it can be completed (a note falling before the nut is re-placed at the smallest gap).
+    // when it can be completed (a note falling before the nut is re-placed at the smallest gap). A note of the octave
+    // below that falls under the open low E is not missing: no guitar plays it (E major Pos. 1, 1.134: frets 0–2,
+    // from the open low E — before, no position held the open strings in ~1 key out of 3).
     let second: Map<string, number> = up;
     if (up.size < first.size) {
       const down = shifted(delta - 12);
       const pcs = new Set(formula.intervals.map((i) => pcOf(rootPc + i.semi)));
       fillMissingNotes(down, pcs, 0, FRET_COUNT, !!formula.special);
-      if (down.size >= first.size && new Set(down.values()).size === new Set(first.values()).size) second = down;
+      const have = new Set(down.values());
+      const playable = [...new Set(first.values())].map((m) => m - 12).filter((m) => m >= TUNING[5]);
+      if (playable.length && playable.every((m) => have.has(m))) second = down;
     }
     return { ...toBox(first), second: second.size ? toBox(second) : undefined };
   });
@@ -366,14 +370,24 @@ export function hasFullSecond(box: BoxWindow, fretCount: number): boolean {
   const w = boxVariant(box, 1);
   if (w.min > w.max || w.max > fretCount) return false;
   // The 2/2 built for the box (an octave up, or below when the end of the neck cuts it) can still be incomplete.
-  if (box.cells && w.cells) return w.cells.size >= box.cells.size;
-  return box.max + 12 <= fretCount;
+  // Below: the notes that would fall under the open low E don't count (no guitar plays them).
+  if (box.cells && w.cells) {
+    const pitches = [...box.cells].map((k) => { const [st, f] = k.split(":").map(Number); return TUNING[st] + f; });
+    const need = w.min < box.min ? new Set(pitches.map((m) => m - 12).filter((m) => m >= TUNING[5])).size : box.cells.size;
+    return need > 0 && w.cells.size >= need;
+  }
+  // A window (pentatonics): an octave up, or the open position below (its first fret would be -1: from the nut).
+  return box.max + 12 <= fretCount || box.min - 12 >= -1;
 }
 
 export function boxVariant(box: BoxWindow, variant: number): BoxWindow {
   if (variant !== 1) return box;
   if (box.second) return box.second;
-  if (!box.cells) return { min: box.min + 12, max: Math.min(box.max + 12, FRET_COUNT) };
+  if (!box.cells) {
+    // Cut by the end of the neck: the open position below when it starts at fret -1 (1.134, e.g. B minor pentatonic).
+    if (box.max + 12 > FRET_COUNT && box.min - 12 >= -1) return { min: 0, max: box.max - 12 };
+    return { min: box.min + 12, max: Math.min(box.max + 12, FRET_COUNT) };
+  }
   const cells = new Set<string>();
   let min = Infinity;
   let max = -Infinity;

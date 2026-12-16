@@ -96,7 +96,7 @@ describe("Impro — chaque accord dans la position de sa propre gamme (1.133)", 
             });
           }
       }
-    expect(cases).toBe(13000);
+    expect(cases).toBe(14820); // 13 000 + les positions ouvertes (1.134)
     expect(problems).toEqual([]);
   });
 
