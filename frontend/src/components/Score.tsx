@@ -9,6 +9,7 @@ import type { Formula, PathStep } from "@/src/music/theory";
 import { useSettings } from "@/src/settings";
 import { makeStyles, radius, useTheme } from "@/src/theme";
 import { bigZoom } from "@/src/components/Fretboard";
+import type { ScrollViewRef } from "@/src/types/refs";
 
 /** Builds the score model + drawing for a list of notes (memoized on its inputs). */
 export function useScore(
@@ -82,7 +83,7 @@ export function Score({ layout, activeIndex, onNotePress, testID }: Props) {
     () => ({ ink: colors.onSurface, muted: colors.muted, accent: colors.brandPrimary, onAccent: colors.onBrandPrimary, panel: colors.surfaceTertiary }),
     [colors],
   );
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewRef>(null);
   const scrollX = useRef(0);
   const viewW = useRef(0);
   // Big screens (web, tablet — 1.118): the score is drawn bigger, as the neck.

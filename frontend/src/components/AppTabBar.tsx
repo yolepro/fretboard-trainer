@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Modal, Platform, Pressable, Text, View, useWindowDimensions } from "react-native";
 import { List, X } from "phosphor-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
+import type { BottomTabBarProps } from "expo-router/tabs";
 import { useRouter } from "expo-router";
 
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
@@ -20,7 +20,14 @@ export const LANDSCAPE_NAV_W = 36 + 2 * 3 + 2; // 1.119.1: tighter buttons
  * The app's tab bar. Portrait: the usual bar at the bottom (icon + label). Landscape: a compact row of icons at the
  * top right, over the screen, so the whole height is left to the fretboard, the score, the pills and the playback bar.
  */
-export function AppTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
+// Expo Router 58 types its tab bar without `navigation` (it hands `emitter` / `navigateToTab`); some platforms still
+// pass a React Navigation one: kept as an optional, typed here.
+type LegacyNav = {
+  emit?: (e: { type: "tabPress"; target: string; canPreventDefault: true }) => { defaultPrevented?: boolean } | undefined;
+  navigate?: (name: string, params?: object) => void;
+};
+
+export function AppTabBar({ state, descriptors, navigation }: BottomTabBarProps & { navigation?: LegacyNav }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -38,7 +45,7 @@ export function AppTabBar({ state, descriptors, navigation }: BottomTabBarProps)
     const color = focused ? colors.brandText : colors.muted;
     const label = typeof options.title === "string" ? options.title : route.name;
     // Expo Router doesn't always hand the tab bar a `navigation` object (web): fall back on the router, by path.
-    const nav = (navigation ?? (descriptors[route.key] as { navigation?: typeof navigation }).navigation) as typeof navigation | undefined;
+    const nav = navigation ?? (descriptors[route.key] as { navigation?: LegacyNav }).navigation;
     // Pressing a tab (even the current one) always opens its first page (FS-36).
     const go = () => {
       resetTab(route.name);

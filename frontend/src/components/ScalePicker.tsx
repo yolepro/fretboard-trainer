@@ -11,6 +11,7 @@ import { CHORDS, DEGREE_META, SCALES, degreeKeyFromNum, type BoxWindow, type For
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 import { useChordSym } from "@/src/settings";
+import type { ScrollViewRef } from "@/src/types/refs";
 
 export type PickerMode = "scale" | "chord";
 
@@ -91,8 +92,8 @@ export function ScalePicker({
   const groups = groupBy(mode === "scale" ? SCALES : CHORDS);
 
   // The selected scale / chord is brought into view when the sheet opens (the list is long: modes, pentatonics…).
-  const sheetScroll = useRef<ScrollView>(null);
-  const listScroll = useRef<ScrollView>(null);
+  const sheetScroll = useRef<ScrollViewRef>(null);
+  const listScroll = useRef<ScrollViewRef>(null);
   const split = !!aside; // with the wheel (portrait: above, landscape: on the left), the list scrolls on its own
   const listY = useRef(0);
   const groupY = useRef(new Map<string, number>());

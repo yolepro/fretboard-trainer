@@ -6,6 +6,7 @@ import Svg, { Circle, Path, Text as SvgText } from "react-native-svg";
 import { tr } from "@/src/i18n";
 import { useKeyName } from "@/src/settings";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
+import type { ScrollViewRef, ViewRef } from "@/src/types/refs";
 
 /** The 12 keys in circle-of-fifths order, clockwise from the top: C G D A E B F# Db Ab Eb Bb F. */
 const CIRCLE = Array.from({ length: 12 }, (_, i) => (i * 7) % 12);
@@ -90,7 +91,7 @@ export function KeyWheelView({ rootPc, onChange, size }: { rootPc: number; nameO
   const sig = at === 0 ? "" : at < 6 ? `${at} ♯` : at === 6 ? "6 ♯ / 6 ♭" : `${12 - at} ♭`;
 
   // One touch handler for the whole wheel: only the outer ring (the keys) reacts.
-  const wheelRef = useRef<View>(null);
+  const wheelRef = useRef<ViewRef>(null);
   const pick = (x: number, y: number) => {
     const dx = x - c;
     const dy = y - c;
@@ -162,7 +163,7 @@ export function KeySplit({
 }: {
   aside: ReactNode;
   children: ReactNode;
-  listRef?: React.RefObject<ScrollView | null>;
+  listRef?: React.RefObject<ScrollViewRef | null>;
   /** Long list in a full-height sheet: in portrait too, the wheel stays on top and only the list scrolls. */
   fill?: boolean;
 }) {

@@ -18,6 +18,7 @@ import { tourRef } from "@/src/help/tourTargets";
 import { tr } from "@/src/i18n";
 import { useSettings } from "@/src/settings";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
+import type { ViewRef } from "@/src/types/refs";
 
 type Props = {
   testID: string;
@@ -87,7 +88,7 @@ export function TransportButton(p: Props) {
   const { colors } = useTheme();
   const { settings } = useSettings();
   const win = useWindowDimensions();
-  const anchor = useRef<View>(null);
+  const anchor = useRef<ViewRef>(null);
   const PANEL_W = 320;
   // The panel opens under the button — or above it when the button is low on the screen (the portrait play bars).
   const [at, setAt] = useState<{ top?: number; bottom?: number; left: number } | null>(null);
@@ -117,7 +118,7 @@ export function TransportButton(p: Props) {
     <>
       <Pressable
         ref={(r) => {
-          (anchor as MutableRefObject<View | null>).current = r;
+          (anchor as MutableRefObject<ViewRef | null>).current = r;
           tourRef("tempo")(r); // the guided tour: the tempo, the loop and the rhythm are all here in landscape
           if (p.variant !== "bar") tourRef("loop")(r); // portrait: the loop has a button of its own
           if (p.groove) tourRef("groove")(r); // the rhythm is chosen in the panel (portrait too since 1.125)

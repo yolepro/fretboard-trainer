@@ -4,12 +4,13 @@
 // entirely on screen, the list scrolls so the card's top sits near the top of the screen.
 import { useEffect, useRef } from "react";
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent, ScrollView } from "react-native";
+import type { ScrollViewRef } from "@/src/types/refs";
 
 const UNFOLD_MS = 320; // a little longer than the Unfold animation (260 ms)
 const MARGIN = 12;
 
 export function useRevealOnOpen(openKey: string | null) {
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewRef>(null);
   const scrollY = useRef(0);
   const viewH = useRef(0);
   const boxes = useRef(new Map<string, { y: number; h: number; parent?: string }>());
@@ -49,7 +50,7 @@ export function useRevealOnOpen(openKey: string | null) {
     /** Spread on the ScrollView. */
     scroll: {
       // A new list (back from an exercise, the same screen) starts at the top.
-      ref: (r: ScrollView | null) => {
+      ref: (r: ScrollViewRef | null) => {
         if (r && r !== scrollRef.current) scrollY.current = 0;
         scrollRef.current = r;
       },

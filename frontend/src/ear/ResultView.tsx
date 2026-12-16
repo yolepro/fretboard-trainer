@@ -49,7 +49,11 @@ export function ResultView({ sectionLabel, score, count, timeMs, best, isRecord,
   const styles = useStyles();
   const { colors } = useTheme();
   const toneStyle = (t: "up" | "flat" | "down") =>
-    t === "up" ? [styles.tag_up, styles.tagText_up] : t === "down" ? [styles.tag_down, styles.tagText_down] : [styles.tag_flat, styles.tagText_flat];
+    t === "up"
+      ? ([styles.tag_up, styles.tagText_up] as const)
+      : t === "down"
+        ? ([styles.tag_down, styles.tagText_down] as const)
+        : ([styles.tag_flat, styles.tagText_flat] as const);
   return (
     <ScrollView contentContainerStyle={styles.wrap} showsVerticalScrollIndicator={false} testID="challenge-result">
       <Text style={styles.section}>{tr("{section} · terminé", { section: sectionLabel })}</Text>

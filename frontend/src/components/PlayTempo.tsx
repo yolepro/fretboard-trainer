@@ -8,6 +8,7 @@ import { View } from "react-native";
 
 import { TransportButton } from "@/src/components/TransportButton";
 import type { GrooveValue } from "@/src/components/GroovePicker";
+import type { GrooveChoice } from "@/src/audio/groove";
 
 type Props = {
   bpm: number;
@@ -23,7 +24,9 @@ type Props = {
   /** Landscape / narrow bars: the compound button. */
   compact?: boolean;
   /** The rhythm, in the panel (the screens that play one). */
-  groove?: { value: GrooveValue; onChange: (g: GrooveValue) => void; noneName?: string };
+  // `only`: the grooves this screen can play — passed on to the panel (1.134: it was lost here, so Modes and Shell
+  // voicings offered the waltz in portrait).
+  groove?: { value: GrooveValue; onChange: (g: GrooveValue) => void; noneName?: string; only?: GrooveChoice[] };
   testID?: string;
 };
 

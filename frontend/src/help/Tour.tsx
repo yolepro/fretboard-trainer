@@ -13,6 +13,7 @@ import { Animated, Easing, Image, Modal, Pressable, ScrollView, Text, View, useW
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { tourNode, type TourTarget } from "@/src/help/tourTargets";
+import type { ViewRef } from "@/src/types/refs";
 import { tr } from "@/src/i18n";
 import { requestOpen } from "@/src/resume";
 import { SHARED, usePref } from "@/src/prefs";
@@ -163,7 +164,7 @@ export function Tour({ on }: { on: Ex }) {
 
   /** The window rects of these parts (those on this screen), all together. */
   const measure = (names: TourTarget[], done: (rs: Rect[]) => void) => {
-    const nodes = names.map((n) => tourNode(n)).filter((n): n is View => !!n);
+    const nodes = names.map((n) => tourNode(n)).filter((n): n is ViewRef => !!n);
     if (!nodes.length) return done([]);
     const rs: Rect[] = [];
     let left = nodes.length;

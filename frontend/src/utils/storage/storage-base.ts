@@ -38,6 +38,10 @@ export abstract class StorageBase {
     value: Value,
   ): Promise<boolean>;
   abstract removeItem(key: string): Promise<boolean>;
+  /** The keys that start with one of these prefixes (Réglages › reset: the app's own keys only). */
+  abstract keysByPrefix(prefixes: string[]): Promise<string[]>;
+  /** Removes every key that starts with one of these prefixes. */
+  abstract removeByPrefix(prefixes: string[]): Promise<boolean>;
   abstract secureGet<Fallback extends StorageItemValue>(
     key: string,
     fallback: Fallback,

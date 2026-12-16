@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { X } from "phosphor-react-native";
 
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
+import type { ScrollViewRef } from "@/src/types/refs";
 
 /**
  * The bottom sheet shared by every settings popup (Gamme / Exercice menu, Tempo et lecture): same frame (see-through,
@@ -19,7 +20,7 @@ type Props = {
   /** Keep the sheet at its full height whatever its content: switching tabs inside it doesn't move its top. */
   fullHeight?: boolean;
   /** The sheet's scroll view, to bring an item into view (the selected scale…). */
-  scrollRef?: React.RefObject<ScrollView | null>;
+  scrollRef?: React.RefObject<ScrollViewRef | null>;
 };
 
 export function Sheet({ visible, onClose, title, children, testID, fullHeight = false, scrollRef }: Props) {
