@@ -1,0 +1,133 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`Arpèges 4 sons : 5 formes (Do La Sol Fa Ré) × ∆ 7 m7 ø les 20 formes, telles que validées sur l'image de contrôle (controle_schemas.png) 1`] = `
+"∆ — forme de Do
+| o o | | |
+o R | | | o
+| | | o | |
+| | o R o |
+
+∆ — forme de La
+| | | o | |
+| | o R o |
+| | | | | |
+o o | | | o
+R | | | o R
+
+∆ — forme de Sol
+o o | | | o
+R | | | o R
+| | o o | |
+| o R | | |
+
+∆ — forme de Fa
+| | o o | |
+| o R | | |
+| | | | | |
+o | | o o o
+| | | | R |
+
+∆ — forme de Ré
+o | | o o o
+| | | | R |
+| o o | | |
+o R | | | o
+
+7 — forme de Do
+| | o | | |
+o R | o | o
+| | | | | |
+| | o R o |
+o | | | | o
+
+7 — forme de La
+| | o R o |
+o | | | | o
+| o | | | |
+R | o | o R
+
+7 — forme de Sol
+o | | | | |
+| o | | | |
+R | o | o R
+| | | o | |
+| o R | | |
+| | | | o |
+
+7 — forme de Fa
+| | | o | |
+| o R | | |
+| | | | o |
+o | | o | o
+| o | | R |
+
+7 — forme de Ré
+o | | o | o
+| o | | R |
+| | o | | |
+o R | o | o
+
+m7 — forme de Do
+o R | o | o
+| | | | o |
+| | o R | |
+o o | | | o
+
+m7 — forme de La
+| | o R | |
+o o | | | o
+| | | | | |
+R | o o o R
+
+m7 — forme de Sol
+R | o o o R
+| | | | | |
+| o R | | |
+o | | | o o
+
+m7 — forme de Fa
+| o R | | |
+o | | | o o
+| | | o | |
+| o o | R |
+
+m7 — forme de Ré
+| | | o | |
+| o o | R |
+| | | | | |
+o R | o | o
+| | | | o |
+
+Ø — forme de Do
+| R | o | |
+| | o | o |
+| | | R | |
+o o | | | o
+| | | | o |
+
+Ø — forme de La
+| | | R | |
+o o | | | o
+| | | | o |
+R | o o | R
+| o | | | |
+
+Ø — forme de Sol
+R | o o | R
+| o | | | |
+| | R | | |
+o | | o o o
+
+Ø — forme de Fa
+| | R | | |
+o | | o o o
+| | | | | |
+| o o | R |
+o | | | | o
+
+Ø — forme de Ré
+| o o | R |
+o | | | | o
+| R | o | |
+| | o | o |"
+`;
