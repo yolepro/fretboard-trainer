@@ -3,14 +3,21 @@ import { expect, type Page } from "@playwright/test";
 /** Ouvre l'appli comme un nouvel utilisateur : passe la présentation et le tour guidé. */
 export async function openApp(page: Page) {
   await page.goto("/");
+  const onboarding = page.getByTestId("onboarding");
   const next = page.getByTestId("onboarding-next");
-  await next.first().waitFor({ timeout: 20_000 });
-  while (await page.getByTestId("onboarding").count()) {
-    await next.first().click();
-    await page.waitForTimeout(250);
+  await next.first().waitFor({ timeout: 30_000 });
+  // Sur une machine lente (CI), le bouton peut disparaître pendant l'animation entre deux pages :
+  // un clic qui n'aboutit pas n'est pas une erreur, on réessaie tant que la présentation est là.
+  for (let i = 0; i < 40 && (await onboarding.count()); i++) {
+    await next
+      .first()
+      .click({ timeout: 3_000 })
+      .catch(() => undefined);
+    await page.waitForTimeout(400);
   }
+  await expect(onboarding).toHaveCount(0, { timeout: 10_000 });
   const skip = page.getByText("Passer le tour");
-  await skip.first().waitFor({ timeout: 10_000 });
+  await skip.first().waitFor({ timeout: 15_000 });
   await skip.first().click();
   await expect(skip).toHaveCount(0);
 }
