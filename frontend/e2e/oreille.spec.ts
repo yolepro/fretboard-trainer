@@ -1,8 +1,6 @@
 // Défis : le hub (jeux, résultats), un jeu au micro (Trouve la note) et un quiz (Reconnais l'accord).
 // Le micro du navigateur de test est factice et n'envoie que du silence (e2e/silence.wav) : aucune note n'est
 // entendue, les questions se passent avec « Passer ».
-import path from "node:path";
-
 import { expect, test, type Page } from "@playwright/test";
 
 import { openApp, skipTour } from "./helpers";
@@ -10,7 +8,7 @@ import { openApp, skipTour } from "./helpers";
 test.use({
   permissions: ["microphone"],
   launchOptions: {
-    args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${path.join(__dirname, "silence.wav")}`],
+    args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--use-file-for-fake-audio-capture=e2e/silence.wav" /* chemin relatif à frontend/, d'où se lancent les tests */],
   },
 });
 
