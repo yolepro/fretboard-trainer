@@ -27,6 +27,7 @@ import {
   IMPRO_BARS,
   degreeOver,
   improCells,
+  improFrames,
   improChords,
   scaleChange,
   avoidNotes,
@@ -130,8 +131,13 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   // Landscape: « Tout le manche » shows the scale and the targets over the whole neck (as in Les gammes).
   const [allNeck, setAllNeck] = usePref<boolean>("impro", "allNeck", false, (v) => typeof v === "boolean");
   const whole = allNeck && landscapeNow;
-  const lo = whole ? 0 : step ? step.box.min : 0;
-  const hi = whole ? settings.fretCount : step ? step.box.max : 4;
+  // Each chord in the position of its own scale nearest to the key's (1.133); the neck's window holds them all.
+  const pos = useMemo(
+    () => (step ? improFrames(chords, mode, step.box, settings.fretCount) : null),
+    [chords, mode, step, settings.fretCount],
+  );
+  const lo = whole ? 0 : pos ? pos.all.min : 0;
+  const hi = whole ? settings.fretCount : pos ? pos.all.max : 4;
   const windowRange = useMemo<BoxWindow | null>(() => (whole ? null : { min: lo, max: hi }), [whole, lo, hi]);
 
   // The anticipation: the last `antic` beats of the chord, while it plays (not at the very end without loop).
@@ -146,7 +152,19 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   const passageOn = paused && passage && n > 1;
   const shownNext = anticipating || passageOn ? next : null;
 
-  const cells = useMemo(() => improCells(cur, shownNext, { mode, targets, lo, hi, wholeNeck: whole }), [cur, shownNext, mode, targets, lo, hi, whole]);
+  const cells = useMemo(
+    () =>
+      improCells(cur, shownNext, {
+        mode,
+        targets,
+        lo,
+        hi,
+        wholeNeck: whole,
+        curFrame: whole || !pos ? undefined : pos.frames[Math.min(at, n - 1)],
+        nextFrame: whole || !pos || !shownNext ? undefined : pos.frames[nextIdx],
+      }),
+    [cur, shownNext, mode, targets, lo, hi, whole, pos, at, n, nextIdx],
+  );
   const marks = useMemo(() => {
     const m = new Map<string, ChordMark>();
     cells.forEach((c) => {

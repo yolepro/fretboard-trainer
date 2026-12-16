@@ -12,7 +12,7 @@
  */
 import type { Cadence } from "@/src/music/cadences";
 import { guideChords, type GuideChord } from "@/src/music/guides";
-import { TUNING, pcOf, type DegreeKey } from "@/src/music/theory";
+import { TUNING, boxVariant, cellKey, pcOf, scaleBoxes, type BoxWindow, type DegreeKey, type Formula } from "@/src/music/theory";
 
 /** chord: the chord-scale; parent: one scale for the progression; penta: each chord's pentatonic (modal progressions). */
 export type ImproScaleMode = "chord" | "parent" | "penta";
@@ -175,7 +175,62 @@ export type ImproCell = {
  * The notes to draw in frets lo…hi: the current scale with its targets; with `next` (the anticipation), the next
  * chord's targets, the notes that come and the ones that go.
  */
-export function improCells(cur: ImproChord, next: ImproChord | null, o: { mode: ImproScaleMode; targets: ImproTargets; lo: number; hi: number; wholeNeck?: boolean }): ImproCell[] {
+/**
+ * The positions of a scale, as in Les gammes (1.133): a pentatonic box (a fret window), or the exact notes of a
+ * 7-note (or blues) position; each one an octave up or down too, when it fits on the neck.
+ */
+export function scalePositions(sc: ImproScale, fretCount: number): BoxWindow[] {
+  const semis = [...new Set(sc.pcs.map((p) => pcOf(p - sc.root)))].sort((a, b) => a - b);
+  const formula = { id: "impro", name: sc.name, symbol: "", group: "", intervals: semis.map((semi, i) => ({ semi, num: i + 1, label: "" })) } as Formula;
+  const penta = semis.length === 5;
+  const out: BoxWindow[] = [];
+  const fits = (b: BoxWindow) => b.min >= 0 && b.max <= fretCount && (!b.cells || b.cells.size > 0);
+  const shift = (b: BoxWindow, d: number): BoxWindow => {
+    if (!b.cells) return { min: b.min + d, max: b.max + d };
+    const cells = new Set([...b.cells].map((k) => { const [st, f] = k.split(":").map(Number); return cellKey(st, f + d); }));
+    return { min: b.min + d, max: b.max + d, cells };
+  };
+  scaleBoxes(sc.root, formula, !penta).forEach((b) => {
+    const own: BoxWindow = b.cells ? { min: b.min, max: b.max, cells: b.cells } : { min: b.min, max: b.max };
+    // A pentatonic box an octave up: shifted here (boxVariant cuts it at the end of the neck, as if it were whole).
+    [own, shift(own, 12), shift(own, 24), ...(b.cells ? [boxVariant(b, 1)] : [])].forEach((x) => {
+      const c: BoxWindow = x.cells ? { min: x.min, max: x.max, cells: x.cells } : { min: x.min, max: x.max };
+      if (fits(c) && !out.some((o) => o.min === c.min && o.max === c.max)) out.push(c);
+    });
+  });
+  return out;
+}
+
+/**
+ * The frame of each chord at a position of the key (1.133): the position of the chord's own scale nearest to the
+ * key's — the hand stays there, or moves a fret or two when the scale changes (Em7 → Gm7 in E dorian: frets 2–5,
+ * then the G minor pentatonic at 3–6; before, the key's frame cut it). `all`: the frames together, the neck's window.
+ */
+export function improFrames(chords: ImproChord[], mode: ImproScaleMode, key: { min: number; max: number }, fretCount: number): { frames: BoxWindow[]; all: { min: number; max: number } } {
+  const frames = chords.map((c) => {
+    const cands = scalePositions(scaleIn(c, mode), fretCount);
+    let best: BoxWindow = { min: key.min, max: key.max };
+    let bestScore = Infinity;
+    cands.forEach((b) => {
+      const overlap = Math.max(0, Math.min(b.max, key.max) - Math.max(b.min, key.min) + 1);
+      const score = (Math.abs(b.min - key.min) + Math.abs(b.max - key.max)) * 10 - overlap;
+      if (score < bestScore) {
+        best = b;
+        bestScore = score;
+      }
+    });
+    return best;
+  });
+  return { frames, all: { min: Math.min(...frames.map((f) => f.min)), max: Math.max(...frames.map((f) => f.max)) } };
+}
+
+const inFrame = (b: BoxWindow, string: number, fret: number) => (b.cells ? b.cells.has(cellKey(string, fret)) : b.min <= fret && fret <= b.max);
+
+export function improCells(
+  cur: ImproChord,
+  next: ImproChord | null,
+  o: { mode: ImproScaleMode; targets: ImproTargets; lo: number; hi: number; wholeNeck?: boolean; curFrame?: BoxWindow; nextFrame?: BoxWindow },
+): ImproCell[] {
   const scaleOf = (c: ImproChord) => new Set(scaleIn(c, o.mode).pcs);
   const curScale = scaleOf(cur);
   const curT = targetsIn(cur, o.targets, o.mode);
@@ -193,13 +248,16 @@ export function improCells(cur: ImproChord, next: ImproChord | null, o: { mode: 
       const inNext = !!nextScale && (nextScale.has(pc) || nextT!.has(pc));
       const incoming = !!next && !inScale && inNext;
       if (!inScale && !incoming) continue;
+      // In a position: each chord's notes in its own frame (the next chord's notes, coming, in the next one's).
+      if (o.curFrame && inScale && !inFrame(o.curFrame, s, f)) continue;
+      if (o.nextFrame && incoming && !inFrame(o.nextFrame, s, f)) continue;
       out.push({ string: s, fret: f, midi, pc, role, nextRole: nextT?.get(pc) ?? null, inScale, incoming, leaving: !!next && inScale && role === null && !inNext, avoid: avoid.has(pc), tonic: inScale && pc === tonicPc });
     }
   // G and B are a major third apart: a note outside the major key's positions can fall twice in the frame — on G at
   // its top fret and on B at its bottom fret (E♭ over Cm7, frets 4–8). The one on B is outside the position's shape.
   // Only within one position (1.124.2): over the whole neck nearly every note of B is also on G four frets higher,
   // so the filter emptied the B string.
-  if (o.wholeNeck) return out;
+  if (o.wholeNeck || o.curFrame?.cells) return out; // exact positions: no note twice already
   const onG = new Set(out.filter((c) => c.string === 2).map((c) => c.midi));
   return out.filter((c) => !(c.string === 1 && onG.has(c.midi)));
 }
