@@ -14,7 +14,7 @@ describe("Chip", () => {
   });
 
   test("affiche sa pastille quand on lui en donne une", async () => {
-    await render(<Chip label="Valse" testID="groove-valse" badge="3/4" />);
+    await render(<Chip label="Valse" testID="groove-valse" badge="3/4" onPress={() => {}} />);
     expect(screen.getByTestId("groove-valse-badge")).toBeTruthy();
     expect(screen.getByText("3/4")).toBeTruthy();
   });
