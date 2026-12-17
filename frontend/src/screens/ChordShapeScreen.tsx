@@ -1,7 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { landEdges } from "@/src/components/landEdges";
+import { NeckArrows } from "@/src/components/NeckArrows";
+import { useTheory } from "@/src/help/useTheory";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CaretLeft, CaretRight, Play, Stop } from "phosphor-react-native";
+import { Play, Stop } from "phosphor-react-native";
 
 import { useKeepAwakeWhile } from "@/src/keepAwake";
 import { Chip } from "@/src/components/Chip";
@@ -11,7 +14,7 @@ import { KeySplit, KeyWheel, KeyWheelView, useSheetWheelSize } from "@/src/compo
 import { Pill, PillRow } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
 import { StudioBackground } from "@/src/components/StudioBackground";
-import { ExerciseHeader, InfoButton, InfoNote, InfoScope } from "@/src/components/ExerciseFrame";
+import { ExerciseHeader, InfoNote, InfoScope } from "@/src/components/ExerciseFrame";
 import { chordOnce } from "@/src/audio/chordPlay";
 import { initAudio, playChordNotes, playNote, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
 import { cellKey, isMinorSymbol, type BoxWindow, type DegreeKey, type IntervalDef } from "@/src/music/theory";
@@ -95,6 +98,7 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
   const [power8, setPower8] = usePref(`shapes:${kind}`, "octave", false);
   const [minor, setMinor] = usePref(`shapes:${kind}`, "minor", false);
   const [idx, setIdx] = useState(0);
+  const theory = useTheory(kind); // the « Théorie » page: the title opens it
   const [show, setShow] = usePref<Show>(`shapes:${kind}`, "show", "fingers", oneOf<Show>(["fingers", "degrees"]));
   const wheelSize = useSheetWheelSize();
   const [keyOpen, setKeyOpen] = useState(false); // power chords: the key alone
@@ -195,6 +199,9 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
   const shortOf = (s: Voicing, i: number) =>
     kind === "caged" ? `${s.name.replace("Forme ", "")} · ${i + 1}` : kind === "barre" ? nameOf(s.rootString === 6 ? 4 : 9) : kind === "power" ? `${tr("Corde")} ${s.rootString}` : `${nameOf(s.rootPc)}${s.symbol}`;
   const chipOf = (s: Voicing, i: number) => (kind === "caged" ? `${tr("Pos.")} ${i + 1} · ${s.name.replace("Forme ", "")}` : kind === "barre" ? tr(s.name) : shortOf(s, i));
+  // The shape arrows on the neck (NeckArrows, as in Les gammes): the list goes round.
+  const shapeArrows =
+    list.length > 1 ? <NeckArrows label={`${kind === "open" ? chordName : chipOf(v, at)} · ${at + 1}/${list.length}`} onPrev={() => select(at - 1)} onNext={() => select(at + 1)} testID="shape-arrows" /> : null;
   const where = hasOpen && lo === 0 ? tr("au sillet") : `${tr("cases")} ${hasOpen ? 0 : lo}–${hi}`;
   const desc = kind === "open" ? `${tr(v.typeName)} · ${where}` : `${tr(v.name)} · ${where}`;
 
@@ -270,7 +277,7 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
 
   // ---------- Landscape: the whole neck on the left, the score on the side ----------
   if (landscape) {
-    const availW = width - insets.left - insets.right - 2 * spacing.lg;
+    const { availW, bodyMargin } = landEdges(width, insets); // up to the safe area (1.116.5)
     const panelW = Math.round(Math.max(210, Math.min(380, availW * 0.3)));
     const leftW = availW - panelW - spacing.md;
     const bodyH = height - insets.top - insets.bottom - 48 - spacing.xs - spacing.sm;
@@ -283,7 +290,7 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
       <InfoScope>
       <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="chord-shape-screen">
         <StudioBackground />
-        <ExerciseHeader
+        <ExerciseHeader onTitle={theory.onTitle}
           title={tr(SHAPE_TITLES[kind])}
           onBack={onBack}
           backLabel={tr("Explorer")}
@@ -303,13 +310,15 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
               {playIcon}
             </Pressable>
           </View>
-          <InfoButton small testID="shape-info" />
             </>
           }
         />
-        <View style={[styles.body, { paddingBottom: insets.bottom + spacing.sm }]}>
+        <View style={[styles.body, { paddingBottom: insets.bottom + spacing.sm, ...bodyMargin }]}>
           <View style={{ width: leftW, gap: spacing.sm }}>
-            {fretboard(fitScale(leftW, 15), rowH)}
+            <View>
+              {fretboard(fitScale(leftW, 15), rowH)}
+              {shapeArrows}
+            </View>
             {chips}
             <Text style={styles.muted} numberOfLines={1}>
               {chordName} · {desc}
@@ -320,17 +329,9 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
             <View style={styles.panelHead}>
               <Text style={[styles.sectionTitle, { flex: 1 }]}>{tr("Partition")}</Text>
               {list.length > 1 ? (
-                <>
-                  <Pressable testID="shape-prev" onPress={() => select(at - 1)} style={({ pressed }) => [styles.miniArrow, pressed && styles.pressed]} accessibilityLabel={tr("Forme précédente")} hitSlop={6}>
-                    <CaretLeft size={14} color={colors.onSurface} weight="bold" />
-                  </Pressable>
-                  <Text style={styles.counter}>
-                    {at + 1} / {list.length}
-                  </Text>
-                  <Pressable testID="shape-next" onPress={() => select(at + 1)} style={({ pressed }) => [styles.miniArrow, pressed && styles.pressed]} accessibilityLabel={tr("Forme suivante")} hitSlop={6}>
-                    <CaretRight size={14} color={colors.onSurface} weight="bold" />
-                  </Pressable>
-                </>
+                <Text style={styles.counter}>
+                  {at + 1} / {list.length}
+                </Text>
               ) : null}
             </View>
             <ChordScore voicings={list} idxs={idxs} selected={at} width={scoreW} gap={7.5} labelOf={shortOf} colorNotes={show === "degrees"} background={colors.surfaceSecondary} onPick={select} testID="shape-score" />
@@ -345,7 +346,8 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
         </View>
         {sheets}
       </View>
-      </InfoScope>
+      {theory.page}
+    </InfoScope>
     );
   }
 
@@ -359,7 +361,7 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
     <InfoScope>
     <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="chord-shape-screen">
       <StudioBackground />
-      <ExerciseHeader title={tr(SHAPE_TITLES[kind])} onBack={onBack} backLabel={tr("Explorer")} landscape={false} testID="shape" right={<InfoButton testID="shape-info" />} />
+      <ExerciseHeader onTitle={theory.onTitle} title={tr(SHAPE_TITLES[kind])} onBack={onBack} backLabel={tr("Explorer")} landscape={false} testID="shape" />
       <PillRow testID="shape-pills">{pills}</PillRow>
       <ScrollView style={styles.middle} contentContainerStyle={styles.middleContent} showsVerticalScrollIndicator={false}>
         <View style={styles.nameRow}>
@@ -387,17 +389,10 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
 
         {chips}
         {/* The neck of Les gammes (its look follows Réglages); it scrolls to the shape, like a scale position. */}
-        <View style={styles.neckBleed}>{fretboard(1, 34)}</View>
-        <View style={styles.navRow}>
-          <Pressable testID="shape-prev" onPress={() => select(at - 1)} style={({ pressed }) => [styles.arrow, pressed && styles.pressed]} accessibilityLabel={tr("Forme précédente")} hitSlop={6}>
-            <CaretLeft size={18} color={colors.onSurface} weight="bold" />
-          </Pressable>
-          <Text style={[styles.muted, styles.navText]} numberOfLines={1}>
-            {kind === "open" ? chordName : chipOf(v, at)} · {at + 1} / {list.length}
-          </Text>
-          <Pressable testID="shape-next" onPress={() => select(at + 1)} style={({ pressed }) => [styles.arrow, pressed && styles.pressed]} accessibilityLabel={tr("Forme suivante")} hitSlop={6}>
-            <CaretRight size={18} color={colors.onSurface} weight="bold" />
-          </Pressable>
+        {/* As in Les gammes: the arrows on the neck move to the next shape, the badge says which one. */}
+        <View style={styles.neckBleed}>
+          {fretboard(1, 34)}
+          {shapeArrows}
         </View>
 
         <View style={{ gap: 6 }}>
@@ -418,6 +413,7 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
       </View>
       {sheets}
     </View>
+      {theory.page}
     </InfoScope>
   );
 }
@@ -438,7 +434,6 @@ const useStyles = makeStyles((c) => ({
   body: { flex: 1, flexDirection: "row", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
   panel: { alignSelf: "flex-start", padding: spacing.sm, gap: 4, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary },
   panelHead: { flexDirection: "row", alignItems: "center", gap: 6 },
-  miniArrow: { width: 28, height: 28, borderRadius: 14, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
   counter: { fontFamily: fonts.text, fontSize: 11, fontWeight: "600", color: c.onSurfaceSecondary, minWidth: 30, textAlign: "center" },
   dots: { flexDirection: "row", justifyContent: "center", gap: 5, paddingTop: 2 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: c.border },
@@ -449,7 +444,7 @@ const useStyles = makeStyles((c) => ({
   nameRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   chordName: { fontFamily: fonts.display, fontSize: 32, fontWeight: "700", color: c.onSurface },
   muted: { fontFamily: fonts.text, fontSize: 13, color: c.onSurfaceTertiary },
-  note: { fontFamily: fonts.text, fontSize: 12, color: c.brandPrimary, marginTop: 2 },
+  note: { fontFamily: fonts.text, fontSize: 12, color: c.brandText, marginTop: 2 },
   sectionTitle: { fontFamily: fonts.text, fontSize: 11, letterSpacing: 1.2, textTransform: "uppercase", fontWeight: "600", color: c.onSurfaceTertiary },
   formula: { flexDirection: "row", gap: 6, flexShrink: 0 },
   degChip: { minWidth: 30, height: 26, paddingHorizontal: 6, borderRadius: 13, alignItems: "center", justifyContent: "center" },
@@ -458,13 +453,10 @@ const useStyles = makeStyles((c) => ({
   posChip: { flex: 1, minHeight: 36, paddingHorizontal: 4, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center" },
   posChipOn: { borderColor: c.brandPrimary, backgroundColor: c.brandTertiary },
   posChipText: { fontFamily: fonts.text, fontSize: 12, fontWeight: "600", color: c.onSurface },
-  posChipTextOn: { color: c.brandPrimary },
+  posChipTextOn: { color: c.brandText },
   neckBleed: { marginHorizontal: -spacing.lg },
-  navRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  navText: { flex: 1, textAlign: "center" },
-  arrow: { width: 36, height: 44, borderRadius: radius.md, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
   bottom: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
-  playbar: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(28,30,36,0.80)" },
+  playbar: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: c.panel },
   playRound: { width: 40, height: 40, borderRadius: 20, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },
   playTitle: { fontFamily: fonts.display, fontSize: 15, fontWeight: "700", color: c.onSurface },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },

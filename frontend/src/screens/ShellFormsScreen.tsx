@@ -1,4 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { landEdges } from "@/src/components/landEdges";
+import { NeckArrows } from "@/src/components/NeckArrows";
+import { useTheory } from "@/src/help/useTheory";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Play, Stop } from "phosphor-react-native";
@@ -10,7 +13,7 @@ import { Fretboard, fitScale, type ChordMark } from "@/src/components/Fretboard"
 import { KeyWheel } from "@/src/components/KeyWheel";
 import { Pill, PillRow } from "@/src/components/Pill";
 import { StudioBackground } from "@/src/components/StudioBackground";
-import { ExerciseHeader, InfoButton, InfoNote, InfoScope } from "@/src/components/ExerciseFrame";
+import { ExerciseHeader, InfoNote, InfoScope } from "@/src/components/ExerciseFrame";
 import { initAudio, playChordNotes, playNote, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
 import { chordOnce } from "@/src/audio/chordPlay";
 import { resumeWebAudio } from "@/src/audio/webAudio";
@@ -57,6 +60,7 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
 
   const [rootPc, setRootPc] = usePref<number>(SHARED, "key", 0, okPc); // C
   const [keyOpen, setKeyOpen] = useState(false);
+  const theory = useTheory("shell-forms"); // the « Théorie » page: the title opens it
   const [quality, setQuality] = usePref<ShellQuality>("shellForms", "quality", "∆7", oneOf<ShellQuality>(["∆7", "m7", "7", "ø"]));
   const nameOf = useKeyNames(isMinorSymbol(quality) ? rootPc + 3 : rootPc); // spelled as in the chord's key (M1)
   const [bass, setBass] = usePref<Bass>("shellForms", "bass", 6, oneOf<Bass>([6, 5]));
@@ -124,6 +128,10 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
     initAudio();
     playChordNotes(chordOnce(shellOf(q, bass).notes.map((n) => n.midi), settings.chordStyle).hits, settings.volume * 0.85);
   };
+  // As in Les gammes: arrows on the neck go through the 4 colours (∆7, m7, 7, ø) on the chosen bass string (round).
+  const qAt = Math.max(0, SHELL_QUALITIES.findIndex((q) => q.id === quality));
+  const goShape = (d: number) => playOne(SHELL_QUALITIES[(qAt + d + SHELL_QUALITIES.length) % SHELL_QUALITIES.length].id);
+  const shapeArrows = <NeckArrows label={`${chordName(quality)} · ${qAt + 1}/${SHELL_QUALITIES.length}`} onPrev={() => goShape(-1)} onNext={() => goShape(1)} testID="shells-arrows" />;
   const onNotePress = (midi: number) => {
     resumeWebAudio();
     playNote(midi, settings.volume);
@@ -131,13 +139,6 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
 
   // ---------- pieces ----------
   const keyPill = <Pill testID="pill-key" label={nameOf(rootPc)} accent onPress={() => setKeyOpen(true)} />;
-  const qualityChips = (
-    <ChipRow testID="shells-quality">
-      {SHELL_QUALITIES.map((q) => (
-        <Chip key={q.id} testID={`shells-q-${q.id}`} label={chordName(q.id)} selected={quality === q.id} onPress={() => playOne(q.id)} />
-      ))}
-    </ChipRow>
-  );
   const bassChips = (
     <ChipRow testID="shells-bass">
       {BASSES.map((b) => (
@@ -199,14 +200,14 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
   const keyWheel = <KeyWheel visible={keyOpen} rootPc={rootPc} nameOf={nameOf} onClose={() => setKeyOpen(false)} onChange={setRootPc} />;
 
   if (landscape) {
-    const availW = width - insets.left - insets.right - 2 * spacing.lg;
+    const { availW, bodyMargin } = landEdges(width, insets); // up to the safe area (1.116.5)
     const sideW = Math.round(Math.max(240, availW * 0.32));
     const leftW = availW - sideW - spacing.md;
     return (
       <InfoScope>
       <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="shells-screen">
         <StudioBackground />
-        <ExerciseHeader
+        <ExerciseHeader onTitle={theory.onTitle}
           title={tr("Shell voicings")}
           onBack={onBack}
           backLabel={tr("Explorer")}
@@ -215,14 +216,15 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
           right={
             <>
               {keyPill}
-              <InfoButton small testID="shells-info" />
             </>
           }
         />
-        <View style={[styles.body, { paddingBottom: insets.bottom + spacing.sm }]}>
+        <View style={[styles.body, { paddingBottom: insets.bottom + spacing.sm, ...bodyMargin }]}>
           <ScrollView style={{ width: leftW, flexGrow: 0 }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
-            {fretboard(fitScale(leftW, 15), 26)}
-            <View style={styles.bleed}>{qualityChips}</View>
+            <View>
+              {fretboard(fitScale(leftW, 15), 26)}
+              {shapeArrows}
+            </View>
             <View style={styles.bleed}>{bassChips}</View>
           </ScrollView>
           <ScrollView style={{ width: sideW }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
@@ -233,7 +235,8 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
         </View>
         {keyWheel}
       </View>
-      </InfoScope>
+      {theory.page}
+    </InfoScope>
     );
   }
 
@@ -242,19 +245,22 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
     <InfoScope>
     <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="shells-screen">
       <StudioBackground />
-      <ExerciseHeader title={tr("Shell voicings")} onBack={onBack} backLabel={tr("Explorer")} landscape={false} testID="shells" right={<InfoButton testID="shells-info" />} />
+      <ExerciseHeader onTitle={theory.onTitle} title={tr("Shell voicings")} onBack={onBack} backLabel={tr("Explorer")} landscape={false} testID="shells" />
       <PillRow testID="shells-pills">{keyPill}</PillRow>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <InfoNote style={styles.muted}>{tr("Le squelette d’un accord : la fondamentale à la basse, la 3ce et la 7e. Deux formes à connaître par type d’accord.")}</InfoNote>
-        <View style={styles.bleed}>{qualityChips}</View>
         <View style={styles.bleed}>{bassChips}</View>
-        <View style={styles.bleed}>{fretboard(1, 34)}</View>
+        <View style={styles.bleed}>
+          {fretboard(1, 34)}
+          {shapeArrows}
+        </View>
         {info}
         {score(Math.min(contentW, 600))}
       </ScrollView>
       <View style={[styles.bottom, { paddingBottom: (usesNativeTabs ? insets.bottom : 0) + spacing.sm }]}>{playBar(false)}</View>
       {keyWheel}
     </View>
+      {theory.page}
     </InfoScope>
   );
 }
@@ -267,7 +273,7 @@ const useStyles = makeStyles((c) => ({
   muted: { fontFamily: fonts.text, fontSize: 13, color: c.onSurfaceTertiary, lineHeight: 18 },
   sectionTitle: { fontFamily: fonts.text, fontSize: 11, letterSpacing: 1.2, textTransform: "uppercase", fontWeight: "600", color: c.onSurfaceTertiary },
   bottom: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
-  playRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(28,30,36,0.80)" },
+  playRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: c.panel },
   playRowSmall: { borderRadius: radius.md, padding: 6 },
   playRound: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },
   playSmall: { width: 36, height: 36, borderRadius: 18 },

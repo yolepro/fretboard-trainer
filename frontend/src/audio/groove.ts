@@ -7,28 +7,35 @@
 import { useEffect, useRef, useState } from "react";
 
 import { renderSwing } from "@/src/audio/backing";
+import { PATTERNS, guitarHits, swingHits, type GrooveId, type GuitarHit } from "@/src/audio/patterns";
 import { playPads, type PadPlayback } from "@/src/audio/pad";
 import { playChordNotes, stopChordNotes } from "@/src/audio/sampler";
 import { resumeWebAudio } from "@/src/audio/webAudio";
 
-export type GrooveStyle = "rock" | "jazz";
+export type GrooveStyle = GrooveId;
 /** none: the screen's own playback (each chord once, or its pad). */
 export type GrooveChoice = GrooveStyle | "none";
-export const GROOVES: { id: GrooveChoice; name: string; hint: string }[] = [
-  { id: "rock", name: "Rock", hint: "Basse sur la fondamentale en croches, grosse caisse sur 1 et 3, caisse claire sur 2 et 4, charley en croches ; la guitare gratte « 1, 2, 2-et, 3-et, 4 »." },
-  { id: "jazz", name: "Jazz", hint: "En swing : walking bass, ride (« ding, ding-da ding »), charley sur 2 et 4 ; la guitare en Charleston (le 1 et le « et » du 2)." },
-  { id: "none", name: "Sans rythmique", hint: "Les accords seuls, comme avant." },
+/** The grooves, as the rhythm panel shows them (name, then style · time signature). */
+export const GROOVES: { id: GrooveChoice; name: string; meta: string; hint: string }[] = [
+  { id: "jazz", name: "Jazz", meta: "swing · 4/4", hint: "En swing : walking bass, ride (« ding, ding-da ding »), charley sur 2 et 4 ; la guitare en Charleston (le 1 et le « et » du 2)." },
+  { id: "bossa", name: "Bossa nova", meta: "latin · 4/4", hint: "Contrebasse sur la fondamentale et la quinte, cross-stick en clave bossa, shaker en croches ; la guitare en « batida » de João Gilberto, accords courts." },
+  { id: "valse", name: "Valse", meta: "jazz · 3/4", hint: "Valse jazz : chaque mesure de la progression devient une mesure à 3 temps ; ride « ding, ding-da, ding », walking bass, la guitare sur le 2 et le 3." },
+  { id: "ballade", name: "Ballade", meta: "lent · 12/8", hint: "Ballade en 12/8 : chaque temps divisé en trois croches (le tempo compte les temps) ; caisse claire sur 2 et 4, basse ronde, la guitare en arpèges." },
+  { id: "funk", name: "Funk", meta: "16es · 4/4", hint: "Doubles croches : charley et caisse claire en paradiddle (notes fantômes), basse en notes courtes, guitare « chicken scratch » — accords courts et grattés étouffés." },
+  { id: "rock", name: "Rock", meta: "croches · 4/4", hint: "Basse sur la fondamentale en croches, grosse caisse sur 1 et 3, caisse claire sur 2 et 4, charley en croches ; la guitare gratte « 1, 2, 2-et, 3-et, 4 »." },
+  { id: "none", name: "Sans rythmique", meta: "accords seuls", hint: "Les accords seuls, comme avant." },
 ];
+/** The grooves in 4/4 — for the screens that keep their own bars of 4 (Shell voicings, Modes). */
+export const FOUR_FOUR: GrooveChoice[] = ["jazz", "bossa", "funk", "rock", "none"];
+/** The bars of a groove: 4 beats, or 3 (Valse). */
+export const beatsPerBar = (style: GrooveChoice) => (style === "none" ? 4 : PATTERNS[style].beatsPerBar);
 
-/** The guitar's attacks in a chord of `beats` beats: [start, length] in beats. */
-export function grooveHits(style: GrooveStyle, beats: number): [number, number][] {
-  const bar: [number, number][] =
-    style === "rock"
-      ? [[0, 0.9], [1, 0.45], [1.5, 0.9], [2.5, 0.45], [3, 0.9]]
-      : [[0, 1.5], [1 + 2 / 3, 2.1]]; // Charleston, swung
-  const out: [number, number][] = [];
-  for (let b = 0; b < beats; b += 4) bar.forEach(([a, l]) => b + a < beats && out.push([b + a, Math.min(l, beats - b - a)]));
-  return out;
+/**
+ * The guitar's attacks in a chord of `beats` beats: [start, length] in beats — the groove's pattern (patterns.ts): Rock
+ * « 1, 2, 2-and, 3-and, 4 », Jazz the Charleston, its « and » swung as the tempo wants it.
+ */
+export function grooveHits(style: GrooveStyle, beats: number, tempo = 120, startBeat = 0): GuitarHit[] {
+  return guitarHits(PATTERNS[style], beats, tempo, startBeat);
 }
 
 /** 3rd, 5th and 7th of a chord from its pitch classes (for the walking bass): the closest to each. */
@@ -43,7 +50,7 @@ export type GrooveChord = {
   tones: number[]; // 3rd, 5th, 7th (semitones above the root)
   beats: number;
   comp: number[]; // the guitar chord (midis)
-  hits?: [number, number][]; // the screen's own attacks (else the groove's)
+  hits?: GuitarHit[]; // the screen's own attacks (else the groove's; Bossa and Funk always play their own)
 };
 export type GrooveOptions = { style: GrooveStyle; guitar: boolean; tempo: number; loop: boolean; volume: number; metronome?: boolean; countIn?: number };
 
@@ -91,19 +98,27 @@ export function useGroove() {
     resumeWebAudio();
     setActive(true);
     const beat = 60000 / o.tempo;
-    const part = chords.slice(from).map((c) => ({ ...c, hits: c.hits ?? grooveHits(o.style, c.beats), comp: o.guitar ? c.comp.slice().sort((a, b) => a - b) : null }));
+    // A waltz plays each bar of 4 beats as a bar of 3: every chord lasts 3/4 of its beats.
+    const B = PATTERNS[o.style].beatsPerBar;
+    const scaled = chords.map((c) => (B === 4 ? c : { ...c, beats: (c.beats * B) / 4, hits: undefined }));
     const starts: number[] = [];
     let total = 0;
-    part.forEach((c) => {
+    scaled.slice(from).forEach((c) => {
       starts.push(total);
       total += c.beats;
     });
+    const own = o.style === "rock" || o.style === "jazz"; // the screen's attacks fit these two; Bossa and Funk have their own
+    const part = scaled.slice(from).map((c, k) => ({
+      ...c,
+      hits: c.hits && own ? (o.style === "jazz" ? swingHits(c.hits, o.tempo) : c.hits) : grooveHits(o.style, c.beats, o.tempo, starts[k]),
+      comp: o.guitar ? c.comp.slice().sort((a, b) => a - b) : null,
+    }));
     if (!ready) {
       setPreparing(true);
       await new Promise((r) => setTimeout(r, 30));
       if (my !== token.current) return;
     }
-    const swingSpec = (countIn: number) => renderSwing({ style: o.style === "rock" ? "rock" : "swing", chords: part, tempo: o.tempo, metronome: !!o.metronome, volume: o.volume, countIn });
+    const swingSpec = (countIn: number) => renderSwing({ style: o.style, chords: part, tempo: o.tempo, metronome: !!o.metronome, volume: o.volume, countIn });
     const r = ready ?? swingSpec(o.countIn ?? 0);
     let loopMix: ReturnType<typeof renderSwing> | undefined;
     const pre = r.countInMs;
@@ -111,7 +126,7 @@ export function useGroove() {
     // guitar is in the mix: played live (web, or the samples not decoded yet), it is scheduled one pass at a time, so
     // each pass is started again — else the bass and drums looped on alone after the first passes.
     const nativeLoop = o.loop && from === 0 && (r.guitarMixed || !o.guitar);
-    const durationMs = Math.ceil(total / 4) * 4 * beat;
+    const durationMs = Math.ceil(total / B - 1e-6) * B * beat;
     const p = await playPads(
       r.mix,
       nativeLoop,
@@ -144,16 +159,14 @@ export function useGroove() {
         if (my === token.current) loopMix = swingSpec(0);
       }, 200);
     if (!r.guitarMixed && o.guitar) {
-      // Web: no samples to mix — the guitar live, on the same grid.
-      const seq: { midi: number; at: number }[] = [];
-      part.forEach((c, k) => c.hits.forEach(([a]) => (c.comp ?? []).forEach((m, s) => seq.push({ midi: m, at: pre + (starts[k] + a) * beat + s * 18 }))));
-      playChordNotes(seq, o.volume * 0.85);
+      // Web: no samples to mix — the guitar live, on the same grid (renderSwing lays out each note: when, how long, its tone).
+      playChordNotes(r.live, o.volume * 0.85);
     }
     if (poll.current) clearInterval(poll.current);
     poll.current = setInterval(() => {
       const pos = p.positionMs();
       if (pos < pre) {
-        onCount?.((Math.floor(pos / beat) % 4) + 1);
+        onCount?.((Math.floor(pos / beat) % B) + 1);
         onIndex(from);
         return;
       }

@@ -1,29 +1,35 @@
 /**
- * The common frame of an exercise screen (FS-61 / audit E5): the same header, play bar and « i » button
+ * The common frame of an exercise screen (FS-61 / audit E5): the same header and play bar
  * everywhere, so a fix is made once.
  *
- * - ExerciseHeader: back, title (it takes the room left), the « i » button (the screen's comments); in landscape the play bar,
+ * - ExerciseHeader: back, title (it takes the room left); in landscape the play bar,
  *   compact, after the title.
  * - PlayBar: loop · tempo (metronome, count-in) · rhythm · play, always in this order. Portrait: the bar at the
  *   bottom; landscape: inline in the header. A screen without rhythm leaves `groove` out.
- * - InfoNote: a comment of the screen (how to read the neck…), hidden until the « i » of the header is pressed —
- *   the choice is kept for every exercise.
+ * - InfoNote: a comment of the screen (how to read the neck…), shown only when Réglages › Explications à l’écran
+ *   is on.
  * - ExerciseFrame: the screen itself — background, safe areas, header, pills, content (portrait: a scrolling column
  *   over the play bar; landscape: a left column and a side column).
  */
-import React, { createContext, useContext, type ReactNode } from "react";
-import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { TransportButton } from "@/src/components/TransportButton";
+import { landEdges } from "@/src/components/landEdges";
+import React, { createContext, useContext, useState, type ReactNode } from "react";
+import { ActivityIndicator, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CaretLeft, Info, Play, Repeat, Stop } from "phosphor-react-native";
+import { CaretLeft, Metronome, Pause, Play, Repeat, SlidersHorizontal, Stop } from "phosphor-react-native";
 
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
-import { GroovePicker, type GrooveValue } from "@/src/components/GroovePicker";
+import { type GrooveValue } from "@/src/components/GroovePicker";
+import type { GrooveChoice } from "@/src/audio/groove";
 import { PillRow } from "@/src/components/Pill";
-import { PlayTempo } from "@/src/components/PlayTempo";
+import { PlayTempo, TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { usesNativeTabs } from "@/src/navigation";
+import { TheoryScreen } from "@/src/help/TheoryScreen";
+import { hasTheory } from "@/src/help/theory";
 import { SHARED, usePref } from "@/src/prefs";
 import { fonts, makeStyles, spacing, useTheme } from "@/src/theme";
+import { tourRef } from "@/src/help/tourTargets";
 import { tr } from "@/src/i18n";
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -41,30 +47,20 @@ export function InfoScope({ children }: { children: ReactNode }) {
 }
 
 /**
- * The « i » button: shows / hides the comments of every exercise (one choice, kept).
- * - Landscape (`small`): a button like the others of the bar — ringed in orange (it can open the exercise's sheet).
- * - Portrait: a plain white « i », discreet — filled while the comments are shown.
+ * Landscape: the button that opens the exercise's sheet (its description and its settings) — ringed in orange like
+ * the other buttons of the bar. (The « i » that showed / hid the comments is gone: Réglages › Explications à l’écran.)
  */
-export function InfoButton({ on, onToggle, small, testID }: { on?: boolean; onToggle?: () => void; small?: boolean; testID: string }) {
+export function SheetButton({ onPress, testID, tour }: { onPress: () => void; testID: string; tour?: boolean }) {
   const styles = useStyles();
   const { colors } = useTheme();
-  const [stored, setStored] = usePref(SHARED, "showInfo", false);
-  const shown = on ?? stored;
   return (
-    <Pressable
-      testID={testID}
-      onPress={onToggle ?? (() => setStored(!stored))}
-      style={({ pressed }) => [small ? styles.infoLand : styles.infoPortrait, pressed && styles.pressed]}
-      accessibilityLabel={shown ? tr("Masquer les explications") : tr("Afficher les explications")}
-      accessibilityState={{ selected: shown }}
-      hitSlop={6}
-    >
-      <Info size={small ? 20 : 24} color={small ? colors.brandPrimary : colors.onSurface} weight={shown ? "fill" : small ? "bold" : "regular"} />
+    <Pressable ref={tour ? tourRef("sheet-btn") : undefined} testID={testID} onPress={onPress} style={({ pressed }) => [styles.infoLand, pressed && styles.pressed]} accessibilityLabel={tr("Réglages de l’exercice")} hitSlop={6}>
+      <SlidersHorizontal size={20} color={colors.brandText} weight="bold" />
     </Pressable>
   );
 }
 
-/** A comment of the screen: shown only once the « i » of the header is on (nothing, no room taken, otherwise). */
+/** A comment of the screen: shown only with Réglages › Explications à l’écran (nothing, no room taken, otherwise). */
 export function InfoNote({ children, style, testID }: { children: ReactNode; style?: object; testID?: string }) {
   const styles = useStyles();
   if (!useContext(InfoShown)) return null;
@@ -84,13 +80,13 @@ type HeaderProps = {
   landTitle?: string; // landscape: a shorter title, when the controls on its right need the room
   onBack: () => void;
   backLabel?: string;
-  info?: { on: boolean; toggle: () => void }; // the « i » button (absent: no button)
+  onTitle?: () => void; // the title (and its small i) opens the exercise's « Théorie » page
   landscape: boolean;
   right?: ReactNode; // landscape: the play bar
   testID: string;
 };
 
-export function ExerciseHeader({ title, landTitle, onBack, backLabel, info, landscape, right, testID }: HeaderProps) {
+export function ExerciseHeader({ title, landTitle, onTitle, onBack, backLabel, landscape, right, testID }: HeaderProps) {
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -98,19 +94,33 @@ export function ExerciseHeader({ title, landTitle, onBack, backLabel, info, land
     <View
       style={[
         styles.header,
-        landscape ? { paddingTop: insets.top + spacing.xs, paddingBottom: spacing.xs, paddingRight: LANDSCAPE_NAV_W + spacing.md, gap: spacing.sm } : { paddingTop: insets.top + spacing.sm },
+        landscape ? { paddingTop: insets.top + spacing.xs, paddingBottom: spacing.xs, paddingLeft: Math.max(insets.left, spacing.lg) - insets.left, paddingRight: LANDSCAPE_NAV_W + spacing.md, gap: spacing.sm } : { paddingTop: insets.top + spacing.sm },
       ]}
     >
       <Pressable testID={`${testID}-back`} onPress={onBack} style={({ pressed }) => [styles.round, pressed && styles.pressed]} accessibilityLabel={backLabel ?? tr("Retour")} hitSlop={6}>
         <CaretLeft size={20} color={colors.onSurface} weight="bold" />
       </Pressable>
       {/* The title takes the room left (flex: 1 on both platforms — a shrinking width of « auto » vanished on iOS). */}
-      <Text style={[styles.title, landscape ? styles.titleLand : styles.titlePortrait]} numberOfLines={1} adjustsFontSizeToFit={!landscape} minimumFontScale={0.75}>
-        {landscape && landTitle ? landTitle : title}
-      </Text>
+      {onTitle ? (
+        // The title opens the « Théorie » page; a small i says so. Portrait: the room left stays after it.
+        <>
+          <Pressable testID={`${testID}-theory`} onPress={onTitle} style={[styles.titleBtn, landscape && styles.titleLand]} accessibilityRole="button" accessibilityHint={tr("Théorie")}>
+            <Text style={[styles.title, styles.titleShrink, landscape && styles.titleLandText]} numberOfLines={1} adjustsFontSizeToFit={!landscape} minimumFontScale={0.75}>
+              {landscape && landTitle ? landTitle : title}
+            </Text>
+            <View style={styles.theoryI}>
+              <Text style={styles.theoryIText}>i</Text>
+            </View>
+          </Pressable>
+          {landscape ? null : <View style={{ flex: 1 }} />}
+        </>
+      ) : (
+        <Text style={[styles.title, landscape ? styles.titleLand : styles.titlePortrait]} numberOfLines={1} adjustsFontSizeToFit={!landscape} minimumFontScale={0.75}>
+          {landscape && landTitle ? landTitle : title}
+        </Text>
+      )}
       {/* Landscape: the title keeps its width (up to 200), the rest goes to the pills and the play bar, pushed right. */}
       {landscape && right ? <View style={styles.rightLand}>{right}</View> : right}
-      {info ? <InfoButton on={info.on} onToggle={info.toggle} small={landscape} testID={`${testID}-info`} /> : null}
     </View>
   );
 }
@@ -128,13 +138,38 @@ export type TransportProps = {
   onMetronome: (v: boolean) => void;
   count: number | null;
   sub?: string; // under the tempo (the rhythm, « Préparation… »)
+  /** The sound is being computed: the play button turns (both orientations — landscape has no « Préparation… »). */
+  preparing?: boolean;
   groove?: GrooveValue; // absent: no rhythm button
   onGroove?: (g: GrooveValue) => void;
   noneName?: string; // the name of « no rhythm » (Nappe…)
+  grooveOnly?: GrooveChoice[]; // the grooves this screen can play (Shell voicings, Modes: 4/4 only)
   playing: boolean;
   onPlay: () => void;
+  /** With a pause: Play while playing pauses (the screen keeps its place, onPlay goes on from it), and this Stop
+   * button — shown while playing or paused — goes back to the start. */
+  pause?: { paused: boolean; onStop: () => void };
   testID: string;
 };
+
+/**
+ * FS-65: the loop and the metronome, two buttons always in view before the tempo (the play bars of every exercise,
+ * Harmonie). Their sheet no longer repeats them.
+ */
+export function LoopMetronome({ testID, loop, onLoop, metronome, onMetronome }: { testID: string; loop: boolean; onLoop: (v: boolean) => void; metronome: boolean; onMetronome: (v: boolean) => void }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  return (
+    <>
+      <Pressable ref={tourRef("loop")} testID={`${testID}-loop`} onPress={() => onLoop(!loop)} style={[styles.smallBtn, loop && styles.smallBtnOn]} accessibilityLabel={tr("Boucle")} accessibilityState={{ selected: loop }}>
+        <Repeat size={18} color={loop ? colors.brandText : colors.onSurfaceTertiary} weight="bold" />
+      </Pressable>
+      <Pressable testID={`${testID}-metronome`} onPress={() => onMetronome(!metronome)} style={[styles.smallBtn, metronome && styles.smallBtnOn]} accessibilityLabel={tr("Métronome")} accessibilityState={{ selected: metronome }}>
+        <Metronome size={18} color={metronome ? colors.brandText : colors.onSurfaceTertiary} weight="bold" />
+      </Pressable>
+    </>
+  );
+}
 
 export function PlayBar({ landscape, ...t }: TransportProps & { landscape: boolean }) {
   const styles = useStyles();
@@ -143,9 +178,7 @@ export function PlayBar({ landscape, ...t }: TransportProps & { landscape: boole
   const small = landscape;
   const controls = (
     <>
-      <Pressable testID={`${t.testID}-loop`} onPress={() => t.onLoop(!t.loop)} style={[styles.smallBtn, t.loop && styles.smallBtnOn]} accessibilityLabel={tr("Boucle")}>
-        <Repeat size={18} color={t.loop ? colors.brandPrimary : colors.onSurfaceTertiary} weight="bold" />
-      </Pressable>
+      <LoopMetronome testID={t.testID} loop={t.loop} onLoop={t.onLoop} metronome={t.metronome} onMetronome={t.onMetronome} />
       <PlayTempo
         testID={`${t.testID}-tempo`}
         compact={landscape}
@@ -157,27 +190,51 @@ export function PlayBar({ landscape, ...t }: TransportProps & { landscape: boole
         onMetronome={t.onMetronome}
         count={t.count}
         sub={t.sub}
+        groove={t.groove && t.onGroove ? { value: t.groove, onChange: t.onGroove, noneName: t.noneName, only: t.grooveOnly } : undefined}
       />
-      {t.groove && t.onGroove ? <GroovePicker value={t.groove} onChange={t.onGroove} noneName={t.noneName} testID={`${t.testID}-groove`} variant={landscape ? "compact" : "button"} /> : null}
+      {/* 1.125: no Rythmique button — the rhythm is chosen in the tempo's panel; the tempo takes the room. */}
     </>
   );
+  const playIcon = t.preparing ? <ActivityIndicator size="small" color={colors.onBrandPrimary} /> : t.playing ? t.pause ? <Pause size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" /> : <Stop size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" /> : <Play size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" />;
+  const stopBtn =
+    t.pause && (t.playing || t.pause.paused) ? (
+      <Pressable testID={`${t.testID}-stop`} onPress={t.pause.onStop} hitSlop={6} style={({ pressed }) => [styles.smallBtn, pressed && styles.pressed]} accessibilityLabel={tr("Stop")}>
+        <Stop size={16} color={colors.onSurface} weight="fill" />
+      </Pressable>
+    ) : null;
   const play = (
-    <Pressable testID={`${t.testID}-play`} onPress={t.onPlay} style={({ pressed }) => [styles.play, small && styles.playSmall, pressed && styles.pressed]} accessibilityLabel={t.playing ? tr("Arrêter") : tr("Écouter")}>
-      {t.playing ? <Stop size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" /> : <Play size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" />}
-    </Pressable>
+    <>
+      {stopBtn}
+      <Pressable ref={tourRef("play")} testID={`${t.testID}-play`} onPress={t.onPlay} style={({ pressed }) => [styles.play, small && styles.playSmall, pressed && styles.pressed]} accessibilityLabel={t.preparing ? tr("Préparation…") : t.playing ? (t.pause ? tr("Pause") : tr("Arrêter")) : t.pause?.paused ? tr("Reprendre") : tr("Écouter")}>
+        {playIcon}
+      </Pressable>
+    </>
   );
   if (landscape)
     return (
-      <View style={styles.inline}>
-        {controls}
+      <View ref={tourRef("playbar")} collapsable={false} style={[styles.inline, styles.inlineLand]}>
+        {/* 1.120: one compound button (loop, metronome, tempo, rhythm) — its panel opens under it. */}
+        <TransportButton
+          testID={`${t.testID}-transport`}
+          bpm={t.tempo}
+          min={TEMPO_MIN}
+          max={TEMPO_MAX}
+          onBpm={t.onTempo}
+          loop={t.loop}
+          onLoop={t.onLoop}
+          metronome={t.metronome}
+          onMetronome={t.onMetronome}
+          count={t.count}
+          sub={t.preparing || !t.groove ? t.sub : undefined}
+          groove={t.groove && t.onGroove ? { value: t.groove, onChange: t.onGroove, noneName: t.noneName, only: t.grooveOnly } : undefined}
+        />
         {play}
       </View>
     );
   return (
     <View style={[styles.bottom, { paddingBottom: (usesNativeTabs ? insets.bottom : 0) + spacing.sm }]}>
-      <View style={styles.bar}>
-        <View style={styles.inline}>{controls}</View>
-        <View style={{ flex: 1 }} />
+      <View ref={tourRef("playbar")} collapsable={false} style={styles.bar}>
+        <View style={[styles.inline, { flex: 1 }]}>{controls}</View>
         {play}
       </View>
     </View>
@@ -189,12 +246,13 @@ export function PlayBar({ landscape, ...t }: TransportProps & { landscape: boole
 // ---------------------------------------------------------------------------------------------------------------
 
 type FrameProps = {
+  theoryId?: string; // the exercise's « Théorie » page (help/theory.ts), opened by the title
   landTitle?: string; // landscape: a shorter title
   testID: string; // the screen's id: « impro » → impro-screen, impro-back, impro-play…
   title: string;
   onBack: () => void;
   backLabel?: string;
-  info?: boolean; // the screen has comments (InfoNote): the « i » button
+  info?: boolean; // the screen has comments (InfoNote), shown with Réglages › Explications à l’écran
   transport?: TransportProps | null; // the play bar (absent: none)
   pills: ReactNode; // the exercise's setting pills (key, progression, settings…)
   portrait: (contentW: number) => ReactNode; // the scrolling column
@@ -202,18 +260,19 @@ type FrameProps = {
   sheets?: ReactNode;
 };
 
-export function ExerciseFrame({ landTitle, testID, title, onBack, backLabel, info, transport, pills, portrait, landscape: land, sheets }: FrameProps) {
+export function ExerciseFrame({ theoryId, landTitle, testID, title, onBack, backLabel, info, transport, pills, portrait, landscape: land, sheets }: FrameProps) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
-  const [infoOn, setInfoOn] = usePref(SHARED, "showInfo", false); // one choice for every exercise (useInfoShown)
+  const [theoryOpen, setTheoryOpen] = useState(false);
+  const [infoOn] = usePref(SHARED, "showInfo", false); // Réglages › Explications à l’écran (useInfoShown)
   const header = (right?: ReactNode) => (
-    <ExerciseHeader title={title} landTitle={landTitle} onBack={onBack} backLabel={backLabel} info={info ? { on: infoOn, toggle: () => setInfoOn(!infoOn) } : undefined} landscape={landscape} right={right} testID={testID} />
+    <ExerciseHeader title={title} landTitle={landTitle} onTitle={hasTheory(theoryId) ? () => setTheoryOpen(true) : undefined} onBack={onBack} backLabel={backLabel} landscape={landscape} right={right} testID={testID} />
   );
 
   if (landscape) {
-    const availW = width - insets.left - insets.right - 2 * spacing.lg;
+    const { availW, bodyMargin } = landEdges(width, insets); // up to the safe area (1.116.5)
     const sideW = Math.round(Math.max(230, availW * 0.3));
     const leftW = availW - sideW - spacing.md;
     const { left, side } = land(leftW, sideW);
@@ -221,20 +280,26 @@ export function ExerciseFrame({ landTitle, testID, title, onBack, backLabel, inf
       <InfoShown.Provider value={!!info && infoOn}>
       <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID={`${testID}-screen`}>
         <StudioBackground />
-        {header(transport ? <PlayBar landscape {...transport} /> : null)}
-        <View style={[styles.body, { paddingBottom: insets.bottom + spacing.sm }]}>
-          {/* The left column scrolls when it is too tall; its pills stay in view under it. */}
+        {/* 1.117: the pills come up into the header, between the title and the play bar (the menu is a hamburger now). */}
+        {header(
+          <>
+            <PillRow inset={false} testID="pills-land">{pills}</PillRow>
+            {transport ? <PlayBar landscape {...transport} /> : null}
+          </>,
+        )}
+        <View style={[styles.body, { paddingBottom: insets.bottom + spacing.sm, ...bodyMargin }]}>
+          {/* The left column scrolls when it is too tall. */}
           <View style={{ width: leftW, gap: spacing.sm }}>
             <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
               {left}
             </ScrollView>
-            <PillRow inset={false} testID="pills-land">{pills}</PillRow>
           </View>
           <ScrollView style={{ width: sideW, flexGrow: 0 }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
             {side}
           </ScrollView>
         </View>
         {sheets}
+        <TheoryScreen id={theoryOpen && theoryId ? theoryId : null} onClose={() => setTheoryOpen(false)} />
       </View>
       </InfoShown.Provider>
     );
@@ -252,6 +317,7 @@ export function ExerciseFrame({ landTitle, testID, title, onBack, backLabel, inf
       </ScrollView>
       {transport ? <PlayBar landscape={false} {...transport} /> : null}
       {sheets}
+      <TheoryScreen id={theoryOpen && theoryId ? theoryId : null} onClose={() => setTheoryOpen(false)} />
     </View>
     </InfoShown.Provider>
   );
@@ -262,19 +328,24 @@ const useStyles = makeStyles((c) => ({
   header: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.md, minHeight: 48 },
   round: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   infoLand: { width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: c.brandPrimary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
-  infoPortrait: { width: 44, height: 44, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   title: { fontFamily: fonts.display, fontSize: 21, fontWeight: "700", color: c.onSurface },
   titlePortrait: { flex: 1, minWidth: 40 },
+  titleBtn: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1, minWidth: 40 },
+  titleShrink: { flexShrink: 1 },
+  titleLandText: { fontSize: 16 },
+  theoryI: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: c.onSurfaceTertiary, alignItems: "center", justifyContent: "center" },
+  theoryIText: { fontFamily: fonts.display, fontSize: 12, fontWeight: "700", color: c.onSurfaceTertiary, lineHeight: 14 },
   titleLand: { fontSize: 16, flexShrink: 0, maxWidth: 200 }, // its own width (no flex: 1 — on iOS it beat flexShrink 0); a long title gives a `landTitle`
   rightLand: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: spacing.sm },
   content: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.lg, gap: spacing.sm },
   body: { flex: 1, flexDirection: "row", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
   bottom: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
-  bar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(28,30,36,0.80)" },
-  inline: { flexDirection: "row", alignItems: "center", gap: spacing.sm, flexShrink: 0 },
-  smallBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "transparent" },
+  bar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: c.panel },
+  inline: { flexDirection: "row", alignItems: "center", gap: spacing.sm, flexShrink: 1, minWidth: 0 }, // shrinks (tempo, rhythm) so the play button stays in the bar
+  inlineLand: { flexShrink: 0 }, // landscape: the whole bar keeps its width (the title and the pills give way), next to the menu
+  smallBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "transparent" },
   smallBtnOn: { borderColor: c.brandPrimary },
-  play: { width: 48, height: 48, borderRadius: 24, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },
+  play: { width: 48, height: 48, borderRadius: 24, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   playSmall: { width: 40, height: 40, borderRadius: 20 },
   info: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary, lineHeight: 17 },
   pressed: { opacity: 0.85 },

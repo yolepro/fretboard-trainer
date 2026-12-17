@@ -249,7 +249,7 @@ export function ResultsPanel({ section, onSection, nameOf, bottomPad, onTrainWea
                 <Text style={styles.muted}>{tr("Pas encore assez d’essais pour la classer (3 minimum).")}</Text>
               ) : null}
               <Pressable testID="results-train-zone" onPress={() => onTrainZone(zoneKeys())} style={({ pressed }) => [styles.trainBtn, pressed && styles.pressed]}>
-                <Crosshair size={18} color={colors.brandPrimary} weight="bold" />
+                <Crosshair size={18} color={colors.brandText} weight="bold" />
                 <Text style={styles.trainText}>{tr("Travailler cette zone")}</Text>
               </Pressable>
               <Text style={styles.muted}>
@@ -313,7 +313,7 @@ export function ResultsPanel({ section, onSection, nameOf, bottomPad, onTrainWea
           )}
           {!quizSetsOf(section) ? (
             <Pressable testID="results-train-weak" onPress={onTrainWeak} style={({ pressed }) => [styles.trainBtn, pressed && styles.pressed]}>
-              <Crosshair size={18} color={colors.brandPrimary} weight="bold" />
+              <Crosshair size={18} color={colors.brandText} weight="bold" />
               <Text style={styles.trainText}>{tr("Travailler mes points faibles")}</Text>
             </Pressable>
           ) : null}
@@ -408,7 +408,7 @@ export function ResultsPanel({ section, onSection, nameOf, bottomPad, onTrainWea
                 {[0.25, 0.5, 0.75].map((k) => (
                   <Line key={k} x1={-6} x2={W + 6} y1={H * k} y2={H * k} stroke={colors.border} strokeWidth={1} />
                 ))}
-                <Polyline points={pts.map((p) => `${p.x},${p.y}`).join(" ")} fill="none" stroke={colors.brandPrimary} strokeWidth={2.5} strokeLinejoin="round" />
+                <Polyline points={pts.map((p) => `${p.x},${p.y}`).join(" ")} fill="none" stroke={colors.brandText} strokeWidth={2.5} strokeLinejoin="round" />
                 {pts.map((p, i) => (
                   <Circle key={i} cx={p.x} cy={p.y} r={4} fill={p.good ? colors.brandPrimary : colors.surface} stroke={colors.brandPrimary} strokeWidth={2} />
                 ))}
@@ -482,11 +482,11 @@ const useStyles = makeStyles((c) => ({
   chordCell: { flex: 1, alignItems: "center", textAlign: "center" },
   chordSet: { fontFamily: fonts.display, fontSize: 14, fontWeight: "700", color: c.onSurface },
   chordScore: { fontFamily: fonts.display, fontSize: 16, fontWeight: "700", color: c.onSurface },
-  recordCard: { flex: 1, minWidth: 0, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(28,30,36,0.80)", gap: 2 },
+  recordCard: { flex: 1, minWidth: 0, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.panel, gap: 2 },
   recordScore: { fontFamily: fonts.display, fontSize: 22, fontWeight: "700", color: c.onSurface },
-  recordTime: { fontFamily: fonts.display, fontSize: 14, color: c.brandPrimary, fontVariant: ["tabular-nums"] },
+  recordTime: { fontFamily: fonts.display, fontSize: 14, color: c.brandText, fontVariant: ["tabular-nums"] },
   recordWhen: { fontFamily: fonts.text, fontSize: 11, color: c.onSurfaceTertiary },
-  card: { padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(28,30,36,0.80)", gap: spacing.sm },
+  card: { padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.panel, gap: spacing.sm },
   cardHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: spacing.sm },
   cardTitle: { fontFamily: fonts.display, fontSize: 16, fontWeight: "700", color: c.onSurface },
   trend: { fontFamily: fonts.text, fontSize: 12, fontWeight: "600" },
@@ -501,7 +501,7 @@ const useStyles = makeStyles((c) => ({
   subHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
   backBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
   subTitle: { flex: 1, fontFamily: fonts.display, fontSize: 20, fontWeight: "700", color: c.onSurface },
-  segment: { flexDirection: "row", padding: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(28,30,36,0.80)" },
+  segment: { flexDirection: "row", padding: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: c.border, backgroundColor: c.panel },
   segBtn: { flex: 1, height: 36, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   segBtnOn: { backgroundColor: c.brandPrimary },
   segText: { fontFamily: fonts.display, fontSize: 14, color: c.onSurfaceTertiary },

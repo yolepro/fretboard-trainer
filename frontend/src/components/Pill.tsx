@@ -2,19 +2,20 @@ import React from "react";
 import { Pressable, Text } from "react-native";
 
 import { HintScrollRow } from "@/src/components/ScrollHint";
-import { CaretDown } from "phosphor-react-native";
+import { CaretDown, SlidersHorizontal } from "phosphor-react-native";
 
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 
 /**
  * One setting of the screen, shown as it is set ("G", "Majeure", "Position 1 · 1/2"…): touching it opens only that
- * setting. `accent`: the key, drawn like the brand color.
+ * setting. `accent`: the key, drawn like the brand color. `icon: "sliders"`: the display settings (Affichage).
  */
-export function Pill({ label, onPress, accent = false, testID }: { label: string; onPress: () => void; accent?: boolean; testID?: string }) {
+export function Pill({ label, onPress, accent = false, testID, icon }: { label: string; onPress: () => void; accent?: boolean; testID?: string; icon?: "sliders" }) {
   const styles = useStyles();
   const { colors } = useTheme();
   return (
     <Pressable testID={testID} onPress={onPress} style={({ pressed }) => [styles.pill, accent && styles.pillAccent, pressed && styles.pressed]} accessibilityRole="button">
+      {icon === "sliders" ? <SlidersHorizontal size={15} color={accent ? colors.onBrandTertiary : colors.onSurfaceSecondary} weight="bold" /> : null}
       <Text style={[styles.label, accent && styles.labelAccent]} numberOfLines={1}>
         {label}
       </Text>

@@ -38,3 +38,8 @@ yarn-error.*
 *.tsbuildinfo
 
 app-example
+
+# Tests d'écran (Playwright)
+dist-e2e/
+e2e/test-results/
+e2e/report/

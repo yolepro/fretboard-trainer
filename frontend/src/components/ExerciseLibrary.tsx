@@ -49,7 +49,7 @@ export const PRESETS: ExercisePreset[] = [
   { id: "sevenths-h", family: "Gammes", name: "Gamme par arpèges 7e horizontaux", meta: "Sur 2 à 4 cordes, le long du manche", subject: "scale", exerciseId: "sevenths", horizontal: true },
   { id: "arp", family: "Arpèges & triades", name: "Arpèges à 4 sons", meta: "5 schémas · ∆7, 7, m7, Ø", subject: "arp", horizontal: false, arpKind: "shapes" },
   { id: "arp-h", family: "Arpèges & triades", name: "Enchaînement d’arpèges", meta: "D’un schéma au voisin, vers la caisse ou le sillet", subject: "arp", horizontal: true, arpKind: "shapes" },
-  { id: "arp-2", family: "Arpèges & triades", name: "Triades sur 2 cordes", meta: "Mi-La, Ré-Sol, Si-Mi · avec ou sans la 7e", subject: "arp", horizontal: true, arpKind: "twoStrings" },
+  { id: "arp-2", family: "Arpèges & triades", name: "Triade en octaves", meta: "Une forme sur 2 cordes, remontée sur Mi-La, Ré-Sol, Si-Mi · avec ou sans la 7e", subject: "arp", horizontal: true, arpKind: "twoStrings" },
   { id: "pairs", family: "Arpèges & triades", name: "Paires de triades", meta: "IV et V de la tonalité · Up, Down, Alterné", subject: "pairs", horizontal: false },
   { id: "guides", family: "Harmonie jazz", name: "Les notes guides", meta: "La 3ce et la 7e de chaque accord : une progression d’accords qui avance d’une case à la fois", subject: "guides", horizontal: false },
   { id: "shells", family: "Harmonie jazz", name: "Shell voicings", meta: "Une progression d’accords en 1 – 3 – 7, la basse entre Mi et La · rythme Charleston", subject: "shells", horizontal: false },
@@ -119,14 +119,14 @@ export function ExerciseLibrary({ currentId, onPick }: Props) {
         ))}
         {/* Scores and records live in Défis. */}
         <Pressable testID="library-to-defis" onPress={() => router.navigate("/ear" as never)} style={({ pressed }) => [styles.toDefis, pressed && styles.pressed]} accessibilityRole="button">
-          <Trophy size={20} color={colors.brandPrimary} weight="duotone" />
+          <Trophy size={20} color={colors.brandText} weight="duotone" />
           <View style={styles.cardText}>
             <Text style={styles.toDefisTitle}>{tr("Envie de te mesurer ?")}</Text>
             <Text style={styles.cardMeta} numberOfLines={2}>
               {tr("Chrono et records : Trouve le degré, Reconnais l’accord… sont dans Défis.")}
             </Text>
           </View>
-          <CaretRight size={18} color={colors.brandPrimary} weight="bold" />
+          <CaretRight size={18} color={colors.brandText} weight="bold" />
         </Pressable>
       </ScrollView>
     </View>
@@ -144,7 +144,7 @@ const useStyles = makeStyles((c) => ({
   cards: { gap: spacing.sm },
   cardIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   toDefis: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 60, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderStyle: "dashed", borderColor: c.brandPrimary },
-  toDefisTitle: { fontFamily: fonts.display, fontSize: 15, fontWeight: "700", color: c.brandPrimary },
+  toDefisTitle: { fontFamily: fonts.display, fontSize: 15, fontWeight: "700", color: c.brandText },
   cardsWide: { flexDirection: "row", flexWrap: "wrap" },
   card: {
     flexDirection: "row",
@@ -156,7 +156,7 @@ const useStyles = makeStyles((c) => ({
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: c.border,
-    backgroundColor: "rgba(28,30,36,0.80)",
+    backgroundColor: c.panel,
   },
   cardWide: { width: "48.5%" },
   cardCurrent: { borderColor: c.brandPrimary },

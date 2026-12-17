@@ -1,5 +1,5 @@
 import React, { memo, useEffect, useMemo, useRef } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import Svg, { Ellipse, Line, Path, Rect, Text as SvgText } from "react-native-svg";
 
 import { layoutScore, type ScoreLayout, type Shape, type Tone } from "@/src/components/scoreLayout";
@@ -8,6 +8,8 @@ import type { ExerciseId } from "@/src/music/exercises";
 import type { Formula, PathStep } from "@/src/music/theory";
 import { useSettings } from "@/src/settings";
 import { makeStyles, radius, useTheme } from "@/src/theme";
+import { bigZoom } from "@/src/components/Fretboard";
+import type { ScrollViewRef } from "@/src/types/refs";
 
 /** Builds the score model + drawing for a list of notes (memoized on its inputs). */
 export function useScore(
@@ -56,9 +58,9 @@ function ShapeView({ s, k, p }: { s: Shape; k: number; p: Palette }) {
 }
 
 // The whole score is drawn once; only the small overlay below changes from one note to the next.
-const StaticLayer = memo(function StaticLayer({ layout, palette }: { layout: ScoreLayout; palette: Palette }) {
+const StaticLayer = memo(function StaticLayer({ layout, palette, z }: { layout: ScoreLayout; palette: Palette; z: number }) {
   return (
-    <Svg width={layout.width} height={layout.height}>
+    <Svg width={layout.width * z} height={layout.height * z} viewBox={`0 0 ${layout.width} ${layout.height}`}>
       {layout.shapes.map((s, i) => (
         <ShapeView key={i} s={s} k={i} p={palette} />
       ))}
@@ -81,9 +83,12 @@ export function Score({ layout, activeIndex, onNotePress, testID }: Props) {
     () => ({ ink: colors.onSurface, muted: colors.muted, accent: colors.brandPrimary, onAccent: colors.onBrandPrimary, panel: colors.surfaceTertiary }),
     [colors],
   );
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewRef>(null);
   const scrollX = useRef(0);
   const viewW = useRef(0);
+  // Big screens (web, tablet — 1.118): the score is drawn bigger, as the neck.
+  const win = useWindowDimensions();
+  const z = bigZoom(win.width, win.height);
 
   // A new score starts from its left end.
   useEffect(() => {
@@ -93,12 +98,13 @@ export function Score({ layout, activeIndex, onNotePress, testID }: Props) {
   // Keep the current note in view: scroll only when it gets close to an edge.
   useEffect(() => {
     if (activeIndex === null) return;
-    const x = layout.eventX[activeIndex];
-    if (x === undefined || viewW.current === 0) return;
+    const x0 = layout.eventX[activeIndex];
+    if (x0 === undefined || viewW.current === 0) return;
+    const x = x0 * z;
     if (x < scrollX.current + 50 || x > scrollX.current + viewW.current - 90) {
       scrollRef.current?.scrollTo({ x: Math.max(0, x - viewW.current * 0.3), animated: true });
     }
-  }, [activeIndex, layout.eventX]);
+  }, [activeIndex, layout.eventX, z]);
 
   const hl = activeIndex !== null ? layout.highlights[activeIndex] : null;
   return (
@@ -115,10 +121,10 @@ export function Score({ layout, activeIndex, onNotePress, testID }: Props) {
           viewW.current = e.nativeEvent.layout.width;
         }}
       >
-        <View style={{ width: layout.width, height: layout.height }}>
-          <StaticLayer layout={layout} palette={palette} />
+        <View style={{ width: layout.width * z, height: layout.height * z }}>
+          <StaticLayer layout={layout} palette={palette} z={z} />
           {hl ? (
-            <Svg style={styles.overlay} width={layout.width} height={layout.height} pointerEvents="none">
+            <Svg style={styles.overlay} width={layout.width * z} height={layout.height * z} viewBox={`0 0 ${layout.width} ${layout.height}`} pointerEvents="none">
               <Rect x={layout.eventX[activeIndex!] - 15} y={0} width={30} height={layout.height} rx={8} fill={palette.accent} opacity={0.16} />
               {hl.map((s, i) => (
                 <ShapeView key={i} s={s} k={i} p={palette} />
@@ -127,7 +133,7 @@ export function Score({ layout, activeIndex, onNotePress, testID }: Props) {
           ) : null}
           {onNotePress
             ? layout.eventX.map((x, i) => (
-                <Pressable key={i} onPress={() => onNotePress(i)} style={{ position: "absolute", left: x - 13, top: 0, width: 26, height: layout.height }} />
+                <Pressable key={i} onPress={() => onNotePress(i)} style={{ position: "absolute", left: (x - 13) * z, top: 0, width: 26 * z, height: layout.height * z }} />
               ))
             : null}
         </View>

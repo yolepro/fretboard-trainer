@@ -134,7 +134,7 @@ export function ChordScore({ voicings, idxs, selected, width, gap = 7, labelOf, 
           });
           return (
             <React.Fragment key={`m${m}`}>
-              <SvgText x={cx} y={12} fontSize={11} fill={on ? colors.brandPrimary : dim} fontWeight="700" textAnchor="middle">
+              <SvgText x={cx} y={12} fontSize={11} fill={on ? colors.brandText : dim} fontWeight="700" textAnchor="middle">
                 {labelOf(v, vi)}
               </SvgText>
               {out}

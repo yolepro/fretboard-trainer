@@ -14,7 +14,7 @@ import { useTheme } from "@/src/theme";
 LogBox.ignoreAllLogs(true);
 
 export default function RootLayout() {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const [loaded] = useFonts({
     SpaceGrotesk: require("../assets/fonts/SpaceGrotesk.ttf"),
     DMSans: require("../assets/fonts/DMSans.ttf"),
@@ -25,7 +25,7 @@ export default function RootLayout() {
       <ErrorBoundary>
         <KeyboardProvider>
           <SettingsProvider>
-            <StatusBar style="light" />
+            <StatusBar style={scheme === "light" ? "dark" : "light"} />
             {loaded ? (
               <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }} />
             ) : (

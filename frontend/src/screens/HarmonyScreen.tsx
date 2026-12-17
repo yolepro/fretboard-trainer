@@ -1,7 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { usePause } from "@/src/components/usePause";
+import { clampTempo, useSharedGroove, useSharedLoop, useSharedMetronome, useSharedTempo } from "@/src/playPrefs";
+import { TransportButton } from "@/src/components/TransportButton";
+import { landEdges } from "@/src/components/landEdges";
+import { useTheory } from "@/src/help/useTheory";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ArrowClockwise, Play, Stop } from "phosphor-react-native";
+import { ArrowClockwise, Pause, Play, Stop } from "phosphor-react-native";
 
 import { useKeepAwakeWhile } from "@/src/keepAwake";
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
@@ -9,13 +14,12 @@ import { Fretboard, fitScale, type ChordMark } from "@/src/components/Fretboard"
 import { KeyWheel } from "@/src/components/KeyWheel";
 import { Pill, PillRow } from "@/src/components/Pill";
 import { StudioBackground } from "@/src/components/StudioBackground";
-import { ExerciseHeader, InfoButton, InfoNote, InfoScope } from "@/src/components/ExerciseFrame";
+import { ExerciseHeader, InfoNote, InfoScope, LoopMetronome } from "@/src/components/ExerciseFrame";
 import { initAudio, playChordNotes, playClick, playNote, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
 import { startCountIn } from "@/src/audio/countIn";
-import { PlayTempo } from "@/src/components/PlayTempo";
+import { PlayTempo, TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
 import { chordOnce } from "@/src/audio/chordPlay";
 import { tonesOf, useGroove } from "@/src/audio/groove";
-import { GroovePicker, type GrooveValue } from "@/src/components/GroovePicker";
 import { resumeWebAudio, webAudioScheduling } from "@/src/audio/webAudio";
 import { chordNum } from "@/src/music/cadences";
 import {
@@ -40,7 +44,7 @@ import {
 import { TUNING, cellKey, degreeKeyFromNum, type BoxWindow, type DegreeKey, type IntervalDef } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
 import { useSettings, useKeyNames, useChordSym } from "@/src/settings";
-import { SHARED, usePref, okGroove, okPc, okTempo, oneOf } from "@/src/prefs";
+import { SHARED, usePref, okPc, oneOf } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -62,18 +66,27 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
   const [keyPc, setKeyPc] = usePref<number>(SHARED, "key", 0, okPc); // C
   const nameOf = useKeyNames(keyPc); // the notes spelled in the key (M1)
   const [keyOpen, setKeyOpen] = useState(false);
+  const theory = useTheory("degrees"); // the « Théorie » page: the title opens it
   const [tab, setTab] = useState<"degrees" | "functions">("degrees");
   const [sel, setSel] = useState(0); // IΔ
   const [bass, setBass] = usePref<Bass>("harmony", "bass", 6, oneOf<Bass>([6, 5, 4]));
   const [placement, setPlacement] = usePref<Placement>("harmony", "placement", "string", oneOf<Placement>(["string", "zone"]));
   const [prog, setProg] = useState<number[]>(START);
   const [slot, setSlot] = useState(0);
+  // Pause (1.131): stopped on a chord of the run, Play goes on from it at once; Stop: back to the start.
+  const [pos, setPos] = useState(0); // the chord being played, in the run (the degrees' run holds I twice)
+  const pz = usePause(() => stop(), () => {
+    setPos(0);
+    if (tab === "degrees") setSel(0);
+    else setSlot(0);
+  });
   const [lastFn, setLastFn] = useState<Fn>("SD");
   const [playing, setPlaying] = useState(false);
-  const [groove, setGroove] = usePref<GrooveValue>("harmony", "groove", { style: settings.startGroove, guitar: true }, okGroove);
-  const [tempo, setTempo] = usePref("harmony", "tempo", settings.startTempo, okTempo); // E1: the same tempo sheet as everywhere
-  const [loop, setLoop] = usePref("harmony", "loop", true);
-  const [metronome, setMetronome] = usePref("harmony", "metronome", settings.startMetronome);
+  const [groove, setGroove] = useSharedGroove();
+  const [tempoPref, setTempo] = useSharedTempo(); // 1.121: shared
+  const tempo = clampTempo(tempoPref, TEMPO_MIN, TEMPO_MAX); // E1: the same tempo sheet as everywhere
+  const [loop, setLoop] = useSharedLoop(); // 1.121: shared
+  const [metronome, setMetronome] = useSharedMetronome();
   const [count, setCount] = useState<number | null>(null); // the count-in beat
   const loopRef = useRef(loop);
   loopRef.current = loop;
@@ -114,7 +127,10 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
     setPlaying(false);
     setCount(null);
   };
-  useEffect(stop, [keyPc, tab, groove, bass, placement, tempo, metronome]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    stop();
+    pz.clear();
+  }, [keyPc, tab, groove, bass, placement, tempo, metronome]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const midisOf = (ch: DegreeChord) =>
     voicings[ch.deg].notes.map((n) => TUNING[n.string] + n.fret)
@@ -124,19 +140,25 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
    * Réglages › Accords : façon de jouer (arpeggio, strum, or both), like the chord shapes; the chord being played lights up.
    */
   const play = () => {
-    if (playing) return stop();
+    if (playing) return pz.pause(); // the chord stays: Play goes on from it
+    const resume = pz.resume(); // resumed: from its chord, no count-in; otherwise from the start
     resumeWebAudio();
     initAudio();
     const run = tab === "degrees" ? DEGREE_RUN : prog;
+    const from = resume ? Math.min(pos, run.length - 1) : 0;
     if (groove.style !== "none") {
       // With a groove: 1 bar per chord, in a loop (an odd number of chords: the last one twice).
       const steps = run.length % 2 ? [...run, run[run.length - 1]] : run;
       setPlaying(true);
       g.start(
         steps.map((d) => ({ root: chords[d].root, tones: tonesOf(chords[d].root, chords[d].pcs), beats: 4, comp: midisOf(chords[d]) })),
-        0,
-        { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume, metronome, countIn: settings.countIn },
-        (i) => (tab === "degrees" ? setSel(steps[i]) : setSlot(Math.min(i, run.length - 1))),
+        from,
+        { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume, metronome, countIn: resume ? 0 : settings.countIn },
+        (i) => {
+          setPos(i);
+          if (tab === "degrees") setSel(steps[i]);
+          else setSlot(Math.min(i, run.length - 1));
+        },
         () => setPlaying(false),
         setCount,
       );
@@ -144,34 +166,46 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
     }
     // Each chord once, at the tempo (E1); the metronome and the loop as set in the tempo sheet (E2).
     const beat = 60000 / tempo;
-    const seq: { midi: number; at: number }[] = [];
-    const marks: [number, number, number][] = []; // [time, degree, slot]
-    let t = 0;
-    run.forEach((d, i) => {
-      const one = chordOnce(midisOf(chords[d]), settings.chordStyle, t, beat);
-      marks.push([t, d, i]);
-      seq.push(...one.hits);
-      t = one.next;
-    });
-    const passMs = Math.ceil(t / (4 * beat) - 1e-6) * 4 * beat;
-    const pass = () => {
+    // From chord `start` of the run to its end (a pause goes on from its chord; the loop starts again from the first).
+    const pass = (start: number) => {
+      const seq: { midi: number; at: number }[] = [];
+      const marks: [number, number, number][] = []; // [time, degree, slot]
+      let t = 0;
+      run.forEach((d, i) => {
+        if (i < start) return;
+        const one = chordOnce(midisOf(chords[d]), settings.chordStyle, t, beat);
+        marks.push([t, d, i]);
+        seq.push(...one.hits);
+        t = one.next;
+      });
+      const passMs = Math.ceil(t / (4 * beat) - 1e-6) * 4 * beat;
       playChordNotes(seq, settings.volume * 0.85);
       const t0 = Date.now() + 30;
       for (let k = 0; k * beat < passMs - 1; k++) {
         if (webAudioScheduling) {
-          if (metroRef.current) playClick(k % 4, settings.volume * 0.7, t0 + k * beat);
-        } else timers.current.push(setTimeout(() => metroRef.current && playClick(k % 4, settings.volume * 0.7), k * beat));
+          if (metroRef.current) playClick(k % 4, settings.volume, t0 + k * beat);
+        } else timers.current.push(setTimeout(() => metroRef.current && playClick(k % 4, settings.volume), k * beat));
       }
-      marks.forEach(([at, d, i]) => timers.current.push(setTimeout(() => (tab === "degrees" ? setSel(d) : setSlot(i)), at)));
-      timers.current.push(setTimeout(() => (loopRef.current ? pass() : setPlaying(false)), loopRef.current || metroRef.current ? passMs : t));
+      marks.forEach(([at, d, i]) =>
+        timers.current.push(
+          setTimeout(() => {
+            setPos(i);
+            if (tab === "degrees") setSel(d);
+            else setSlot(i);
+          }, at),
+        ),
+      );
+      timers.current.push(setTimeout(() => (loopRef.current ? pass(0) : pz.stopAll()), loopRef.current || metroRef.current ? passMs : t));
     };
     setPlaying(true);
-    startCountIn(settings.countIn, tempo, settings.volume, setCount, pass, timers.current);
+    if (resume) pass(from);
+    else startCountIn(settings.countIn, tempo, settings.volume, setCount, () => pass(from), timers.current);
   };
 
   /** Touching a degree's tile: select it and hear it (as set in Réglages › Accords : façon de jouer). */
   const pickDegree = (i: number) => {
     stop();
+    pz.clear();
     setSel(i);
     resumeWebAudio();
     initAudio();
@@ -184,6 +218,7 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
   };
   const tapSlot = (i: number) => {
     stop();
+    pz.clear();
     const p = prog.slice();
     p[i] = swapDegree(p[i]);
     setProg(p);
@@ -194,7 +229,7 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
   const same = chords.filter((c) => c.fn === shown.fn && c.deg !== shown.deg);
   const name = progName(prog);
 
-  const tag = (f: Fn) => <Text style={[styles.tag, { backgroundColor: FUNCTIONS[f].color }]}>{f}</Text>;
+  const tag = (f: Fn) => <Text style={[styles.tag, { backgroundColor: colors[FUNCTIONS[f].color] }]}>{f}</Text>;
 
   // ---------- Pieces shared by portrait and landscape ----------
   const pills = (
@@ -251,7 +286,15 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
       ))}
     </View>
   );
-  const playIcon = playing ? <Stop size={20} color={colors.onBrandPrimary} weight="fill" /> : <Play size={20} color={colors.onBrandPrimary} weight="fill" />;
+  const playIcon = playing ? <Pause size={20} color={colors.onBrandPrimary} weight="fill" /> : <Play size={20} color={colors.onBrandPrimary} weight="fill" />;
+  // Stop (back to the start): shown while playing or paused, as in the exercises' bar.
+  const stopBtn =
+    playing || pz.paused ? (
+      <Pressable testID="harmony-stop" onPress={pz.stopAll} hitSlop={6} style={({ pressed }) => [styles.stopRound, pressed && styles.pressed]} accessibilityLabel={tr("Stop")}>
+        <Stop size={16} color={colors.onSurface} weight="fill" />
+      </Pressable>
+    ) : null;
+  const playA11y = playing ? tr("Pause") : pz.paused ? tr("Reprendre") : null;
   const playLabel = tab === "degrees" ? tr("Écouter les 7 degrés") : tr("Écouter la progression");
 
   const tiles = (h: number) => (
@@ -264,9 +307,9 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
             key={i}
             testID={`harmony-degree-${i}`}
             onPress={() => pickDegree(i)}
-            style={({ pressed }) => [styles.tile, { height: h }, on && { backgroundColor: f.bg, borderColor: f.color, borderWidth: 2 }, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.tile, { height: h }, on && { backgroundColor: colors[f.bg], borderColor: colors[f.color], borderWidth: 2 }, pressed && styles.pressed]}
           >
-            <Text style={[styles.tileRoman, { color: f.color }]} numberOfLines={1} adjustsFontSizeToFit>
+            <Text style={[styles.tileRoman, { color: colors[f.color] }]} numberOfLines={1} adjustsFontSizeToFit>
               {c.roman}
             </Text>
             <Text style={styles.tileChord} numberOfLines={1} adjustsFontSizeToFit>
@@ -279,12 +322,12 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
     </View>
   );
   const card = (
-    <View style={[styles.card, { borderColor: fn.color }]}>
+    <View style={[styles.card, { borderColor: colors[fn.color] }]}>
       <View style={styles.cardHead}>
         <Text style={styles.cardTitle}>
           {shown.roman} · {nameOfChord(shown)}
         </Text>
-        <Text style={[styles.fnName, { color: fn.color }]}>{tr(fn.name)}</Text>
+        <Text style={[styles.fnName, { color: colors[fn.color] }]}>{tr(fn.name)}</Text>
       </View>
       <Text style={styles.muted}>
         {notesOf(shown.pcs)} · {tr("fondamentale sur la corde {n}", { n: v.bass })}
@@ -304,7 +347,7 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
                 <Text style={styles.swapChord}>
                   {c.roman} · {nameOfChord(c)}
                 </Text>
-                <Text style={[styles.swapCommon, { color: fn.color }]}>
+                <Text style={[styles.swapCommon, { color: colors[fn.color] }]}>
                   {common.length === 1 ? tr("1 note commune") : tr("{n} notes communes", { n: common.length })} : {notesOf(common)}
                 </Text>
               </View>
@@ -318,8 +361,8 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
   const families = (stacked: boolean) => (
     <View style={[styles.families, stacked && styles.familiesStacked]}>
       {FN_ORDER.map((f) => (
-        <View key={f} style={[styles.family, { backgroundColor: FUNCTIONS[f].bg, borderColor: FUNCTIONS[f].color }]}>
-          <Text style={[styles.familyName, { color: FUNCTIONS[f].color }]} numberOfLines={1} adjustsFontSizeToFit>
+        <View key={f} style={[styles.family, { backgroundColor: colors[FUNCTIONS[f].bg], borderColor: colors[FUNCTIONS[f].color] }]}>
+          <Text style={[styles.familyName, { color: colors[FUNCTIONS[f].color] }]} numberOfLines={1} adjustsFontSizeToFit>
             {tr(FUNCTIONS[f].name)}
             {stacked ? <Text style={styles.familyFeel}>{`  ${tr(FUNCTIONS[f].feel)}`}</Text> : null}
           </Text>
@@ -354,7 +397,7 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
             key={i}
             testID={`harmony-slot-${i}`}
             onPress={() => tapSlot(i)}
-            style={({ pressed }) => [styles.slot, { height: h, backgroundColor: f.bg, borderColor: f.color, borderWidth: changed ? 2 : 1 }, i === slot && styles.slotOn, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.slot, { height: h, backgroundColor: colors[f.bg], borderColor: colors[f.color], borderWidth: changed ? 2 : 1 }, i === slot && styles.slotOn, pressed && styles.pressed]}
           >
             <Text style={styles.slotChord} numberOfLines={1} adjustsFontSizeToFit>
               {nameOfChord(c)}
@@ -401,7 +444,7 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
 
   // ---------- Landscape: everything to choose on one line at the top, the neck on the left, the explanations on the side ----------
   if (landscape) {
-    const availW = width - insets.left - insets.right - 2 * spacing.lg;
+    const { availW, bodyMargin } = landEdges(width, insets); // up to the safe area (1.116.5)
     // The neck is shortened (frets 0–12 on screen) to leave room for the degrees and the explanations on its right.
     const panelW = Math.round(Math.max(260, Math.min(460, availW * 0.46)));
     const leftW = availW - panelW - spacing.md;
@@ -412,7 +455,7 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
       <InfoScope>
       <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="harmony-screen">
         <StudioBackground />
-        <ExerciseHeader
+        <ExerciseHeader onTitle={theory.onTitle}
         title={tr("Les degrés de la gamme")}
         landTitle={tr("Les degrés")}
         onBack={onBack}
@@ -424,17 +467,16 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
           {/* Only the key up here: the other settings are in the bar at the bottom. */}
           {pills}
           <View style={styles.transportPill}>
-            <PlayTempo testID="harmony-tempo" compact bpm={tempo} onBpm={setTempo} loop={loop} onLoop={setLoop} metronome={metronome} onMetronome={setMetronome} count={count} />
-            <GroovePicker value={groove} onChange={setGroove} noneName="Sans rythmique" testID="harmony-groove" variant="compact" />
-            <Pressable testID="harmony-play" onPress={play} style={({ pressed }) => [styles.playRound, styles.playRoundSmall, pressed && styles.pressed]} accessibilityLabel={playing ? tr("Arrêter") : playLabel}>
+            <TransportButton testID="harmony-transport" bpm={tempo} min={TEMPO_MIN} max={TEMPO_MAX} onBpm={setTempo} loop={loop} onLoop={setLoop} metronome={metronome} onMetronome={setMetronome} count={count} groove={{ value: groove, onChange: setGroove, noneName: "Sans rythmique" }} />
+            {stopBtn}
+            <Pressable testID="harmony-play" onPress={play} style={({ pressed }) => [styles.playRound, styles.playRoundSmall, pressed && styles.pressed]} accessibilityLabel={playA11y ?? playLabel}>
               {playIcon}
             </Pressable>
           </View>
-          <InfoButton small testID="harmony-info" />
           </>
         }
         />
-        <View style={[styles.bodyRow, { paddingBottom: spacing.xs }]}>
+        <View style={[styles.bodyRow, { paddingBottom: spacing.xs, ...bodyMargin }]}>
           <View style={{ width: leftW, gap: spacing.sm }}>
             {fretboard(fitScale(leftW, 12), rowH)}
             <Text style={styles.muted} numberOfLines={1}>
@@ -471,7 +513,8 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
         </View>
         {keyWheel}
       </View>
-      </InfoScope>
+      {theory.page}
+    </InfoScope>
     );
   }
 
@@ -480,7 +523,7 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
     <InfoScope>
     <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="harmony-screen">
       <StudioBackground />
-      <ExerciseHeader title={tr("Les degrés de la gamme")} onBack={onBack} backLabel={tr("Explorer")} landscape={false} testID="harmony" right={<InfoButton testID="harmony-info" />} />
+      <ExerciseHeader onTitle={theory.onTitle} title={tr("Les degrés de la gamme")} onBack={onBack} backLabel={tr("Explorer")} landscape={false} testID="harmony" />
       <PillRow testID="harmony-pills">
         {pills}
         {placementPicker}
@@ -521,15 +564,17 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
               {tab === "degrees" ? `I${sym("∆7")} → VII${sym("ø")} → I${sym("∆7")}` : tr("Les 4 accords à la suite")}
             </Text>
           </View>
-          <PlayTempo testID="harmony-tempo" compact bpm={tempo} onBpm={setTempo} loop={loop} onLoop={setLoop} metronome={metronome} onMetronome={setMetronome} count={count} />
-          <GroovePicker value={groove} onChange={setGroove} noneName="Sans rythmique" testID="harmony-groove" variant="compact" />
-          <Pressable testID="harmony-play" onPress={play} style={({ pressed }) => [styles.playRound, pressed && styles.pressed]} accessibilityLabel={playing ? tr("Arrêter") : tr("Écouter")}>
+          <LoopMetronome testID="harmony" loop={loop} onLoop={setLoop} metronome={metronome} onMetronome={setMetronome} />
+          <PlayTempo testID="harmony-tempo" compact bpm={tempo} onBpm={setTempo} loop={loop} onLoop={setLoop} metronome={metronome} onMetronome={setMetronome} count={count} groove={{ value: groove, onChange: setGroove, noneName: "Sans rythmique" }} />
+          {stopBtn}
+          <Pressable testID="harmony-play" onPress={play} style={({ pressed }) => [styles.playRound, pressed && styles.pressed]} accessibilityLabel={playA11y ?? tr("Écouter")}>
             {playIcon}
           </Pressable>
         </View>
       </View>
       {keyWheel}
     </View>
+      {theory.page}
     </InfoScope>
   );
 }
@@ -546,6 +591,7 @@ const useStyles = makeStyles((c) => ({
   familiesStacked: { flexDirection: "column", gap: 4 },
   familyChordsRow: { flexDirection: "row", flexWrap: "wrap", columnGap: spacing.md, rowGap: 2 },
   playRoundSmall: { width: 40, height: 40, borderRadius: 20 },
+  stopRound: { width: 38, height: 38, borderRadius: 19, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
   bassBox: { height: 36, flexDirection: "row", alignItems: "center", gap: 3, paddingLeft: 3, paddingRight: 3, borderRadius: 18, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceTertiary },
   bassLabel: { fontFamily: fonts.display, fontSize: 14, color: c.onSurface, marginLeft: 9, marginRight: 4 },
   bassBtn: { width: 30, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "transparent" },
@@ -565,7 +611,7 @@ const useStyles = makeStyles((c) => ({
   tile: { flex: 1, minWidth: 0, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center", gap: 3, paddingHorizontal: 2 },
   tileRoman: { fontFamily: fonts.display, fontSize: 13, fontWeight: "700" },
   tileChord: { fontFamily: fonts.display, fontSize: 12, fontWeight: "600", color: c.onSurface },
-  tag: { fontFamily: fonts.text, fontSize: 9.5, fontWeight: "700", color: "#101114", paddingHorizontal: 5, paddingVertical: 1, borderRadius: 6, overflow: "hidden" },
+  tag: { fontFamily: fonts.text, fontSize: 9.5, fontWeight: "700", color: c.onBrandPrimary, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 6, overflow: "hidden" },
   card: { padding: spacing.md, borderRadius: radius.md, borderWidth: 1, backgroundColor: c.surfaceSecondary, gap: 4 },
   cardHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: spacing.sm, flexWrap: "wrap" },
   cardTitle: { fontFamily: fonts.display, fontSize: 20, fontWeight: "700", color: c.onSurface },
@@ -590,11 +636,11 @@ const useStyles = makeStyles((c) => ({
   slotOn: { transform: [{ translateY: -2 }] },
   slotChord: { fontFamily: fonts.display, fontSize: 17, fontWeight: "700", color: c.onSurface },
   slotRoman: { fontFamily: fonts.text, fontSize: 11, color: c.onSurfaceSecondary },
-  progName: { fontFamily: fonts.display, fontSize: 14, fontWeight: "600", color: c.brandPrimary },
+  progName: { fontFamily: fonts.display, fontSize: 14, fontWeight: "600", color: c.brandText },
   reset: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: spacing.md, borderRadius: 17, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceTertiary },
   resetText: { fontFamily: fonts.text, fontSize: 12, fontWeight: "600", color: c.onSurface },
   bottom: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
-  playbar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(28,30,36,0.80)" },
+  playbar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: c.panel },
   playTitle: { fontFamily: fonts.text, fontSize: 14, fontWeight: "600", color: c.onSurface },
   playSub: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary },
   playRound: { width: 48, height: 48, borderRadius: 24, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },

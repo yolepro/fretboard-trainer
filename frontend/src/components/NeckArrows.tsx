@@ -2,8 +2,9 @@ import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { CaretLeft, CaretRight } from "phosphor-react-native";
 
+import { tourRef } from "@/src/help/tourTargets";
 import { tr } from "@/src/i18n";
-import { fonts, makeStyles } from "@/src/theme";
+import { fonts, makeStyles, useTheme } from "@/src/theme";
 
 /**
  * FS-50: change the position (or the arpeggio shape) right on the neck: an arrow on each side and the current
@@ -17,6 +18,7 @@ export function NeckArrows({
   all,
   hasPrev = true,
   hasNext = true,
+  tour = false,
 }: {
   label: string;
   onPrev: () => void;
@@ -27,7 +29,10 @@ export function NeckArrows({
   /** At an end of the neck there is no arrow (it would only hide a note). */
   hasPrev?: boolean;
   hasNext?: boolean;
+  /** The guided tour lights up these arrows (one screen at a time marks them). */
+  tour?: boolean;
 }) {
+  const { colors } = useTheme();
   const styles = useStyles();
   return (
     <View style={styles.layer} pointerEvents="box-none" testID={testID}>
@@ -53,11 +58,11 @@ export function NeckArrows({
       ) : null}
       {all?.on ? null : (
       <>
-      {hasPrev ? <Pressable testID={`${testID}-prev`} onPress={onPrev} hitSlop={8} style={({ pressed }) => [styles.arrow, styles.left, pressed && styles.pressed]} accessibilityLabel={tr("Position précédente")}>
-        <CaretLeft size={20} color="#FFFFFF" weight="bold" />
+      {hasPrev ? <Pressable ref={tour ? tourRef("pos-prev") : undefined} testID={`${testID}-prev`} onPress={onPrev} hitSlop={8} style={({ pressed }) => [styles.arrow, styles.left, pressed && styles.pressed]} accessibilityLabel={tr("Position précédente")}>
+        <CaretLeft size={20} color={colors.onFloatBtn} weight="bold" />
       </Pressable> : null}
-      {hasNext ? <Pressable testID={`${testID}-next`} onPress={onNext} hitSlop={8} style={({ pressed }) => [styles.arrow, styles.right, pressed && styles.pressed]} accessibilityLabel={tr("Position suivante")}>
-        <CaretRight size={20} color="#FFFFFF" weight="bold" />
+      {hasNext ? <Pressable ref={tour ? tourRef("pos-next") : undefined} testID={`${testID}-next`} onPress={onNext} hitSlop={8} style={({ pressed }) => [styles.arrow, styles.right, pressed && styles.pressed]} accessibilityLabel={tr("Position suivante")}>
+        <CaretRight size={20} color={colors.onFloatBtn} weight="bold" />
       </Pressable> : null}
       </>
       )}
@@ -77,7 +82,7 @@ const useStyles = makeStyles((c) => ({
     fontSize: 11,
     fontWeight: "700",
     color: c.onSurface,
-    backgroundColor: "rgba(16,17,20,0.78)",
+    backgroundColor: c.floatBtn,
     borderWidth: 1,
     borderColor: c.border,
     borderRadius: 999,
@@ -90,7 +95,7 @@ const useStyles = makeStyles((c) => ({
     width: SIZE,
     height: SIZE,
     borderRadius: SIZE / 2,
-    backgroundColor: "rgba(16,17,20,0.72)",
+    backgroundColor: c.floatBtnSoft,
     borderWidth: 1,
     borderColor: c.brandPrimary,
     alignItems: "center",
@@ -106,7 +111,7 @@ const useStyles = makeStyles((c) => ({
     gap: 4,
     paddingHorizontal: 8,
     borderRadius: 11,
-    backgroundColor: "rgba(16,17,20,0.78)",
+    backgroundColor: c.floatBtn,
     borderWidth: 1,
     borderColor: c.border,
   },

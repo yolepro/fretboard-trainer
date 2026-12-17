@@ -1,4 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { clampTempo, useSharedLoop, useSharedMetronome, useSharedScale, useSharedTempo } from "@/src/playPrefs";
+import { TransportButton } from "@/src/components/TransportButton";
+import { useTheory } from "@/src/help/useTheory";
 import { useKeepAwakeWhile } from "@/src/keepAwake";
 import { shortName } from "@/src/music/shortNames";
 import { resumeWebAudio, stopWebNotes, webAudioScheduling } from "@/src/audio/webAudio";
@@ -20,7 +23,6 @@ import { playRendered, prerender, renderedPlayback, type RenderSpec } from "@/sr
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { ExerciseHeader } from "@/src/components/ExerciseFrame";
 import { playClick, playNote, preloadClicks, preloadNotes, initAudio } from "@/src/audio/sampler";
-import { TempoButton } from "@/src/components/TempoSheet";
 import { positionLadder, windowNotes } from "@/src/music/exercises";
 import {
   CHORDS,
@@ -38,7 +40,7 @@ import {
 } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
 import { useSettings, useFormulaNames, useChordSym } from "@/src/settings";
-import { SHARED, usePref, okPc, okTempo } from "@/src/prefs";
+import { SHARED, usePref, okPc } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -56,7 +58,7 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
 
   const [mode, setMode] = useState<Mode>(initialMode);
   const [rootPc, setRootPc] = usePref<number>(SHARED, "key", 0, okPc);
-  const [scaleId, setScaleId] = usePref(`explorer:${initialMode}`, "scale", "major", (id) => SCALES.some((s) => s.id === id));
+  const [scaleId, setScaleId] = useSharedScale(); // 1.121: one scale for the whole app
   const [chordId, setChordId] = usePref(`explorer:${initialMode}`, "chord", "maj7", (id) => CHORDS.some((c) => c.id === id));
   // All notes share one color; selected degrees get their own color (tonic by default)
   const [colored, setColored] = useState<Set<DegreeKey>>(new Set(["root"]));
@@ -65,6 +67,7 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
   const [variants, setVariants] = useState<number[]>([]);
   const [active, setActive] = useState<{ midi: number; string: number; fret: number } | null>(null);
   const [playing, setPlaying] = useState(false);
+  const theory = useTheory(mode === "scale" ? "scales" : "chords"); // the « Théorie » page: the title opens it
   useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays
   const [stepIdx, setStepIdx] = useState<number | null>(null);
   const [startOnRoot, setStartOnRoot] = usePref(`explorer:${initialMode}`, "startOnRoot", true);
@@ -72,9 +75,10 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
   const [sheet, setSheet] = useState<null | "formula" | "display">(null);
   const closeSheet = () => setSheet(null);
   // Listening: eighth notes at this tempo (quarter note), with the same options as the Doigté section.
-  const [bpm, setBpm] = usePref(`explorer:${initialMode}`, "tempo", settings.startTempo, okTempo);
-  const [loop, setLoop] = usePref(`explorer:${initialMode}`, "loop", false);
-  const [metronome, setMetronome] = usePref(`explorer:${initialMode}`, "metronome", settings.startMetronome);
+  const [bpmPref, setBpm] = useSharedTempo(); // 1.121: shared
+  const bpm = clampTempo(bpmPref, 30, 200);
+  const [loop, setLoop] = useSharedLoop();
+  const [metronome, setMetronome] = useSharedMetronome();
   const [beat, setBeat] = useState<number | null>(null);
   const cancelRef = useRef<(() => void) | null>(null);
 
@@ -221,7 +225,7 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
     firstBeat: countFirst,
     loop,
     volume: settings.volume,
-    metronome: metronome ? { barPulses: 4, volume: settings.volume * 0.8 } : null,
+    metronome: metronome ? { barPulses: 4, volume: settings.volume } : null,
   });
   useEffect(() => {
     if (!renderedPlayback || playing || !path.length) return;
@@ -290,13 +294,13 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
         if (!webAudioScheduling) playClick((countFirst + b) % 4, settings.volume);
         setBeat(((countFirst + b) % 4) + 1);
       },
-      onClick: metronome ? (k) => playClick(k % 4, settings.volume * 0.8) : undefined,
+      onClick: metronome ? (k) => playClick(k % 4, settings.volume) : undefined,
       // Web: sounds scheduled ahead on the audio clock (notes, count-in and metronome stay exactly together).
       audio: webAudioScheduling
         ? {
             beat: (b, at) => playClick((countFirst + b) % 4, settings.volume, at),
             note: (i, at) => playNote(path[i].midi, settings.volume, at),
-            click: metronome ? (k, at) => playClick(k % 4, settings.volume * 0.8, at) : undefined,
+            click: metronome ? (k, at) => playClick(k % 4, settings.volume, at) : undefined,
             cancel: stopWebNotes,
           }
         : undefined,
@@ -430,7 +434,7 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
       <StudioBackground />
       {isLandscape ? (
         // Landscape: one row aligned with the tab bar — like S'exercer.
-        <ExerciseHeader
+        <ExerciseHeader onTitle={theory.onTitle}
           title={mode === "scale" ? tr("Les gammes") : tr("Les arpèges")}
           onBack={onBack}
           backLabel={tr("Explorer")}
@@ -441,11 +445,12 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
           <View style={styles.headerPills}>
             <PillRow inset={false}>
               <Pill testID="pill-formula" label={formulaPillLabel} accent onPress={() => setSheet("formula")} />
-              <Pill testID="pill-display" label={tr("Affichage")} onPress={() => setSheet("display")} />
+              <Pill testID="pill-display" label={tr("Affichage")} icon="sliders" onPress={() => setSheet("display")} />
             </PillRow>
           </View>
           <View style={styles.transportPill} testID="transport-pill">
-            <TempoButton count={beat} bpm={bpm} min={30} max={200} defaultBpm={80} onBpm={setBpm} loop={loop} onLoop={setLoop} metronome={metronome} onMetronome={setMetronome} />
+            {/* 1.120: one compound button (loop, metronome, tempo) — its panel opens under it. */}
+            <TransportButton testID="tempo-button" bpm={bpm} min={30} max={200} onBpm={setBpm} loop={loop} onLoop={setLoop} metronome={metronome} onMetronome={setMetronome} count={beat} />
             {playButton(true)}
           </View>
             </>
@@ -454,10 +459,10 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
       ) : (
         <>
           {/* The key, the scale / chord and the position are on the pills just below. */}
-          <ExerciseHeader title={mode === "scale" ? tr("Les gammes") : tr("Les arpèges")} onBack={onBack} backLabel={tr("Explorer")} landscape={false} testID="explorer" />
+          <ExerciseHeader onTitle={theory.onTitle} title={mode === "scale" ? tr("Les gammes") : tr("Les arpèges")} onBack={onBack} backLabel={tr("Explorer")} landscape={false} testID="explorer" />
           <PillRow testID="manche-pills">
             <Pill testID="pill-formula" label={formulaPillLabel} accent onPress={() => setSheet("formula")} />
-            <Pill testID="pill-display" label={tr("Affichage")} onPress={() => setSheet("display")} />
+            <Pill testID="pill-display" label={tr("Affichage")} icon="sliders" onPress={() => setSheet("display")} />
           </PillRow>
         </>
       )}
@@ -510,21 +515,7 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
               <Pressable testID="metronome-toggle" onPress={() => setMetronome(!metronome)} style={({ pressed }) => [styles.barToggle, metronome && styles.barToggleOn, pressed && styles.pressed]} accessibilityLabel={tr("Métronome")} accessibilityState={{ selected: metronome }}>
                 <Metronome size={20} color={metronome ? colors.onBrandTertiary : colors.onSurfaceTertiary} weight="bold" />
               </Pressable>
-              <TempoButton
-                variant="bar"
-                playbackInSheet={false}
-                count={beat}
-                bpm={bpm}
-                min={30}
-                max={200}
-                subLabel={tr("croches")}
-                defaultBpm={80}
-                onBpm={setBpm}
-                loop={loop}
-                onLoop={setLoop}
-                metronome={metronome}
-                onMetronome={setMetronome}
-              />
+              <TransportButton testID="tempo-button" variant="bar" bpm={bpm} min={30} max={200} onBpm={setBpm} loop={loop} onLoop={setLoop} metronome={metronome} onMetronome={setMetronome} count={beat} sub={tr("croches")} />
               {playButton(false)}
             </View>
           </View>
@@ -555,6 +546,7 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
       <Sheet visible={sheet === "display"} onClose={closeSheet} title={tr("Affichage")} testID="manche-display-sheet">
         {displaySheet}
       </Sheet>
+      {theory.page}
     </View>
   );
 }
@@ -567,9 +559,10 @@ const useStyles = makeStyles((c) => ({
   middle: { flex: 1 },
   middleContent: { paddingBottom: spacing.sm },
   bottom: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
-  playbar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(28,30,36,0.80)" },
+  playbar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: c.panel },
   barToggle: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   barToggleOn: { backgroundColor: c.brandTertiary, borderColor: c.brandPrimary },
+  barToggleSmall: { width: 40, height: 40, borderRadius: 20 },
   // Landscape: metronome + play grouped in one rounded square, same look as the setting pills.
   transportPill: { flexDirection: "row", alignItems: "center", gap: 6, padding: 4, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceTertiary, flexShrink: 0 },
   header: {

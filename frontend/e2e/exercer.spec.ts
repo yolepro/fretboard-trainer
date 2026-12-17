@@ -1,0 +1,91 @@
+// S'exercer : la bibliothèque, un exercice (positions, lecture, pause), les réglages qui restent d'une visite à l'autre.
+import { expect, test, type Page } from "@playwright/test";
+
+import { openApp, skipTour } from "./helpers";
+
+async function openCard(page: Page, id: string) {
+  await page.getByTestId(`library-card-${id}`).click();
+  await skipTour(page);
+  await expect(page.getByTestId("fingering-screen")).toBeVisible();
+}
+
+async function back(page: Page) {
+  await page.getByTestId("back-to-library").first().click();
+  await expect(page.getByTestId("exercise-library")).toBeVisible();
+}
+
+const play = (page: Page) => page.getByTestId("fingering-play").first();
+const where = (page: Page) => page.getByTestId("fingering-position-arrows-label");
+
+test.describe("S'exercer", () => {
+  test.beforeEach(async ({ page }) => {
+    await openApp(page);
+    await page.getByTestId("tab-learn").click();
+    await skipTour(page);
+    await expect(page.getByTestId("exercise-library")).toBeVisible();
+  });
+
+  test("Montée & descente de gamme : les flèches passent d'une position à la suivante et reviennent", async ({ page }) => {
+    await openCard(page, "scale");
+    await expect(page.getByTestId("fingering-title").first()).toContainText("Montée & descente de gamme");
+    await expect(page.getByTestId("fingering-score")).toBeVisible();
+    const first = (await where(page).textContent()) ?? "";
+    expect(first).toMatch(/^Pos\. \d/);
+    await page.getByTestId("fingering-position-arrows-next").click();
+    await expect(where(page)).not.toHaveText(first);
+    await page.getByTestId("fingering-position-arrows-prev").click();
+    await expect(where(page)).toHaveText(first);
+    await back(page);
+  });
+
+  test("lecture : Jouer, Pause, Reprendre, puis Stop revient au début", async ({ page }) => {
+    await openCard(page, "scale");
+    await expect(play(page)).toHaveAttribute("aria-label", "Jouer");
+    await play(page).click();
+    await expect(play(page)).toHaveAttribute("aria-label", "Pause");
+    await page.waitForTimeout(1500);
+    await play(page).click();
+    await expect(play(page)).toHaveAttribute("aria-label", "Reprendre");
+    await play(page).click();
+    await expect(play(page)).toHaveAttribute("aria-label", "Pause");
+    await page.getByTestId("fingering-stop").first().click();
+    await expect(play(page)).toHaveAttribute("aria-label", "Jouer");
+    // Quitter pendant une pause : en revenant, l'exercice repart du début
+    await play(page).click();
+    await page.waitForTimeout(800);
+    await play(page).click();
+    await expect(play(page)).toHaveAttribute("aria-label", "Reprendre");
+    await back(page);
+    await openCard(page, "scale");
+    await expect(play(page)).toHaveAttribute("aria-label", "Jouer");
+  });
+
+  test("tierces horizontales : le jeu de cordes choisi est gardé en revenant à l'exercice", async ({ page }) => {
+    await openCard(page, "thirds-h");
+    const before = (await page.getByTestId("pill-where").first().textContent()) ?? "";
+    await page.getByTestId("pill-where").first().click();
+    await page.getByTestId("hz-strings-2").click();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("pill-where").first()).not.toHaveText(before);
+    const label = (await page.getByTestId("pill-where").first().textContent()) ?? "";
+    await back(page);
+    await openCard(page, "thirds-h");
+    await expect(page.getByTestId("pill-where").first()).toHaveText(label);
+  });
+
+  test("arpèges à 4 sons : les flèches changent de schéma", async ({ page }) => {
+    await openCard(page, "arp");
+    const first = (await where(page).textContent()) ?? "";
+    await page.getByTestId("fingering-position-arrows-next").click();
+    await expect(where(page)).not.toHaveText(first);
+  });
+
+  test("la carte Modes ouvre son écran, l'onglet S'exercer ramène à la bibliothèque", async ({ page }) => {
+    await page.getByTestId("library-card-modes").click();
+    await skipTour(page);
+    await expect(page.getByTestId("modes-position-arrows")).toBeVisible();
+    await expect(page.getByTestId("exercise-library")).toHaveCount(0);
+    await page.getByTestId("tab-learn").click();
+    await expect(page.getByTestId("exercise-library")).toBeVisible();
+  });
+});

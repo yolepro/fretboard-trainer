@@ -1,0 +1,105 @@
+// S'exercer : les réglages d'un exercice. Ils vivent au niveau de l'onglet (pas de l'écran d'exercice), pour rester
+// les mêmes quand on revient à la bibliothèque puis à un exercice (jeu de cordes, schéma d'arpège, motif perso…).
+import { useEffect, useMemo, useState } from "react";
+
+import { PRESETS, type ExercisePreset } from "@/src/components/ExerciseLibrary";
+import type { ArpTypeId } from "@/src/music/arpeggios";
+import { BROKEN_PATTERNS, exerciseAllowed, type ExerciseId, type Extent } from "@/src/music/exercises";
+import { brokenMotif, type PracticeSubject } from "@/src/music/practicePlan";
+import { SCALES } from "@/src/music/theory";
+import type { PairStyle } from "@/src/music/triadPairs";
+import { useSharedScale } from "@/src/playPrefs";
+import { SHARED, okPc, usePref } from "@/src/prefs";
+
+export function usePracticeSettings() {
+  const [rootPc, setRootPc] = usePref<number>(SHARED, "key", 0, okPc);
+  const [scaleId, setScaleId] = useSharedScale(); // 1.121: one scale for the whole app
+  const formula = useMemo(() => SCALES.find((s) => s.id === scaleId)!, [scaleId]);
+
+  const [position, setPosition] = useState(0);
+  const [variants, setVariants] = useState<number[]>([]);
+  const [exerciseId, setExerciseId] = useState<ExerciseId>("scale");
+  const [startOnRoot, setStartOnRoot] = useState(false);
+  // Gammes brisées: two cards (motifs of 3 and of 4 notes); the motif is one of BROKEN_PATTERNS of that size, or
+  // « custom », built in the exercise sheet (as many notes as the card's size).
+  const [brokenId, setBrokenId] = useState("p3");
+  const [brokenSize, setBrokenSize] = useState<3 | 4>(3);
+  const [customs, setCustoms] = useState<Record<3 | 4, number[]>>({ 3: [], 4: [] }); // empty until the player types one
+  const [draft, setDraft] = useState<number[] | null>(null); // a custom motif being typed (not full yet)
+  const custom = customs[brokenSize];
+  const [horizontal, setHorizontal] = useState(false);
+  const [setIdx, setSetIdx] = useState(0);
+  // Horizontal: number of strings a group is spread over (null = one note per string).
+  const [stringCount, setStringCount] = useState<number | null>(null);
+  const [extent, setExtent] = useState<Extent>("octave");
+  // Subject of the exercises: scales (with the exercises above), the 4-note arpeggio shapes, or the triad pairs.
+  const [subject, setSubject] = useState<PracticeSubject>("scale");
+  const brokenOffsets = useMemo(() => brokenMotif({ subject, exerciseId, brokenId, brokenSize, custom }), [subject, exerciseId, brokenId, brokenSize, custom]);
+  const [presetId, setPresetId] = useState<string | null>(null);
+  const arp = subject === "arp";
+  const pairs = subject === "pairs";
+  const [pairStyle, setPairStyle] = useState<PairStyle>("up");
+  const [arpType, setArpType] = useState<ArpTypeId>("maj7");
+  const [arpShape, setArpShape] = useState(0);
+  const [arpVariant, setArpVariant] = useState(0);
+  const [towardBody, setTowardBody] = useState(true);
+  // Horizontal arpeggios: the 5 shapes linked two by two, or the triad on pairs of strings (+ the 7th or not).
+  const [arpKind, setArpKind] = useState<"shapes" | "twoStrings">("shapes");
+  const [withSeventh, setWithSeventh] = useState(true);
+
+  // Exercises that don't fit the scale (triads on a pentatonic, anything but the scale on special scales).
+  useEffect(() => {
+    if (!exerciseAllowed(exerciseId, formula)) setExerciseId("scale");
+  }, [formula, exerciseId]);
+  // 1.120.1: back on a scale that allows it, the card's own exercise comes back (triads, thirds…), so the screen and the
+  // card opened agree again.
+  useEffect(() => {
+    const own = PRESETS.find((x) => x.id === presetId)?.exerciseId;
+    if (own && own !== exerciseId && exerciseId === "scale" && exerciseAllowed(own, formula)) setExerciseId(own);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formula, presetId]);
+  // Horizontal mode: needs groups of 2+ notes (no single-note scale) and a 7-note or pentatonic scale (no special scale).
+  const horizontalOk = !pairs && (arp || (!formula.special && exerciseId !== "broken")); // broken scales: in a position only
+  useEffect(() => {
+    if (horizontal && !horizontalOk) setHorizontal(false);
+  }, [horizontal, horizontalOk]);
+  useEffect(() => {
+    if (!arp && horizontal && exerciseId === "scale") setExerciseId("thirds");
+  }, [arp, horizontal, exerciseId]);
+  // Lowest strings by default whenever the exercise (so the group size) changes.
+  useEffect(() => {
+    setSetIdx(0);
+  }, [exerciseId]);
+  useEffect(() => {
+    setArpVariant(0);
+  }, [arpType, rootPc, horizontal, towardBody]);
+
+  /** A card of the library: the exercise is set for it (the modes, guide tones… have their own screens). */
+  const applyPreset = (p: ExercisePreset) => {
+    setPresetId(p.id);
+    if (p.subject === "modes" || p.subject === "guides" || p.subject === "shells" || p.subject === "impro") return;
+    setSubject(p.subject);
+    if (p.exerciseId) setExerciseId(p.exerciseId);
+    // 1.120.1: a card whose exercise does not fit the scale kept (triads on a half-whole scale…) opens on the major
+    // scale of the same key, instead of quietly showing the plain scale.
+    if (p.exerciseId && !exerciseAllowed(p.exerciseId, formula)) setScaleId("major");
+    if (p.pattern) {
+      setBrokenId(p.pattern);
+      setBrokenSize((BROKEN_PATTERNS.find((b) => b.id === p.pattern)?.offsets.length ?? 3) === 4 ? 4 : 3);
+      setDraft(null);
+    }
+    setHorizontal(p.horizontal);
+    if (p.arpKind) setArpKind(p.arpKind);
+  };
+
+  return {
+    rootPc, setRootPc, scaleId, setScaleId, formula,
+    position, setPosition, variants, setVariants, exerciseId, setExerciseId, startOnRoot, setStartOnRoot,
+    brokenId, setBrokenId, brokenSize, customs, setCustoms, draft, setDraft, custom, brokenOffsets,
+    horizontal, setHorizontal, horizontalOk, setIdx, setSetIdx, stringCount, setStringCount, extent, setExtent,
+    subject, arp, pairs, presetId, pairStyle, setPairStyle,
+    arpType, setArpType, arpShape, setArpShape, arpVariant, setArpVariant, towardBody, setTowardBody, arpKind, withSeventh, setWithSeventh,
+    applyPreset,
+  };
+}
+export type PracticeSettings = ReturnType<typeof usePracticeSettings>;

@@ -1,5 +1,5 @@
 import React, { memo, useEffect, useMemo, useRef } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Dimensions, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 
 import {
   DEGREE_META,
@@ -22,14 +22,26 @@ const OPEN_W = 46;
 const NODE = 26;
 const STRING_THICK = [1, 1.4, 1.8, 2.4, 3, 3.6];
 
-const baseFretWidth = (n: number) => (n === 0 ? OPEN_W : 78 * Math.pow(2, -n / 28));
+// The frets narrow up the neck as on a guitar, gently (1.124.1: case 22 is 1.2× narrower than case 1, was 1.7×): the
+// high frets stay wide enough for their notes.
+const baseFretWidth = (n: number) => (n === 0 ? OPEN_W : 78 * Math.pow(2, -n / 84));
 export const fretWidth = (n: number, scale = 1) => Math.round(baseFretWidth(n) * scale);
 
-/** Scale factor so frets 0..lastFret fit exactly in `available` px (never enlarges). */
+/**
+ * Big screens (web, tablet — 1.118): the neck is drawn bigger. 1 on a phone (its smaller side under 600 px); else it
+ * grows with the window's height, up to 1.6 (strings 34 → 54 px apart, notes 26 → 42 px).
+ */
+export function bigZoom(width: number, height: number) {
+  if (Math.min(width, height) < 600) return 1;
+  return Math.max(1, Math.min(1.6, height / 640));
+}
+
+/** Scale factor so frets 0..lastFret fit exactly in `available` px (never enlarges — on a big screen, up to its zoom). */
 export function fitScale(available: number, lastFret: number) {
   let w = 0;
   for (let f = 0; f <= lastFret; f++) w += baseFretWidth(f);
-  return Math.min(1, available / w);
+  const { width, height } = Dimensions.get("window");
+  return Math.min(bigZoom(width, height), available / w);
 }
 
 /** A chord shape drawn note by note (Explorer › formes): played notes filled, the other shapes as rings, × = muted. */
@@ -76,6 +88,8 @@ type Props = {
 };
 
 type ColumnProps = {
+  /** Big screens: the notes are drawn this much bigger (the row height already includes it). */
+  zoom: number;
   fret: number;
   width: number;
   rowH: number;
@@ -106,6 +120,7 @@ const NoteColumn = memo(function NoteColumn({
   fret: f,
   width,
   rowH,
+  zoom,
   degreeMap,
   visibleLayers,
   coloredLayers,
@@ -123,7 +138,9 @@ const NoteColumn = memo(function NoteColumn({
   colors,
 }: ColumnProps) {
   if (colMarks) {
-    const node = Math.min(NODE, rowH - 2);
+    // 1.124: never wider than its fret (with a tonic ring or a thick border round it): a note never spills onto the next fret.
+    const node = Math.max(14, Math.min(NODE, rowH / zoom - 2, width / zoom - 9));
+    const big = zoom > 1 ? { transform: [{ scale: zoom }] } : null;
     return (
       <View style={{ width }}>
         {TUNING.map((open, s) => {
@@ -131,6 +148,7 @@ const NoteColumn = memo(function NoteColumn({
           const meta = m ? DEGREE_META[m.degree] : null;
           return (
             <Pressable key={s} testID={`note-s${s}-f${f}`} onPress={() => onNotePress(open + f, s, f)} style={[styles.slot, { height: rowH }]} hitSlop={2}>
+              <View style={big}>
               <TonicWrap on={!!m?.tonic} color={colors.onSurface}>
               {m && meta && m.kind === "played" ? (
                 <View style={[styles.node, { backgroundColor: colors[meta.color], width: node, height: node, borderRadius: node / 2 }, m.ring && styles.movedNode, m.next && styles.nextNode, activeString === s && styles.activeNode]}>
@@ -156,12 +174,14 @@ const NoteColumn = memo(function NoteColumn({
                 <Text style={styles.mutedMark}>×</Text>
               ) : null}
               </TonicWrap>
+              </View>
             </Pressable>
           );
         })}
       </View>
     );
   }
+  const big = zoom > 1 ? { transform: [{ scale: zoom }] } : null;
   const inPosition = (string: number) =>
     !windowRange ||
     (windowRange.cells ? windowRange.cells.has(cellKey(string, f)) : f >= windowRange.min && f <= windowRange.max);
@@ -178,12 +198,13 @@ const NoteColumn = memo(function NoteColumn({
         const isActive = activeString === s;
         const isNext = ((nextMask >> s) & 1) === 1;
         const meta = key ? DEGREE_META[key] : null;
-        const node = Math.min(NODE, rowH - 2);
+        const node = Math.max(14, Math.min(NODE, rowH / zoom - 2, width / zoom - 9)); // within its fret (1.124)
         const uniform = !!(coloredLayers && key && !coloredLayers.has(key));
         const bg = meta ? (uniform ? colors.degreeUniform : colors[meta.color]) : undefined;
         const fg = meta ? (uniform ? colors.onDegreeUniform : colors[meta.on]) : undefined;
         return (
           <Pressable key={s} testID={`note-s${s}-f${f}`} onPress={() => onNotePress(midi, s, f)} style={[styles.slot, { height: rowH }]} hitSlop={2}>
+            <View style={big}>
             {highlighted && meta ? (
               <View
                 style={[
@@ -206,6 +227,7 @@ const NoteColumn = memo(function NoteColumn({
                 </Text>
               </View>
             ) : null}
+            </View>
           </Pressable>
         );
       })}
@@ -224,7 +246,7 @@ function FretboardImpl({
   activeMidi,
   onNotePress,
   fretScale = 1,
-  rowH = 34,
+  rowH: baseRowH = 34,
   windowRange = null,
   nextCells = null,
   marks = null,
@@ -235,6 +257,10 @@ function FretboardImpl({
   const { colors } = useTheme();
   const { settings } = useSettings();
   const palette = useMemo(() => fretboardPalette(settings.fretboardStyle, colors), [settings.fretboardStyle, colors]);
+  const win = useWindowDimensions();
+  const zoom = bigZoom(win.width, win.height); // big screens: rows and notes grow (1.118)
+  const rowH = Math.round(baseRowH * zoom);
+  const nodeW = Math.min(NODE, baseRowH - 2) * zoom;
   const markerDims = MARKER_SIZE[palette.markerShape];
   // Marker centered on a row boundary-free position: `centerRow` is a multiple of rowH (rows 2, 3, 4 of 6).
   const markerStyle = (centerRow: number) => ({
@@ -398,14 +424,14 @@ function FretboardImpl({
               pointerEvents="none"
               style={{
                 position: "absolute",
-                left: widths.slice(0, barre.fret).reduce((a, b) => a + b, 0) + widths[barre.fret] / 2 - Math.min(NODE, rowH - 2) / 2 - 2,
+                left: widths.slice(0, barre.fret).reduce((a, b) => a + b, 0) + widths[barre.fret] / 2 - nodeW / 2 - 2,
                 top: rowH * barre.from + 1,
-                width: Math.min(NODE, rowH - 2) + 4,
+                width: nodeW + 4,
                 height: rowH * (barre.to - barre.from + 1) - 2,
                 borderRadius: rowH,
-                backgroundColor: "rgba(244,244,245,0.22)",
+                backgroundColor: colors.ghostFill,
                 borderWidth: 1,
-                borderColor: "rgba(244,244,245,0.5)",
+                borderColor: colors.ghostBorder,
               }}
             />
           ) : null}
@@ -418,6 +444,7 @@ function FretboardImpl({
                 fret={f}
                 width={widths[f]}
                 rowH={rowH}
+                zoom={zoom}
                 degreeMap={degreeMap}
                 visibleLayers={visibleLayers}
                 coloredLayers={coloredLayers}
@@ -444,7 +471,7 @@ function FretboardImpl({
             const marked = SINGLE_MARKERS.includes(f) || DOUBLE_MARKERS.includes(f);
             return (
               <View key={`fn${f}`} style={[styles.fretNumCell, { width: widths[f] }]}>
-                <Text testID={`fret-number-${f}`} style={[styles.fretNum, marked && styles.fretNumMarked, marked && { color: palette.markerText }]}>
+                <Text testID={`fret-number-${f}`} style={[styles.fretNum, marked && styles.fretNumMarked, marked && { color: palette.markerText }, zoom > 1 && { fontSize: Math.round(11 * zoom) }]}>
                   {f}
                 </Text>
               </View>
@@ -489,9 +516,9 @@ const useStyles = makeStyles((c) => ({
     justifyContent: "center",
   },
   rootNode: { borderWidth: 2, borderColor: c.onSurface },
-  nextNode: { borderWidth: 3, borderColor: "#FFB020", transform: [{ scale: 1.12 }] },
-  movedNode: { borderWidth: 3, borderColor: "#2DD4BF", transform: [{ scale: 1.1 }] },
-  activeNode: { transform: [{ scale: 1.2 }], borderWidth: 3, borderColor: "#F58A07" },
+  nextNode: { borderWidth: 3, borderColor: c.next, transform: [{ scale: 1.12 }] },
+  movedNode: { borderWidth: 3, borderColor: c.teal, transform: [{ scale: 1.1 }] },
+  activeNode: { transform: [{ scale: 1.2 }], borderWidth: 3, borderColor: c.active },
   nodeText: { fontFamily: fonts.display, fontSize: 10, fontWeight: "700" },
   neutral: {
     width: 20,
@@ -502,13 +529,13 @@ const useStyles = makeStyles((c) => ({
     backgroundColor: c.degreeNeutral,
     opacity: 0.75,
   },
-  avoidNode: { borderWidth: 1.5, borderColor: "#E5484D", backgroundColor: "rgba(229,72,77,0.15)" },
-  avoidText: { color: "#FF8A8D" },
-  nextScale: { borderWidth: 2, borderColor: "#FFB020", opacity: 1 },
-  incoming: { width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center", borderWidth: 2, borderStyle: "dashed", borderColor: "#FFB020" },
+  avoidNode: { borderWidth: 1.5, borderColor: c.avoid, backgroundColor: c.avoidTint },
+  avoidText: { color: c.avoidText },
+  nextScale: { borderWidth: 2, borderColor: c.next, opacity: 1 },
+  incoming: { width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center", borderWidth: 2, borderStyle: "dashed", borderColor: c.next },
   incomingTarget: { width: 24, height: 24, borderRadius: 12, borderStyle: "solid", borderWidth: 3 },
-  incomingText: { fontFamily: fonts.display, fontSize: 8, fontWeight: "700", color: "#FFB020" },
-  mutedMark: { fontFamily: fonts.display, fontSize: 15, fontWeight: "700", color: "#F87171" },
+  incomingText: { fontFamily: fonts.display, fontSize: 8, fontWeight: "700", color: c.nextText },
+  mutedMark: { fontFamily: fonts.display, fontSize: 15, fontWeight: "700", color: c.mutedMark },
   neutralText: { fontFamily: fonts.display, fontSize: 8, color: c.onDegreeNeutral },
   fretNumCell: { height: 22, alignItems: "center", justifyContent: "center" },
   fretNum: { fontFamily: fonts.display, fontSize: 11, color: c.muted },

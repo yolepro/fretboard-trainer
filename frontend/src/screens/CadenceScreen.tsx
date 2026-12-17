@@ -1,4 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { usePause } from "@/src/components/usePause";
+import { TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
+import { clampTempo, useSharedGroove, useSharedLoop, useSharedMetronome, useSharedTempo } from "@/src/playPrefs";
+import { useLandRowH } from "@/src/components/landEdges";
 import { Pressable, Text, View, useWindowDimensions } from "react-native";
 
 import { useKeepAwakeWhile } from "@/src/keepAwake";
@@ -13,7 +17,7 @@ import { startCountIn } from "@/src/audio/countIn";
 import { chordOnce } from "@/src/audio/chordPlay";
 import { resumeWebAudio, webAudioScheduling } from "@/src/audio/webAudio";
 import { tonesOf, useGroove } from "@/src/audio/groove";
-import { grooveLabel, type GrooveValue } from "@/src/components/GroovePicker";
+import { grooveLabel } from "@/src/components/GroovePicker";
 import {
   ALL_CADENCES,
   CADENCES,
@@ -28,7 +32,7 @@ import {
 import type { Played, Voicing } from "@/src/music/chordShapes";
 import { TUNING, cellKey, degreeKeyFromNum, pcOf, type BoxWindow, type DegreeKey, type IntervalDef } from "@/src/music/theory";
 import { useSettings, useKeyNames, useChordSym } from "@/src/settings";
-import { SHARED, usePref, okGroove, okPc, okTempo, oneOf } from "@/src/prefs";
+import { SHARED, usePref, okPc, oneOf } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -59,14 +63,17 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
   const [cadId, setCadId] = usePref("progressions", "cadence", "pop4");
   const [style, setStyle] = usePref<ChordStyle>("progressions", "style", "simple", oneOf<ChordStyle>(["simple", "triads", "four"]));
   const [idx, setIdx] = useState(0);
-  const [tempo, setTempo] = usePref("progressions", "tempo", settings.startTempo, okTempo);
-  const [loop, setLoop] = usePref("progressions", "loop", true);
-  const [metronome, setMetronome] = usePref("progressions", "metronome", settings.startMetronome);
+  // Pause (1.131): stopped on a chord, Play goes on from it at once; Stop: back to the first chord.
+  const pz = usePause(() => stop(), () => setIdx(0));
+  const [tempoPref, setTempo] = useSharedTempo(); // 1.121: shared
+  const tempo = clampTempo(tempoPref, TEMPO_MIN, TEMPO_MAX);
+  const [loop, setLoop] = useSharedLoop(); // 1.121: shared
+  const [metronome, setMetronome] = useSharedMetronome();
   const [count, setCount] = useState<number | null>(null); // the count-in beat
   const metroRef = useRef(metronome);
   metroRef.current = metronome;
   // The groove (rhythm pattern): Rock for the Pop & rock / minor progressions, Jazz for the jazz ones — changeable.
-  const [groove, setGroove] = usePref<GrooveValue>("progressions", "groove", { style: settings.startGroove, guitar: true }, okGroove);
+  const [groove, setGroove] = useSharedGroove();
   const g = useGroove();
   const [playing, setPlaying] = useState(false);
   useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays
@@ -118,7 +125,10 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
     setPlaying(false);
     setCount(null);
   };
-  useEffect(stop, [cadId, keyPc, style, settings.chordStyle, groove, tempo, metronome]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    stop();
+    pz.clear();
+  }, [cadId, keyPc, style, settings.chordStyle, groove, tempo, metronome]); // eslint-disable-line react-hooks/exhaustive-deps
   // Choosing another progression picks its groove (Jazz for the jazz ones, Rock for the others) — not when the screen
   // opens: the groove of the last visit, or Jazz (Réglages), stays.
   const cadMounted = useRef(false);
@@ -128,21 +138,23 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
       return;
     }
     const jazz = CADENCES.find((grp) => grp.items.some((c) => c.id === cadId))?.id === "jazz";
-    setGroove((v) => (v.style === "none" ? v : { ...v, style: jazz ? "jazz" : "rock" }));
+    setGroove((v) => (v.style === "rock" || v.style === "jazz" ? { ...v, style: jazz ? "jazz" : "rock" } : v)); // Bossa, Funk (or none): kept
   }, [cadId]);
 
   /** One bar per chord (4 beats), played as set in Réglages › Accords : façon de jouer. */
   const play = () => {
-    if (playing) return stop();
+    if (playing) return pz.pause(); // the chord stays: Play goes on from it
+    const resume = pz.resume(); // resumed: no count-in
     resumeWebAudio();
     initAudio();
+    const from = Math.min(idx, chords.length - 1);
     if (groove.style !== "none") {
       // The groove: 1 bar per chord, bass and drums (and the guitar), looped.
       setPlaying(true);
       g.start(
         chords.map((ch, i) => ({ root: ch.root, tones: tonesOf(ch.root, ch.pcs), beats: 4, comp: voicings[i].notes.map((n) => TUNING[n.string] + n.fret) })),
-        0,
-        { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume, metronome, countIn: settings.countIn },
+        from,
+        { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume, metronome, countIn: resume ? 0 : settings.countIn },
         setIdx,
         () => setPlaying(false),
         setCount,
@@ -150,33 +162,35 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
       return;
     }
     const beat = 60000 / tempo;
-    const seq: { midi: number; at: number }[] = [];
-    // Each chord once, as set in Réglages › Accords : façon de jouer (arpeggio, strum, or both), at the tempo.
-    const starts: number[] = [];
-    let total = 0;
-    voicings.forEach((vo) => {
-      const midis = vo.notes.map((n) => TUNING[n.string] + n.fret);
-      const one = chordOnce(midis, settings.chordStyle, total, beat);
-      starts.push(total);
-      seq.push(...one.hits);
-      total = one.next;
-    });
-    const bars = Math.ceil(total / (4 * beat) - 1e-6);
-    const passMs = Math.max(total, bars * 4 * beat); // whole bars: the metronome and the loop stay on the beat
-    const run = () => {
+    // From chord `start` to the end (a pause goes on from its chord; the loop then starts again from the first one).
+    const run = (start: number) => {
+      const seq: { midi: number; at: number }[] = [];
+      // Each chord once, as set in Réglages › Accords : façon de jouer (arpeggio, strum, or both), at the tempo.
+      const starts: number[] = [];
+      let total = 0;
+      voicings.slice(start).forEach((vo) => {
+        const midis = vo.notes.map((n) => TUNING[n.string] + n.fret);
+        const one = chordOnce(midis, settings.chordStyle, total, beat);
+        starts.push(total);
+        seq.push(...one.hits);
+        total = one.next;
+      });
+      const bars = Math.ceil(total / (4 * beat) - 1e-6);
+      const passMs = Math.max(total, bars * 4 * beat); // whole bars: the metronome and the loop stay on the beat
       playChordNotes(seq, settings.volume * 0.85);
       // The metronome (E2): every beat, the 1 accented — on the audio clock on the web, as the chord notes.
       const t0 = Date.now() + 30;
       for (let k = 0; k * beat < passMs - 1; k++) {
         if (webAudioScheduling) {
-          if (metroRef.current) playClick(k % 4, settings.volume * 0.7, t0 + k * beat);
-        } else timers.current.push(setTimeout(() => metroRef.current && playClick(k % 4, settings.volume * 0.7), k * beat));
+          if (metroRef.current) playClick(k % 4, settings.volume, t0 + k * beat);
+        } else timers.current.push(setTimeout(() => metroRef.current && playClick(k % 4, settings.volume), k * beat));
       }
-      starts.forEach((t, i) => timers.current.push(setTimeout(() => setIdx(i), t)));
-      timers.current.push(setTimeout(() => (loopRef.current ? run() : setPlaying(false)), metroRef.current ? passMs : total));
+      starts.forEach((t, i) => timers.current.push(setTimeout(() => setIdx(start + i), t)));
+      timers.current.push(setTimeout(() => (loopRef.current ? run(0) : pz.stopAll()), metroRef.current ? passMs : total));
     };
     setPlaying(true);
-    startCountIn(settings.countIn, tempo, settings.volume, setCount, run, timers.current);
+    if (resume) run(from);
+    else startCountIn(settings.countIn, tempo, settings.volume, setCount, () => run(from), timers.current);
   };
   const loopRef = useRef(loop);
   loopRef.current = loop;
@@ -211,6 +225,7 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
     </View>
     );
   };
+  const landRowH = useLandRowH(2 * 20 + 2 * spacing.sm); // landscape: the neck takes the height left, over the two lines
   const fretboard = (scale: number, rowH: number) => (
     <Fretboard
       fretScale={scale}
@@ -322,6 +337,7 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
   return (
     <ExerciseFrame
       testID="cadence"
+      theoryId="cadences"
       title={tr(cad.name)}
       onBack={onBack}
       backLabel={tr("Explorer")}
@@ -334,10 +350,12 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
         metronome,
         onMetronome: setMetronome,
         count,
+        preparing: !!(g.preparing),
         sub: g.preparing ? tr("Préparation…") : groove.style !== "none" ? grooveLabel(groove) : tr("Tempo"),
         groove,
         onGroove: setGroove,
         playing,
+        pause: { paused: pz.paused, onStop: pz.stopAll },
         onPlay: play,
         testID: "cadence",
       }}
@@ -354,7 +372,7 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
       landscape={(leftW, sideW) => ({
         left: (
           <>
-            {fretboard(fitScale(leftW, 15), 26)}
+            {fretboard(fitScale(leftW, 15), landRowH)}
             {chordInfo}
             {romanLine}
           </>
@@ -380,7 +398,7 @@ const useStyles = makeStyles((c) => ({
   chordChip: { flexGrow: 1, minWidth: 54, height: 54, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center" },
   chordChipOn: { borderColor: c.brandPrimary, backgroundColor: c.brandTertiary },
   chordName: { fontFamily: fonts.display, fontSize: 17, fontWeight: "700", color: c.onSurface },
-  chordNameOn: { color: c.brandPrimary },
+  chordNameOn: { color: c.brandText },
   chordRoman: { fontFamily: fonts.text, fontSize: 11, color: c.onSurfaceTertiary },
   bleed: { marginHorizontal: -spacing.lg },
   sectionTitle: { fontFamily: fonts.text, fontSize: 11, letterSpacing: 1.2, textTransform: "uppercase", fontWeight: "600", color: c.onSurfaceTertiary },
@@ -390,7 +408,7 @@ const useStyles = makeStyles((c) => ({
   rowHead: { flexDirection: "row", justifyContent: "space-between", gap: spacing.sm },
   rowName: { fontFamily: fonts.text, fontSize: 14, fontWeight: "700", color: c.onSurface },
   rowRight: { fontFamily: fonts.display, fontSize: 12, color: c.onSurfaceTertiary },
-  rowChords: { fontFamily: fonts.display, fontSize: 13, fontWeight: "600", color: c.brandPrimary },
+  rowChords: { fontFamily: fonts.display, fontSize: 13, fontWeight: "600", color: c.brandText },
   rowMeta: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary },
   pressed: { opacity: 0.85 },
 }));

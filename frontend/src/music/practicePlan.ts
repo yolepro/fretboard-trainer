@@ -1,0 +1,162 @@
+// S'exercer : des réglages d'un exercice aux notes jouées (fonctions pures, sorties de app/(tabs)/doigte.tsx).
+import {
+  arpFormula,
+  arpGroupsUpDown,
+  arpRoutes,
+  arpShapePlacements,
+  arpTwoStringGroups,
+  arpUpDown,
+  arpWindow,
+  type ArpNote,
+  type ArpTypeId,
+} from "./arpeggios";
+import {
+  BROKEN_PATTERNS,
+  buildExercise,
+  buildHorizontalGroups,
+  positionLadder,
+  routeWindow,
+  stringCountsFor,
+  stringSetsFor,
+  type ExerciseId,
+  type Extent,
+} from "./exercises";
+import { boxVariant, cellKey, hasFullSecond, scaleBoxes, type BoxWindow, type Formula, type PathStep } from "./theory";
+import { MAJOR, PAIR_FORMULA, pairSequence, type PairStyle } from "./triadPairs";
+
+export type PracticeSubject = "scale" | "arp" | "pairs";
+
+/** Gammes brisées : le motif joué (celui de la liste, ou le motif perso ; tant qu'il n'est pas tapé, le 1er de sa taille). */
+export function brokenMotif(o: { subject: PracticeSubject; exerciseId: ExerciseId; brokenId: string; brokenSize: 3 | 4; custom: number[] }): number[] | undefined {
+  // Only for a scale exercise: the arpeggios and the triad pairs keep exerciseId from the last scale card opened.
+  if (o.subject !== "scale" || o.exerciseId !== "broken") return undefined;
+  if (o.brokenId === "custom" && o.custom.length) return o.custom;
+  return (BROKEN_PATTERNS.find((b) => b.id === o.brokenId && o.brokenId !== "custom") ?? BROKEN_PATTERNS.find((b) => b.offsets.length === o.brokenSize) ?? BROKEN_PATTERNS[0]).offsets;
+}
+
+export type PracticeChoice = {
+  rootPc: number;
+  formula: Formula;
+  subject: PracticeSubject;
+  exerciseId: ExerciseId;
+  startOnRoot: boolean;
+  brokenOffsets: number[] | undefined;
+  /** Played in a loop (and not by the speed trainer): the exercise is built to chain with itself. */
+  repeat: boolean;
+  position: number;
+  variants: number[];
+  horizontal: boolean;
+  setIdx: number;
+  stringCount: number | null;
+  extent: Extent;
+  pairStyle: PairStyle;
+  arpType: ArpTypeId;
+  arpShape: number;
+  arpVariant: number;
+  towardBody: boolean;
+  arpKind: "shapes" | "twoStrings";
+  withSeventh: boolean;
+  fretCount: number;
+};
+
+/** Everything an exercise shows and plays, from its settings. */
+export function practicePlan(c: PracticeChoice) {
+  const arp = c.subject === "arp";
+  const pairs = c.subject === "pairs"; // triad pairs (IV & V of the key, through a position of the major scale)
+  const { rootPc, formula, exerciseId, horizontal, startOnRoot, brokenOffsets } = c;
+  // What is shown on the neck and written on the score: the scale, or the chord of the arpeggio.
+  const shown = pairs ? PAIR_FORMULA : arp ? arpFormula(c.arpType) : formula;
+  const twoStrings = arp && horizontal && c.arpKind === "twoStrings";
+  // Arpeggios: 4 notes per beat; the triad on 2 strings without its 7th: 3 notes per beat (triplets).
+  const rhythmId: ExerciseId = pairs ? "triads" : arp ? (twoStrings && !c.withSeventh ? "triads" : "sevenths") : exerciseId;
+
+  const boxes = scaleBoxes(rootPc, pairs ? MAJOR : formula, true);
+  const pos = Math.min(c.position, boxes.length - 1);
+  // 2/2 (the same position an octave up) only where it fits on the neck and gives something to play.
+  const hasSecond = boxes.map((b) => {
+    if (!hasFullSecond(b, c.fretCount)) return false; // every note of the 1/2, an octave up
+    const w = boxVariant(b, 1);
+    if (arp || horizontal || twoStrings) return true;
+    const seq = pairs ? pairSequence(rootPc, w, c.pairStyle) : buildExercise(positionLadder(rootPc, formula, w), exerciseId, rootPc, startOnRoot, brokenOffsets);
+    return seq.length > 0;
+  });
+  const variant = hasSecond[pos] ? (c.variants[pos] ?? 0) : 0;
+  const positionWindow = boxVariant(boxes[pos], variant);
+
+  // Horizontal mode: the chord groups stay on a set of adjacent strings and climb the neck.
+  const stringCounts = stringCountsFor(exerciseId);
+  const nStrings = c.stringCount !== null && stringCounts.includes(c.stringCount) ? c.stringCount : stringCounts[stringCounts.length - 1];
+  const stringSets = stringSetsFor(exerciseId, nStrings);
+  const setI = Math.min(c.setIdx, stringSets.length - 1);
+  const hGroups = horizontal ? buildHorizontalGroups(rootPc, formula, exerciseId, stringSets[setI], c.extent === "all" ? -1 : 0, c.extent) : [];
+  // Arpeggios: the shape in one position, or the route from the shape to its neighbour (horizontal).
+  const arpList: ArpNote[][] = !arp ? [] : horizontal ? arpRoutes(c.arpType, c.arpShape, rootPc, c.towardBody) : arpShapePlacements(c.arpType, c.arpShape, rootPc);
+  const arpV = Math.max(0, Math.min(c.arpVariant, arpList.length - 1));
+  const twoStringGroups = twoStrings ? arpTwoStringGroups(c.arpType, rootPc, c.withSeventh) : [];
+  const arpNotes: ArpNote[] = twoStrings ? twoStringGroups.flat() : (arpList[arpV] ?? []);
+  const windowRange: BoxWindow = arp ? arpWindow(arpNotes, horizontal) : horizontal ? routeWindow(hGroups) : positionWindow;
+
+  const ladder = positionLadder(rootPc, formula, positionWindow);
+  const sequence: PathStep[] = pairs
+    ? pairSequence(rootPc, positionWindow, c.pairStyle)
+    : twoStrings
+      ? arpGroupsUpDown(twoStringGroups)
+      : arp
+        ? arpUpDown(arpNotes, !horizontal && startOnRoot)
+        : horizontal
+          ? hGroups.flat()
+          : buildExercise(ladder, exerciseId, rootPc, startOnRoot, brokenOffsets, c.repeat);
+
+  return { arp, pairs, twoStrings, shown, rhythmId, boxes, pos, hasSecond, variant, positionWindow, stringCounts, nStrings, stringSets, setI, hGroups, arpList, arpV, twoStringGroups, arpNotes, windowRange, ladder, sequence };
+}
+export type PracticePlan = ReturnType<typeof practicePlan>;
+
+/** The group of notes being played (or about to be, during the count-in): ringed on the neck. */
+export function groupCells(sequence: PathStep[], groupSize: number, stepIdx: number | null, beat: number | null): Set<string> | null {
+  if (groupSize < 2) return null;
+  const cur = stepIdx !== null ? stepIdx : beat !== null ? 0 : null;
+  if (cur === null) return null;
+  const start = Math.floor(cur / groupSize) * groupSize;
+  const cells = new Set<string>();
+  sequence.slice(start, start + groupSize).forEach((st) => st.loc && cells.add(cellKey(st.loc.string, st.loc.fret)));
+  return cells;
+}
+
+/**
+ * Count-in (Réglages › Exercices): none, 2 bars, or 1 bar — only its second half under 70 in 4/4 (« 3, 4 »), so the
+ * wait stays short; 3/4 and 6/8 count the whole bar. `offset` is the first beat counted.
+ */
+export function countIn(setting: number, bpm: number, barPulses: number): { beats: number; offset: number } {
+  const beats = setting === 0 ? 0 : setting === 2 ? 2 * barPulses : bpm < 70 && barPulses === 4 ? barPulses / 2 : barPulses;
+  return { beats, offset: beats === barPulses / 2 ? barPulses / 2 : 0 };
+}
+
+/** Pause, or a note tapped: Play goes on from the start of that beat. */
+export function beatStart(i: number, notesPerPulse: number, length: number): number {
+  const per = Math.max(1, Math.round(notesPerPulse));
+  return Math.min(length - 1, Math.floor(i / per) * per);
+}
+
+/** A note tapped on the neck: its next occurrence in the exercise after the current note, else the first (-1: none). */
+export function tapTarget(sequence: PathStep[], string: number, fret: number, stepIdx: number | null): number {
+  const at = (k: number) => sequence[k]?.loc?.string === string && sequence[k]?.loc?.fret === fret;
+  for (let k = (stepIdx ?? -1) + 1; k < sequence.length; k++) if (at(k)) return k;
+  return sequence.findIndex((_, k) => at(k));
+}
+
+/** The position arrows follow the neck, from the nut to the body (the 2/2, an octave up, come after Pos. 5). */
+export function positionSteps(boxes: BoxWindow[], hasSecond: boolean[]): { p: number; v: number; at: number }[] {
+  const out: { p: number; v: number; at: number }[] = [];
+  boxes.forEach((b, i) => {
+    out.push({ p: i, v: 0, at: boxVariant(b, 0).min });
+    if (hasSecond[i]) out.push({ p: i, v: 1, at: boxVariant(b, 1).min });
+  });
+  return out.sort((a, b) => a.at - b.at || a.p - b.p);
+}
+
+/** Speed trainer: the tempo of pass `k` (k = 1 after the first), or null once the previous pass reached the ceiling. */
+export function nextPassTempo(bpm: number, k: number, step: number, max: number): number | null {
+  const prev = Math.min(max, bpm + (k - 1) * step);
+  if (prev >= max) return null;
+  return Math.min(max, bpm + k * step);
+}

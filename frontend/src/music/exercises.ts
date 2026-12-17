@@ -108,12 +108,16 @@ export const MIN_BPM = 30;
 
 /**
  * Pulse of an exercise. Normal pace: quarter-note pulse, a group per pulse (4/4). Slow pace: a group lasts 2 quarter
- * notes; the triplets are then felt on the half note (2/2: 3 notes per pulse), the others stay on the quarter note.
+ * notes. The triads (3 notes a group, 1.122): Lent in 3/4 (quarter notes, the pulse the quarter), Normal in 6/8 (eighth
+ * notes, the pulse the dotted quarter).
  */
 export function pulseOf(id: ExerciseId, slow = false, broken?: number[]): { half: boolean; barPulses: number; notesPerPulse: number } {
   const def = defOf(id, broken);
+  if (def.perBeat === 3 && !slow) return { half: false, barPulses: 2, notesPerPulse: 3 };
   if (!slow) return { half: false, barPulses: 4, notesPerPulse: def.perBeat };
-  if (def.perBeat === 3) return { half: true, barPulses: 2, notesPerPulse: 3 };
+  // 1.122 — the triads (3 notes per group): Lent = 3/4 in quarter notes (a group is a bar, the pulse the quarter);
+  // Normal = 6/8 in eighth notes (two groups a bar, the pulse the dotted quarter).
+  if (def.perBeat === 3) return { half: false, barPulses: 3, notesPerPulse: 1 };
   return { half: false, barPulses: 4, notesPerPulse: def.perBeat / 2 };
 }
 
@@ -328,7 +332,7 @@ export function routeWindow(groups: PathStep[][], extraCells?: Set<string>): Box
  */
 export function defaultBpmFor(id: ExerciseId, slow = false, broken?: number[]): number {
   const per = defOf(id, broken).perBeat;
-  if (slow) return per >= 4 ? 70 : per === 3 ? 42 : 110; // slow triplets: 42 to the half note (= 84 to the quarter)
+  if (slow) return per >= 4 ? 70 : per === 3 ? 80 : 110; // triads, slow: 3/4, 80 to the quarter
   return per >= 4 ? 50 : per === 3 ? 60 : 80;
 }
 

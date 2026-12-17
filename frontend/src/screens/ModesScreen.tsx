@@ -1,4 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { usePause } from "@/src/components/usePause";
+import { TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
+import { clampTempo, useSharedGroove, useSharedLoop, useSharedMetronome, useSharedTempo } from "@/src/playPrefs";
+import { useLandRowH } from "@/src/components/landEdges";
 import { Pressable, Text, View } from "react-native";
 
 import { useKeepAwakeWhile } from "@/src/keepAwake";
@@ -9,18 +13,17 @@ import { NeckArrows } from "@/src/components/NeckArrows";
 import { Pill } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
 import { ExerciseFrame, InfoNote, useInfoShown } from "@/src/components/ExerciseFrame";
-import { playChordNotes, playNote, stopChordNotes } from "@/src/audio/sampler";
+import { playChordNotes, playNote, stopChordNotes, type ChordNote } from "@/src/audio/sampler";
 import { mixNoteInto, pcmRate } from "@/src/audio/render";
 import { positionLadder } from "@/src/music/exercises";
 import { RATE as PAD_RATE, playPads, synthPads, type PadPlayback } from "@/src/audio/pad";
 import { addMetronome, renderSwing, withCountIn } from "@/src/audio/backing";
-import { grooveHits, tonesOf } from "@/src/audio/groove";
-import { grooveLabel, type GrooveValue } from "@/src/components/GroovePicker";
+import { grooveHits, tonesOf, type GrooveStyle, FOUR_FOUR } from "@/src/audio/groove";
+import { grooveLabel } from "@/src/components/GroovePicker";
 import { mixLevels } from "@/src/audio/mix";
 import { resumeWebAudio } from "@/src/audio/webAudio";
 import {
   BARS,
-  COMPS,
   MODES_BRIGHT,
   ORDERS,
   RELATIVE,
@@ -31,7 +34,6 @@ import {
   modeRootOf,
   runOf,
   tonicLine,
-  type Comp,
   type ModeOrder,
   type ModeStep,
   type Show,
@@ -39,7 +41,7 @@ import {
 } from "@/src/music/modes";
 import { boxVariant, buildDegreeMap, cellKey, hasFullSecond, formulaDegrees, pcOf, scaleBoxes, SCALES, TUNING, type BoxWindow, type DegreeKey } from "@/src/music/theory";
 import { useSettings, useFormulaNames, useChordSym } from "@/src/settings";
-import { SHARED, usePref, okGroove, okPc, okTempo, oneOf } from "@/src/prefs";
+import { SHARED, usePref, okPc, oneOf } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -62,7 +64,6 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
   const [keyOpen, setKeyOpen] = useState(false);
   const [order, setOrder] = usePref<ModeOrder>("modes", "order", "scale", oneOf<ModeOrder>(["bright", "scale", "random"]));
   const [bars, setBars] = usePref<number>("modes", "bars", 4, (n) => n >= 1 && n <= 8);
-  const [comp, setComp] = usePref<Comp>("modes", "comp", "chord", oneOf<Comp>(["chord", "bass", "none"]));
   const [show, setShow] = usePref<Show>("modes", "show", "change", oneOf<Show>(["change", "chord", "scale"]));
   // Tonic: fixed (parallel modes, the notes change) or following the degrees (relative modes: same notes, the centre
   // moves). In relative modes the guitar can play a line through the position from each new tonic (tonicLine).
@@ -76,12 +77,21 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
   const [bar, setBar] = useState(0); // within the mode, 0-based
   const [playedCell, setPlayedCell] = useState<{ string: number; fret: number } | null>(null); // the guitar's note now
   const [playing, setPlaying] = useState(false);
+  // Pause (1.130, as in Impro): stopped on a mode, Play goes on from the start of that mode at once (no count-in);
+  // Stop: back to the first mode.
+  const pz = usePause(() => stop(), () => {
+    setAt(0);
+    setBar(0);
+  });
   useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays
-  const [loop, setLoop] = usePref("modes", "loop", true);
-  const [tempo, setTempo] = usePref("modes", "tempo", settings.startTempo, okTempo);
-  const [metronome, setMetronome] = usePref("modes", "metronome", settings.startMetronome);
+  const [loop, setLoop] = useSharedLoop(); // 1.121: shared
+  const [tempoPref, setTempo] = useSharedTempo(); // 1.121: shared
+  const tempo = clampTempo(tempoPref, TEMPO_MIN, TEMPO_MAX);
+  const [metronome, setMetronome] = useSharedMetronome();
   // FS-67: Rock or Jazz under the modes (or the synth pad: « Nappe »), as in the other exercises.
-  const [groove, setGroove] = usePref<GrooveValue>("modes", "groove", { style: settings.startGroove, guitar: true }, okGroove);
+  const [sharedGroove, setGroove] = useSharedGroove();
+  // This screen keeps its own bars of 4: a waltz or a 12/8 ballad chosen elsewhere is played as Jazz here.
+  const groove = useMemo(() => (FOUR_FOUR.includes(sharedGroove.style) ? sharedGroove : { ...sharedGroove, style: "jazz" as const }), [sharedGroove]);
   const [count, setCount] = useState<number | null>(null); // the count-in beat
   const [posStep, setPosStep] = useState<number | null>(null); // null: the position with the root on the low E
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -198,7 +208,10 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     },
     [],
   );
-  useEffect(stop, [rootPc, order, bars, comp, tempo, tonic, guitarLine, pIdx, metronome, groove]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    stop();
+    pz.clear();
+  }, [rootPc, order, bars, tempo, tonic, guitarLine, pIdx, metronome, groove]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Plays the run from mode `from`; at the end, loops from the first mode (a new draw in random order). */
   const startRun = async (steps: ModeStep[], from: number, first = true) => {
@@ -238,7 +251,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     };
     const onEnd = () => {
       if (my !== token.current) return;
-      if (!loop) return stop();
+      if (!loop) return pz.stopAll(); // the end: the next Play starts from the first mode
       const next = order === "random" ? runOf("random") : steps;
       setRun(next);
       startRun(next, 0, false);
@@ -259,18 +272,12 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     });
     const countBars = first ? settings.countIn : 0;
     let preMs = 0;
-    if (groove.style === "none" && comp === "none" && !notes.length && !metronome && !countBars) {
-      // No sound: the screen still follows the tempo.
-      const t0 = Date.now();
-      follow(() => Date.now() - t0);
-      timers.current.push(setTimeout(onEnd, durationMs));
-      return;
-    }
     setPreparing(true);
     await new Promise((r) => setTimeout(r, 30)); // let the screen show « Préparation… »
     if (my !== token.current) return;
     const samplesRate = pcmRate(); // iOS / Android: the guitar is mixed into the same sound
-    const live: { midi: number; at: number }[] = []; // web: the guitar played live, on the same clock
+    const live: ChordNote[] = []; // web: the guitar played live, on the same clock
+    const partStart = (k: number) => partBars.slice(0, k).reduce((t, b) => t + b * 4, 0); // the beat where mode k starts
     let mix: Float32Array;
     let rate: number | undefined;
     if (groove.style !== "none") {
@@ -283,16 +290,17 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
         return {
           root: pcOf(r),
           tones: tonesOf(pcOf(r), m.tones.map((t) => pcOf(r + t))),
+          second: formulaOf(m.id).intervals.find((x) => x.num === 2)?.semi ?? 2, // the walking bass's 2nd: ♭2 in phrygian, locrian
           beats,
-          hits: grooveHits(groove.style as "rock" | "jazz", beats),
+          hits: grooveHits(groove.style as GrooveStyle, beats, tempo, partStart(k)),
           comp: groove.guitar ? m.tones.slice(0, 4).map((t) => chordRoot + t).sort((a, b) => a - b) : null,
         };
       });
-      const r = renderSwing({ style: groove.style === "rock" ? "rock" : "swing", chords, tempo, metronome, volume: settings.volume, countIn: countBars });
+      const r = renderSwing({ style: groove.style as GrooveStyle, chords, tempo, metronome, volume: settings.volume, countIn: countBars });
       mix = r.mix;
       rate = r.rate;
       preMs = r.countInMs;
-      if (!r.guitarMixed) chords.forEach((c, k) => c.comp && c.hits.forEach(([a]) => c.comp!.forEach((m, s) => live.push({ midi: m, at: preMs + starts[k] + a * beat + s * 18 }))));
+      if (!r.guitarMixed) live.push(...r.live);
       const lineGain = 0.55 * settings.volume * mixLevels.guitar; // the line over the comping
       if (samplesRate) notes.forEach(([m, t, d]) => mixNoteInto(mix, m, Math.round(((preMs + t) * samplesRate) / 1000), lineGain, Math.round((d * samplesRate) / 1000)));
     } else {
@@ -302,9 +310,10 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
         const r = modeRootOf(rootPc, m.id, tonic);
         let chordRoot = 48 + r;
         if (chordRoot < 52) chordRoot += 12; // E3…D♯4: the pad sits under the guitar
-        return { bass: comp === "none" ? null : 36 + r, notes: comp === "chord" ? m.tones.map((t) => chordRoot + t) : [], ms: segs[k] };
+        // 1.129: always pad + bass — the rhythm is chosen in the tempo's panel (« Nappe »), no more Accompagnement setting.
+        return { bass: 36 + r, notes: m.tones.map((t) => chordRoot + t), ms: segs[k] };
       }),
-      comp === "none" ? 0 : settings.volume,
+      settings.volume,
       rate,
     );
     if (rate) notes.forEach(([m, t, d]) => mixNoteInto(pads, m, Math.round((t * rate!) / 1000), 0.7 * settings.volume * mixLevels.guitar, Math.round((d * rate!) / 1000)));
@@ -331,13 +340,15 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     follow(() => (nativeLoop && !preMs ? p.positionMs() % durationMs : p.positionMs())); // after an intro, it is counted once
   };
   const play = () => {
-    if (playing) return stop();
+    if (playing) return pz.pause(); // the mode stays: Play goes on from it
+    const resume = pz.resume();
     resumeWebAudio();
     setPlaying(true);
-    startRun(run, at);
+    startRun(run, at, !resume); // resumed: no count-in
   };
   const pick = (i: number) => {
     stop();
+    pz.clear();
     setAt(i);
     setBar(0);
   };
@@ -367,6 +378,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
       <Text style={styles.barText}>{tr("Mesure {n} / {t}", { n: barsBefore(at) + bar + 1, t: barsBefore(run.length) })}</Text>
     </View>
   );
+  const landRowH = useLandRowH(30 + 30 + 2 * spacing.sm); // landscape: the neck takes the height left, under the chord line, over the formula
   const fretboard = (scale: number, rowH: number) => (
     <View>
       <Fretboard
@@ -483,12 +495,6 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
           <Chip key={n} testID={`modes-bars-${n}`} label={String(n)} selected={bars === n} onPress={() => setBars(n)} />
         ))}
       </ChipRow>
-      <SectionLabel>{tr("Accompagnement")}</SectionLabel>
-      <ChipRow testID="modes-comp">
-        {COMPS.map((c) => (
-          <Chip key={c.id} testID={`modes-comp-${c.id}`} label={tr(c.name)} selected={comp === c.id} onPress={() => setComp(c.id)} />
-        ))}
-      </ChipRow>
       <SectionLabel>{tr("Sur le manche")}</SectionLabel>
       <ChipRow testID="modes-show">
         {SHOWS.map((s) => (
@@ -501,6 +507,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
   return (
     <ExerciseFrame
       testID="modes"
+      theoryId="modes"
       title={tr("Les modes sur une tonique")}
       landTitle={tr("Les modes")}
       onBack={onBack}
@@ -514,11 +521,14 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
         metronome,
         onMetronome: setMetronome,
         count,
-        sub: preparing ? tr("Préparation…") : groove.style !== "none" ? grooveLabel(groove) : comp === "none" ? tr(COMPS.find((c) => c.id === comp)!.name) : tr("Nappe de synthé"),
+        preparing: !!(preparing),
+        sub: preparing ? tr("Préparation…") : groove.style !== "none" ? grooveLabel(groove) : tr("Nappe de synthé"),
         groove,
         onGroove: setGroove,
+        grooveOnly: FOUR_FOUR,
         noneName: "Nappe",
         playing,
+        pause: { paused: pz.paused, onStop: pz.stopAll },
         onPlay: play,
         testID: "modes",
       }}
@@ -541,7 +551,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
         left: (
           <>
             {current}
-            {fretboard(fitScale(leftW, 12), 26)}
+            {fretboard(fitScale(leftW, 12), landRowH)}
             {formulaRow}
           </>
         ),
@@ -568,7 +578,7 @@ const useStyles = makeStyles((c) => ({
   timelineCol: { gap: 4 },
   step: { flex: 1, minWidth: 0, height: 60, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 2 },
   stepRow: { height: 30, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.sm },
-  stepOn: { borderColor: c.brandPrimary, borderWidth: 2, backgroundColor: "#2A2215" },
+  stepOn: { borderColor: c.brandPrimary, borderWidth: 2, backgroundColor: c.amberTint },
   stepChord: { fontFamily: fonts.text, fontSize: 11, fontWeight: "700", color: c.onSurface },
   stepChordRow: { fontSize: 12.5 },
   stepMode: { fontFamily: fonts.text, fontSize: 10, color: c.onSurfaceTertiary },
@@ -576,17 +586,17 @@ const useStyles = makeStyles((c) => ({
   progressFill: { height: 3, backgroundColor: c.brandPrimary },
   curRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: spacing.sm },
   curChord: { flexShrink: 1, fontFamily: fonts.display, fontSize: 22, fontWeight: "700", color: c.onSurface },
-  curMode: { fontFamily: fonts.text, fontSize: 15, fontWeight: "600", color: c.brandPrimary },
+  curMode: { fontFamily: fonts.text, fontSize: 15, fontWeight: "600", color: c.brandText },
   barText: { fontFamily: fonts.text, fontSize: 12, fontWeight: "600", color: c.onSurfaceTertiary, fontVariant: ["tabular-nums"] },
   formula: { flexDirection: "row", gap: 4 },
   deg: { flex: 1, height: 30, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center" },
-  degRoot: { borderColor: "#5C4518", backgroundColor: "#2A2215" },
-  degChanged: { borderColor: "#2DD4BF", backgroundColor: "#0E2A27" },
+  degRoot: { borderColor: c.amberTintBorder, backgroundColor: c.amberTint },
+  degChanged: { borderColor: c.teal, backgroundColor: c.tealTint },
   degText: { fontFamily: fonts.text, fontSize: 13, fontWeight: "700", color: c.onSurfaceSecondary },
-  degTextRoot: { color: c.brandPrimary },
-  degTextChanged: { color: "#2DD4BF" },
+  degTextRoot: { color: c.brandText },
+  degTextChanged: { color: c.teal },
   explain: { fontFamily: fonts.text, fontSize: 13, lineHeight: 19, color: c.onSurfaceSecondary, padding: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary },
-  explainHead: { fontWeight: "700", color: "#2DD4BF" },
+  explainHead: { fontWeight: "700", color: c.teal },
   hint: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary, lineHeight: 17, paddingHorizontal: spacing.lg },
   pressed: { opacity: 0.85 },
 }));

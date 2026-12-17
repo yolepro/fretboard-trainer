@@ -9,3 +9,16 @@ sont enregistrés sur l'appareil.
 - `frontend/` : l'application (expo-router, écrans dans `app/(tabs)/`, logique musicale dans `src/music/`,
   audio dans `src/audio/`).
 - `LANCER.md` : comment lancer l'application sur le Mac et sur un téléphone.
+- `CLAUDE.md` : règles de travail (TDD, versions, journal).
+
+## Vérifier le code
+
+Depuis `frontend/` :
+
+```bash
+yarn typecheck   # typage TypeScript
+yarn test        # tests (Jest)
+yarn test:watch  # tests relancés à chaque modification
+```
+
+La CI GitHub lance le typage et les tests à chaque push, sur toutes les branches.

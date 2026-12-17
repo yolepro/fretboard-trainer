@@ -15,6 +15,10 @@ import { APP_VERSION } from "@/src/version";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
+// The logo: the pick on its dark disc; the light theme shows the pick alone (1.117.4).
+const LOGO = require("@/assets/images/logo.png");
+const LOGO_LIGHT = require("@/assets/images/logo-light.png");
+
 const FEATURES = [
   {
     title: "Explorer",
@@ -38,7 +42,7 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const styles = useStyles();
   useSettings(); // re-render when the language changes
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const router = useRouter();
   const keyName = useKeyName();
   // E10: the exercises opened last, with the working key — one touch opens them again, as they were left.
@@ -62,7 +66,7 @@ export default function HomeScreen() {
       <StudioBackground />
       <ScrollView contentContainerStyle={styles.center} showsVerticalScrollIndicator={false}>
         <Image
-          source={require("@/assets/images/logo.png")}
+          source={scheme === "light" ? LOGO_LIGHT : LOGO}
           style={{ width: logoSize, height: logoSize }}
           contentFit="contain"
           testID="home-logo"
@@ -113,7 +117,7 @@ const useStyles = makeStyles((c) => ({
   tagline: { fontFamily: fonts.display, fontSize: 18, fontWeight: "700", color: c.onSurface, textAlign: "center" },
   card: { alignSelf: "center", width: "100%", maxWidth: 560, paddingVertical: spacing.md, paddingHorizontal: spacing.lg, gap: spacing.md },
   feature: { gap: 2, alignItems: "flex-start" },
-  featureTitle: { fontFamily: fonts.display, fontSize: 14, fontWeight: "700", color: c.brandPrimary, textAlign: "left" },
+  featureTitle: { fontFamily: fonts.display, fontSize: 14, fontWeight: "700", color: c.brandText, textAlign: "left" },
   featureText: { fontFamily: fonts.text, fontSize: 13, lineHeight: 18, color: c.onSurfaceSecondary, textAlign: "left" },
   resumeRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm, paddingHorizontal: spacing.sm, borderRadius: radius.md },
   resumeFirst: { backgroundColor: c.surfaceTertiary },

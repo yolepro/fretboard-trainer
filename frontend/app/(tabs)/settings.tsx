@@ -1,8 +1,9 @@
 import React from "react";
+import { useSharedGroove, useSharedMetronome, useSharedTempo } from "@/src/playPrefs";
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { Pressable, ScrollView, Switch, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import {
   CaretRight,
   ArrowCounterClockwise,
@@ -10,26 +11,31 @@ import {
   Check,
   Eye,
   Hash,
+  Info,
   Lock,
+  Metronome,
   Minus,
   MusicNotes,
   Palette,
   Plus,
   SpeakerHigh,
   Stack,
+  Sun,
   Target,
   TextAa,
   Trash,
   Waveform,
 } from "phosphor-react-native";
-import { clearPrefs, okPc, SHARED, usePref } from "@/src/prefs";
+import { clearPrefs, okPc, SHARED, usePref, writePref } from "@/src/prefs";
+import { requestOpen } from "@/src/resume";
 import { KeyButton } from "@/src/components/KeyWheel";
 import { Slider } from "@/src/components/Slider";
 
 import { MicTester } from "@/src/components/MicTester";
 import { Chip } from "@/src/components/Chip";
 import { FretboardStylePicker } from "@/src/components/FretboardStylePicker";
-import { playNote } from "@/src/audio/sampler";
+import { playClick, playNote } from "@/src/audio/sampler";
+import { setClickSound } from "@/src/audio/click";
 import { usesNativeTabs } from "@/src/navigation";
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { useSettings } from "@/src/settings";
@@ -61,7 +67,7 @@ function Row({
   return (
     <View style={styles.row} testID={testID}>
       <View style={styles.iconBox}>
-        <Icon size={20} color={colors.brandPrimary} weight="duotone" />
+        <Icon size={20} color={colors.brandText} weight="duotone" />
       </View>
       <View style={styles.rowText}>
         <Text style={styles.rowTitle}>{title}</Text>
@@ -88,13 +94,19 @@ export default function SettingsScreen() {
   const bottomChrome = usesNativeTabs ? insets.bottom : 0;
   const styles = useStyles();
   const { colors } = useTheme();
+  const router = useRouter();
   const { settings, update, nameOf } = useSettings();
+  // 1.121: the playback is the same in every exercise — Réglages shows and changes those shared values.
+  const [tempo, setTempo] = useSharedTempo();
+  const [metronome, setMetronome] = useSharedMetronome();
+  const [groove, setGroove] = useSharedGroove();
   // Mes résultats: what is recorded per family, and a sheet to erase the chosen families.
   const [summary, setSummary] = React.useState<Record<Family, FamilySummary> | null>(null);
   const [resetOpen, setResetOpen] = React.useState(false);
   const [picked, setPicked] = React.useState<Family[]>(FAMILIES);
   const [doneText, setDoneText] = React.useState("");
   const [prefsCleared, setPrefsCleared] = React.useState(false);
+  const [showInfo, setShowInfo] = usePref(SHARED, "showInfo", false); // the comments under the neck (InfoNote), every exercise
   const [workKey, setWorkKey] = usePref<number>(SHARED, "key", 0, okPc); // E8: the key every exercise opens in
   const refreshSummary = React.useCallback(() => {
     resultsSummary().then(setSummary);
@@ -138,7 +150,7 @@ export default function SettingsScreen() {
       value={value}
       onValueChange={onChange}
       trackColor={{ false: colors.surfaceTertiary, true: colors.brandPrimary }}
-      thumbColor={colors.onSurface}
+      thumbColor={colors.switchThumb}
     />
   );
 
@@ -154,6 +166,15 @@ export default function SettingsScreen() {
           <View style={styles.inlineChips}>
             <Chip testID="language-fr" label="Français" selected={settings.language === "fr"} onPress={() => update({ language: "fr" })} />
             <Chip testID="language-en" label="English" selected={settings.language === "en"} onPress={() => update({ language: "en" })} />
+          </View>
+        </Group>
+
+        <Group title={tr("Affichage")}>
+          <Row testID="setting-theme" icon={Sun} title={tr("Thème")} subtitle={tr("« Système » suit le réglage clair / sombre du téléphone")} />
+          <View style={styles.inlineChips}>
+            <Chip testID="theme-dark" label={tr("Sombre")} selected={settings.theme === "dark"} onPress={() => update({ theme: "dark" })} />
+            <Chip testID="theme-light" label={tr("Clair")} selected={settings.theme === "light"} onPress={() => update({ theme: "light" })} />
+            <Chip testID="theme-system" label={tr("Système")} selected={settings.theme === "system"} onPress={() => update({ theme: "system" })} />
           </View>
         </Group>
 
@@ -175,7 +196,8 @@ export default function SettingsScreen() {
           <Row testID="setting-mix" icon={Waveform} title={tr("Mixage")} subtitle={tr("Le niveau de chaque partie, dans le volume général")} />
           {([
             ["mixGuitar", "Guitare"],
-            ["mixBand", "Basse, batterie"],
+            ["mixBass", "Basse, nappe"],
+            ["mixDrums", "Batterie"],
             ["mixClick", "Métronome"],
           ] as const).map(([k, label]) => (
             <View key={k} style={styles.mixRow}>
@@ -186,6 +208,27 @@ export default function SettingsScreen() {
               <Text style={styles.mixValue}>{settings[k] === 0 ? tr("Coupé") : `${Math.round(settings[k] * 100)} %`}</Text>
             </View>
           ))}
+          <View style={styles.sep} />
+          {/* FS-65: one click sound for every count-in and metronome; choosing one plays a bar of it. */}
+          <Row testID="setting-click-sound" icon={Metronome} title={tr("Son du métronome")} subtitle={tr("Le même pour tous les décomptes et métronomes")} />
+          <View style={styles.inlineChips}>
+            {([
+              ["clave", "Claves"],
+              ["tick", "Clic électronique"],
+            ] as const).map(([k, label]) => (
+              <Chip
+                key={k}
+                testID={`click-sound-${k}`}
+                label={tr(label)}
+                selected={settings.clickSound === k}
+                onPress={() => {
+                  update({ clickSound: k });
+                  setClickSound(k); // now, for the preview
+                  for (let b = 0; b < 4; b++) setTimeout(() => playClick(b, settings.volume), b * 450);
+                }}
+              />
+            ))}
+          </View>
           <View style={styles.sep} />
           <Row
             testID="setting-test-sound"
@@ -253,34 +296,34 @@ export default function SettingsScreen() {
           <Row
             testID="setting-start-tempo"
             icon={Target}
-            title={tr("Tempo de départ")}
-            subtitle={tr("Un exercice jamais ouvert démarre à ce tempo ; ensuite il garde le sien")}
+            title={tr("Tempo")}
+            subtitle={tr("Le même dans tous les exercices ; le changer dans un exercice le change ici")}
             right={
               <View style={styles.stepper}>
-                <Pressable testID="start-tempo-decrease" onPress={() => update({ startTempo: Math.max(40, settings.startTempo - 5) })} style={styles.stepBtn}>
+                <Pressable testID="start-tempo-decrease" onPress={() => setTempo(Math.max(40, tempo - 5))} style={styles.stepBtn}>
                   <Minus size={16} color={colors.onSurface} />
                 </Pressable>
-                <Text style={styles.stepValue} testID="start-tempo-value">{`♩ ${settings.startTempo}`}</Text>
-                <Pressable testID="start-tempo-increase" onPress={() => update({ startTempo: Math.min(200, settings.startTempo + 5) })} style={styles.stepBtn}>
+                <Text style={styles.stepValue} testID="start-tempo-value">{`♩ ${tempo}`}</Text>
+                <Pressable testID="start-tempo-increase" onPress={() => setTempo(Math.min(220, tempo + 5))} style={styles.stepBtn}>
                   <Plus size={16} color={colors.onSurface} />
                 </Pressable>
               </View>
             }
           />
           <View style={styles.sep} />
-          <Row testID="setting-start-groove" icon={MusicNotes} title={tr("Rythmique de départ")} subtitle={tr("Pour les progressions d’accords, tant que l’exercice n’a pas la sienne")} />
+          <Row testID="setting-start-groove" icon={MusicNotes} title={tr("Rythmique")} subtitle={tr("La même pour toutes les progressions d’accords")} />
           <View style={styles.inlineChips}>
             {(["none", "rock", "jazz"] as const).map((g) => (
-              <Chip key={g} testID={`start-groove-${g}`} label={tr(g === "none" ? "Sans rythmique" : g === "rock" ? "Rock" : "Jazz")} selected={settings.startGroove === g} onPress={() => update({ startGroove: g })} />
+              <Chip key={g} testID={`start-groove-${g}`} label={tr(g === "none" ? "Sans rythmique" : g === "rock" ? "Rock" : "Jazz")} selected={groove.style === g} onPress={() => setGroove({ ...groove, style: g })} />
             ))}
           </View>
           <View style={styles.sep} />
           <Row
             testID="setting-start-metronome"
             icon={Waveform}
-            title={tr("Métronome au départ")}
-            subtitle={tr("Allumé dans un exercice jamais ouvert")}
-            right={sw(settings.startMetronome, (v) => update({ startMetronome: v }), "switch-start-metronome")}
+            title={tr("Métronome")}
+            subtitle={tr("Le même dans tous les exercices")}
+            right={sw(metronome, setMetronome, "switch-start-metronome")}
           />
           <View style={styles.sep} />
           <Row testID="setting-count-in" icon={Waveform} title={tr("Décompte")} subtitle={tr("Les mesures comptées avant que l’exercice ne joue")} />
@@ -296,6 +339,14 @@ export default function SettingsScreen() {
             title={tr("Sens du médiator")}
             subtitle={tr("⊓ aller · V retour sous la partition des exercices de S’exercer, en portrait comme en paysage")}
             right={sw(settings.showPicks, (v) => update({ showPicks: v }), "switch-show-picks")}
+          />
+          <View style={styles.sep} />
+          <Row
+            testID="setting-show-info"
+            icon={Info}
+            title={tr("Explications à l’écran")}
+            subtitle={tr("Sous le manche : ce que fait l’exercice, la légende des doigtés et du médiator")}
+            right={sw(showInfo, setShowInfo, "switch-show-info")}
           />
         </Group>
 
@@ -399,7 +450,42 @@ export default function SettingsScreen() {
           </Pressable>
         </Group>
 
+        {/* Aide: the welcome screens and the guided tour, again. */}
+        <Group title={tr("Aide")}>
+          <Pressable testID="help-onboarding" onPress={() => writePref(SHARED, "onboarded", false)} style={({ pressed }) => [styles.row, pressed && styles.pressed]} accessibilityRole="button">
+            <View style={styles.iconBox}>
+              <Eye size={20} color={colors.brandText} weight="duotone" />
+            </View>
+            <View style={styles.rowText}>
+              <Text style={styles.rowTitle}>{tr("Revoir l’accueil")}</Text>
+              <Text style={styles.rowSub}>{tr("Les 4 écrans du premier lancement")}</Text>
+            </View>
+            <CaretRight size={18} color={colors.onSurfaceTertiary} weight="bold" />
+          </Pressable>
+          <View style={styles.sep} />
+          <Pressable
+            testID="help-tour"
+            onPress={() => {
+              writePref(SHARED, "tourPending", true);
+              requestOpen({ tab: "doigte", id: "scale", name: "Montée & descente de gamme" });
+              router.navigate("/doigte" as never);
+            }}
+            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+            accessibilityRole="button"
+          >
+            <View style={styles.iconBox}>
+              <Target size={20} color={colors.brandText} weight="duotone" />
+            </View>
+            <View style={styles.rowText}>
+              <Text style={styles.rowTitle}>{tr("Revoir le tour guidé")}</Text>
+              <Text style={styles.rowSub}>{tr("8 bulles sur un exercice : théorie, positions, tempo, accompagnement…")}</Text>
+            </View>
+            <CaretRight size={18} color={colors.onSurfaceTertiary} weight="bold" />
+          </Pressable>
+        </Group>
+
         <Text style={styles.footer} testID="settings-version">FretStudio · v{APP_VERSION} · {tr("Détection 100 % locale")}</Text>
+        <Text style={[styles.footer, { marginTop: 2 }]} testID="settings-credits">{tr("Batterie rock : DRS Kit de DrumGizmo, licence CC BY 4.0")}</Text>
       </ScrollView>
 
       <Sheet visible={resetOpen} onClose={() => setResetOpen(false)} title={tr("Effacer mes résultats")} testID="reset-sheet">

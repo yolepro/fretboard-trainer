@@ -2,27 +2,28 @@
 // subdominant, dominant) and why chords of the same function can replace each other. Edit the texts here.
 import { QUALITIES, chordLabel, type Chord, type ChordVoicing, type ChordNote } from "@/src/music/cadences";
 import { TUNING, pcOf } from "@/src/music/theory";
+import type { ThemeColors } from "@/src/theme";
 
 export type Fn = "T" | "SD" | "D";
-export const FUNCTIONS: Record<Fn, { name: string; color: string; bg: string; feel: string; role: string }> = {
+export const FUNCTIONS: Record<Fn, { name: string; /** theme token (1.116) */ color: keyof ThemeColors; bg: keyof ThemeColors; feel: string; role: string }> = {
   T: {
     name: "Tonique",
-    color: "#2DD4BF",
-    bg: "#0E2A27",
+    color: "fnT",
+    bg: "fnTBg",
     feel: "Repos, la maison",
     role: "Repos : la musique est « à la maison ». Un morceau commence et finit souvent sur la tonique.",
   },
   SD: {
     name: "Sous-dominante",
-    color: "#A78BFA",
-    bg: "#221B38",
+    color: "fnSD",
+    bg: "fnSDBg",
     feel: "Départ, préparation",
     role: "Départ : on s’éloigne de la maison. Elle prépare la dominante (IV – V, ii – V).",
   },
   D: {
     name: "Dominante",
-    color: "#FB923C",
-    bg: "#2E1A0C",
+    color: "fnD",
+    bg: "fnDBg",
     feel: "Tension vers la tonique",
     role: "Tension : elle contient le triton (la 4 et la 7 de la gamme) qui appelle la tonique. V – I est la résolution la plus forte.",
   },

@@ -1,0 +1,233 @@
+import { BROKEN_PATTERNS } from "./exercises";
+import { SCALES, TUNING, pcOf } from "./theory";
+import {
+  beatStart,
+  brokenMotif,
+  countIn,
+  groupCells,
+  nextPassTempo,
+  positionSteps,
+  practicePlan,
+  tapTarget,
+  type PracticeChoice,
+} from "./practicePlan";
+
+const scale = (id: string) => SCALES.find((s) => s.id === id)!;
+const LOWEST = Math.min(...TUNING); // le Mi grave à vide
+const KEYS = Array.from({ length: 12 }, (_, i) => i);
+
+function choice(over: Partial<PracticeChoice> = {}): PracticeChoice {
+  return {
+    rootPc: 0,
+    formula: scale("major"),
+    subject: "scale",
+    exerciseId: "scale",
+    startOnRoot: false,
+    brokenOffsets: undefined,
+    repeat: false,
+    position: 0,
+    variants: [],
+    horizontal: false,
+    setIdx: 0,
+    stringCount: null,
+    extent: "octave",
+    pairStyle: "up",
+    arpType: "maj7",
+    arpShape: 0,
+    arpVariant: 0,
+    towardBody: true,
+    arpKind: "shapes",
+    withSeventh: true,
+    fretCount: 22,
+    ...over,
+  };
+}
+
+const pcsOf = (steps: { midi: number }[]) => new Set(steps.map((s) => pcOf(s.midi)));
+const frets = (steps: { loc: { fret: number } | null }[]) => steps.flatMap((s) => (s.loc ? [s.loc.fret] : []));
+
+describe("Gammes brisées : le motif joué", () => {
+  test("par 3, motif perso pas encore tapé : « 123 · 234 · 345 » joue en attendant", () => {
+    expect(brokenMotif({ subject: "scale", exerciseId: "broken", brokenId: "custom", brokenSize: 3, custom: [] })).toEqual([0, 1, 2]);
+  });
+  test("par 4, motif perso pas encore tapé : « 1234 · 2345 » joue en attendant", () => {
+    expect(brokenMotif({ subject: "scale", exerciseId: "broken", brokenId: "custom", brokenSize: 4, custom: [] })).toEqual([0, 1, 2, 3]);
+  });
+  test("motif perso tapé (1-3-2) : c'est lui qui joue", () => {
+    expect(brokenMotif({ subject: "scale", exerciseId: "broken", brokenId: "custom", brokenSize: 3, custom: [0, 2, 1] })).toEqual([0, 2, 1]);
+  });
+  test("chaque motif de la liste joue tel quel", () => {
+    for (const b of BROKEN_PATTERNS)
+      expect(brokenMotif({ subject: "scale", exerciseId: "broken", brokenId: b.id, brokenSize: b.offsets.length === 4 ? 4 : 3, custom: [] })).toEqual(b.offsets);
+  });
+  test("pas de motif hors des gammes brisées (tierces, arpèges, paires)", () => {
+    expect(brokenMotif({ subject: "scale", exerciseId: "thirds", brokenId: "p3", brokenSize: 3, custom: [] })).toBeUndefined();
+    expect(brokenMotif({ subject: "arp", exerciseId: "broken", brokenId: "p3", brokenSize: 3, custom: [] })).toBeUndefined();
+  });
+});
+
+describe("Montée & descente de gamme sur une position", () => {
+  test("C majeure, position 1 : les notes de C majeure, sans sortir de la position", () => {
+    const p = practicePlan(choice());
+    expect(p.sequence.length).toBeGreaterThan(10);
+    expect([...pcsOf(p.sequence)].sort((a, b) => a - b)).toEqual([0, 2, 4, 5, 7, 9, 11]);
+    for (const f of frets(p.sequence)) {
+      expect(f).toBeGreaterThanOrEqual(p.positionWindow.min);
+      expect(f).toBeLessThanOrEqual(p.positionWindow.max);
+    }
+  });
+  test.each(["major", "minor", "pentamin", "dorian"])("%s, 12 tonalités × toutes les positions : jouable, dans la gamme et dans la position", (id) => {
+    const f = scale(id);
+    for (const k of KEYS) {
+      const pcs = new Set(f.intervals.map((i) => pcOf(k + i.semi)));
+      const n = practicePlan(choice({ rootPc: k, formula: f })).boxes.length;
+      for (let pos = 0; pos < n; pos++) {
+        const p = practicePlan(choice({ rootPc: k, formula: f, position: pos }));
+        expect(p.sequence.length).toBeGreaterThan(0);
+        for (const st of p.sequence) expect(pcs.has(pcOf(st.midi))).toBe(true);
+        for (const fr of frets(p.sequence)) {
+          expect(fr).toBeGreaterThanOrEqual(p.positionWindow.min);
+          expect(fr).toBeLessThanOrEqual(p.positionWindow.max);
+        }
+      }
+    }
+  });
+  test("la 2/2 d'une position (l'octave au-dessus) reprend toutes les notes de la 1/2, une octave plus haut (ou plus bas, vers le sillet, quand la 1/2 est haute : sauf ce qui passerait sous le Mi grave à vide)", () => {
+    for (const k of KEYS) {
+      const p = practicePlan(choice({ rootPc: k }));
+      p.hasSecond.forEach((ok, pos) => {
+        if (!ok) return;
+        const low = practicePlan(choice({ rootPc: k, position: pos }));
+        const high = practicePlan(choice({ rootPc: k, position: pos, variants: Array.from({ length: pos + 1 }, (_, i) => (i === pos ? 1 : 0)) }));
+        expect(high.variant).toBe(1);
+        const shift = high.positionWindow.min > low.positionWindow.min ? 12 : -12;
+        expect(Math.abs(high.positionWindow.min - low.positionWindow.min)).toBeGreaterThanOrEqual(8);
+        const other = new Set(high.sequence.map((s) => s.midi));
+        for (const s of low.sequence) if (s.midi + shift >= LOWEST) expect(other.has(s.midi + shift)).toBe(true);
+      });
+    }
+  });
+  test("une position qui n'existe plus (gamme plus courte) : on reste sur la dernière", () => {
+    const p = practicePlan(choice({ formula: scale("pentamin"), position: 40 }));
+    expect(p.pos).toBe(p.boxes.length - 1);
+  });
+});
+
+describe("Arpèges, paires de triades, triade sur 2 cordes", () => {
+  test("arpège ∆7 de C : C, E, G et B, les quatre", () => {
+    for (let shape = 0; shape < 5; shape++) {
+      const p = practicePlan(choice({ subject: "arp", arpType: "maj7", arpShape: shape }));
+      expect([...pcsOf(p.sequence)].sort((a, b) => a - b)).toEqual([0, 4, 7, 11]);
+      expect(p.rhythmId).toBe("sevenths");
+    }
+  });
+  test("arpège Ø de A : A, C, Eb et G", () => {
+    const p = practicePlan(choice({ subject: "arp", arpType: "m7b5", rootPc: 9 }));
+    expect([...pcsOf(p.sequence)].sort((a, b) => a - b)).toEqual([0, 3, 7, 9]);
+  });
+  test("paires de triades en C : les triades de F et de G, en triolets", () => {
+    const p = practicePlan(choice({ subject: "pairs" }));
+    expect(p.sequence.length).toBeGreaterThan(0);
+    for (const pc of pcsOf(p.sequence)) expect([5, 9, 0, 7, 11, 2]).toContain(pc);
+    expect(p.rhythmId).toBe("triads");
+  });
+  test("triade de C en octaves sans la 7e : C, E, G seulement, en triolets", () => {
+    const p = practicePlan(choice({ subject: "arp", horizontal: true, arpKind: "twoStrings", withSeventh: false }));
+    expect(p.twoStrings).toBe(true);
+    expect([...pcsOf(p.sequence)].sort((a, b) => a - b)).toEqual([0, 4, 7]);
+    expect(p.rhythmId).toBe("triads");
+  });
+  test("avec la 7e : le B s'ajoute, 4 notes par temps", () => {
+    const p = practicePlan(choice({ subject: "arp", horizontal: true, arpKind: "twoStrings", withSeventh: true }));
+    expect(pcsOf(p.sequence).has(11)).toBe(true);
+    expect(p.rhythmId).toBe("sevenths");
+  });
+});
+
+describe("Exercices horizontaux", () => {
+  test("tierces de C sur 2 cordes, tout le manche : les notes remontent le manche", () => {
+    const p = practicePlan(choice({ exerciseId: "thirds", horizontal: true, extent: "all" }));
+    const fr = frets(p.sequence);
+    expect(Math.max(...fr) - Math.min(...fr)).toBeGreaterThan(8);
+    for (const st of p.sequence) expect(p.stringSets[p.setI].strings).toContain(st.loc!.string);
+  });
+  test("un jeu de cordes qui n'existe pas pour cet exercice : on prend le dernier", () => {
+    const p = practicePlan(choice({ exerciseId: "thirds", horizontal: true, setIdx: 99 }));
+    expect(p.setI).toBe(p.stringSets.length - 1);
+  });
+});
+
+describe("Le groupe entouré sur le manche", () => {
+  const seq = Array.from({ length: 9 }, (_, i) => ({ midi: 60 + i, loc: { string: 0, fret: i } }));
+  test("en jouant la 5e note d'un exercice par 3 : le groupe des notes 4 à 6", () => {
+    expect([...groupCells(seq, 3, 4, null)!]).toEqual(["0:3", "0:4", "0:5"]);
+  });
+  test("pendant le décompte : le premier groupe", () => {
+    expect([...groupCells(seq, 3, null, 2)!]).toEqual(["0:0", "0:1", "0:2"]);
+  });
+  test("une note à la fois (gamme) ou à l'arrêt : rien d'entouré", () => {
+    expect(groupCells(seq, 1, 4, null)).toBeNull();
+    expect(groupCells(seq, 3, null, null)).toBeNull();
+  });
+});
+
+describe("Le décompte", () => {
+  test("réglé à aucun : on part tout de suite", () => {
+    expect(countIn(0, 100, 4)).toEqual({ beats: 0, offset: 0 });
+  });
+  test("deux mesures en 4/4 : 8 temps", () => {
+    expect(countIn(2, 100, 4)).toEqual({ beats: 8, offset: 0 });
+  });
+  test("une mesure en 4/4 à 100 : « 1, 2, 3, 4 »", () => {
+    expect(countIn(1, 100, 4)).toEqual({ beats: 4, offset: 0 });
+  });
+  test("une mesure en 4/4 sous 70 : la demi-mesure « 3, 4 »", () => {
+    expect(countIn(1, 60, 4)).toEqual({ beats: 2, offset: 2 });
+  });
+  test("en 3/4 lent : toute la mesure", () => {
+    expect(countIn(1, 60, 3)).toEqual({ beats: 3, offset: 0 });
+  });
+});
+
+describe("Pause et note touchée", () => {
+  test("pause sur la 7e note, 4 notes par temps : on repartira du début du temps (5e note)", () => {
+    expect(beatStart(6, 4, 32)).toBe(4);
+  });
+  test("triolets : la 6e note repart de la 4e", () => {
+    expect(beatStart(5, 3, 24)).toBe(3);
+  });
+  test("jamais au-delà de la dernière note", () => {
+    expect(beatStart(40, 4, 10)).toBe(9);
+  });
+  const seq = [0, 2, 4, 2, 0].map((f, i) => ({ midi: 60 + f, loc: { string: 1, fret: f + i * 0 } }));
+  test("une note touchée sur le manche : sa prochaine occurrence après la note en cours", () => {
+    expect(tapTarget(seq, 1, 2, 1)).toBe(3);
+    expect(tapTarget(seq, 1, 0, 0)).toBe(4);
+  });
+  test("après la dernière occurrence : on revient à la première", () => {
+    expect(tapTarget(seq, 1, 2, 3)).toBe(1);
+  });
+  test("une note hors de l'exercice : aucune place", () => {
+    expect(tapTarget(seq, 3, 7, null)).toBe(-1);
+  });
+});
+
+describe("Les flèches de position", () => {
+  test("C majeure : les positions dans l'ordre du manche, les 2/2 après la 5e quand elles tiennent", () => {
+    const p = practicePlan(choice());
+    const steps = positionSteps(p.boxes, p.hasSecond);
+    const at = steps.map((s) => s.at);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+    expect(steps.filter((s) => s.v === 0)).toHaveLength(p.boxes.length);
+    expect(steps.filter((s) => s.v === 1)).toHaveLength(p.hasSecond.filter(Boolean).length);
+  });
+});
+
+describe("Le tempo qui monte (entraîneur de vitesse)", () => {
+  test("de 80, par pas de 4 : 84, 88… jusqu'au plafond, puis on s'arrête", () => {
+    expect(nextPassTempo(80, 1, 4, 100)).toBe(84);
+    expect(nextPassTempo(80, 2, 4, 100)).toBe(88);
+    expect(nextPassTempo(80, 5, 4, 100)).toBe(100);
+    expect(nextPassTempo(80, 6, 4, 100)).toBeNull();
+  });
+});

@@ -1,7 +1,7 @@
 {
   "name": "frontend",
   "main": "expo-router/entry",
-  "version": "1.99.5",
+  "version": "1.137.0",
   "scripts": {
     "preinstall": "./scripts/cmd-guard.js --preinstall",
     "start": "expo start",
@@ -14,7 +14,12 @@
     "deploy:dev": "./scripts/deploy-dev.sh",
     "publish:expo-go": "./scripts/deploy.sh expo",
     "start:local": "./scripts/deploy.sh local",
-    "github:login": "./scripts/github-login.sh"
+    "github:login": "./scripts/github-login.sh",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "typecheck": "tsc --noEmit -p .",
+    "e2e:build": "expo export -p web --output-dir dist-e2e",
+    "e2e": "playwright test -c e2e/playwright.config.ts"
   },
   "dependencies": {
     "@expo/metro-runtime": "58.0.15",
@@ -23,12 +28,12 @@
     "dayjs": "1.11.13",
     "expo": "58.0.17",
     "expo-audio": "~58.0.11",
-    "expo-keep-awake": "~58.0.3",
     "expo-blur": "58.0.5",
     "expo-constants": "58.0.13",
     "expo-font": "58.0.9",
     "expo-haptics": "58.0.7",
     "expo-image": "58.0.16",
+    "expo-keep-awake": "~58.0.3",
     "expo-linear-gradient": "58.0.3",
     "expo-linking": "58.0.14",
     "expo-router": "58.0.25",
@@ -55,10 +60,17 @@
     "react-native-worklets": "0.13.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@react-native/jest-preset": "~0.88.1",
+    "@testing-library/react-native": "^14",
+    "@types/jest": "^30",
     "@types/react": "19.3.0",
     "eslint": "9.25.0",
     "eslint-config-expo": "58.0.4",
     "expo-doctor": "1.19.8",
+    "jest": "^30",
+    "jest-expo": "~58.0.16",
+    "test-renderer": "^1",
     "typescript": "6.0.3"
   },
   "resolutions": {
@@ -73,5 +85,18 @@
     "shell-quote": "1.11.0"
   },
   "private": true,
-  "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e"
+  "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e",
+  "jest": {
+    "preset": "jest-expo",
+    "moduleNameMapper": {
+      "^@/(.*)$": "<rootDir>/$1"
+    },
+    "testMatch": [
+      "<rootDir>/src/**/*.test.ts",
+      "<rootDir>/src/**/*.test.tsx"
+    ],
+    "setupFiles": [
+      "<rootDir>/jest.setup.js"
+    ]
+  }
 }

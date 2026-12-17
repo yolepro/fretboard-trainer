@@ -1,4 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { usePause } from "@/src/components/usePause";
+import { TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
+import { clampTempo, useSharedGroove, useSharedLoop, useSharedMetronome, useSharedTempo } from "@/src/playPrefs";
+import { useLandRowH } from "@/src/components/landEdges";
 import { Pressable, Text, View } from "react-native";
 
 import { useKeepAwakeWhile } from "@/src/keepAwake";
@@ -13,7 +17,7 @@ import { playNote } from "@/src/audio/sampler";
 import { RATE as PAD_RATE, playPads, synthPads, type PadPlayback } from "@/src/audio/pad";
 import { useGroove } from "@/src/audio/groove";
 import { addMetronome, withCountIn } from "@/src/audio/backing";
-import { grooveLabel, type GrooveValue } from "@/src/components/GroovePicker";
+import { grooveLabel } from "@/src/components/GroovePicker";
 import { resumeWebAudio } from "@/src/audio/webAudio";
 import { CADENCES } from "@/src/music/cadences";
 import {
@@ -26,14 +30,14 @@ import {
   moveTag,
   movesOf,
   positionNotes,
-  twoStringVoicings,
+  twoStringZones,
   type GuideChord,
   type GuideNote,
   type Voice,
 } from "@/src/music/guides";
 import { boxVariant, cellKey, hasFullSecond, pcOf, scaleBoxes, SCALES, TUNING, type BoxWindow, type DegreeKey } from "@/src/music/theory";
 import { useSettings, useKeyNames, useChordSym } from "@/src/settings";
-import { SHARED, usePref, okGroove, okPc, okTempo, oneOf } from "@/src/prefs";
+import { SHARED, usePref, okPc, oneOf } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -41,7 +45,6 @@ const TEMPOS = [60, 70, 80, 90, 100, 120];
 const MAJOR = SCALES.find((f) => f.id === "major")!;
 const NO_DEGREES = new Map();
 const NO_LAYERS = new Set<DegreeKey>();
-const TURQUOISE = "#2DD4BF";
 
 /**
  * S’exercer › Arpèges › Les notes guides (FS-13, mockups 53 to 55): only the 3rd and the 7th of each chord of a chord
@@ -65,13 +68,20 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
   const [sheet, setSheet] = useState<"prog" | "settings" | null>(null);
   const [at, setAt] = useState(0);
   const [bar, setBar] = useState(0);
+  // Pause (1.131): stopped on a chord, Play goes on from it at once; Stop: back to the first chord.
+  const pz = usePause(() => stop(), () => {
+    setAt(0);
+    setBar(0);
+  });
   const [playing, setPlaying] = useState(false);
   useKeepAwakeWhile(playing); // FS-52
-  const [loop, setLoop] = usePref("guides", "loop", true);
-  const [tempo, setTempo] = usePref("guides", "tempo", settings.startTempo, okTempo);
-  const [metronome, setMetronome] = usePref("guides", "metronome", settings.startMetronome);
+  const [loop, setLoop] = useSharedLoop(); // 1.121: shared
+  const [tempoPref, setTempo] = useSharedTempo(); // 1.121: shared
+  const tempo = clampTempo(tempoPref, TEMPO_MIN, TEMPO_MAX);
+  const [metronome, setMetronome] = useSharedMetronome();
   const [count, setCount] = useState<number | null>(null); // the count-in beat
   const [posStep, setPosStep] = useState<number | null>(null); // null: the position with the tonic on the low E
+  const [zoneStep, setZoneStep] = useState<number | null>(null); // Sur 2 cordes: null = the zone nearest the position
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   const prog = guideProgById(progId);
@@ -114,8 +124,19 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
   const hi = step ? step.box.max : 4;
   const maxFret = Math.min(settings.fretCount, 17);
 
-  // The voicings of the whole progression (they depend on each other: each chord as close as possible to the previous).
-  const pairs = useMemo(() => twoStringVoicings(chords, (lo + hi) / 2, maxFret), [chords, lo, hi, maxFret]);
+  // Sur 2 cordes (1.134.1): the zones of the neck whose voicings really differ — the scale positions overlap, and on two
+  // strings neighbouring positions gave the same voicings. The arrows move from zone to zone; at first, the zone nearest
+  // the position.
+  const zones = useMemo(() => twoStringZones(chords, maxFret), [chords, maxFret]);
+  useEffect(() => setZoneStep(null), [chords]);
+  const nearZone = useMemo(() => {
+    let best = 0;
+    zones.forEach((z, i) => Math.abs(z.centre - (lo + hi) / 2) < Math.abs(zones[best].centre - (lo + hi) / 2) && (best = i));
+    return best;
+  }, [zones, lo, hi]);
+  const zIdx = Math.max(0, Math.min(zoneStep ?? nearZone, zones.length - 1));
+  const zone = zones[zIdx];
+  const pairs = useMemo(() => zone?.voicings ?? chords.map(() => []), [zone, chords]);
   const voicings = useMemo<GuideNote[][]>(() => {
     if (voice === "two") return pairs;
     if (voice === "line") return lineNotes(chords, lo, hi);
@@ -152,7 +173,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
   const token = useRef(0);
   const [preparing, setPreparing] = useState(false);
   // The groove: « Nappe » (the pad, default) or Rock / Jazz, the guitar playing the 3rd and the 7th (on D-G).
-  const [groove, setGroove] = usePref<GrooveValue>("guides", "groove", { style: settings.startGroove, guitar: true }, okGroove);
+  const [groove, setGroove] = useSharedGroove();
   const g = useGroove();
   const stop = () => {
     g.stop();
@@ -176,7 +197,10 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
     },
     [],
   );
-  useEffect(stop, [keyPc, progId, bars, tempo, pIdx, groove, metronome]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    stop();
+    pz.clear();
+  }, [keyPc, progId, bars, tempo, pIdx, zIdx, groove, metronome]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     setAt(0);
     setBar(0);
@@ -206,7 +230,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
     };
     const onEnd = () => {
       if (my !== token.current) return;
-      if (!loop) return stop();
+      if (!loop) return pz.stopAll(); // the end: the next Play starts from the first chord
       startRun(0, false);
     };
     setPreparing(true);
@@ -234,9 +258,11 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
 
   };
   const play = () => {
-    if (playing) return stop();
+    if (playing) return pz.pause(); // the chord stays: Play goes on from it
+    const resume = pz.resume();
     resumeWebAudio();
     setPlaying(true);
+    const from = Math.min(at, n - 1);
     if (groove.style !== "none") {
       const steps = chords.length % 2 ? [...chords.keys(), chords.length - 1] : [...chords.keys()];
       g.start(
@@ -244,18 +270,19 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
           const c = chords[i];
           return { root: c.root, tones: [pcOf(c.third - c.root), c.quality === "ø" ? 6 : 7, pcOf(c.seventh - c.root)], beats: bars * 4, comp: pairs[i].map((x) => x.midi) };
         }),
-        0,
-        { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume, metronome, countIn: settings.countIn },
+        from,
+        { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume, metronome, countIn: resume ? 0 : settings.countIn },
         (k) => setAt(steps[k]),
         () => setPlaying(false),
         setCount,
       );
       return;
     }
-    startRun(Math.min(at, n - 1));
+    startRun(from, !resume);
   };
   const pick = (i: number) => {
     stop();
+    pz.clear();
     setAt(i);
     setBar(0);
   };
@@ -288,6 +315,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
       </Text>
     </View>
   );
+  const landRowH = useLandRowH(30 + spacing.sm); // landscape: the neck takes the height left, under the chord line
   const fretboard = (scale: number, rowH: number) => (
     <View>
       <Fretboard
@@ -302,7 +330,16 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
         windowRange={windowRange}
         marks={marks}
       />
-      {step ? (
+      {voice === "two" && zone ? (
+        <NeckArrows
+          label={tr("Zone {i}/{n} · cases {a}–{b}", { i: zIdx + 1, n: zones.length, a: zone.min, b: zone.max })}
+          onPrev={() => setZoneStep(Math.max(0, zIdx - 1))}
+          onNext={() => setZoneStep(Math.min(zones.length - 1, zIdx + 1))}
+          hasPrev={zIdx > 0}
+          hasNext={zIdx < zones.length - 1}
+          testID="guides-position-arrows"
+        />
+      ) : step ? (
         <NeckArrows
           label={step.two ? `Pos. ${step.p + 1} · ${step.v + 1}/2` : `Pos. ${step.p + 1}`}
           onPrev={() => setPosStep(Math.max(0, pIdx - 1))}
@@ -393,6 +430,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
   return (
     <ExerciseFrame
       testID="guides"
+      theoryId="guides"
       title={tr("Les notes guides")}
       onBack={onBack}
       backLabel={tr("S’exercer")}
@@ -405,11 +443,13 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
         metronome,
         onMetronome: setMetronome,
         count,
+        preparing: !!(preparing || g.preparing),
         sub: preparing || g.preparing ? tr("Préparation…") : groove.style !== "none" ? grooveLabel(groove) : tr("Basse + 3ce et 7e"),
         groove,
         onGroove: setGroove,
         noneName: "Nappe",
         playing,
+        pause: { paused: pz.paused, onStop: pz.stopAll },
         onPlay: play,
         testID: "guides",
       }}
@@ -432,7 +472,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
         left: (
           <>
             {current}
-            {fretboard(fitScale(leftW, 12), 26)}
+            {fretboard(fitScale(leftW, 12), landRowH)}
           </>
         ),
         side: (
@@ -452,7 +492,7 @@ const useStyles = makeStyles((c) => ({
   timeline: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
   step: { minWidth: 0, height: 58, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 2 },
   stepRow: { height: 34, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 6, gap: 4 },
-  stepOn: { borderColor: c.brandPrimary, borderWidth: 2, backgroundColor: "#2A2215" },
+  stepOn: { borderColor: c.brandPrimary, borderWidth: 2, backgroundColor: c.amberTint },
   stepChord: { flexShrink: 1, fontFamily: fonts.text, fontSize: 12, fontWeight: "700", color: c.onSurface },
   stepNotes: { fontFamily: fonts.text, fontSize: 10.5, fontWeight: "700", color: c.onSurfaceTertiary },
   progressTrack: { width: "70%", height: 3, borderRadius: 2, backgroundColor: c.surfaceTertiary, overflow: "hidden" },
@@ -463,7 +503,7 @@ const useStyles = makeStyles((c) => ({
   explain: { gap: 4, padding: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary },
   explainLine: { fontFamily: fonts.text, fontSize: 13, lineHeight: 19, color: c.onSurfaceSecondary },
   tag: { fontWeight: "700", color: c.onSurfaceTertiary },
-  tagMoved: { color: TURQUOISE },
+  tagMoved: { color: c.teal },
   hint: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary, lineHeight: 17, paddingHorizontal: spacing.lg },
   pressed: { opacity: 0.85 },
 }));

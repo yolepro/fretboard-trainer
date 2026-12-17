@@ -8,6 +8,7 @@ import { usesNativeTabs } from "@/src/navigation";
 import { AppTabBar } from "@/src/components/AppTabBar";
 import { fonts, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
+import { Onboarding } from "@/src/help/Onboarding";
 
 export default function TabsLayout() {
   const { colors } = useTheme();
@@ -15,7 +16,8 @@ export default function TabsLayout() {
 
   if (usesNativeTabs) {
     return (
-      <NativeTabs tintColor={colors.brandPrimary}>
+      <>
+      <NativeTabs tintColor={colors.brandText}>
         <NativeTabs.Trigger name="index">
           <NativeTabs.Trigger.Icon sf="house.fill" />
           <NativeTabs.Trigger.Label>{tr("Accueil")}</NativeTabs.Trigger.Label>
@@ -37,15 +39,18 @@ export default function TabsLayout() {
           <NativeTabs.Trigger.Label>{tr("Réglages")}</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
       </NativeTabs>
+      <Onboarding />
+      </>
     );
   }
 
   return (
+    <>
     <Tabs
       tabBar={(props) => <AppTabBar {...props} />}
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.brandPrimary,
+        tabBarActiveTintColor: colors.brandText,
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: {
           backgroundColor: colors.surfaceSecondary,
@@ -98,5 +103,8 @@ export default function TabsLayout() {
         }}
       />
     </Tabs>
+    {/* The welcome screens (aide), the first time. */}
+    <Onboarding />
+    </>
   );
 }

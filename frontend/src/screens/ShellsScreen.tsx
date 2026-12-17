@@ -1,4 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { usePause } from "@/src/components/usePause";
+import { TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
+import { clampTempo, useSharedGroove, useSharedLoop, useSharedMetronome, useSharedTempo } from "@/src/playPrefs";
+import { useLandRowH } from "@/src/components/landEdges";
 import { Pressable, Text, View } from "react-native";
 
 import { useKeepAwakeWhile } from "@/src/keepAwake";
@@ -15,12 +19,13 @@ import { CADENCES } from "@/src/music/cadences";
 import { guideChords, guideProgById, moveTag, movesOf, type GuideChord } from "@/src/music/guides";
 import { BASSES, RHYTHMS, progressionShells, rhythmPlan, twelveKeys, type Bass, type ShellRhythm } from "@/src/music/shells";
 import { renderSwing } from "@/src/audio/backing";
-import { grooveHits } from "@/src/audio/groove";
-import { grooveLabel, type GrooveValue } from "@/src/components/GroovePicker";
+import { grooveHits, FOUR_FOUR } from "@/src/audio/groove";
+import { swingHits } from "@/src/audio/patterns";
+import { grooveLabel } from "@/src/components/GroovePicker";
 import { playPads, type PadPlayback } from "@/src/audio/pad";
 import { cellKey, pcOf, type BoxWindow, type DegreeKey } from "@/src/music/theory";
 import { useSettings, useKeyNames, useChordSym } from "@/src/settings";
-import { SHARED, usePref, okGroove, okPc, okTempo, oneOf } from "@/src/prefs";
+import { SHARED, usePref, okPc, oneOf } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing } from "@/src/theme";
 import { tr } from "@/src/i18n";
 
@@ -28,7 +33,6 @@ const TEMPOS = [60, 70, 80, 90, 100, 120];
 const BARS = [1, 2, 4];
 const NO_DEGREES = new Map();
 const NO_LAYERS = new Set<DegreeKey>();
-const TURQUOISE = "#2DD4BF";
 const STRUM_MS = 18; // the strings of a strum, low to high
 const TWELVE = "251x12"; // « II–V–I dans les 12 tonalités »: fixed shells (shells.ts, TWELVE_KEYS)
 const TWELVE_NAME = "II–V–I dans les 12 tonalités";
@@ -54,15 +58,20 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
   const setShow = (v: "degree" | "note") => update({ labelMode: v });
   const [sheet, setSheet] = useState<"prog" | "settings" | null>(null);
   const [at, setAt] = useState(0);
+  // Pause (1.131): stopped on a chord, Play goes on from it at once; Stop: back to the first chord.
+  const pz = usePause(() => stop(), () => setAt(0));
   const [playing, setPlaying] = useState(false);
   useKeepAwakeWhile(playing);
-  const [loop, setLoop] = usePref("shells", "loop", true);
-  const [tempo, setTempo] = usePref("shells", "tempo", settings.startTempo, okTempo);
+  const [loop, setLoop] = useSharedLoop(); // 1.121: shared
+  const [tempoPref, setTempo] = useSharedTempo(); // 1.121: shared
+  const tempo = clampTempo(tempoPref, TEMPO_MIN, TEMPO_MAX);
   // The groove (shared rhythm patterns): Jazz by default (the guitar in the chosen comping rhythm), Rock (its own strum),
   // or none (the guitar alone, with the metronome); with or without the guitar.
-  const [groove, setGroove] = usePref<GrooveValue>("shells", "groove", { style: settings.startGroove, guitar: true }, okGroove);
+  const [sharedGroove, setGroove] = useSharedGroove();
+  // This screen keeps its own bars of 4: a waltz or a 12/8 ballad chosen elsewhere is played as Jazz here.
+  const groove = useMemo(() => (FOUR_FOUR.includes(sharedGroove.style) ? sharedGroove : { ...sharedGroove, style: "jazz" as const }), [sharedGroove]);
   const backing = groove.style;
-  const [metronome, setMetronome] = usePref("shells", "metronome", settings.startMetronome); // the swing backing keeps the time
+  const [metronome, setMetronome] = useSharedMetronome(); // the swing backing keeps the time
   const metroRef = useRef(metronome);
   metroRef.current = metronome;
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -158,9 +167,15 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
     },
     [],
   );
-  useEffect(stop, [keyPc, progId, startBass, rhythm, bars, tempo, groove]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (backing !== "none") stop(); // the metronome is mixed into the backing: changing it restarts
+    stop();
+    pz.clear();
+  }, [keyPc, progId, startBass, rhythm, bars, tempo, groove]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (backing !== "none") {
+      stop(); // the metronome is mixed into the backing: changing it restarts
+      pz.clear();
+    }
   }, [metronome]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => setAt(0), [progId, doubled]);
 
@@ -173,11 +188,18 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
     const beat = 60000 / tempo;
     const barMs = 4 * beat;
     const plan = rhythmPlan(n, rhythmEff, bars, true);
+    let startAt = 0;
+    const startOf = chords.slice(from).map((_, k) => {
+      const s = startAt;
+      startAt += plan[from + k].beats;
+      return s;
+    });
     const part = chords.slice(from).map((c, k) => ({
       root: c.root,
       tones: [pcOf(c.third - c.root), c.quality === "ø" ? 6 : 7, pcOf(c.seventh - c.root)],
       beats: plan[from + k].beats,
-      hits: backing === "rock" ? grooveHits("rock", plan[from + k].beats) : plan[from + k].hits,
+      // Jazz: the shells' own rhythm (Réglages), swung; the other grooves: their pattern's.
+      hits: backing === "jazz" ? swingHits(plan[from + k].hits, tempo) : grooveHits(backing === "none" ? "jazz" : backing, plan[from + k].beats, tempo, startOf[k]),
       comp: groove.guitar ? shells[from + k].notes.map((x) => x.midi).sort((a, b) => a - b) : null,
     }));
     const startsBeat: number[] = [];
@@ -190,14 +212,14 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
     await new Promise((r) => setTimeout(r, 30));
     if (my !== token.current) return;
     // The count-in (Réglages › Exercices), mixed into the sound: first pass only — the loop then starts on the chords.
-    const r = renderSwing({ style: backing === "rock" ? "rock" : "swing", chords: part, tempo, metronome, volume: settings.volume, countIn: first ? settings.countIn : 0 });
+    const r = renderSwing({ style: backing === "none" ? "jazz" : backing, chords: part, tempo, metronome, volume: settings.volume, countIn: first ? settings.countIn : 0 });
     const pre = r.countInMs;
     // The count-in heard once, then the passes chained with no gap (playPads' intro); the live guitar (web): each pass restarted.
     const nativeLoop = loop && from === 0 && (r.guitarMixed || !groove.guitar);
     const durationMs = Math.ceil(total / 4) * barMs;
     const p = await playPads(r.mix, nativeLoop, () => {
       if (my !== token.current) return;
-      if (!loopRef.current) return stop();
+      if (!loopRef.current) return pz.stopAll(); // the end: the next Play starts from the first chord
       runSwing(0, false);
     }, r.rate, nativeLoop ? pre : 0);
     if (my !== token.current) {
@@ -210,9 +232,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
     pad.current = p;
     if (!r.guitarMixed && groove.guitar) {
       // Web: the guitar live, on the same grid (each pass is restarted by the backing's end).
-      const seq: { midi: number; at: number }[] = [];
-      part.forEach((c, k) => c.hits.forEach(([a]) => (c.comp ?? []).forEach((m, s) => seq.push({ midi: m, at: pre + (startsBeat[k] + a) * beat + s * STRUM_MS }))));
-      playChordNotes(seq, settings.volume * 0.85);
+      playChordNotes(r.live, settings.volume * 0.85);
     }
     if (poll.current) clearInterval(poll.current);
     poll.current = setInterval(() => {
@@ -249,22 +269,25 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
     const t0 = Date.now() + 30; // as the chord notes
     for (let k = 0; k * beat < t - 1; k++) {
       if (webAudioScheduling) {
-        if (metroRef.current) playClick(k % 4, settings.volume * 0.7, t0 + k * beat);
-      } else timers.current.push(setTimeout(() => metroRef.current && playClick(k % 4, settings.volume * 0.7), k * beat));
+        if (metroRef.current) playClick(k % 4, settings.volume, t0 + k * beat);
+      } else timers.current.push(setTimeout(() => metroRef.current && playClick(k % 4, settings.volume), k * beat));
     }
     starts.forEach((s, k) => timers.current.push(setTimeout(() => setAt(from + k), s)));
-    timers.current.push(setTimeout(() => (loopRef.current ? run(0) : setPlaying(false)), t));
+    timers.current.push(setTimeout(() => (loopRef.current ? run(0) : pz.stopAll()), t));
   };
   const play = () => {
-    if (playing) return stop();
+    if (playing) return pz.pause(); // the chord stays: Play goes on from it
+    const resume = pz.resume(); // resumed: no count-in
     resumeWebAudio();
     initAudio();
     setPlaying(true);
-    if (backing !== "none") runSwing(i0);
+    if (backing !== "none") runSwing(i0, !resume);
+    else if (resume) run(i0);
     else startCountIn(settings.countIn, tempo, settings.volume, setCount, () => run(i0), timers.current);
   };
   const pick = (i: number) => {
     stop();
+    pz.clear();
     setAt(i);
     resumeWebAudio();
     initAudio();
@@ -295,6 +318,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
       <Text style={styles.curSub}>{shell.bass === 6 ? tr("Basse sur Mi") : tr("Basse sur La")} · {tr("case {n}", { n: shell.rootFret })}</Text>
     </View>
   );
+  const landRowH = useLandRowH(30 + spacing.sm); // landscape: the neck takes the height left, under the chord line
   const fretboard = (scale: number, rowH: number) => (
     <Fretboard fretScale={scale} rowH={rowH} degreeMap={NO_DEGREES} visibleLayers={NO_LAYERS} labelMode="degree" showNeutral={false} nameOf={nameOf} onNotePress={onNotePress} windowRange={windowRange} marks={marks} />
   );
@@ -396,6 +420,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
   return (
     <ExerciseFrame
       testID="shells-ex"
+      theoryId="shells"
       title={tr("Shell voicings")}
       onBack={onBack}
       backLabel={tr("S’exercer")}
@@ -407,11 +432,14 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
         metronome,
         onMetronome: setMetronome,
         count,
+        preparing: !!(preparing),
         sub: preparing ? tr("Préparation…") : backing !== "none" ? grooveLabel(groove) : tr(rhythmMeta.name),
         groove,
         onGroove: setGroove,
+        grooveOnly: FOUR_FOUR,
         noneName: "Guitare seule",
         playing,
+        pause: { paused: pz.paused, onStop: pz.stopAll },
         onPlay: play,
         testID: "shells-ex",
       }}
@@ -434,7 +462,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
         left: (
           <>
             {current}
-            {fretboard(fitScale(leftW, 15), 26)}
+            {fretboard(fitScale(leftW, 15), landRowH)}
           </>
         ),
         side: (
@@ -454,7 +482,7 @@ const useStyles = makeStyles((c) => ({
   timeline: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
   step: { minWidth: 0, height: 52, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 2 },
   stepRow: { height: 34, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 6, gap: 4 },
-  stepOn: { borderColor: c.brandPrimary, borderWidth: 2, backgroundColor: "#2A2215" },
+  stepOn: { borderColor: c.brandPrimary, borderWidth: 2, backgroundColor: c.amberTint },
   stepChord: { flexShrink: 1, fontFamily: fonts.text, fontSize: 12, fontWeight: "700", color: c.onSurface },
   stepSub: { fontFamily: fonts.text, fontSize: 10.5, fontWeight: "600", color: c.onSurfaceTertiary },
   curRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: spacing.sm },
@@ -463,7 +491,7 @@ const useStyles = makeStyles((c) => ({
   explain: { gap: 4, padding: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary },
   explainLine: { fontFamily: fonts.text, fontSize: 13, lineHeight: 19, color: c.onSurfaceSecondary },
   tag: { fontWeight: "700", color: c.onSurfaceTertiary },
-  tagMoved: { color: TURQUOISE },
+  tagMoved: { color: c.teal },
   hint: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary, lineHeight: 17, paddingHorizontal: spacing.lg },
   pressed: { opacity: 0.85 },
 }));

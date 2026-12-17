@@ -12,9 +12,10 @@
  */
 import type { Cadence } from "@/src/music/cadences";
 import { guideChords, type GuideChord } from "@/src/music/guides";
-import { TUNING, pcOf, type DegreeKey } from "@/src/music/theory";
+import { TUNING, boxVariant, cellKey, pcOf, scaleBoxes, type BoxWindow, type DegreeKey, type Formula } from "@/src/music/theory";
 
-export type ImproScaleMode = "chord" | "parent";
+/** chord: the chord-scale; parent: one scale for the progression; penta: each chord's pentatonic (modal progressions). */
+export type ImproScaleMode = "chord" | "parent" | "penta";
 export type ImproTargets = "arp" | "guides";
 /** Anticipation: how many beats before the change the next chord shows (0: never). */
 export const ANTICIPATIONS = [0, 1, 2, 4] as const;
@@ -42,7 +43,15 @@ export type ImproChord = GuideChord & {
   fifth: number; // pc
   scale: ImproScale; // its chord-scale
   parent: ImproScale; // the progression's one scale
+  penta: ImproScale; // its pentatonic: minor on a minor chord, major otherwise
 };
+
+/** The scale shown over a chord in a mode. */
+export const scaleIn = (c: ImproChord, mode: ImproScaleMode): ImproScale => (mode === "chord" ? c.scale : mode === "penta" ? c.penta : c.parent);
+/** The modes a progression offers: a modal one, its mode (« Dorien ») and the pentatonics; the others, by chord or one parent scale. */
+export const modesFor = (prog: Cadence): ImproScaleMode[] => (prog.modal ? ["chord", "penta"] : ["chord", "parent"]);
+const PENTA_MINOR = [0, 3, 5, 7, 10];
+const PENTA_MAJOR = [0, 2, 4, 7, 9];
 
 const QUAL_STEPS: Record<string, number[]> = { "7": [0, 4, 7, 10], m7: [0, 3, 7, 10], "∆7": [0, 4, 7, 11], ø: [0, 3, 6, 10] };
 const chordPcs = (c: GuideChord) => (QUAL_STEPS[c.quality] ?? [0, 4, 7, 10]).map((s) => pcOf(c.root + s));
@@ -50,6 +59,11 @@ const isMinor = (c: GuideChord) => c.quality === "m7" || c.quality === "m";
 
 /** The parent scale of a progression in a key (`keyPc`: the major tonic, as in the cadences). */
 export function parentScale(prog: Cadence, keyPc: number): ImproScale {
+  if (prog.modal) {
+    // Not offered (modesFor): the mode of the first chord.
+    const m = prog.modal.scales[0];
+    return { name: m.name, root: pcOf(keyPc + m.root), pcs: m.steps.map((s) => pcOf(keyPc + m.root + s)) };
+  }
   if (prog.id === "blues") return { name: "Blues", root: keyPc, pcs: BLUES.map((s) => pcOf(keyPc + s)) };
   const major = MAJOR_STEPS.map((s) => pcOf(keyPc + s));
   if (!prog.minor) return { name: "Majeure", root: keyPc, pcs: major };
@@ -74,12 +88,19 @@ export function chordScale(c: GuideChord, next: GuideChord | null, keyPc: number
 export function improChords(prog: Cadence, keyPc: number): ImproChord[] {
   const chords = guideChords(prog, keyPc);
   const parent = parentScale(prog, keyPc);
-  return chords.map((c, i) => ({
-    ...c,
-    fifth: pcOf(c.root + (c.quality === "ø" ? 6 : 7)),
-    scale: chordScale(c, chords[(i + 1) % chords.length], keyPc),
-    parent,
-  }));
+  return chords.map((c, i) => {
+    // A modal vamp: the mode and the pentatonic its data gives for this chord (cadences.ts).
+    const of = (m: { name: string; root: number; steps: number[] }): ImproScale => ({ name: m.name, root: pcOf(keyPc + m.root), pcs: m.steps.map((s) => pcOf(keyPc + m.root + s)) });
+    const scale = prog.modal ? of(prog.modal.scales[i]) : chordScale(c, chords[(i + 1) % chords.length], keyPc);
+    const minor = isMinor(c) || c.quality === "ø";
+    return {
+      ...c,
+      fifth: pcOf(c.root + (c.quality === "ø" ? 6 : 7)),
+      scale,
+      parent,
+      penta: prog.modal ? of(prog.modal.pentas[i]) : { name: minor ? "Penta mineure" : "Penta majeure", root: c.root, pcs: (minor ? PENTA_MINOR : PENTA_MAJOR).map((s) => pcOf(c.root + s)) },
+    };
+  });
 }
 
 /** The target notes of a chord, by pitch class: the arpeggio (1 3 5 7) or the guide tones (3 7). */
@@ -92,6 +113,16 @@ export function targetsOf(c: ImproChord, t: ImproTargets): Map<number, DegreeKey
   m.set(c.third, "third");
   m.set(c.seventh, "seventh");
   return m;
+}
+
+/**
+ * The targets shown in a mode: with the pentatonics, only the chord tones the pentatonic holds (over F∆7 in A minor
+ * penta: A, C, E — not F); otherwise all of them (a parent scale still shows a target outside it, see the top).
+ */
+export function targetsIn(c: ImproChord, t: ImproTargets, mode: ImproScaleMode): Map<number, DegreeKey> {
+  const all = targetsOf(c, t);
+  if (mode !== "penta") return all;
+  return new Map([...all].filter(([pc]) => c.penta.pcs.includes(pc)));
 }
 
 /** A note's name over a chord: its degree for a chord tone, its tension otherwise (9, ♯11, ♭13…). */
@@ -144,14 +175,69 @@ export type ImproCell = {
  * The notes to draw in frets lo…hi: the current scale with its targets; with `next` (the anticipation), the next
  * chord's targets, the notes that come and the ones that go.
  */
-export function improCells(cur: ImproChord, next: ImproChord | null, o: { mode: ImproScaleMode; targets: ImproTargets; lo: number; hi: number }): ImproCell[] {
-  const scaleOf = (c: ImproChord) => new Set((o.mode === "chord" ? c.scale : c.parent).pcs);
+/**
+ * The positions of a scale, as in Les gammes (1.133): a pentatonic box (a fret window), or the exact notes of a
+ * 7-note (or blues) position; each one an octave up or down too, when it fits on the neck.
+ */
+export function scalePositions(sc: ImproScale, fretCount: number): BoxWindow[] {
+  const semis = [...new Set(sc.pcs.map((p) => pcOf(p - sc.root)))].sort((a, b) => a - b);
+  const formula = { id: "impro", name: sc.name, symbol: "", group: "", intervals: semis.map((semi, i) => ({ semi, num: i + 1, label: "" })) } as Formula;
+  const penta = semis.length === 5;
+  const out: BoxWindow[] = [];
+  const fits = (b: BoxWindow) => b.min >= 0 && b.max <= fretCount && (!b.cells || b.cells.size > 0);
+  const shift = (b: BoxWindow, d: number): BoxWindow => {
+    if (!b.cells) return { min: b.min + d, max: b.max + d };
+    const cells = new Set([...b.cells].map((k) => { const [st, f] = k.split(":").map(Number); return cellKey(st, f + d); }));
+    return { min: b.min + d, max: b.max + d, cells };
+  };
+  scaleBoxes(sc.root, formula, !penta).forEach((b) => {
+    const own: BoxWindow = b.cells ? { min: b.min, max: b.max, cells: b.cells } : { min: b.min, max: b.max };
+    // A pentatonic box an octave up: shifted here (boxVariant cuts it at the end of the neck, as if it were whole).
+    [own, shift(own, 12), shift(own, 24), ...(b.cells ? [boxVariant(b, 1)] : [])].forEach((x) => {
+      const c: BoxWindow = x.cells ? { min: x.min, max: x.max, cells: x.cells } : { min: x.min, max: x.max };
+      if (fits(c) && !out.some((o) => o.min === c.min && o.max === c.max)) out.push(c);
+    });
+  });
+  return out;
+}
+
+/**
+ * The frame of each chord at a position of the key (1.133): the position of the chord's own scale nearest to the
+ * key's — the hand stays there, or moves a fret or two when the scale changes (Em7 → Gm7 in E dorian: frets 2–5,
+ * then the G minor pentatonic at 3–6; before, the key's frame cut it). `all`: the frames together, the neck's window.
+ */
+export function improFrames(chords: ImproChord[], mode: ImproScaleMode, key: { min: number; max: number }, fretCount: number): { frames: BoxWindow[]; all: { min: number; max: number } } {
+  const frames = chords.map((c) => {
+    const cands = scalePositions(scaleIn(c, mode), fretCount);
+    let best: BoxWindow = { min: key.min, max: key.max };
+    let bestScore = Infinity;
+    cands.forEach((b) => {
+      const overlap = Math.max(0, Math.min(b.max, key.max) - Math.max(b.min, key.min) + 1);
+      const score = (Math.abs(b.min - key.min) + Math.abs(b.max - key.max)) * 10 - overlap;
+      if (score < bestScore) {
+        best = b;
+        bestScore = score;
+      }
+    });
+    return best;
+  });
+  return { frames, all: { min: Math.min(...frames.map((f) => f.min)), max: Math.max(...frames.map((f) => f.max)) } };
+}
+
+const inFrame = (b: BoxWindow, string: number, fret: number) => (b.cells ? b.cells.has(cellKey(string, fret)) : b.min <= fret && fret <= b.max);
+
+export function improCells(
+  cur: ImproChord,
+  next: ImproChord | null,
+  o: { mode: ImproScaleMode; targets: ImproTargets; lo: number; hi: number; wholeNeck?: boolean; curFrame?: BoxWindow; nextFrame?: BoxWindow },
+): ImproCell[] {
+  const scaleOf = (c: ImproChord) => new Set(scaleIn(c, o.mode).pcs);
   const curScale = scaleOf(cur);
-  const curT = targetsOf(cur, o.targets);
+  const curT = targetsIn(cur, o.targets, o.mode);
   const nextScale = next ? scaleOf(next) : null;
-  const nextT = next ? targetsOf(next, o.targets) : null;
+  const nextT = next ? targetsIn(next, o.targets, o.mode) : null;
   const avoid = o.mode === "chord" ? avoidNotes(cur, cur.scale.pcs) : new Set<number>();
-  const tonicPc = o.mode === "chord" ? cur.scale.root : cur.parent.root;
+  const tonicPc = scaleIn(cur, o.mode).root;
   const out: ImproCell[] = [];
   for (let s = 0; s < 6; s++)
     for (let f = Math.max(0, o.lo); f <= o.hi; f++) {
@@ -162,14 +248,23 @@ export function improCells(cur: ImproChord, next: ImproChord | null, o: { mode: 
       const inNext = !!nextScale && (nextScale.has(pc) || nextT!.has(pc));
       const incoming = !!next && !inScale && inNext;
       if (!inScale && !incoming) continue;
+      // In a position: each chord's notes in its own frame (the next chord's notes, coming, in the next one's).
+      if (o.curFrame && inScale && !inFrame(o.curFrame, s, f)) continue;
+      if (o.nextFrame && incoming && !inFrame(o.nextFrame, s, f)) continue;
       out.push({ string: s, fret: f, midi, pc, role, nextRole: nextT?.get(pc) ?? null, inScale, incoming, leaving: !!next && inScale && role === null && !inNext, avoid: avoid.has(pc), tonic: inScale && pc === tonicPc });
     }
-  return out;
+  // G and B are a major third apart: a note outside the major key's positions can fall twice in the frame — on G at
+  // its top fret and on B at its bottom fret (E♭ over Cm7, frets 4–8). The one on B is outside the position's shape.
+  // Only within one position (1.124.2): over the whole neck nearly every note of B is also on G four frets higher,
+  // so the filter emptied the B string.
+  if (o.wholeNeck || o.curFrame?.cells) return out; // exact positions: no note twice already
+  const onG = new Set(out.filter((c) => c.string === 2).map((c) => c.midi));
+  return out.filter((c) => !(c.string === 1 && onG.has(c.midi)));
 }
 
 /** The notes that change from one scale to the next (for the text under the neck). */
 export function scaleChange(cur: ImproChord, next: ImproChord, mode: ImproScaleMode): { gone: number[]; come: number[] } {
-  const a = mode === "chord" ? cur.scale.pcs : cur.parent.pcs;
-  const b = mode === "chord" ? next.scale.pcs : next.parent.pcs;
+  const a = scaleIn(cur, mode).pcs;
+  const b = scaleIn(next, mode).pcs;
   return { gone: a.filter((p) => !b.includes(p)), come: b.filter((p) => !a.includes(p)) };
 }

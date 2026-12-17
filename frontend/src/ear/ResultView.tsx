@@ -49,7 +49,11 @@ export function ResultView({ sectionLabel, score, count, timeMs, best, isRecord,
   const styles = useStyles();
   const { colors } = useTheme();
   const toneStyle = (t: "up" | "flat" | "down") =>
-    t === "up" ? [styles.tag_up, styles.tagText_up] : t === "down" ? [styles.tag_down, styles.tagText_down] : [styles.tag_flat, styles.tagText_flat];
+    t === "up"
+      ? ([styles.tag_up, styles.tagText_up] as const)
+      : t === "down"
+        ? ([styles.tag_down, styles.tagText_down] as const)
+        : ([styles.tag_flat, styles.tagText_flat] as const);
   return (
     <ScrollView contentContainerStyle={styles.wrap} showsVerticalScrollIndicator={false} testID="challenge-result">
       <Text style={styles.section}>{tr("{section} · terminé", { section: sectionLabel })}</Text>
@@ -134,7 +138,7 @@ export function ResultView({ sectionLabel, score, count, timeMs, best, isRecord,
 
 const useStyles = makeStyles((c) => ({
   wrap: { flexGrow: 1, paddingHorizontal: spacing.lg, paddingVertical: spacing.lg, alignItems: "center", justifyContent: "center" },
-  progress: { alignSelf: "stretch", marginTop: spacing.lg, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: c.brandPrimary, backgroundColor: "rgba(28,30,36,0.80)", gap: 2 },
+  progress: { alignSelf: "stretch", marginTop: spacing.lg, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: c.brandPrimary, backgroundColor: c.panel, gap: 2 },
   progressHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" },
   progressTitle: { fontFamily: fonts.display, fontSize: 17, fontWeight: "700", color: c.onSurface },
   progressHint: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary, marginTop: 4 },

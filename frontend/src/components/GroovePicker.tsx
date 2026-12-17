@@ -6,6 +6,7 @@ import { Pill } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
 import { GROOVES, type GrooveChoice } from "@/src/audio/groove";
 import { fonts, makeStyles, radius, spacing } from "@/src/theme";
+import { tourRef } from "@/src/help/tourTargets";
 import { tr } from "@/src/i18n";
 
 export type GrooveValue = { style: GrooveChoice; guitar: boolean };
@@ -22,15 +23,20 @@ export function GroovePicker({
   value,
   onChange,
   noneName,
+  only,
   testID = "groove",
   variant = "pill",
+  tour = false,
 }: {
   value: GrooveValue;
   onChange: (v: GrooveValue) => void;
   noneName?: string;
+  only?: GrooveChoice[]; // the grooves this screen can play (else all)
   testID?: string;
   /** "button": in the playback bar, between the tempo and play (« Jazz » over « Rythmique »); "compact": landscape. */
   variant?: "pill" | "button" | "compact";
+  /** The guided tour lights up this button (one screen at a time marks it). */
+  tour?: boolean;
 }) {
   const styles = useStyles();
   const [open, setOpen] = useState(false);
@@ -42,6 +48,7 @@ export function GroovePicker({
         <Pill testID={`${testID}-pill`} label={value.style === "none" && noneName ? tr(noneName) : grooveLabel(value)} onPress={() => setOpen(true)} />
       ) : (
         <Pressable
+          ref={tour ? tourRef("groove") : undefined}
           testID={`${testID}-pill`}
           onPress={() => setOpen(true)}
           style={({ pressed }) => [styles.button, variant === "compact" && styles.buttonCompact, value.style !== "none" && styles.buttonOn, pressed && styles.pressed]}
@@ -61,7 +68,7 @@ export function GroovePicker({
       <Sheet visible={open} onClose={() => setOpen(false)} title={tr("Rythmique")} testID={`${testID}-sheet`}>
         <SectionLabel>{tr("Style")}</SectionLabel>
         <ChipRow testID={`${testID}-style`}>
-          {GROOVES.map((g) => (
+          {GROOVES.filter((g) => !only || only.includes(g.id)).map((g) => (
             <Chip key={g.id} testID={`${testID}-style-${g.id}`} label={g.id === "none" && noneName ? tr(noneName) : tr(g.name)} selected={value.style === g.id} onPress={() => onChange({ ...value, style: g.id })} />
           ))}
         </ChipRow>
@@ -84,7 +91,7 @@ export function GroovePicker({
 }
 
 const useStyles = makeStyles((c) => ({
-  button: { flexShrink: 1, minWidth: 64, maxWidth: 120, height: 48, paddingHorizontal: spacing.sm, borderRadius: radius.pill, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
+  button: { flexShrink: 1, minWidth: 60, maxWidth: 120, height: 48, paddingHorizontal: spacing.sm, borderRadius: radius.pill, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
   buttonCompact: { height: 44, minWidth: 56 },
   buttonOn: { borderColor: c.brandPrimary },
   buttonText: { fontFamily: fonts.display, fontSize: 14, fontWeight: "700", color: c.onSurface },

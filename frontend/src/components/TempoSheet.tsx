@@ -4,6 +4,7 @@ import { Keyboard, Pressable, Switch, Text, TextInput, View } from "react-native
 import { Chip, ChipRow, SectionLabel } from "@/src/components/Chip";
 import { Sheet, SheetBlock } from "@/src/components/Sheet";
 
+import { tourRef } from "@/src/help/tourTargets";
 import { tr } from "@/src/i18n";
 import { useSettings } from "@/src/settings";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
@@ -27,6 +28,8 @@ type Props = {
   testID?: string;
   /** "bar": wide button of the playback bar (♩ 72 + note values); default: round header button. */
   variant?: "round" | "bar";
+  /** The guided tour lights up this button (one screen at a time marks it). */
+  tour?: boolean;
   /** Sub-label of the bar button (note values). */
   subLabel?: string;
   /** Loop and metronome are in the playback bar: the sheet then only holds the tempo and the pace. */
@@ -39,7 +42,7 @@ const PRESETS = [60, 80, 100, 120];
 
 /** Round header button showing the tempo; opens the "Tempo et lecture" sheet (tempo, note pace, loop, metronome). */
 export function TempoButton(props: Props) {
-  const { bpm, half, count, testID = "tempo-button", variant = "round", subLabel } = props;
+  const { bpm, half, count, testID = "tempo-button", variant = "round", subLabel, tour } = props;
   const styles = useStyles();
   const [open, setOpen] = useState(false);
   const note = (
@@ -51,7 +54,7 @@ export function TempoButton(props: Props) {
   return (
     <>
       {variant === "bar" ? (
-        <Pressable testID={testID} onPress={() => setOpen(true)} style={({ pressed }) => [styles.barButton, pressed && styles.pressed]} accessibilityLabel={tr("Tempo")}>
+        <Pressable ref={tour ? tourRef("tempo") : undefined} testID={testID} onPress={() => setOpen(true)} style={({ pressed }) => [styles.barButton, pressed && styles.pressed]} accessibilityLabel={tr("Tempo")}>
           {count != null ? (
             <Text style={styles.countText} testID="tempo-count">{count}</Text>
           ) : (
@@ -69,7 +72,7 @@ export function TempoButton(props: Props) {
           )}
         </Pressable>
       ) : (
-        <Pressable testID={testID} onPress={() => setOpen(true)} style={({ pressed }) => [styles.button, pressed && styles.pressed]} accessibilityLabel={tr("Tempo")}>
+        <Pressable ref={tour ? tourRef("tempo") : undefined} testID={testID} onPress={() => setOpen(true)} style={({ pressed }) => [styles.button, pressed && styles.pressed]} accessibilityLabel={tr("Tempo")}>
           {count != null ? (
             <Text style={styles.countText} testID="tempo-count">{count}</Text>
           ) : (
@@ -103,7 +106,7 @@ function TempoSheet({ visible, onClose, bpm, min, max, half, defaultBpm, onBpm, 
         <Text style={styles.toggleTitle}>{title}</Text>
         <Text style={styles.toggleSub}>{sub}</Text>
       </View>
-      <Switch value={value} onValueChange={onChange} trackColor={{ false: colors.borderStrong, true: colors.brandPrimary }} thumbColor={colors.surfaceInverse} />
+      <Switch value={value} onValueChange={onChange} trackColor={{ false: colors.borderStrong, true: colors.brandPrimary }} thumbColor={colors.switchThumb} />
     </Pressable>
   );
   return (
@@ -203,7 +206,7 @@ const useStyles = makeStyles((c) => ({
   barTop: { flexDirection: "row", alignItems: "flex-end", gap: 4 },
   barValue: { fontFamily: fonts.display, fontSize: 17, fontWeight: "700", color: c.onSurface, lineHeight: 19 },
   barSub: { fontFamily: fonts.text, fontSize: 11, color: c.onSurfaceTertiary },
-  countText: { fontFamily: fonts.display, fontSize: 22, fontWeight: "700", color: c.brandPrimary },
+  countText: { fontFamily: fonts.display, fontSize: 22, fontWeight: "700", color: c.brandText },
   note: { width: 10, height: 11, marginTop: -2 },
   noteHead: { position: "absolute", left: 0, bottom: 0, width: 7, height: 5, borderRadius: 3, backgroundColor: c.brandPrimary, transform: [{ rotate: "-20deg" }] },
   noteHeadHalf: { backgroundColor: "transparent", borderWidth: 1.3, borderColor: c.brandPrimary },

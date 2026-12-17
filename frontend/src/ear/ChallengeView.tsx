@@ -112,7 +112,7 @@ export function ChallengeView(p: Props) {
       {q.focus && !showNeck ? (
         <View style={styles.focusRow}>
           <View style={[styles.focusTag, q.focus.weak && styles.focusTagWeak]} testID="weak-tag">
-            {q.focus.weak ? <Crosshair size={14} color={colors.brandPrimary} weight="bold" /> : null}
+            {q.focus.weak ? <Crosshair size={14} color={colors.brandText} weight="bold" /> : null}
             <Text style={[styles.focusText, q.focus.weak && styles.focusTextWeak]} numberOfLines={1}>
               {q.focus.weak ? `${tr("Point faible")} · ${q.focus.text}` : q.focus.text}
             </Text>
@@ -158,7 +158,7 @@ const useStyles = makeStyles((c) => ({
   wrap: { flex: 1, paddingHorizontal: spacing.lg },
   topRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, height: 48 },
   section: { flex: 1, fontFamily: fonts.display, fontSize: 15, color: c.onSurfaceTertiary },
-  chrono: { fontFamily: fonts.display, fontSize: 26, fontWeight: "700", color: c.brandPrimary, fontVariant: ["tabular-nums"] },
+  chrono: { fontFamily: fonts.display, fontSize: 26, fontWeight: "700", color: c.brandText, fontVariant: ["tabular-nums"] },
   stopBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center" },
   progressRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, height: 28 },
   dots: { flex: 1, flexDirection: "row", gap: 4 },
@@ -180,7 +180,7 @@ const useStyles = makeStyles((c) => ({
   bigLong: { fontSize: 30 },
   badge: { paddingHorizontal: spacing.md, height: 26, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   badgeText: { fontFamily: fonts.display, fontSize: 14, fontWeight: "700" },
-  sub: { fontFamily: fonts.display, fontSize: 15, color: c.brandPrimary, textAlign: "center" },
+  sub: { fontFamily: fonts.display, fontSize: 15, color: c.brandText, textAlign: "center" },
   detected: { fontFamily: fonts.text, fontSize: 12, color: c.muted, marginTop: 4 },
   focusRow: { alignItems: "center", marginBottom: spacing.xs },
   focusTag: { flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, maxWidth: "100%" },
