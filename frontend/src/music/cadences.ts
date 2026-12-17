@@ -15,8 +15,11 @@ export const QUALITIES: Record<string, number[]> = {
 const DEGREE_LABEL: Record<number, string> = { 0: "1", 3: "b3", 4: "3", 6: "b5", 7: "5", 10: "b7", 11: "7" };
 const DEGREE_NUM: Record<number, number> = { 0: 1, 3: 3, 4: 3, 6: 5, 7: 5, 10: 7, 11: 7 };
 
-/** One chord of a cadence: semitones above the MAJOR tonic, triad quality, 4-note quality, roman numeral. */
-type Step = [number, string, string, string];
+/**
+ * One chord of a cadence: semitones above the MAJOR tonic, triad quality, 4-note quality, roman numeral, and how long it
+ * lasts in bars of the grid (1 if absent; ½: two chords in a bar — the blues of Impro, FS-86).
+ */
+export type Step = [number, string, string, string] | [number, string, string, string, number];
 /**
  * A modal vamp (Impro): the mode to play and its pentatonic, per chord (`root`: semitones above the MAJOR tonic, as the
  * steps; `steps`: the scale's intervals). `tonic`, `name`: the mode of the whole vamp, for the key pill (« A éolien »);

@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.138.0 — Impro, blues (FS-86) : « Blues 12 mesures » devient une vraie grille, avec le quick change et le turnaround à la demi-mesure (I7 IV7 | I7 V7) ; nouvelle grille « Blues jazz » (Vm7 I7, VI7, II–V, I7 VI7 | IIm7 V7) ; la frise montre les mesures, un accord d’une demi-mesure en prend la moitié ; anticipation d’un accord de 2 temps : 1 temps avant ; Valse indisponible sur ces deux grilles (jouée en Jazz)
 // 1.137.0 — Défis : écran réorganisé en coulisses (règles des jeux au micro testées à part — note tenue, bonne octave, raté, record —, déroulement d’une partie à part) et vérifié par des tests d’écran ; rien ne change à l’usage
 // 1.136.0 — S’exercer : écran réorganisé en coulisses (calcul des notes de chaque exercice testé sur les 12 tonalités et toutes les positions, lecture à part, bibliothèque à part) et vérifié par des tests d’écran ; rien ne change à l’usage
 // 1.135.0 — Défis › Trouve sur le manche : écran réorganisé en coulisses (règles du défi testées à part, déroulement, affichage) et vérifié par des tests d’écran automatiques ; rien ne change à l’usage
@@ -323,4 +324,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.137.0";
+export const APP_VERSION = "1.138.0";

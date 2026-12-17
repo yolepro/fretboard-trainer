@@ -1,0 +1,83 @@
+// Impro : les progressions proposées, dont les deux grilles de blues qui changent d'accord à la demi-mesure (FS-86).
+import { guideProgression } from "@/src/music/guides";
+import { improChords } from "@/src/music/impro";
+import { IMPRO_GROUPS, barsOf, grooveForBars, groovesForBars, improProgById } from "@/src/music/improProgs";
+import { CADENCES } from "@/src/music/cadences";
+
+/** The grid of a progression, bar by bar, as a musician writes it: « I7 IV7 » for a bar split in two. */
+function grid(id: string): string[] {
+  const p = improProgById(id);
+  const lens = barsOf(p);
+  const bars: string[] = [];
+  let acc = 0;
+  let cur: string[] = [];
+  p.steps.forEach((s, i) => {
+    cur.push(s[3]);
+    acc += lens[i];
+    if (Math.abs(acc - Math.round(acc)) < 1e-9) {
+      bars.push(cur.join(" "));
+      cur = [];
+    }
+  });
+  return bars;
+}
+
+describe("Blues 12 mesures (FS-86) : la grille avec le quick change et le turnaround à la demi-mesure", () => {
+  test("12 mesures : I7 | IV7 | I7 | I7 | IV7 | IV7 | I7 | I7 | V7 | IV7 | I7 IV7 | I7 V7", () => {
+    expect(grid("blues")).toEqual(["I7", "IV7", "I7", "I7", "IV7", "IV7", "I7", "I7", "V7", "IV7", "I7 IV7", "I7 V7"]);
+  });
+
+  test("les accords des deux dernières mesures durent une demi-mesure, les autres une mesure", () => {
+    expect(barsOf(improProgById("blues"))).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.5, 0.5, 0.5, 0.5]);
+  });
+});
+
+describe("Blues jazz (FS-86) : les II–V du bebop à la demi-mesure", () => {
+  test("12 mesures : I7 | IV7 | I7 | Vm7 I7 | IV7 | IV7 | I7 | VI7 | IIm7 | V7 | I7 VI7 | IIm7 V7", () => {
+    expect(grid("bluesjazz")).toEqual(["I7", "IV7", "I7", "Vm7 I7", "IV7", "IV7", "I7", "VI7", "IIm7", "V7", "I7 VI7", "IIm7 V7"]);
+  });
+
+  test.each([...Array(12).keys()])("tonalité %s : les accords et leurs gammes (VI7 → IIm7 en mixolydien ♭9 ♭13, Vm7 en dorien, IIm7 en dorien)", (key) => {
+    const chords = improChords(improProgById("bluesjazz"), key);
+    const byRoman = (r: string) => chords[improProgById("bluesjazz").steps.findIndex((s) => s[3] === r)];
+    expect(byRoman("VI7").root).toBe((key + 9) % 12);
+    expect(byRoman("VI7").scale.name).toBe("Mixolydien ♭9 ♭13"); // il résout sur IIm7, une quarte plus haut
+    expect(byRoman("Vm7").quality).toBe("m7");
+    expect(byRoman("Vm7").scale.name).toBe("Dorien");
+    expect(byRoman("IIm7").scale.name).toBe("Dorien");
+    expect(chords.every((c) => c.scale.pcs.length === 7)).toBe(true);
+  });
+
+  test("la gamme parente reste la gamme blues", () => {
+    expect(improChords(improProgById("bluesjazz"), 0)[0].parent.name).toBe(improChords(improProgById("blues"), 0)[0].parent.name);
+  });
+});
+
+describe("Les autres progressions d'Impro ne changent pas", () => {
+  test("une mesure par accord, comme dans Notes guides", () => {
+    IMPRO_GROUPS.flatMap((g) => g.items)
+      .filter((p) => p.id !== "blues" && p.id !== "bluesjazz")
+      .forEach((p) => {
+        expect(p).toEqual(guideProgression(CADENCES.flatMap((g) => g.items).find((c) => c.id === p.id)!));
+        expect(barsOf(p).every((l) => l === 1)).toBe(true);
+      });
+  });
+
+  test("le groupe Blues propose les deux grilles", () => {
+    expect(IMPRO_GROUPS.find((g) => g.id === "blues")!.items.map((p) => p.id)).toEqual(["blues", "bluesjazz"]);
+  });
+});
+
+describe("Rythmiques avec des accords d'une demi-mesure", () => {
+  test("la Valse n'est pas proposée (le partage d'une mesure de 3 temps n'est pas décidé)", () => {
+    expect(groovesForBars(barsOf(improProgById("blues")))).not.toContain("valse");
+    expect(groovesForBars(barsOf(improProgById("blues")))).toContain("jazz");
+    expect(groovesForBars(barsOf(improProgById("251")))).toBeUndefined(); // toutes
+  });
+
+  test("une Valse choisie ailleurs se joue en Jazz sur ces grilles, et reste une Valse sur les autres", () => {
+    expect(grooveForBars("valse", barsOf(improProgById("bluesjazz")))).toBe("jazz");
+    expect(grooveForBars("bossa", barsOf(improProgById("bluesjazz")))).toBe("bossa");
+    expect(grooveForBars("valse", barsOf(improProgById("251")))).toBe("valse");
+  });
+});

@@ -1,5 +1,5 @@
 // Impro : le temps dans un accord — temps restants, anticipation de l'accord suivant, barre de progression.
-import { anticipating, beatsLeftFromGroove, beatsLeftFromPad, chordTiming, grooveSteps, progressWidth } from "@/src/music/improTiming";
+import { anticFor, anticipating, beatsLeftFromGroove, beatsLeftFromPad, beatsLeftFromPadBeats, chordBeats, chordTiming, grooveSteps, progressWidth } from "@/src/music/improTiming";
 
 describe("Combien de temps dure un accord", () => {
   test("en 4/4 : 4 temps par mesure ; « 1 mesure » d'anticipation = 4 temps", () => {
@@ -97,5 +97,52 @@ describe("Barre de progression de l'accord", () => {
   test("valse : 6 temps, la barre est pleine au 6e", () => {
     expect(progressWidth(0, 0, true, 1, 6)).toBe("100%");
     expect(progressWidth(0, 0, true, 6, 6)).toBe(`${(1 / 6) * 100}%`);
+  });
+});
+
+describe("Accords d'une demi-mesure (FS-86, blues)", () => {
+  test("durée entendue de chaque accord : sa part de mesure × la durée choisie × les temps d'une mesure", () => {
+    expect(chordBeats([1, 0.5, 0.5], 1, 4)).toEqual([4, 2, 2]);
+    expect(chordBeats([1, 0.5, 0.5], 2, 4)).toEqual([8, 4, 4]);
+  });
+
+  test("le blues jazz (15 accords sur 12 mesures) n'est pas complété : le nombre de mesures est déjà pair", () => {
+    const lens = [1, 1, 1, 0.5, 0.5, 1, 1, 1, 1, 1, 1, 0.5, 0.5, 0.5, 0.5];
+    expect(grooveSteps(15, lens)).toEqual([...Array(15).keys()]);
+    expect(grooveSteps(3, [1, 1, 1])).toEqual([0, 1, 2, 2]); // 3 mesures : comme avant
+  });
+
+  test("avec une rythmique : un accord de 2 temps a 2 temps restants au 1er temps, 1 au 2e", () => {
+    const heard = chordBeats([1, 0.5, 0.5], 1, 4);
+    const steps = grooveSteps(3, [1, 0.5, 0.5]);
+    expect(beatsLeftFromGroove(1, 0, steps, 3, heard)).toBe(2);
+    expect(beatsLeftFromGroove(1, 1, steps, 3, heard)).toBe(1);
+    expect(beatsLeftFromGroove(0, 0, steps, 3, heard)).toBe(4);
+  });
+
+  test("sans rythmique (nappe) : I7 (4 temps) puis I7 et V7 (2 temps chacun)", () => {
+    const beatMs = 500;
+    expect(beatsLeftFromPadBeats(0, beatMs, [4, 2, 2])).toEqual({ i: 0, left: 4 });
+    expect(beatsLeftFromPadBeats(2100, beatMs, [4, 2, 2])).toEqual({ i: 1, left: 2 });
+    expect(beatsLeftFromPadBeats(2600, beatMs, [4, 2, 2])).toEqual({ i: 1, left: 1 });
+    expect(beatsLeftFromPadBeats(3100, beatMs, [4, 2, 2])).toEqual({ i: 2, left: 2 });
+    expect(beatsLeftFromPadBeats(99999, beatMs, [4, 2, 2]).i).toBe(2);
+  });
+
+  test("anticipation « 1 mesure » sur un accord de 2 temps : annoncé 1 temps avant (pas pendant tout l'accord)", () => {
+    expect(anticFor(4, 2, 0.5)).toBe(1);
+    expect(anticFor(2, 2, 0.5)).toBe(1);
+    expect(anticFor(1, 2, 0.5)).toBe(1);
+    expect(anticFor(4, 4, 0.5)).toBe(3); // « 2 mesures » par accord : la demi-mesure dure 4 temps
+  });
+
+  test("un accord d'une mesure garde l'anticipation choisie", () => {
+    expect(anticFor(4, 4, 1)).toBe(4);
+    expect(anticFor(2, 8, 1)).toBe(2);
+  });
+
+  test("barre de progression d'un accord de 2 temps : à moitié au 1er temps, pleine au 2e", () => {
+    expect(progressWidth(1, 1, true, 2, 2)).toBe("50%");
+    expect(progressWidth(1, 1, true, 1, 2)).toBe("100%");
   });
 });
