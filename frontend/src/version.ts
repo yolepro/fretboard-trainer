@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.139.4 — Modes, Notes guides et Shell voicings : les réglages de l’exercice s’ouvrent par le bouton rond à curseurs des gammes, sans libellé, et leur panneau s’appelle « Réglages » (comme Improviser).
 // 1.139.3 — Gammes brisées (FS-90) : le titre ouvre la Théorie comme dans les autres exercices ; la forme et le motif perso se choisissent dans le bouton Réglages (ex-« Affichage », renommé pour tous les exercices de S’exercer).
 // 1.139.2 — Improviser : les réglages de l’exercice s’ouvrent par le bouton rond à curseurs des gammes, sans libellé ; les pastilles tiennent sur la ligne sans défiler.
 // 1.139.1 — Accueil en paysage : la roue dentée de Réglages passe à gauche du menu (le hamburger la recouvrait). Improviser : le bouton des réglages de l’exercice s’appelle « Réglages », avec l’icône des curseurs comme dans les autres exercices.
@@ -329,4 +330,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.139.3";
+export const APP_VERSION = "1.139.4";

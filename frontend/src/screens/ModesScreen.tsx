@@ -12,7 +12,7 @@ import { KeyWheel } from "@/src/components/KeyWheel";
 import { NeckArrows } from "@/src/components/NeckArrows";
 import { Pill } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
-import { ExerciseFrame, InfoNote, useInfoShown } from "@/src/components/ExerciseFrame";
+import { ExerciseFrame, SheetButton, InfoNote, useInfoShown } from "@/src/components/ExerciseFrame";
 import { playChordNotes, playNote, stopChordNotes, type ChordNote } from "@/src/audio/sampler";
 import { mixNoteInto, pcmRate } from "@/src/audio/render";
 import { positionLadder } from "@/src/music/exercises";
@@ -359,7 +359,6 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
 
   // ---------- pieces ----------
   const orderMeta = ORDERS.find((o) => o.id === order)!;
-  const settingsLabel = `${order === "bright" ? tr("Clair → sombre") : tr(orderMeta.name)} · ${tr("{n} mes.", { n: bars })}`;
   const keyPill = <Pill testID="pill-key" label={relative ? tr("Gamme de {k}", { k: nameOf(rootPc) }) : nameOf(rootPc)} accent onPress={() => setKeyOpen(true)} />;
   const orderHint = relative
     ? order === "scale"
@@ -368,7 +367,8 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
         ? tr("Du plus clair au plus sombre : IV (Lydien), I, V, II, VI, III, VII (Locrien).")
         : tr("Un degré tiré au sort à chaque accord : pour reconnaître la couleur sans s’y attendre.")
     : tr(orderMeta.hint);
-  const settingsPill = <Pill testID="pill-modes-settings" label={settingsLabel} onPress={() => setSheetOpen(true)} />;
+  // Its settings: the round sliders button of the scale exercises, no label (as in Improviser).
+  const settingsPill = <SheetButton onPress={() => setSheetOpen(true)} testID="pill-modes-settings" />;
 
   const current = (
     <View style={styles.curRow}>
@@ -464,7 +464,7 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     </View>
   );
   const sheet = (
-    <Sheet visible={sheetOpen} onClose={() => setSheetOpen(false)} title={tr("Réglages de l’exercice")} testID="modes-settings">
+    <Sheet visible={sheetOpen} onClose={() => setSheetOpen(false)} title={tr("Réglages")} testID="modes-settings">
       <SectionLabel>{tr("Tonique")}</SectionLabel>
       <ChipRow testID="modes-tonic">
         {TONICS.map((t) => (

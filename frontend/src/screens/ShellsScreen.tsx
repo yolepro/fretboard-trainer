@@ -11,7 +11,7 @@ import { Fretboard, fitScale, type ChordMark } from "@/src/components/Fretboard"
 import { KeyWheel } from "@/src/components/KeyWheel";
 import { Pill } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
-import { ExerciseFrame } from "@/src/components/ExerciseFrame";
+import { ExerciseFrame, SheetButton } from "@/src/components/ExerciseFrame";
 import { initAudio, playChordNotes, playClick, playNote, preloadClicks, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
 import { resumeWebAudio, webAudioScheduling } from "@/src/audio/webAudio";
 import { startCountIn } from "@/src/audio/countIn";
@@ -309,7 +309,8 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
     <Pill testID="pill-key" label={keyLabel} accent onPress={() => setKeyOpen(true)} />
   );
   const progPill = <Pill testID="pill-shells-prog" label={twelve ? tr(TWELVE_NAME) : tr(prog.name)} onPress={() => setSheet("prog")} />;
-  const settingsPill = <Pill testID="pill-shells-settings" label={doubled ? tr(rhythmMeta.name) : `${tr(rhythmMeta.name)} · ${tr("{n} mes.", { n: bars })}`} onPress={() => setSheet("settings")} />;
+  // Its settings: the round sliders button of the scale exercises, no label (as in Improviser).
+  const settingsPill = <SheetButton onPress={() => setSheet("settings")} testID="pill-shells-settings" />;
   const current = (
     <View style={styles.curRow}>
       <Text style={styles.curChord} numberOfLines={1}>
@@ -379,7 +380,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
             : chords.map(nameOfChord).join(" – ")}
         </Text>
       </Sheet>
-      <Sheet visible={sheet === "settings"} onClose={() => setSheet(null)} title={tr("Réglages de l’exercice")} testID="shells-settings">
+      <Sheet visible={sheet === "settings"} onClose={() => setSheet(null)} title={tr("Réglages")} testID="shells-settings">
         <SectionLabel>{tr("Rythme")}</SectionLabel>
         <ChipRow testID="shells-rhythm">
           {RHYTHMS.filter((r) => r.id !== "doubled" || doubledOk).map((r) => (

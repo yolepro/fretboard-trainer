@@ -98,4 +98,14 @@ test.describe("S'exercer", () => {
     await page.getByTestId("broken-p3d").first().click();
     await expect(page.getByTestId("fingering-title").first()).toContainText("321");
   });
+  for (const [card, ex] of [["modes", "modes"], ["guides", "guides"], ["shells", "shells"]] as const) {
+    test(`${card} : les réglages s’ouvrent par le bouton rond à curseurs, sans libellé, comme dans les gammes`, async ({ page }) => {
+      await page.getByTestId(`library-card-${card}`).click();
+      await skipTour(page);
+      const btn = page.getByTestId(`pill-${ex}-settings`).first();
+      await expect(btn).toHaveText("");
+      await btn.click();
+      await expect(page.getByTestId(`${ex}-settings`).getByText("Réglages", { exact: true }).first()).toBeVisible();
+    });
+  }
 });
