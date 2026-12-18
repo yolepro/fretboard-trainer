@@ -330,8 +330,8 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   const keyPill = <Pill testID="pill-key" label={keyLabel} accent onPress={() => setKeyOpen(true)} />;
   const progPill = <Pill testID="pill-impro-prog" label={tr(prog.name)} onPress={() => setSheet("prog")} />;
   const modeLabel = (m: ImproScaleMode) => (m === "penta" ? tr("Penta") : m === "parent" ? tr("Gamme parente") : prog.modal ? tr(prog.modal.name) : tr("Par accord"));
-  const settingsLabel = [targets === "arp" ? tr("Arpège") : tr("Notes guides"), tr("{n} mes.", { n: bars })].join(" · ");
-  const settingsPill = <Pill testID="pill-impro-settings" label={settingsLabel} onPress={() => setSheet("settings")} />;
+  // Its settings (targets, bars…): « Réglages » with the exercises' sliders icon, like their Affichage (FS-87).
+  const settingsPill = <Pill testID="pill-impro-settings" label={tr("Réglages")} icon="sliders" onPress={() => setSheet("settings")} />;
   const targetText = (c: ImproChord) => {
     const t = targetsIn(c, targets, mode);
     if (!t.size) return <Text style={styles.small}>{tr("aucune dans la penta")}</Text>;
@@ -514,7 +514,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
         ))}
         <Text style={styles.hint}>{chords.map(chordName).join(" – ")}</Text>
       </Sheet>
-      <Sheet visible={sheet === "settings"} onClose={() => setSheet(null)} title={tr("Réglages de l’exercice")} testID="impro-settings">
+      <Sheet visible={sheet === "settings"} onClose={() => setSheet(null)} title={tr("Réglages")} testID="impro-settings">
         <SectionLabel>{tr("Notes cibles")}</SectionLabel>
         <ChipRow testID="impro-targets">
           <Chip testID="impro-targets-arp" label={tr("Arpège 1 – 3 – 5 – 7")} selected={targets === "arp"} onPress={() => setTargets("arp")} />

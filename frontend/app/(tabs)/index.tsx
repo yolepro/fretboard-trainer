@@ -5,6 +5,7 @@ import { CaretRight, GearSix, Play } from "phosphor-react-native";
 import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { Glass } from "@/src/components/Glass";
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { usesNativeTabs } from "@/src/navigation";
@@ -63,6 +64,7 @@ export default function HomeScreen() {
   };
   const { width, height } = useWindowDimensions();
   const logoSize = Math.min(width, height) * 0.5;
+  const landscape = !usesNativeTabs && width > height; // the tab bar is then a menu at the top right (AppTabBar)
 
   return (
     <View
@@ -74,7 +76,14 @@ export default function HomeScreen() {
       <Pressable
         testID="home-settings"
         onPress={() => router.push("/settings" as never)}
-        style={({ pressed }) => [styles.gear, { top: insets.top + spacing.sm, right: insets.right + spacing.md }, pressed && styles.pressed]}
+        style={({ pressed }) => [
+          styles.gear,
+          // Landscape: the tab menu (hamburger) sits at the top right — the gear goes on its left.
+          landscape
+            ? { top: insets.top + spacing.xs, right: Math.max(insets.right, spacing.lg) + LANDSCAPE_NAV_W + spacing.sm }
+            : { top: insets.top + spacing.sm, right: insets.right + spacing.md },
+          pressed && styles.pressed,
+        ]}
         accessibilityRole="button"
         accessibilityLabel={tr("Réglages")}
         hitSlop={8}

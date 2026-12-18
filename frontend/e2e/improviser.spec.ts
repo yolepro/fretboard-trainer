@@ -22,6 +22,7 @@ test.describe("Improviser", () => {
     await page.getByTestId("impro-prog-perfect").click();
     await expect(page.getByTestId("impro-step-1")).toBeVisible(); // V7 – I : deux accords
     await expect(page.getByTestId("impro-step-2")).toHaveCount(0);
+    await expect(page.getByTestId("pill-impro-settings").first()).toHaveText("Réglages"); // comme l’Affichage des exercices
   });
 
   test("S’exercer n’a plus la carte Impro", async ({ page }) => {
@@ -38,5 +39,17 @@ test.describe("Improviser", () => {
     await expect(page.getByTestId("settings-screen")).toBeVisible();
     await page.getByTestId("settings-back").click();
     await expect(page.getByTestId("home-screen")).toBeVisible();
+  });
+
+  test("en paysage, la roue dentée reste à gauche du menu hamburger, sans le chevaucher", async ({ page }) => {
+    await page.getByTestId("tab-home").click(); // le tour passé laisse l'appli sur S'exercer
+    await expect(page.getByTestId("home-screen")).toBeVisible();
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(page.getByTestId("tab-menu")).toBeVisible();
+    const gear = (await page.getByTestId("home-settings").boundingBox())!;
+    const menu = (await page.getByTestId("tab-bar-landscape").boundingBox())!;
+    expect(gear.x + gear.width).toBeLessThanOrEqual(menu.x);
+    await page.getByTestId("home-settings").click();
+    await expect(page.getByTestId("settings-screen")).toBeVisible();
   });
 });
