@@ -64,7 +64,7 @@ export function parentScale(prog: Cadence, keyPc: number): ImproScale {
     const m = prog.modal.scales[0];
     return { name: m.name, root: pcOf(keyPc + m.root), pcs: m.steps.map((s) => pcOf(keyPc + m.root + s)) };
   }
-  if (prog.id === "blues") return { name: "Blues", root: keyPc, pcs: BLUES.map((s) => pcOf(keyPc + s)) };
+  if (prog.id === "blues" || prog.id === "bluesjazz") return { name: "Blues", root: keyPc, pcs: BLUES.map((s) => pcOf(keyPc + s)) };
   const major = MAJOR_STEPS.map((s) => pcOf(keyPc + s));
   if (!prog.minor) return { name: "Majeure", root: keyPc, pcs: major };
   const tonic = pcOf(keyPc + 9);

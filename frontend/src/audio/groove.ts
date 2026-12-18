@@ -11,6 +11,7 @@ import { PATTERNS, guitarHits, swingHits, type GrooveId, type GuitarHit } from "
 import { playPads, type PadPlayback } from "@/src/audio/pad";
 import { playChordNotes, stopChordNotes } from "@/src/audio/sampler";
 import { resumeWebAudio } from "@/src/audio/webAudio";
+import { chordAt } from "@/src/music/improTiming";
 
 export type GrooveStyle = GrooveId;
 /** none: the screen's own playback (each chord once, or its pad). */
@@ -52,7 +53,16 @@ export type GrooveChord = {
   comp: number[]; // the guitar chord (midis)
   hits?: GuitarHit[]; // the screen's own attacks (else the groove's; Bossa and Funk always play their own)
 };
-export type GrooveOptions = { style: GrooveStyle; guitar: boolean; tempo: number; loop: boolean; volume: number; metronome?: boolean; countIn?: number };
+export type GrooveOptions = {
+  style: GrooveStyle;
+  guitar: boolean;
+  tempo: number;
+  loop: boolean;
+  volume: number;
+  metronome?: boolean;
+  countIn?: number;
+  leadMs?: number; // onIndex this much ahead of the sound (Impro: the next scale shown just before the change)
+};
 
 /**
  * Plays a progression with a groove. start(chords, from, options, onIndex) — onIndex(i) when chord i is heard; stop().
@@ -172,9 +182,9 @@ export function useGroove() {
       }
       if (pre) onCount?.(null);
       const b = (nativeLoop && !pre ? pos % durationMs : pos - pre) / beat; // after an intro, positionMs counts it once
-      let k = 0;
-      while (k + 1 < starts.length && starts[k + 1] <= b) k++;
-      onIndex(from + k, Math.floor(b - starts[k]));
+      // The chord heard — or, with leadMs, the one about to be heard (Impro shows the next scale just before the change).
+      const { i, beat: into } = chordAt(b, scaled.map((c) => c.beats), from, (o.leadMs ?? 0) / beat, !!o.loop);
+      onIndex(i, into);
     }, 100);
   };
 

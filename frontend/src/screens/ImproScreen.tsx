@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { anticipating as isAnticipating, beatsLeftFromGroove, beatsLeftFromPad, chordTiming, grooveSteps, progressWidth } from "@/src/music/improTiming";
+import { SCALE_LEAD_MS, anticFor, anticipating as isAnticipating, beatsLeftFromGroove, chordAt, chordBeats, chordTiming, grooveSteps, progressWidth } from "@/src/music/improTiming";
+import { IMPRO_GROUPS, barsOf, grooveForBars, groovesForBars, improProgById } from "@/src/music/improProgs";
 import { usePause } from "@/src/components/usePause";
 import { TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
 import { clampTempo, useSharedGroove, useSharedLoop, useSharedMetronome, useSharedTempo } from "@/src/playPrefs";
@@ -20,8 +21,7 @@ import { useGroove } from "@/src/audio/groove";
 import { addMetronome, withCountIn } from "@/src/audio/backing";
 import { grooveLabel } from "@/src/components/GroovePicker";
 import { resumeWebAudio } from "@/src/audio/webAudio";
-import { CADENCES } from "@/src/music/cadences";
-import { guideChords, guideProgById, twoStringVoicings } from "@/src/music/guides";
+import { guideChords, twoStringVoicings } from "@/src/music/guides";
 import {
   ANTICIPATIONS,
   IMPRO_BARS,
@@ -81,16 +81,23 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   const [passage, setPassage] = useState(true); // paused: the next chord shown with this one (the way across)
   useKeepAwakeWhile(playing);
   const [loop, setLoop] = useSharedLoop(); // 1.121: shared
-  const [groove, setGroove] = useSharedGroove();
+  const [sharedGroove, setGroove] = useSharedGroove();
   const [tempoPref, setTempo] = useSharedTempo(); // 1.121: shared
   const tempo = clampTempo(tempoPref, TEMPO_MIN, TEMPO_MAX);
   const [metronome, setMetronome] = useSharedMetronome();
   const [count, setCount] = useState<number | null>(null);
   const [posStep, setPosStep] = useState<number | null>(null);
 
-  const prog = guideProgById(progId);
+  const prog = improProgById(progId);
   const chords = useMemo(() => improChords(prog, keyPc), [prog, keyPc]);
   const n = chords.length;
+  // Each chord's length in bars of the grid: 1, or ½ in the blues (FS-86). There, no Waltz (a Waltz chosen elsewhere: Jazz).
+  const lens = useMemo(() => barsOf(prog), [prog]);
+  const grooveOnly = useMemo(() => groovesForBars(lens), [lens]);
+  const groove = useMemo(() => {
+    const style = grooveForBars(sharedGroove.style, lens);
+    return style === sharedGroove.style ? sharedGroove : { ...sharedGroove, style };
+  }, [sharedGroove, lens]);
   // The scale choice this progression offers (a modal one: its mode or the pentatonics; the others: by chord or parent).
   const modes = modesFor(prog);
   const mode: ImproScaleMode = modes.includes(modePref) ? modePref : "chord";
@@ -143,7 +150,10 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   // The anticipation: the last `antic` beats of the chord, while it plays (not at the very end without loop).
   const beatsPer = bars * 4;
   // The beats of a chord as heard (a waltz: bars of 3) and the anticipation: improTiming.ts (tested).
-  const { heard: heardPer, anticBeats } = chordTiming(bars, groove.style, antic);
+  const { barBeats, anticBeats: anticChoice } = chordTiming(bars, groove.style, antic);
+  const heards = useMemo(() => chordBeats(lens, bars, barBeats), [lens, bars, barBeats]); // each chord's beats as heard
+  const curI = Math.min(at, n - 1);
+  const anticBeats = anticFor(anticChoice, heards[curI], lens[curI]); // a half-bar chord: announced 1 beat before
   // Paused, the screen stays as it was (the anticipation included); « Passage » shows the next chord with this one.
   const anticipating = isAnticipating({ playing, paused, counting: count !== null, anticBeats, left, loop, at, n });
   const passageOn = paused && passage && n > 1;
@@ -213,15 +223,15 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   const startPad = async (from: number, first = true, noCount = false) => {
     const my = ++token.current;
     const beatMs = 60000 / tempo;
-    const seg = beatsPer * beatMs;
+    const padBeats = lens.slice(from).map((l) => l * beatsPer); // the pad is in 4/4
     const part = guide.slice(from);
     const voices = comps.slice(from);
-    const durationMs = part.length * seg;
+    const durationMs = padBeats.reduce((t, b) => t + b, 0) * beatMs;
     setPreparing(true);
     await new Promise((r) => setTimeout(r, 30));
     if (my !== token.current) return;
     const pads = synthPads(
-      part.map((ch, i) => ({ bass: 36 + ch.root, notes: voices[i].map((x) => x.midi), ms: seg })),
+      part.map((ch, i) => ({ bass: 36 + ch.root, notes: voices[i].map((x) => x.midi), ms: padBeats[i] * beatMs })),
       settings.volume * 1.3,
     );
     if (metronome) addMetronome(pads, PAD_RATE, beatMs, settings.volume);
@@ -255,9 +265,11 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
         return;
       }
       if (preMs) setCount(null);
-      const { i, left: l } = beatsLeftFromPad(raw - preMs, seg, beatMs, beatsPer, part.length);
-      setAt(from + i);
-      setLeft(l);
+      // The chord about to be heard: its scale is shown just before the change (SCALE_LEAD_MS).
+      const all = lens.map((l) => l * beatsPer);
+      const { i, beat: into } = chordAt((raw - preMs) / beatMs, all, from, SCALE_LEAD_MS / beatMs, loop);
+      setAt(i);
+      setLeft(all[i] - into);
     }, 100);
   };
   const play = () => {
@@ -271,18 +283,18 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
     resumeWebAudio();
     setPlaying(true);
     if (groove.style !== "none") {
-      const steps = grooveSteps(n); // an even number of chords for the groove's phrases
+      const steps = grooveSteps(n, lens); // an even number of bars for the groove's phrases
       const from = Math.min(at, n - 1);
       g.start(
         steps.map((i) => {
           const c = guide[i];
-          return { root: c.root, tones: [pcOf(c.third - c.root), c.quality === "ø" ? 6 : 7, pcOf(c.seventh - c.root)], beats: beatsPer, comp: comps[i].map((x) => x.midi) };
+          return { root: c.root, tones: [pcOf(c.third - c.root), c.quality === "ø" ? 6 : 7, pcOf(c.seventh - c.root)], beats: lens[i] * beatsPer, comp: comps[i].map((x) => x.midi) };
         }),
         from,
-        { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume, metronome, countIn: resume ? 0 : settings.countIn },
+        { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume, metronome, countIn: resume ? 0 : settings.countIn, leadMs: SCALE_LEAD_MS },
         (k, b) => {
           setAt(steps[k]);
-          setLeft(beatsLeftFromGroove(k, b, steps, n, heardPer));
+          setLeft(beatsLeftFromGroove(k, b, steps, n, heards));
         },
         () => setPlaying(false),
         setCount,
@@ -455,13 +467,20 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
         </Text>
         {compact ? null : (
           <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: progressWidth(i, at, on, left, heardPer) as `${number}%` }]} />
+            <View style={[styles.progressFill, { width: progressWidth(i, at, on, left, heards[i]) as `${number}%` }]} />
           </View>
         )}
       </Pressable>
     );
   };
   const timeline = (avail: number, column: boolean) => {
+    if (grooveOnly) {
+      // A grid whose chords change mid-bar (the blues, FS-86): bars of the same width, 4 a line (2 in the side column);
+      // a half-bar chord takes half a bar.
+      const per = column ? 2 : 4;
+      const w = Math.floor((avail - (per - 1) * 4) / per);
+      return <View style={styles.timeline}>{chords.map((c, i) => chip(c, i, Math.floor(lens[i] * (w + 4) - 4), column))}</View>;
+    }
     const per = column ? (n > 6 ? 3 : 1) : Math.min(n, 6);
     const w = Math.floor((avail - (per - 1) * 4) / per);
     return <View style={styles.timeline}>{chords.map((c, i) => chip(c, i, n > 6 || column ? w : undefined, column))}</View>;
@@ -470,7 +489,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
     <>
       <KeyWheel visible={keyOpen} rootPc={keyPc} nameOf={nameOf} onClose={() => setKeyOpen(false)} onChange={setKeyPc} />
       <Sheet visible={sheet === "prog"} onClose={() => setSheet(null)} title={tr("Progression d’accords")} testID="impro-prog-sheet">
-        {CADENCES.map((grp) => (
+        {IMPRO_GROUPS.map((grp) => (
           <View key={grp.id}>
             <SectionLabel>{tr(grp.name)}</SectionLabel>
             <ChipRow>
@@ -532,6 +551,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
         sub: preparing || g.preparing ? tr("Préparation…") : groove.style !== "none" ? grooveLabel(groove) : tr("Basse + 3ce et 7e"),
         groove,
         onGroove: setGroove,
+        grooveOnly,
         noneName: "Nappe",
         playing,
         onPlay: play,
