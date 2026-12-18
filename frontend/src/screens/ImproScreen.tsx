@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { SCALE_LEAD_MS, anticFor, anticipating as isAnticipating, beatsLeftFromGroove, chordAt, chordBeats, chordTiming, grooveSteps, progressWidth } from "@/src/music/improTiming";
-import { IMPRO_GROUPS, barsOf, grooveForBars, groovesForBars, improProgById } from "@/src/music/improProgs";
+import { barsOf, grooveForBars, groovesForBars, improFamilyGroups, improProgIn, improProgKey } from "@/src/music/improProgs";
+import { FAMILIES, type Family } from "@/src/music/progressions";
 import { usePause } from "@/src/components/usePause";
 import { TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
 import { clampTempo, useSharedGroove, useSharedLoop, useSharedMetronome, useSharedTempo } from "@/src/playPrefs";
@@ -50,11 +51,12 @@ const NO_LAYERS = new Set<DegreeKey>();
 const ROLE_COLOR: Record<string, "degreeRoot" | "degree3rd" | "degree5th" | "degree7th"> = { root: "degreeRoot", third: "degree3rd", fifth: "degree5th", seventh: "degree7th" };
 
 /**
- * S’exercer › Harmonie jazz › Impro sur une cadence (FS-43): the chords of a progression in a loop (groove or pad), the
+ * Improviser › a family › its progression (FS-43, FS-87): the chords of a progression in a loop (groove or pad), the
  * scale in one position on the neck, the targets of the chord heard in colour; a few beats before the change, the next
  * chord's targets ringed in amber, the notes that come in (dashed) and the ones that go (faded).
  */
-export function ImproScreen({ onBack }: { onBack: () => void }) {
+/** `family` (FS-87): the Improviser family it was opened from — its progressions only, its own choice kept. */
+export function ImproScreen({ family, onBack }: { family: Family; onBack: () => void }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const { settings } = useSettings();
@@ -63,7 +65,9 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   const [keyPc, setKeyPc] = usePref<number>(SHARED, "key", 0, okPc);
   const nameOf = useKeyNames(keyPc);
   const [keyOpen, setKeyOpen] = useState(false);
-  const [progId, setProgId] = usePref("impro", "prog", "251");
+  const [legacyProg] = usePref("impro", "prog", "251"); // before FS-87: one choice for all
+  const [progId, setProgId] = usePref("impro", improProgKey(family), legacyProg);
+  const famName = FAMILIES.find((f) => f.id === family)!.name;
   const win = useWindowDimensions();
   const landscapeNow = win.width > win.height;
   const [modePref, setMode] = usePref<ImproScaleMode>("impro", "scale", "chord", oneOf<ImproScaleMode>(["chord", "parent", "penta"]));
@@ -88,7 +92,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   const [count, setCount] = useState<number | null>(null);
   const [posStep, setPosStep] = useState<number | null>(null);
 
-  const prog = improProgById(progId);
+  const prog = improProgIn(family, progId);
   const chords = useMemo(() => improChords(prog, keyPc), [prog, keyPc]);
   const n = chords.length;
   // Each chord's length in bars of the grid: 1, or ½ in the blues (FS-86). There, no Waltz (a Waltz chosen elsewhere: Jazz).
@@ -132,7 +136,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
     });
     return best;
   }, [posSteps, chords]);
-  useEffect(() => setPosStep(null), [keyPc, progId]);
+  useEffect(() => setPosStep(null), [keyPc, prog.id]);
   const pIdx = Math.max(0, Math.min(posStep ?? lowEIdx, posSteps.length - 1));
   const step = posSteps[pIdx];
   // Landscape: « Tout le manche » shows the scale and the targets over the whole neck (as in Les gammes).
@@ -217,8 +221,8 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   useEffect(() => {
     stop();
     pz.clear();
-  }, [keyPc, progId, bars, tempo, groove, metronome]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => setAt(0), [progId]);
+  }, [keyPc, prog.id, bars, tempo, groove, metronome]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => setAt(0), [prog.id]);
 
   const startPad = async (from: number, first = true, noCount = false) => {
     const my = ++token.current;
@@ -488,8 +492,8 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   const sheets = (
     <>
       <KeyWheel visible={keyOpen} rootPc={keyPc} nameOf={nameOf} onClose={() => setKeyOpen(false)} onChange={setKeyPc} />
-      <Sheet visible={sheet === "prog"} onClose={() => setSheet(null)} title={tr("Progression d’accords")} testID="impro-prog-sheet">
-        {IMPRO_GROUPS.map((grp) => (
+      <Sheet visible={sheet === "prog"} onClose={() => setSheet(null)} title={tr(famName)} testID="impro-prog-sheet">
+        {improFamilyGroups(family).map((grp) => (
           <View key={grp.id}>
             <SectionLabel>{tr(grp.name)}</SectionLabel>
             <ChipRow>
@@ -498,7 +502,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
                   key={c.id}
                   testID={`impro-prog-${c.id}`}
                   label={tr(c.name)}
-                  selected={progId === c.id}
+                  selected={prog.id === c.id}
                   onPress={() => {
                     setProgId(c.id);
                     setSheet(null);
@@ -535,10 +539,10 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
     <ExerciseFrame
       testID="impro"
       theoryId="impro"
-      title={tr("Impro sur une cadence")}
-      landTitle={tr("Impro")}
+      title={tr(famName)}
+      landTitle={tr("Improviser")}
       onBack={onBack}
-      backLabel={tr("S’exercer")}
+      backLabel={tr("Improviser")}
       transport={{
         tempo,
         onTempo: setTempo,

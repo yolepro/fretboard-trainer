@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
-import { CaretRight, Play } from "phosphor-react-native";
+import { CaretRight, GearSix, Play } from "phosphor-react-native";
 import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -11,6 +11,7 @@ import { usesNativeTabs } from "@/src/navigation";
 import { useKeyName, useSettings } from "@/src/settings";
 import { SHARED, okPc, usePref } from "@/src/prefs";
 import { okRecent, requestOpen, type Recent } from "@/src/resume";
+import { liveRecent, tabLabel } from "@/src/recent";
 import { APP_VERSION } from "@/src/version";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
@@ -29,11 +30,15 @@ const FEATURES = [
     text: "Gammes par tierces, triades ou arpèges, sur une position ou le long du manche, arpèges à 4 sons, paires de triades, avec partition, tempo, métronome et boucle.",
   },
   {
+    title: "Improviser",
+    text: "Sur une cadence (parfaite, plagale, rompue, II–V–I…), une progression tonale ou modale, une grille de blues : les accords en boucle avec la rythmique, la gamme de chaque accord et ses notes cibles.",
+  },
+  {
     title: "Défis",
     text: "Mesure-toi au chrono. Connaître le manche : trouve la note, le degré, la gamme, le degré de l’accord. Entraîner l’oreille : rejoue la note, reconnais l’intervalle ou l’accord. Records, résultats et points faibles.",
   },
   {
-    title: "Réglages",
+    title: "Réglages (la roue dentée, en haut)",
     text: "Langue (français / anglais), notation (Do Ré Mi / C D E), dièses ou bémols, 5 styles de manche, nombre de cases (20 à 24), étiquettes, volume, diapason, test du micro, tes résultats.",
   },
 ];
@@ -46,7 +51,8 @@ export default function HomeScreen() {
   const router = useRouter();
   const keyName = useKeyName();
   // E10: the exercises opened last, with the working key — one touch opens them again, as they were left.
-  const [recent] = usePref<Recent[]>(SHARED, "recent", [], okRecent);
+  const [stored] = usePref<Recent[]>(SHARED, "recent", [], okRecent);
+  const recent = liveRecent(stored); // the old S’exercer « Impro sur une cadence »: Improviser now (FS-87)
   const [workKey] = usePref<number>(SHARED, "key", 0, okPc);
   // M5: the best tempo held in S’exercer, in the working key (normal pace, else slow).
   const [records] = usePref<Record<string, number>>(SHARED, "records", {}, (r) => typeof r === "object" && !Array.isArray(r));
@@ -64,6 +70,17 @@ export default function HomeScreen() {
       testID="home-screen"
     >
       <StudioBackground />
+      {/* Réglages (FS-87): out of the tab bar, a gear up here. */}
+      <Pressable
+        testID="home-settings"
+        onPress={() => router.push("/settings" as never)}
+        style={({ pressed }) => [styles.gear, { top: insets.top + spacing.sm, right: insets.right + spacing.md }, pressed && styles.pressed]}
+        accessibilityRole="button"
+        accessibilityLabel={tr("Réglages")}
+        hitSlop={8}
+      >
+        <GearSix size={26} color={colors.onSurfaceSecondary} weight="regular" />
+      </Pressable>
       <ScrollView contentContainerStyle={styles.center} showsVerticalScrollIndicator={false}>
         <Image
           source={scheme === "light" ? LOGO_LIGHT : LOGO}
@@ -90,7 +107,7 @@ export default function HomeScreen() {
                     {tr(r.name)}
                   </Text>
                   <Text style={styles.resumeSub} numberOfLines={1}>
-                    {`${r.tab === "manche" ? tr("Explorer") : tr("S’exercer")} · ${keyName(workKey)}${recordOf(r) ? ` · ${tr("record ♩ {n}", { n: recordOf(r)! })}` : ""}`}
+                    {`${tr(tabLabel(r.tab))} · ${keyName(workKey)}${recordOf(r) ? ` · ${tr("record ♩ {n}", { n: recordOf(r)! })}` : ""}`}
                   </Text>
                 </View>
                 <CaretRight size={16} color={colors.onSurfaceTertiary} weight="bold" />
@@ -125,5 +142,6 @@ const useStyles = makeStyles((c) => ({
   resumeName: { fontFamily: fonts.display, fontSize: 15, fontWeight: "700", color: c.onSurface },
   resumeSub: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary },
   pressed: { opacity: 0.85 },
+  gear: { position: "absolute", zIndex: 2, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: c.surfaceSecondary },
   version: { fontFamily: fonts.display, fontSize: 13, letterSpacing: 2, color: c.onSurfaceTertiary, textAlign: "center" },
 }));

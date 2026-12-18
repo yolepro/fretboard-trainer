@@ -77,7 +77,7 @@ export function usePracticeSettings() {
   /** A card of the library: the exercise is set for it (the modes, guide tones… have their own screens). */
   const applyPreset = (p: ExercisePreset) => {
     setPresetId(p.id);
-    if (p.subject === "modes" || p.subject === "guides" || p.subject === "shells" || p.subject === "impro") return;
+    if (p.subject === "modes" || p.subject === "guides" || p.subject === "shells") return;
     setSubject(p.subject);
     if (p.exerciseId) setExerciseId(p.exerciseId);
     // 1.120.1: a card whose exercise does not fit the scale kept (triads on a half-whole scale…) opens on the major

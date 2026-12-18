@@ -1,0 +1,42 @@
+// L'onglet Improviser (FS-87) : 4 familles, chacune avec ses progressions ; Réglages passe sur l'Accueil.
+import { expect, test } from "@playwright/test";
+
+import { openApp, skipTour } from "./helpers";
+
+test.describe("Improviser", () => {
+  test.beforeEach(async ({ page }) => {
+    await openApp(page);
+  });
+
+  test("l’onglet montre les 4 familles, et Sur une cadence propose la cadence parfaite et la rompue", async ({ page }) => {
+    await page.getByTestId("tab-improviser").click();
+    await skipTour(page);
+    for (const f of ["cadence", "tonal", "modal", "grid"]) await expect(page.getByTestId(`improviser-family-${f}`)).toBeVisible();
+
+    await page.getByTestId("improviser-family-cadence").click();
+    await skipTour(page);
+    await page.getByTestId("pill-impro-prog").first().click();
+    await expect(page.getByTestId("impro-prog-perfect")).toBeVisible();
+    await expect(page.getByTestId("impro-prog-deceptive")).toBeVisible();
+    await expect(page.getByTestId("impro-prog-pop4")).toHaveCount(0); // une progression tonale : pas ici
+    await page.getByTestId("impro-prog-perfect").click();
+    await expect(page.getByTestId("impro-step-1")).toBeVisible(); // V7 – I : deux accords
+    await expect(page.getByTestId("impro-step-2")).toHaveCount(0);
+  });
+
+  test("S’exercer n’a plus la carte Impro", async ({ page }) => {
+    await page.getByTestId("tab-learn").click();
+    await skipTour(page);
+    await expect(page.getByTestId("library-card-guides")).toBeVisible();
+    await expect(page.getByTestId("library-card-impro")).toHaveCount(0);
+  });
+
+  test("Réglages s’ouvre par la roue dentée de l’Accueil, et le retour ramène à l’Accueil", async ({ page }) => {
+    await expect(page.getByTestId("tab-settings")).toHaveCount(0);
+    await page.getByTestId("tab-home").click();
+    await page.getByTestId("home-settings").click();
+    await expect(page.getByTestId("settings-screen")).toBeVisible();
+    await page.getByTestId("settings-back").click();
+    await expect(page.getByTestId("home-screen")).toBeVisible();
+  });
+});

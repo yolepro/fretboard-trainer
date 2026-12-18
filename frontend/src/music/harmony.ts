@@ -1,6 +1,6 @@
 // Explorer › Harmonie › Les degrés de la gamme: the 7 four-note chords of a major key, their function (tonic,
 // subdominant, dominant) and why chords of the same function can replace each other. Edit the texts here.
-import { QUALITIES, chordLabel, type Chord, type ChordVoicing, type ChordNote } from "@/src/music/cadences";
+import { QUALITIES, chordLabel, type Chord, type ChordVoicing, type ChordNote } from "@/src/music/progressions";
 import { TUNING, pcOf } from "@/src/music/theory";
 import type { ThemeColors } from "@/src/theme";
 

@@ -1,10 +1,10 @@
 import React from "react";
 import { useSharedGroove, useSharedMetronome, useSharedTempo } from "@/src/playPrefs";
-import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
-import { Pressable, ScrollView, Switch, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import {
+  CaretLeft,
   CaretRight,
   ArrowCounterClockwise,
   ChartBar,
@@ -36,7 +36,6 @@ import { Chip } from "@/src/components/Chip";
 import { FretboardStylePicker } from "@/src/components/FretboardStylePicker";
 import { playClick, playNote } from "@/src/audio/sampler";
 import { setClickSound } from "@/src/audio/click";
-import { usesNativeTabs } from "@/src/navigation";
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { useSettings } from "@/src/settings";
 import { FAMILIES, clearResults, resultsSummary, type Family, type FamilySummary } from "@/src/results";
@@ -90,8 +89,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
-  const bottomChrome = usesNativeTabs ? insets.bottom : 0;
+  const bottomChrome = insets.bottom; // FS-87: a screen over the tabs (the Accueil’s gear), no tab bar under it
   const styles = useStyles();
   const { colors } = useTheme();
   const router = useRouter();
@@ -157,7 +155,18 @@ export default function SettingsScreen() {
   return (
     <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="settings-screen">
       <StudioBackground />
-      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }, width > height && { paddingRight: LANDSCAPE_NAV_W + spacing.md }]}>
+      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
+        <Pressable
+          testID="settings-back"
+          onPress={() => (router.canGoBack() ? router.back() : router.replace("/" as never))}
+          style={({ pressed }) => [styles.back, pressed && styles.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel={tr("Accueil")}
+          hitSlop={8}
+        >
+          <CaretLeft size={18} color={colors.brandText} weight="bold" />
+          <Text style={styles.backText}>{tr("Accueil")}</Text>
+        </Pressable>
         <Text style={styles.title}>{tr("Réglages")}</Text>
       </View>
       <ScrollView contentContainerStyle={{ paddingBottom: bottomChrome + spacing.xl }} showsVerticalScrollIndicator={false}>
@@ -536,7 +545,9 @@ const useStyles = makeStyles((c) => ({
   mixLabel: { fontFamily: fonts.text, fontSize: 13, color: c.onSurfaceSecondary, width: 112 },
   mixValue: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary, width: 44, textAlign: "right", fontVariant: ["tabular-nums"] },
   screen: { flex: 1, backgroundColor: c.surface },
-  header: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
+  header: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: spacing.xs },
+  back: { flexDirection: "row", alignItems: "center", gap: 2, alignSelf: "flex-start" },
+  backText: { fontFamily: fonts.display, fontSize: 15, fontWeight: "600", color: c.brandText },
   title: { fontFamily: fonts.display, fontSize: 28, fontWeight: "700", color: c.onSurface },
   group: { marginTop: spacing.lg, paddingHorizontal: spacing.lg },
   groupTitle: {

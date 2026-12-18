@@ -1,12 +1,12 @@
-// Impro sur une cadence : les grilles de blues qui changent d'accord à la demi-mesure (FS-86).
+// Improviser › Grilles : les grilles de blues qui changent d'accord à la demi-mesure (FS-86, FS-87).
 import { expect, test, type Page } from "@playwright/test";
 
 import { openApp, skipTour } from "./helpers";
 
 async function openImpro(page: Page) {
-  await page.getByTestId("tab-learn").click();
+  await page.getByTestId("tab-improviser").click();
   await skipTour(page);
-  await page.getByTestId("library-card-impro").click();
+  await page.getByTestId("improviser-family-grid").click();
   await skipTour(page);
   await expect(page.getByTestId("impro-step-0")).toBeVisible();
 }

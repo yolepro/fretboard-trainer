@@ -3,17 +3,15 @@
 import React, { useState } from "react";
 
 import { ExerciseLibrary, PRESETS, type ExercisePreset } from "@/src/components/ExerciseLibrary";
-import { Tour } from "@/src/help/Tour";
 import { noteOpened, useOpenRequest } from "@/src/resume";
 import { GuidesScreen } from "@/src/screens/GuidesScreen";
-import { ImproScreen } from "@/src/screens/ImproScreen";
 import { ModesScreen } from "@/src/screens/ModesScreen";
 import { PracticeScreen } from "@/src/screens/PracticeScreen";
 import { usePracticeSettings } from "@/src/screens/practice/usePracticeSettings";
 import { useTabReset } from "@/src/tabNav";
 import { ShellsScreen } from "@/src/screens/ShellsScreen";
 
-type View = "library" | "exercise" | "modes" | "guides" | "shells" | "impro";
+type View = "library" | "exercise" | "modes" | "guides" | "shells"; // Impro: its own tab, Improviser (FS-87)
 
 export default function FingeringScreen() {
   const s = usePracticeSettings();
@@ -25,7 +23,7 @@ export default function FingeringScreen() {
   const pickPreset = (p: ExercisePreset) => {
     noteOpened({ tab: "doigte", id: p.id, name: p.name }); // the Accueil's « Reprendre » (E10)
     s.applyPreset(p);
-    if (p.subject === "modes" || p.subject === "guides" || p.subject === "shells" || p.subject === "impro") {
+    if (p.subject === "modes" || p.subject === "guides" || p.subject === "shells") {
       setView(p.subject);
       return;
     }
@@ -45,12 +43,5 @@ export default function FingeringScreen() {
   if (view === "modes") return <ModesScreen onBack={backToLibrary} />;
   if (view === "guides") return <GuidesScreen onBack={backToLibrary} />;
   if (view === "shells") return <ShellsScreen onBack={backToLibrary} />;
-  if (view === "impro")
-    return (
-      <>
-        <ImproScreen onBack={backToLibrary} />
-        <Tour on="impro" />
-      </>
-    );
   return <PracticeScreen key={opened} s={s} onBack={backToLibrary} />;
 }

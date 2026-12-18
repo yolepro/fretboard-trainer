@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 
 import { useKeepAwakeWhile } from "@/src/keepAwake";
 
-export type TabRoute = "index" | "manche" | "doigte" | "ear" | "settings";
+export type TabRoute = "index" | "manche" | "doigte" | "improviser" | "ear"; // Réglages: a screen over the tabs (FS-87)
 export type LeaveGuard = { pause: () => void; resume: () => void; quit: () => void };
 
 const resets = new Map<string, () => void>();

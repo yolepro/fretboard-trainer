@@ -4,9 +4,9 @@
  * - Blues 12 mesures: the quick change (IV7 in bar 2) and the turnaround in half bars (I7 IV7 | I7 V7);
  * - Blues jazz: the bebop blues, simplified — a II–V towards IV in bar 4 (Vm7 I7), VI7 in bar 8, II–V in bars 9 and 10,
  *   then I7 VI7 | IIm7 V7 back to the top.
- * A chord's length is the 5th element of its step (cadences.ts): 1 bar if absent, ½ for half a bar.
+ * A chord's length is the 5th element of its step (progressions.ts): 1 bar if absent, ½ for half a bar.
  */
-import { CADENCES, type Cadence, type CadenceGroup, type Step } from "@/src/music/cadences";
+import { PROGRESSION_GROUPS, type Family, type Progression, type ProgressionGroup, type Step } from "@/src/music/progressions";
 import { guideProgression } from "@/src/music/guides";
 import type { GrooveId } from "@/src/audio/patterns";
 
@@ -16,7 +16,7 @@ const I = 0;
 const IV = 5;
 const V = 7;
 
-const BLUES: Cadence = {
+const BLUES: Progression = {
   id: "blues",
   name: "Blues 12 mesures",
   roman: "I7 – IV7 – V7",
@@ -27,7 +27,7 @@ const BLUES: Cadence = {
     D7(V, "V7"), D7(IV, "IV7"), D7(I, "I7", 0.5), D7(IV, "IV7", 0.5), D7(I, "I7", 0.5), D7(V, "V7", 0.5),
   ],
 };
-const BLUES_JAZZ: Cadence = {
+const BLUES_JAZZ: Progression = {
   id: "bluesjazz",
   name: "Blues jazz",
   roman: "I7 – IV7 – II–V",
@@ -39,14 +39,24 @@ const BLUES_JAZZ: Cadence = {
   ],
 };
 
-export const IMPRO_GROUPS: CadenceGroup[] = CADENCES.map((g) =>
+export const IMPRO_GROUPS: ProgressionGroup[] = PROGRESSION_GROUPS.map((g) =>
   g.id === "blues" ? { ...g, items: [BLUES, BLUES_JAZZ] } : { ...g, items: g.items.map(guideProgression) },
 );
 const ALL = IMPRO_GROUPS.flatMap((g) => g.items);
-export const improProgById = (id: string): Cadence => ALL.find((c) => c.id === id) ?? ALL.find((c) => c.id === "251")!;
+export const improProgById = (id: string): Progression => ALL.find((c) => c.id === id) ?? ALL.find((c) => c.id === "251")!;
+
+/** Improviser (FS-87): the groups of one family — Sur une cadence, Progressions tonales, Progressions modales, Grilles. */
+export const improFamilyGroups = (family: Family): ProgressionGroup[] => IMPRO_GROUPS.filter((g) => g.family === family);
+/** The progression played in a family: the one chosen there (`id`), else the family's first. */
+export const improProgIn = (family: Family, id: string): Progression => {
+  const items = improFamilyGroups(family).flatMap((g) => g.items);
+  return items.find((p) => p.id === id) ?? items[0];
+};
+/** Where the choice is kept, one per family (the old single « prog » is read as the starting choice). */
+export const improProgKey = (family: Family) => `prog.${family}`;
 
 /** Each chord's length in bars of the grid (1, or ½). */
-export const barsOf = (p: Cadence): number[] => p.steps.map((s) => (s.length === 5 ? s[4] : 1));
+export const barsOf = (p: Progression): number[] => p.steps.map((s) => (s.length === 5 ? s[4] : 1));
 
 type GrooveChoice = GrooveId | "none";
 const ALL_GROOVES: GrooveChoice[] = ["jazz", "bossa", "valse", "ballade", "funk", "rock", "none"];

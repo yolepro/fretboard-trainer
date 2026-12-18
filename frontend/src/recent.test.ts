@@ -1,0 +1,24 @@
+// « Reprendre » sur l'Accueil : les exercices ouverts en dernier, dont ceux de l'onglet Improviser (FS-87).
+import { liveRecent, okRecent, tabLabel } from "@/src/recent";
+
+describe("Reprendre — l’onglet Improviser (FS-87)", () => {
+  test("une famille d’Improviser ouverte se reprend depuis l’Accueil", () => {
+    const r = { tab: "improviser" as const, id: "grid", name: "Grilles" };
+    expect(okRecent([r])).toBe(true);
+    expect(liveRecent([r])).toEqual([r]);
+    expect(tabLabel("improviser")).toBe("Improviser");
+  });
+
+  test("l’ancienne carte « Impro sur une cadence » de S’exercer rouvre Improviser › Sur une cadence", () => {
+    const old = { tab: "doigte" as const, id: "impro", name: "Impro sur une cadence" };
+    expect(liveRecent([old, { tab: "manche", id: "caged", name: "CAGED" }])).toEqual([
+      { tab: "improviser", id: "cadence", name: "Sur une cadence" },
+      { tab: "manche", id: "caged", name: "CAGED" },
+    ]);
+  });
+
+  test("Explorer et S’exercer gardent leur nom", () => {
+    expect(tabLabel("manche")).toBe("Explorer");
+    expect(tabLabel("doigte")).toBe("S’exercer");
+  });
+});

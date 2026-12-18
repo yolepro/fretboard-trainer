@@ -1,8 +1,8 @@
 // Impro : les progressions proposées, dont les deux grilles de blues qui changent d'accord à la demi-mesure (FS-86).
 import { guideProgression } from "@/src/music/guides";
 import { improChords } from "@/src/music/impro";
-import { IMPRO_GROUPS, barsOf, grooveForBars, groovesForBars, improProgById } from "@/src/music/improProgs";
-import { CADENCES } from "@/src/music/cadences";
+import { IMPRO_GROUPS, barsOf, grooveForBars, groovesForBars, improFamilyGroups, improProgById, improProgIn, improProgKey } from "@/src/music/improProgs";
+import { FAMILIES, PROGRESSION_GROUPS, type Family } from "@/src/music/progressions";
 
 /** The grid of a progression, bar by bar, as a musician writes it: « I7 IV7 » for a bar split in two. */
 function grid(id: string): string[] {
@@ -58,7 +58,7 @@ describe("Les autres progressions d'Impro ne changent pas", () => {
     IMPRO_GROUPS.flatMap((g) => g.items)
       .filter((p) => p.id !== "blues" && p.id !== "bluesjazz")
       .forEach((p) => {
-        expect(p).toEqual(guideProgression(CADENCES.flatMap((g) => g.items).find((c) => c.id === p.id)!));
+        expect(p).toEqual(guideProgression(PROGRESSION_GROUPS.flatMap((g) => g.items).find((c) => c.id === p.id)!));
         expect(barsOf(p).every((l) => l === 1)).toBe(true);
       });
   });
@@ -79,5 +79,35 @@ describe("Rythmiques avec des accords d'une demi-mesure", () => {
     expect(grooveForBars("valse", barsOf(improProgById("bluesjazz")))).toBe("jazz");
     expect(grooveForBars("bossa", barsOf(improProgById("bluesjazz")))).toBe("bossa");
     expect(grooveForBars("valse", barsOf(improProgById("251")))).toBe("valse");
+  });
+});
+
+describe("Improviser : les 4 familles (FS-87)", () => {
+  const idsOf = (f: Family) => improFamilyGroups(f).flatMap((g) => g.items.map((p) => p.id));
+
+  test("Sur une cadence : les 9 cadences, rangées Conclure / Suspendre / Surprendre", () => {
+    expect(improFamilyGroups("cadence").map((g) => g.id)).toEqual(["conclude", "suspend", "surprise"]);
+    expect(idsOf("cadence")).toEqual(["perfect", "plagal", "plagalmin", "251", "251min", "half", "deceptive", "picardy", "backdoor"]);
+  });
+
+  test("Grilles : le blues 12 mesures et le blues jazz", () => {
+    expect(idsOf("grid")).toEqual(["blues", "bluesjazz"]);
+  });
+
+  test("chaque progression d’Impro est dans une famille, et une seule", () => {
+    const all = FAMILIES.flatMap((f) => idsOf(f.id));
+    expect(all.sort()).toEqual(IMPRO_GROUPS.flatMap((g) => g.items.map((p) => p.id)).sort());
+  });
+
+  test("la progression retenue reste celle de la famille ; sinon la première de la famille", () => {
+    expect(improProgIn("grid", "bluesjazz").id).toBe("bluesjazz");
+    expect(improProgIn("cadence", "bluesjazz").id).toBe("perfect");
+    expect(improProgIn("tonal", "inconnue").id).toBe("rock");
+    expect(improProgIn("modal", "sowhat").id).toBe("sowhat");
+  });
+
+  test("le choix est retenu par famille, sous la clé prog.<famille> (l’ancienne clé « prog » sert de départ)", () => {
+    expect(improProgKey("cadence")).toBe("prog.cadence");
+    expect(improProgIn("cadence", "251").id).toBe("251"); // ancien réglage : un II–V–I reste choisi
   });
 });

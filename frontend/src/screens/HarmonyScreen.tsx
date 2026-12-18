@@ -21,7 +21,7 @@ import { PlayTempo, TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
 import { chordOnce } from "@/src/audio/chordPlay";
 import { tonesOf, useGroove } from "@/src/audio/groove";
 import { resumeWebAudio, webAudioScheduling } from "@/src/audio/webAudio";
-import { chordNum } from "@/src/music/cadences";
+import { chordNum } from "@/src/music/progressions";
 import {
   FN_ORDER,
   FUNCTIONS,

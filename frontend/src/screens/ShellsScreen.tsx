@@ -15,7 +15,7 @@ import { ExerciseFrame } from "@/src/components/ExerciseFrame";
 import { initAudio, playChordNotes, playClick, playNote, preloadClicks, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
 import { resumeWebAudio, webAudioScheduling } from "@/src/audio/webAudio";
 import { startCountIn } from "@/src/audio/countIn";
-import { CADENCES } from "@/src/music/cadences";
+import { PROGRESSION_GROUPS } from "@/src/music/progressions";
 import { guideChords, guideProgById, moveTag, movesOf, type GuideChord } from "@/src/music/guides";
 import { BASSES, RHYTHMS, progressionShells, rhythmPlan, twelveKeys, type Bass, type ShellRhythm } from "@/src/music/shells";
 import { renderSwing } from "@/src/audio/backing";
@@ -359,7 +359,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
     <>
       <KeyWheel visible={keyOpen} rootPc={keyPc} nameOf={nameOf} onClose={() => setKeyOpen(false)} onChange={setKeyPc} />
       <Sheet visible={sheet === "prog"} onClose={() => setSheet(null)} title={tr("Progression d’accords")} testID="shells-prog-sheet">
-        {CADENCES.map((g) => (
+        {PROGRESSION_GROUPS.map((g) => (
           <View key={g.id}>
             <SectionLabel>{tr(g.name)}</SectionLabel>
             <ChipRow>

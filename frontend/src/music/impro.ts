@@ -1,5 +1,5 @@
 /**
- * S’exercer › Harmonie jazz › Impro sur une cadence (FS-43): the scale to improvise with over each chord of a
+ * Improviser › a family › its progression (FS-43, FS-87): the scale to improvise with over each chord of a
  * progression, the chord's target notes, and what changes at the next chord.
  *
  * Two ways to choose the scale:
@@ -10,7 +10,7 @@
  * - gamme parente: one scale for the whole progression (the major key, the minor key — harmonic when a dominant is
  *   borrowed —, the blues scale for the blues). A target outside it (the 3rd of a borrowed dominant) is still shown.
  */
-import type { Cadence } from "@/src/music/cadences";
+import type { Progression } from "@/src/music/progressions";
 import { guideChords, type GuideChord } from "@/src/music/guides";
 import { TUNING, boxVariant, cellKey, pcOf, scaleBoxes, type BoxWindow, type DegreeKey, type Formula } from "@/src/music/theory";
 
@@ -49,7 +49,7 @@ export type ImproChord = GuideChord & {
 /** The scale shown over a chord in a mode. */
 export const scaleIn = (c: ImproChord, mode: ImproScaleMode): ImproScale => (mode === "chord" ? c.scale : mode === "penta" ? c.penta : c.parent);
 /** The modes a progression offers: a modal one, its mode (« Dorien ») and the pentatonics; the others, by chord or one parent scale. */
-export const modesFor = (prog: Cadence): ImproScaleMode[] => (prog.modal ? ["chord", "penta"] : ["chord", "parent"]);
+export const modesFor = (prog: Progression): ImproScaleMode[] => (prog.modal ? ["chord", "penta"] : ["chord", "parent"]);
 const PENTA_MINOR = [0, 3, 5, 7, 10];
 const PENTA_MAJOR = [0, 2, 4, 7, 9];
 
@@ -58,7 +58,7 @@ const chordPcs = (c: GuideChord) => (QUAL_STEPS[c.quality] ?? [0, 4, 7, 10]).map
 const isMinor = (c: GuideChord) => c.quality === "m7" || c.quality === "m";
 
 /** The parent scale of a progression in a key (`keyPc`: the major tonic, as in the cadences). */
-export function parentScale(prog: Cadence, keyPc: number): ImproScale {
+export function parentScale(prog: Progression, keyPc: number): ImproScale {
   if (prog.modal) {
     // Not offered (modesFor): the mode of the first chord.
     const m = prog.modal.scales[0];
@@ -85,7 +85,7 @@ export function chordScale(c: GuideChord, next: GuideChord | null, keyPc: number
   return { name: def.name, root: c.root, pcs: def.steps.map((s) => pcOf(c.root + s)) };
 }
 
-export function improChords(prog: Cadence, keyPc: number): ImproChord[] {
+export function improChords(prog: Progression, keyPc: number): ImproChord[] {
   const chords = guideChords(prog, keyPc);
   const parent = parentScale(prog, keyPc);
   return chords.map((c, i) => {

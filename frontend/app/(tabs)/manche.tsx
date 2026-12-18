@@ -10,7 +10,7 @@ import { useRevealOnOpen } from "@/src/components/useRevealOnOpen";
 import { ExplorerScreen, type ExploreMode } from "@/src/screens/ExplorerScreen";
 import { ChordShapeScreen, type ShapeKind } from "@/src/screens/ChordShapeScreen";
 import { HarmonyScreen } from "@/src/screens/HarmonyScreen";
-import { CadenceScreen } from "@/src/screens/CadenceScreen";
+import { ProgressionScreen } from "@/src/screens/ProgressionScreen";
 import { ShellFormsScreen } from "@/src/screens/ShellFormsScreen";
 import { usesNativeTabs } from "@/src/navigation";
 import { useSettings } from "@/src/settings";
@@ -105,7 +105,7 @@ export default function ExplorerTab() {
   if (view && "explore" in view) return <ExplorerScreen key={view.explore} initialMode={view.explore} onBack={back} />;
   if (view && "shape" in view) return <ChordShapeScreen key={view.shape} kind={view.shape} onBack={back} />;
   if (view && "lesson" in view) return <HarmonyScreen onBack={back} />;
-  if (view && "cadence" in view) return <CadenceScreen onBack={back} />;
+  if (view && "cadence" in view) return <ProgressionScreen onBack={back} />;
   if (view && "shells" in view) return <ShellFormsScreen onBack={back} />;
 
   // The cards not yet open leave their family for a « Bientôt » group at the end (E12): no dead card among the others.

@@ -19,16 +19,17 @@ import { resumeWebAudio, webAudioScheduling } from "@/src/audio/webAudio";
 import { tonesOf, useGroove } from "@/src/audio/groove";
 import { grooveLabel } from "@/src/components/GroovePicker";
 import {
-  ALL_CADENCES,
-  CADENCES,
+  ALL_PROGRESSIONS,
+  progressionById,
+  PROGRESSION_GROUPS,
   CHORD_STYLES,
-  cadenceChords,
+  progressionChords,
   chordNum,
   progressionVoicings,
   type Chord,
   type ChordStyle,
   type ChordVoicing,
-} from "@/src/music/cadences";
+} from "@/src/music/progressions";
 import type { Played, Voicing } from "@/src/music/chordShapes";
 import { TUNING, cellKey, degreeKeyFromNum, pcOf, type BoxWindow, type DegreeKey, type IntervalDef } from "@/src/music/theory";
 import { useSettings, useKeyNames, useChordSym } from "@/src/settings";
@@ -51,7 +52,7 @@ function asScoreVoicing(v: ChordVoicing, ch: Chord, name: string): Voicing {
 }
 
 /** Explorer › Accords › Progressions: a chord progression chosen by its name, played in a key, three ways to play it on the neck. */
-export function CadenceScreen({ onBack }: { onBack: () => void }) {
+export function ProgressionScreen({ onBack }: { onBack: () => void }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const { settings } = useSettings();
@@ -81,9 +82,9 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
   const [sheet, setSheet] = useState<"cadence" | "style" | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
-  const cad = ALL_CADENCES.find((c) => c.id === cadId) ?? ALL_CADENCES[0];
+  const cad = ALL_PROGRESSIONS.find((c) => c.id === cadId) ?? ALL_PROGRESSIONS[0];
   const position = 0;
-  const chords = useMemo(() => cadenceChords(cad, keyPc, style), [cad, keyPc, style]);
+  const chords = useMemo(() => progressionChords(cad, keyPc, style), [cad, keyPc, style]);
   // A chord per step; 4-note chords are chosen for the whole progression (the voices move as little as possible).
   const voicings = useMemo(() => progressionVoicings(chords, style, keyPc, position), [chords, style, keyPc]);
   const at = Math.min(idx, chords.length - 1);
@@ -137,7 +138,7 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
       cadMounted.current = true;
       return;
     }
-    const jazz = CADENCES.find((grp) => grp.items.some((c) => c.id === cadId))?.id === "jazz";
+    const jazz = !!progressionById(cadId).jazz;
     setGroove((v) => (v.style === "rock" || v.style === "jazz" ? { ...v, style: jazz ? "jazz" : "rock" } : v)); // Bossa, Funk (or none): kept
   }, [cadId]);
 
@@ -276,7 +277,7 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
         <KeyWheel visible={keyOpen} rootPc={keyPc} nameOf={nameOf} onClose={() => setKeyOpen(false)} onChange={setKeyPc} />
         <Sheet visible={sheet === "cadence"} onClose={() => setSheet(null)} title={tr("Progression d’accords")} testID="cadence-sheet">
           <View style={styles.sheetBody}>
-            {CADENCES.map((g) => (
+            {PROGRESSION_GROUPS.map((g) => (
               <View key={g.id} style={{ gap: 6 }}>
                 <Text style={styles.sectionTitle}>{tr(g.name)}</Text>
                 {g.items.map((c) => {
@@ -296,7 +297,7 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
                         <Text style={styles.rowName}>{tr(c.name)}</Text>
                         <Text style={styles.rowRight}>{c.roman}</Text>
                       </View>
-                      <Text style={styles.rowChords}>{cadenceChords(c, keyPc, style).map(nameOfChord).join(" – ")}</Text>
+                      <Text style={styles.rowChords}>{progressionChords(c, keyPc, style).map(nameOfChord).join(" – ")}</Text>
                       <Text style={styles.rowMeta}>
                         {c.minor ? `${tr("En {m}", { m: `${nameOf(pcOf(keyPc + 9))}m` })} · ` : ""}
                         {tr(c.meta)}
@@ -323,7 +324,7 @@ export function CadenceScreen({ onBack }: { onBack: () => void }) {
                   style={({ pressed }) => [styles.row, on && styles.rowOn, pressed && styles.pressed]}
                 >
                   <Text style={styles.rowName}>{tr(s.name)}</Text>
-                  <Text style={styles.rowChords}>{cadenceChords(cad, keyPc, s.id).map(nameOfChord).join(" – ")}</Text>
+                  <Text style={styles.rowChords}>{progressionChords(cad, keyPc, s.id).map(nameOfChord).join(" – ")}</Text>
                   <Text style={styles.rowMeta}>{tr(s.meta)}</Text>
                 </Pressable>
               );

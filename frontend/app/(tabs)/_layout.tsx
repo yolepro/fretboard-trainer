@@ -2,7 +2,7 @@ import { Tabs } from "expo-router";
 import { useSettings } from "@/src/settings";
 import { NativeTabs } from "expo-router/native-tabs";
 import { Platform } from "react-native";
-import { Compass, GearSix, House, MusicNotes, Trophy } from "phosphor-react-native";
+import { Compass, Guitar, House, MusicNotes, Trophy } from "phosphor-react-native";
 
 import { usesNativeTabs } from "@/src/navigation";
 import { AppTabBar } from "@/src/components/AppTabBar";
@@ -30,13 +30,13 @@ export default function TabsLayout() {
           <NativeTabs.Trigger.Icon sf="music.note" />
           <NativeTabs.Trigger.Label>{tr("S’exercer")}</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="improviser">
+          <NativeTabs.Trigger.Icon sf="guitars.fill" />
+          <NativeTabs.Trigger.Label>{tr("Improviser")}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
         <NativeTabs.Trigger name="ear">
           <NativeTabs.Trigger.Icon sf="trophy.fill" />
           <NativeTabs.Trigger.Label>{tr("Défis")}</NativeTabs.Trigger.Label>
-        </NativeTabs.Trigger>
-        <NativeTabs.Trigger name="settings">
-          <NativeTabs.Trigger.Icon sf="gearshape.fill" />
-          <NativeTabs.Trigger.Label>{tr("Réglages")}</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
       </NativeTabs>
       <Onboarding />
@@ -69,7 +69,7 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, focused }) => <House color={color as string} size={24} weight={focused ? "fill" : "regular"} />,
         }}
       />
-      {/* Explorer · S’exercer · Défis; the route names stay as they were. */}
+      {/* Explorer · S’exercer · Improviser · Défis; the route names stay as they were. Réglages: the Accueil’s gear (FS-87). */}
       <Tabs.Screen
         name="manche"
         options={{
@@ -87,6 +87,14 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="improviser"
+        options={{
+          title: tr("Improviser"),
+          tabBarButtonTestID: "tab-improviser",
+          tabBarIcon: ({ color, focused }) => <Guitar color={color as string} size={24} weight={focused ? "fill" : "regular"} />,
+        }}
+      />
+      <Tabs.Screen
         name="ear"
         options={{
           title: tr("Défis"),
@@ -94,14 +102,7 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, focused }) => <Trophy color={color as string} size={24} weight={focused ? "fill" : "regular"} />,
         }}
       />
-      <Tabs.Screen
-        name="settings"
-        options={{
-          title: tr("Réglages"),
-          tabBarButtonTestID: "tab-settings",
-          tabBarIcon: ({ color, focused }) => <GearSix color={color as string} size={24} weight={focused ? "fill" : "regular"} />,
-        }}
-      />
+
     </Tabs>
     {/* The welcome screens (aide), the first time. */}
     <Onboarding />

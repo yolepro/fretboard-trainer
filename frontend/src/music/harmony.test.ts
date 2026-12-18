@@ -1,5 +1,5 @@
 // Progressions, degrés de la tonalité, notes guides, shells, modes, paires de triades : les règles d'harmonie.
-import { ALL_CADENCES, QUALITIES, cadenceChords, progressionVoicings, voicingOf } from "@/src/music/cadences";
+import { ALL_PROGRESSIONS, QUALITIES, progressionChords, progressionVoicings, voicingOf } from "@/src/music/progressions";
 import { GUIDE_PROGS, guideChords, guideProgById, lineNotes, movesOf, moveTag, positionNotes, twoStringVoicings, twoStringZones } from "@/src/music/guides";
 import { BASSES, degreeChords, degreeVoicing, keyVoicings, swapDegree, fnOfDegree, commonPcs } from "@/src/music/harmony";
 import { MODES_BRIGHT, MODES_SCALE, RELATIVE, changedDegrees, formulaOf, modeById, modeRootOf, runOf, tonicLine } from "@/src/music/modes";
@@ -22,7 +22,7 @@ function romanOf(r: string): { semi: number; minor: boolean } {
 
 describe("Progressions (Explorer › Progressions)", () => {
   test("le chiffrage romain correspond à l'accord : degré, et minuscule = accord mineur", () => {
-    for (const c of ALL_CADENCES) {
+    for (const c of ALL_PROGRESSIONS) {
       const tonic = c.minor ? 9 : 0; // les progressions mineures se chiffrent depuis le vi de la majeure
       c.steps.forEach(([semi, tri, , roman]) => {
         const r = romanOf(roman);
@@ -33,7 +33,7 @@ describe("Progressions (Explorer › Progressions)", () => {
   });
 
   test("l'accord à 4 sons prolonge la triade (mêmes 3 notes, plus la 7e) ; le blues garde ses 7 même en triades", () => {
-    for (const c of ALL_CADENCES)
+    for (const c of ALL_PROGRESSIONS)
       c.steps.forEach(([, tri, four]) => {
         expect(QUALITIES[four]).toHaveLength(4);
         if (c.id === "blues") expect(tri).toBe("7");
@@ -42,9 +42,9 @@ describe("Progressions (Explorer › Progressions)", () => {
   });
 
   test("progressions modales : chaque accord est contenu dans la gamme à jouer dessus", () => {
-    for (const c of ALL_CADENCES.filter((x) => x.modal))
+    for (const c of ALL_PROGRESSIONS.filter((x) => x.modal))
       for (const k of KEYS)
-        cadenceChords(c, k, "four").forEach((ch, i) => {
+        progressionChords(c, k, "four").forEach((ch, i) => {
           const sc = c.modal!.scales[i];
           const scale = new Set(sc.steps.map((s) => pcOf(k + sc.root + s)));
           ch.pcs.forEach((p) => expect(scale.has(p)).toBe(true));
@@ -52,9 +52,9 @@ describe("Progressions (Explorer › Progressions)", () => {
   });
 
   test("accords simples : basse = tonique sur la corde de Mi ou de La, toutes les notes de l'accord, rien d'autre", () => {
-    for (const c of ALL_CADENCES)
+    for (const c of ALL_PROGRESSIONS)
       for (const k of KEYS)
-        cadenceChords(c, k, "simple").forEach((ch) => {
+        progressionChords(c, k, "simple").forEach((ch) => {
           const v = voicingOf(ch, "simple", k, 0);
           const lowest = [...v.notes].sort((a, b) => b.string - a.string)[0];
           expect([5, 4]).toContain(lowest.string);
@@ -64,11 +64,11 @@ describe("Progressions (Explorer › Progressions)", () => {
   });
 
   test("triades en position : 3 cordes voisines, les 3 notes de l'accord, dans les 5 positions et les 12 tonalités", () => {
-    for (const c of ALL_CADENCES)
+    for (const c of ALL_PROGRESSIONS)
       for (const k of KEYS)
         for (let pos = 0; pos < 5; pos++)
-          progressionVoicings(cadenceChords(c, k, "triads"), "triads", k, pos).forEach((v, i) => {
-            const ch = cadenceChords(c, k, "triads")[i];
+          progressionVoicings(progressionChords(c, k, "triads"), "triads", k, pos).forEach((v, i) => {
+            const ch = progressionChords(c, k, "triads")[i];
             expect(v.notes).toHaveLength(3);
             const strings = v.notes.map((n) => n.string).sort();
             expect(strings[2] - strings[0]).toBe(2);
@@ -81,10 +81,10 @@ describe("Progressions (Explorer › Progressions)", () => {
   });
 
   test("accords à 4 sons en position : une note par corde, les 4 notes de l'accord, 4 cases au plus", () => {
-    for (const c of ALL_CADENCES)
+    for (const c of ALL_PROGRESSIONS)
       for (const k of KEYS)
         for (let pos = 0; pos < 5; pos++) {
-          const chords = cadenceChords(c, k, "four");
+          const chords = progressionChords(c, k, "four");
           progressionVoicings(chords, "four", k, pos).forEach((v, i) => {
             const where = `${c.id} en ${k}, position ${pos + 1}, accord ${i + 1}`;
             if (v.notes.length !== 4) throw new Error(`${where} : ${v.notes.length} notes`);

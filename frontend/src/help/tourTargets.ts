@@ -5,7 +5,7 @@
  */
 import type { ViewRef } from "@/src/types/refs";
 
-export type TourTarget = "title" | "theory-i" | "neck" | "pos-prev" | "pos-next" | "header" | "sheet-btn" | "tempo" | "playbar" | "loop" | "play" | "groove" | "tab-settings";
+export type TourTarget = "title" | "theory-i" | "neck" | "pos-prev" | "pos-next" | "header" | "sheet-btn" | "tempo" | "playbar" | "loop" | "play" | "groove" | "tab-home"; // the Accueil, where Réglages is (its gear, FS-87)
 
 const nodes = new Map<TourTarget, ViewRef>();
 const refs = new Map<TourTarget, (v: ViewRef | null) => void>();

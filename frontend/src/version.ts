@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.139.0 — Nouvel onglet Improviser (FS-87) : 4 familles — Sur une cadence, Progressions tonales, Progressions modales, Grilles — chacune avec ses progressions et son dernier choix. 7 cadences courtes arrivent, rangées Conclure / Suspendre / Surprendre : parfaite (V7 – I), plagale (IV – I), plagale mineure (iv – I), demi-cadence (I – V), rompue (V7 – vi), tierce picarde, backdoor (iv – ♭VII7 – I), à côté des II–V–I ; on les retrouve aussi dans Explorer, Notes guides, Shell voicings et Défis. « Impro sur une cadence » quitte S’exercer ; Réglages quitte la barre d’onglets pour une roue dentée en haut de l’Accueil. La théorie distingue progression, cadence, grille et vamp.
 // 1.138.1 — Impro : la gamme et les notes cibles du prochain accord s’affichent un quart de seconde avant le changement (elles arrivaient un peu après la fondamentale jouée à la basse), avec ou sans rythmique
 // 1.138.0 — Impro, blues (FS-86) : « Blues 12 mesures » devient une vraie grille, avec le quick change et le turnaround à la demi-mesure (I7 IV7 | I7 V7) ; nouvelle grille « Blues jazz » (Vm7 I7, VI7, II–V, I7 VI7 | IIm7 V7) ; la frise montre les mesures, un accord d’une demi-mesure en prend la moitié ; anticipation d’un accord de 2 temps : 1 temps avant ; Valse indisponible sur ces deux grilles (jouée en Jazz)
 // 1.137.0 — Défis : écran réorganisé en coulisses (règles des jeux au micro testées à part — note tenue, bonne octave, raté, record —, déroulement d’une partie à part) et vérifié par des tests d’écran ; rien ne change à l’usage
@@ -325,4 +326,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.138.1";
+export const APP_VERSION = "1.139.0";

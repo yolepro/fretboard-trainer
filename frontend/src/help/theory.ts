@@ -181,7 +181,7 @@ export const THEORY: Record<string, TheoryPage> = {
   impro: {
     minutes: 5,
     tag: { fr: "jazz", en: "jazz" },
-    title: { fr: "Impro sur une cadence", en: "Improvising over a progression" },
+    title: { fr: "Improviser sur une progression", en: "Improvising over a progression" },
     summary: {
       fr: "Improviser, ce n’est pas jouer « la bonne gamme » : c’est faire entendre chaque accord. On vise ses notes, et on prépare le suivant.",
       en: "Improvising is not playing « the right scale »: it is making each chord heard. Aim for its notes, and prepare the next one.",

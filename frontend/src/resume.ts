@@ -1,16 +1,17 @@
 /**
- * « Reprendre » (E10): the exercises opened last (Explorer and S’exercer), shown on the Accueil; touching one opens it
+ * « Reprendre » (E10): the exercises opened last (Explorer, S’exercer, Improviser), shown on the Accueil; touching one opens it
  * again, with its remembered settings (E9) and the working key (E8).
  */
 import { useEffect, useRef } from "react";
 
 import { SHARED, readPref, writePref } from "@/src/prefs";
 
-export type Recent = { tab: "manche" | "doigte"; id: string; name: string };
+import type { Recent } from "@/src/recent";
+
+export { okRecent, type Recent } from "@/src/recent";
 const KEY = "recent";
 const MAX = 3;
 
-export const okRecent = (list: Recent[]) => Array.isArray(list) && list.every((r) => r && (r.tab === "manche" || r.tab === "doigte") && typeof r.id === "string" && typeof r.name === "string");
 
 /** An exercise was opened: first of the list. */
 export function noteOpened(r: Recent) {

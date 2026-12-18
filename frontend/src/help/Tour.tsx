@@ -15,12 +15,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { tourNode, type TourTarget } from "@/src/help/tourTargets";
 import type { ViewRef } from "@/src/types/refs";
 import { tr } from "@/src/i18n";
-import { requestOpen } from "@/src/resume";
+import { requestOpen, type Recent } from "@/src/resume";
+import { useRouter } from "expo-router";
 import { SHARED, usePref } from "@/src/prefs";
 import { fonts, makeStyles, spacing, useTheme } from "@/src/theme";
 
 /** `lit`: the part opened in the dim (all of them, framed together); `blink`: the buttons that blink in it. */
-/** `ex`: the exercise the step is shown on — the fingering « scale », or « impro » for the backing (its Rythmique button). */
+/** `ex`: the exercise the step is shown on — the fingering « scale », or « impro » (Improviser) for the backing (its Rythmique button). */
 type Ex = "scale" | "impro";
 /** `whole`: no frame, no blink — the whole screen shown as it is (the landscape step), the bubble in the middle. */
 type Step = { ex: Ex; lit: TourTarget[]; blink: TourTarget[]; title: string; body: string[]; rotate?: boolean; whole?: boolean };
@@ -73,7 +74,7 @@ const steps = (): Step[] => [
     blink: ["groove"],
     title: tr("L’accompagnement"),
     body: [
-      tr("Dans les exercices d’harmonie et d’impro (ici, Impro sur une cadence), la rythmique, choisie dans le panneau du tempo, décide qui joue avec toi :"),
+      tr("Dans les exercices d’harmonie et dans Improviser (ici, Sur une cadence), la rythmique, choisie dans le panneau du tempo, décide qui joue avec toi :"),
       tr("Jazz · walking bass, batterie swing, guitare en comping."),
       tr("Rock · basse en croches, batterie binaire."),
       tr("Nappe · un fond tenu, pour entendre l’harmonie sans rythme."),
@@ -89,10 +90,11 @@ const steps = (): Step[] => [
   },
   {
     ex: "impro",
-    lit: ["tab-settings"],
-    blink: ["tab-settings"],
+    lit: ["tab-home"],
+    blink: ["tab-home"],
     title: tr("Tout se règle une fois, dans Réglages"),
     body: [
+      tr("Réglages s’ouvre par la roue dentée, en haut de l’Accueil."),
       tr("Exercices · la tonalité de travail, le tempo et la rythmique de départ, le métronome au départ, le décompte, le sens du médiator, les explications sous le manche."),
       tr("Audio · le volume, et le mixage : guitare, accompagnement, métronome."),
       tr("Étiquettes · les noms des notes, les degrés ou les doigtés."),
@@ -107,13 +109,14 @@ const BUBBLE_ROOM = 190; // under this, the bubble does not fit above / below th
 
 // The step survives the change of exercise (the tour is mounted again on the other one).
 const saved = { k: 0, live: false };
-const EX_OPEN: Record<Ex, { id: string; name: string }> = {
-  scale: { id: "scale", name: "Montée & descente de gamme" },
-  impro: { id: "impro", name: "Impro sur une cadence" },
+const EX_OPEN: Record<Ex, Recent> = {
+  scale: { tab: "doigte", id: "scale", name: "Montée & descente de gamme" },
+  impro: { tab: "improviser", id: "cadence", name: "Sur une cadence" }, // FS-87: the Improviser tab
 };
 
 export function Tour({ on }: { on: Ex }) {
   const [pending, setPending] = usePref(SHARED, "tourPending", false);
+  const router = useRouter();
   const [k, setK] = useState(() => (saved.live ? saved.k : 0)); // mounted again on the other exercise: same step
   const [ready, setReady] = useState(false); // the welcome screens' modal is gone (two modals at once fail on iOS)
   const [rect, setRect] = useState<Rect | null>(null);
@@ -131,7 +134,10 @@ export function Tour({ on }: { on: Ex }) {
   useEffect(() => {
     if (!ready) return; // not before the step is restored (the first render of a new mount is still on step 1)
     saved.k = k;
-    if (pending && ready && away) requestOpen({ tab: "doigte", id: EX_OPEN[s.ex].id, name: EX_OPEN[s.ex].name });
+    if (pending && ready && away) {
+      requestOpen(EX_OPEN[s.ex]);
+      router.navigate(`/${EX_OPEN[s.ex].tab}` as never); // the other exercise may be in another tab
+    }
   }, [pending, ready, away, k, s.ex]);
 
   // The lit part, animated: from the whole screen to the part, then from part to part.

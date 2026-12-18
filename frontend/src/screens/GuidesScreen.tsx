@@ -19,7 +19,7 @@ import { useGroove } from "@/src/audio/groove";
 import { addMetronome, withCountIn } from "@/src/audio/backing";
 import { grooveLabel } from "@/src/components/GroovePicker";
 import { resumeWebAudio } from "@/src/audio/webAudio";
-import { CADENCES } from "@/src/music/cadences";
+import { PROGRESSION_GROUPS } from "@/src/music/progressions";
 import {
   GUIDE_BARS,
   VOICES,
@@ -398,7 +398,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
     <>
       <KeyWheel visible={keyOpen} rootPc={keyPc} nameOf={nameOf} onClose={() => setKeyOpen(false)} onChange={setKeyPc} />
       <Sheet visible={sheet === "prog"} onClose={() => setSheet(null)} title={tr("Progression d’accords")} testID="guides-prog-sheet">
-        {CADENCES.map((g) => (
+        {PROGRESSION_GROUPS.map((g) => (
           <View key={g.id}>
             <SectionLabel>{tr(g.name)}</SectionLabel>
             <ChipRow>
