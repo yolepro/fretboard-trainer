@@ -359,3 +359,19 @@ export function progressionVoicings(chords: Chord[], style: ChordStyle, keyPc: n
   const muted = [0, 1, 2, 3, 4, 5].filter((s) => !best!.strings.includes(s));
   return best.seq.map((notes) => ({ notes, muted, min: pos.min, max: pos.max }));
 }
+
+/**
+ * The key button of a progression (Explorer, Notes guides, Shell voicings, Improviser): the tonic alone for a major
+ * one (« C », never « C majeur »), the key and its relative minor for a minor one (« C · en Am »), the mode played
+ * for a modal vamp (« A dorien »). `t` translates (tr), `nameOf` names a pitch class.
+ */
+export function progressionKeyLabel(
+  p: Progression,
+  keyPc: number,
+  nameOf: (pc: number) => string,
+  t: (s: string, v?: Record<string, string | number>) => string,
+): string {
+  if (p.modal) return `${nameOf((keyPc + p.modal.tonic) % 12)} ${t(p.modal.name).toLowerCase()}`;
+  if (p.minor) return t("{k} · en {m}", { k: nameOf(keyPc), m: `${nameOf((keyPc + 9) % 12)}m` });
+  return nameOf(keyPc);
+}

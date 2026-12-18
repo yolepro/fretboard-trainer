@@ -1,5 +1,5 @@
 // FS-87 : progressions d'accords et cadences — le catalogue, rangé en 4 familles.
-import { ALL_PROGRESSIONS, FAMILIES, PROGRESSION_GROUPS, progressionById, progressionChords, type Progression } from "@/src/music/progressions";
+import { ALL_PROGRESSIONS, FAMILIES, PROGRESSION_GROUPS, progressionById, progressionChords, progressionKeyLabel, type Progression } from "@/src/music/progressions";
 
 const ids = (fam: string) => PROGRESSION_GROUPS.filter((g) => g.family === fam).flatMap((g) => g.items.map((p) => p.id));
 const lastRoman = (p: Progression) => p.steps[p.steps.length - 1][3];
@@ -76,5 +76,24 @@ describe("Ce que fait chaque cadence", () => {
 describe("Le swing pour les progressions de jazz (Explorer choisit la rythmique)", () => {
   test("II–V–I, II–V–I mineur, backdoor, turnaround, cycle des quintes : Jazz ; les autres : Rock", () => {
     expect(ALL_PROGRESSIONS.filter((p) => p.jazz).map((p) => p.id).sort()).toEqual(["251", "251min", "backdoor", "cycle", "turn"].sort());
+  });
+});
+
+describe("Le bouton de tonalité d’une progression", () => {
+  const NAMES = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"];
+  const nameOf = (pc: number) => NAMES[((pc % 12) + 12) % 12];
+  const fr = (s: string, v?: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v?.[k]));
+  const label = (id: string, key: number) => progressionKeyLabel(progressionById(id), key, nameOf, fr);
+
+  test("une progression majeure : la tonique seule, sans « majeur » (C, pas « C majeur »)", () => {
+    expect(label("pop4", 0)).toBe("C");
+    expect(label("perfect", 7)).toBe("G");
+  });
+  test("une progression mineure : la tonalité et son relatif (C · en Am)", () => {
+    expect(label("natmin", 0)).toBe("C · en Am");
+    expect(label("picardy", 7)).toBe("G · en Em");
+  });
+  test("un vamp modal : le mode joué (A dorien pour Am7 – D7 en C)", () => {
+    expect(label("dorian-i-iii", 0)).toBe("A dorien");
   });
 });

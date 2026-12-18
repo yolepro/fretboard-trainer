@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { SCALE_LEAD_MS, anticFor, anticipating as isAnticipating, beatsLeftFromGroove, chordAt, chordBeats, chordTiming, grooveSteps, progressWidth } from "@/src/music/improTiming";
 import { barsOf, grooveForBars, groovesForBars, improFamilyGroups, improProgIn, improProgKey } from "@/src/music/improProgs";
-import { FAMILIES, type Family } from "@/src/music/progressions";
+import { FAMILIES, progressionKeyLabel, type Family } from "@/src/music/progressions";
 import { usePause } from "@/src/components/usePause";
 import { TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
 import { clampTempo, useSharedGroove, useSharedLoop, useSharedMetronome, useSharedTempo } from "@/src/playPrefs";
@@ -322,11 +322,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   // ---------- pieces ----------
   const scaleOf = (c: ImproChord) => scaleIn(c, mode);
   // A modal vamp: the mode it is in (« A éolien »); otherwise the key (and its relative minor).
-  const keyLabel = prog.modal
-    ? `${nameOf(pcOf(keyPc + prog.modal.tonic))} ${tr(prog.modal.name).toLowerCase()}`
-    : prog.minor
-      ? tr("{k} · en {m}", { k: nameOf(keyPc), m: `${nameOf(pcOf(keyPc + 9))}m` })
-      : nameOf(keyPc);
+  const keyLabel = progressionKeyLabel(prog, keyPc, nameOf, tr);
   const keyPill = <Pill testID="pill-key" label={keyLabel} accent onPress={() => setKeyOpen(true)} />;
   const progPill = <Pill testID="pill-impro-prog" label={tr(prog.name)} onPress={() => setSheet("prog")} />;
   const modeLabel = (m: ImproScaleMode) => (m === "penta" ? tr("Penta") : m === "parent" ? tr("Gamme parente") : prog.modal ? tr(prog.modal.name) : tr("Par accord"));

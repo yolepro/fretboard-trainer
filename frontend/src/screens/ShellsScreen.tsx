@@ -15,7 +15,7 @@ import { ExerciseFrame, SheetButton } from "@/src/components/ExerciseFrame";
 import { initAudio, playChordNotes, playClick, playNote, preloadClicks, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
 import { resumeWebAudio, webAudioScheduling } from "@/src/audio/webAudio";
 import { startCountIn } from "@/src/audio/countIn";
-import { PROGRESSION_GROUPS } from "@/src/music/progressions";
+import { PROGRESSION_GROUPS, progressionKeyLabel } from "@/src/music/progressions";
 import { guideChords, guideProgById, moveTag, movesOf, type GuideChord } from "@/src/music/guides";
 import { BASSES, RHYTHMS, progressionShells, rhythmPlan, twelveKeys, type Bass, type ShellRhythm } from "@/src/music/shells";
 import { renderSwing } from "@/src/audio/backing";
@@ -301,7 +301,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
   // ---------- pieces ----------
   const roleName = (r: "third" | "seventh") => (r === "third" ? tr("3ce") : tr("7e"));
   const rhythmMeta = RHYTHMS.find((r) => r.id === rhythmEff)!;
-  const keyLabel = prog.minor ? tr("{k} · en {m}", { k: nameOf(keyPc), m: `${nameOf(pcOf(keyPc + 9))}m` }) : nameOf(keyPc);
+  const keyLabel = progressionKeyLabel(prog, keyPc, nameOf, tr); // « C », « C · en Am », « A dorien »
   // The 12 keys: the key is the one of the II–V–I being played (no key to choose).
   const keyPill = twelve ? (
     <Pill testID="pill-key" label={tr("Tonalité {n}/12 : {k}", { n: Math.floor(i0 / group) + 1, k: nameOf(keyOfChord(i0)) })} accent onPress={() => setSheet("prog")} />

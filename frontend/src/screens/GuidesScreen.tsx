@@ -19,7 +19,7 @@ import { useGroove } from "@/src/audio/groove";
 import { addMetronome, withCountIn } from "@/src/audio/backing";
 import { grooveLabel } from "@/src/components/GroovePicker";
 import { resumeWebAudio } from "@/src/audio/webAudio";
-import { PROGRESSION_GROUPS } from "@/src/music/progressions";
+import { PROGRESSION_GROUPS, progressionKeyLabel } from "@/src/music/progressions";
 import {
   GUIDE_BARS,
   VOICES,
@@ -294,7 +294,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
   // ---------- pieces ----------
   const roleName = (r: "third" | "seventh") => (r === "third" ? tr("3ce") : tr("7e"));
   const voiceMeta = VOICES.find((v) => v.id === voice)!;
-  const keyLabel = prog.minor ? tr("{k} · en {m}", { k: nameOf(keyPc), m: `${nameOf(pcOf(keyPc + 9))}m` }) : nameOf(keyPc);
+  const keyLabel = progressionKeyLabel(prog, keyPc, nameOf, tr); // « C », « C · en Am », « A dorien »
   const keyPill = <Pill testID="pill-key" label={keyLabel} accent onPress={() => setKeyOpen(true)} />;
   const progPill = <Pill testID="pill-guides-prog" label={tr(prog.name)} onPress={() => setSheet("prog")} />;
   // Its settings: the round sliders button of the scale exercises, no label (as in Improviser).

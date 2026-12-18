@@ -21,6 +21,7 @@ import { grooveLabel } from "@/src/components/GroovePicker";
 import {
   ALL_PROGRESSIONS,
   progressionById,
+  progressionKeyLabel,
   PROGRESSION_GROUPS,
   CHORD_STYLES,
   progressionChords,
@@ -91,7 +92,7 @@ export function ProgressionScreen({ onBack }: { onBack: () => void }) {
   const nameOfChord = (ch: Chord) => `${nameOf(ch.root)}${sym(ch.quality)}`;
   const cur = chords[at];
   const v = voicings[at];
-  const keyLabel = cad.minor ? tr("{k} · en {m}", { k: nameOf(keyPc), m: `${nameOf(pcOf(keyPc + 9))}m` }) : tr("{k} majeur", { k: nameOf(keyPc) });
+  const keyLabel = progressionKeyLabel(cad, keyPc, nameOf, tr); // « C », « C · en Am », « A dorien »
   const styleDef = CHORD_STYLES.find((s) => s.id === style)!;
 
   // The neck: the current chord, the next one as rings (in position), muted strings.
