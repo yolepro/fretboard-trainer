@@ -234,7 +234,7 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
   // ---------- Pieces shared by portrait and landscape ----------
   const pills = (
     <>
-      <Pill testID="pill-key" label={tr("{k} majeur", { k: nameOf(keyPc) })} accent onPress={() => setKeyOpen(true)} />
+      <Pill testID="pill-key" label={nameOf(keyPc)} accent onPress={() => setKeyOpen(true)} />
     </>
   );
   /** Par corde: every root on the chosen string. Par zone: IΔ on the chosen string, the other chords around it. */
