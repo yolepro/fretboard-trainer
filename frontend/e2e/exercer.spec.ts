@@ -108,4 +108,13 @@ test.describe("S'exercer", () => {
       await expect(page.getByTestId(`${ex}-settings`).getByText("Réglages", { exact: true }).first()).toBeVisible();
     });
   }
+  for (const card of ["modes", "guides", "shells"]) {
+    test(`${card} en paysage : le bouton de tonalité est à gauche, près du titre`, async ({ page }) => {
+      await page.getByTestId(`library-card-${card}`).click();
+      await skipTour(page);
+      await page.setViewportSize({ width: 844, height: 390 });
+      const key = (await page.getByTestId("pill-key").first().boundingBox())!;
+      expect(key.x).toBeLessThan(844 / 2);
+    });
+  }
 });

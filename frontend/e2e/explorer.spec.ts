@@ -23,4 +23,12 @@ test.describe("Explorer", () => {
     const key = (await page.getByTestId("pill-key").first().boundingBox())!;
     expect(key.x - (title.x + title.width)).toBeLessThan(40);
   });
+  for (const card of ["degrees", "cadences"]) {
+    test(`${card} en paysage : le bouton de tonalité est à gauche, près du titre`, async ({ page }) => {
+      await page.getByTestId(`explorer-card-${card}`).click();
+      await page.setViewportSize({ width: 844, height: 390 });
+      const key = (await page.getByTestId("pill-key").first().boundingBox())!;
+      expect(key.x).toBeLessThan(844 / 2);
+    });
+  }
 });
