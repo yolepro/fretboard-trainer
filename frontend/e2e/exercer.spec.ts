@@ -88,4 +88,14 @@ test.describe("S'exercer", () => {
     await page.getByTestId("tab-learn").click();
     await expect(page.getByTestId("exercise-library")).toBeVisible();
   });
+  test("Gammes brisées par 3 : le titre ouvre la Théorie comme ailleurs ; la forme se choisit dans Réglages", async ({ page }) => {
+    await openCard(page, "broken-3");
+    await page.getByTestId("open-exercise").first().click();
+    await expect(page.getByTestId("theory-screen")).toBeVisible();
+    await page.getByTestId("theory-close").click();
+    await page.getByTestId("pill-display").first().click();
+    await expect(page.getByTestId("display-sheet").getByText("Réglages").first()).toBeVisible();
+    await page.getByTestId("broken-p3d").first().click();
+    await expect(page.getByTestId("fingering-title").first()).toContainText("321");
+  });
 });

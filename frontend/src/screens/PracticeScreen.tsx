@@ -12,7 +12,7 @@ import { Sheet } from "@/src/components/Sheet";
 import { ARP_SHAPES, ARP_TYPES, arpFormula, arpRoutes, arpShapePlacements } from "@/src/music/arpeggios";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CaretDown, CaretLeft, Metronome, Pause, Play, Repeat, Stop } from "phosphor-react-native";
+import { CaretLeft, Metronome, Pause, Play, Repeat, Stop } from "phosphor-react-native";
 
 import { Fretboard, fitScale } from "@/src/components/Fretboard";
 import { ScalePicker } from "@/src/components/ScalePicker";
@@ -339,10 +339,10 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   // ---- Sheet contents ----
   // Title sheet: what the exercise is (and, in landscape, the display settings).
   const infoShown = useInfoShown();
-  // The « Théorie » page (aide): the title opens it (the broken scales' title chooses the motif: their i opens it).
+  // The « Théorie » page (aide): the title opens it, broken scales included (their motif: the Réglages pill, FS-90).
   const [theoryOpen, setTheoryOpen] = useState(false);
   const theoryOk = hasTheory(presetId);
-  const onTitle = () => (theoryOk && !brokenOffsets ? setTheoryOpen(true) : setSheet("exercise"));
+  const onTitle = () => (theoryOk ? setTheoryOpen(true) : setSheet("exercise"));
   const theoryI = theoryOk ? (
     <Pressable ref={tourRef("theory-i")} testID="open-theory" onPress={() => setTheoryOpen(true)} hitSlop={8} accessibilityLabel={tr("Théorie")} style={styles.theoryI}>
       <Text style={styles.theoryIText}>i</Text>
@@ -370,7 +370,6 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
       {isLandscape && (showFingers || showPicks) ? (
         <Text style={styles.hint}>{[showFingers ? tr(FINGER_LEGEND) : null, showPicks && showScore ? tr("médiator : ⊓ aller · V retour") : null].filter(Boolean).join("  —  ")}</Text>
       ) : null}
-      {brokenOffsets ? brokenSheet : null}
     </>
   );
 
@@ -468,6 +467,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
 
   const displaySheet = (
     <>
+      {brokenOffsets ? brokenSheet : null}
       {startBlock}
       <SectionLabel>{tr("Partition")}</SectionLabel>
       <ChipRow testID="tab-selector">
@@ -520,7 +520,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
       )}
       {hasWhere ? <Pill testID="pill-where" label={positionBadge} onPress={() => setSheet("where")} /> : null}
       {pairs ? <Pill testID="pill-variant" label={tr(PAIR_STYLES.find((p) => p.id === pairStyle)!.name)} onPress={() => setSheet("variant")} /> : null}
-      <Pill testID="pill-display" label={tr("Affichage")} icon="sliders" onPress={() => setSheet("display")} />
+      <Pill testID="pill-display" label={tr("Réglages")} icon="sliders" onPress={() => setSheet("display")} />
     </>
   );
 
@@ -577,11 +577,10 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
 <Pressable testID="back-to-library" onPress={onBack} style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]} accessibilityLabel={tr("Exercices")} hitSlop={6}>
             <CaretLeft size={20} color={colors.onSurface} weight="bold" />
           </Pressable>
-          <Pressable testID="open-exercise" onPress={onTitle} style={({ pressed }) => [styles.titleRow, brokenOffsets && styles.titleButton, pressed && styles.pressed]} accessibilityRole="button">
+          <Pressable testID="open-exercise" onPress={onTitle} style={({ pressed }) => [styles.titleRow, pressed && styles.pressed]} accessibilityRole="button">
             <Text style={[styles.title, styles.titleCompact]} testID="fingering-title" numberOfLines={1}>
               {exerciseShort}
             </Text>
-            {brokenOffsets ? <CaretDown size={14} color={colors.brandText} weight="bold" /> : null}
           </Pressable>
           {theoryI}
           {pairs ? <KeyButton rootPc={rootPc} nameOf={nameOf} onChange={setRootPc} /> : null}
@@ -627,12 +626,10 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
           {/* The title is the exercise: touching it tells what the exercise is. */}
           <Pressable testID="open-exercise" onPress={onTitle} style={({ pressed }) => [styles.headerText, pressed && styles.pressed]} accessibilityRole="button">
             <Text style={styles.kicker}>{modeLabel ? `${tr("S’exercer")} · ${modeLabel}` : tr("S’exercer")}</Text>
-            {/* Gammes brisées: the title is a button (the motif is chosen there). */}
-            <View ref={tourRef("title")} collapsable={false} style={[styles.titleRow, brokenOffsets && styles.titleButton]}>
-              <Text style={[styles.title, { flexShrink: 1 }, brokenOffsets && styles.titleInButton]} testID="fingering-title" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+            <View ref={tourRef("title")} collapsable={false} style={styles.titleRow}>
+              <Text style={[styles.title, { flexShrink: 1 }]} testID="fingering-title" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
                 {exerciseTitle}
               </Text>
-              {brokenOffsets ? <CaretDown size={18} color={colors.brandText} weight="bold" /> : null}
               {theoryI}
             </View>
             {pairs ? <Text style={styles.titleSub}>{tr("Paire {a} & {b}", { a: nameOf(pairA), b: nameOf(pairB) })}</Text> : null}
@@ -690,7 +687,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
 
       <Sheet visible={sheet === "exercise"} onClose={closeSheet} title={exerciseTitle} testID="exercise-sheet">
         {exerciseSheet}
-        {/* Landscape: no "Affichage" pill, its settings are here. */}
+        {/* Landscape: no "Réglages" pill, its settings are here. */}
         {isLandscape ? displaySheet : null}
       </Sheet>
       <ScalePicker
@@ -726,7 +723,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
       <Sheet visible={sheet === "variant"} onClose={closeSheet} title={tr("Variante")} testID="variant-sheet">
         <ChipRow testID="pair-style-selector">{pairStyleChips}</ChipRow>
       </Sheet>
-      <Sheet visible={sheet === "display"} onClose={closeSheet} title={tr("Affichage")} testID="display-sheet">
+      <Sheet visible={sheet === "display"} onClose={closeSheet} title={tr("Réglages")} testID="display-sheet">
         {displaySheet}
       </Sheet>
       <TheoryScreen id={theoryOpen ? presetId : null} onClose={() => setTheoryOpen(false)} onStart={() => undefined} />
@@ -752,8 +749,6 @@ const useStyles = makeStyles((c) => ({
   backBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   kicker: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  titleButton: { alignSelf: "flex-start", maxWidth: "100%", paddingLeft: spacing.md, paddingRight: spacing.sm, paddingVertical: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: c.brandPrimary, backgroundColor: c.amberTint, flexShrink: 1 },
-  titleInButton: { fontSize: 22, flexShrink: 1 },
   // Playback bar: loop, metronome, tempo, play — the same in portrait (bottom) and landscape (end of the pill row).
   playbar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: c.panel },
   playbarLandscape: { padding: 4, borderRadius: 26, width: 300, flexShrink: 0 },

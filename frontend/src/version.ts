@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.139.3 — Gammes brisées (FS-90) : le titre ouvre la Théorie comme dans les autres exercices ; la forme et le motif perso se choisissent dans le bouton Réglages (ex-« Affichage », renommé pour tous les exercices de S’exercer).
 // 1.139.2 — Improviser : les réglages de l’exercice s’ouvrent par le bouton rond à curseurs des gammes, sans libellé ; les pastilles tiennent sur la ligne sans défiler.
 // 1.139.1 — Accueil en paysage : la roue dentée de Réglages passe à gauche du menu (le hamburger la recouvrait). Improviser : le bouton des réglages de l’exercice s’appelle « Réglages », avec l’icône des curseurs comme dans les autres exercices.
 // 1.139.0 — Nouvel onglet Improviser (FS-87) : 4 familles — Sur une cadence, Progressions tonales, Progressions modales, Grilles — chacune avec ses progressions et son dernier choix. 7 cadences courtes arrivent, rangées Conclure / Suspendre / Surprendre : parfaite (V7 – I), plagale (IV – I), plagale mineure (iv – I), demi-cadence (I – V), rompue (V7 – vi), tierce picarde, backdoor (iv – ♭VII7 – I), à côté des II–V–I ; on les retrouve aussi dans Explorer, Notes guides, Shell voicings et Défis. « Impro sur une cadence » quitte S’exercer ; Réglages quitte la barre d’onglets pour une roue dentée en haut de l’Accueil. La théorie distingue progression, cadence, grille et vamp.
@@ -328,4 +329,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.139.2";
+export const APP_VERSION = "1.139.3";
