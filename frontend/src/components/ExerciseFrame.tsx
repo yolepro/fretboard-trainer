@@ -283,7 +283,10 @@ export function ExerciseFrame({ theoryId, landTitle, testID, title, onBack, back
         {/* 1.117: the pills come up into the header, between the title and the play bar (the menu is a hamburger now). */}
         {header(
           <>
-            <PillRow inset={false} testID="pills-land">{pills}</PillRow>
+            {/* The pills follow the title, on the left; the play bar stays at the right end. */}
+            <View style={styles.pillsLand}>
+              <PillRow inset={false} testID="pills-land">{pills}</PillRow>
+            </View>
             {transport ? <PlayBar landscape {...transport} /> : null}
           </>,
         )}
@@ -336,6 +339,7 @@ const useStyles = makeStyles((c) => ({
   theoryI: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: c.onSurfaceTertiary, alignItems: "center", justifyContent: "center" },
   theoryIText: { fontFamily: fonts.display, fontSize: 12, fontWeight: "700", color: c.onSurfaceTertiary, lineHeight: 14 },
   titleLand: { fontSize: 16, flexShrink: 0, maxWidth: 200 }, // its own width (no flex: 1 — on iOS it beat flexShrink 0); a long title gives a `landTitle`
+  pillsLand: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center" },
   rightLand: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: spacing.sm },
   content: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.lg, gap: spacing.sm },
   body: { flex: 1, flexDirection: "row", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.xs },

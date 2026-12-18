@@ -464,8 +464,8 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
         testID="harmony"
         right={
           <>
-          {/* Only the key up here: the other settings are in the bar at the bottom. */}
-          {pills}
+          {/* Only the key up here (on the left, after the title): the other settings are in the bar at the bottom. */}
+          <View style={styles.keyLand}>{pills}</View>
           <View style={styles.transportPill}>
             <TransportButton testID="harmony-transport" bpm={tempo} min={TEMPO_MIN} max={TEMPO_MAX} onBpm={setTempo} loop={loop} onLoop={setLoop} metronome={metronome} onMetronome={setMetronome} count={count} groove={{ value: groove, onChange: setGroove, noneName: "Sans rythmique" }} />
             {stopBtn}
@@ -581,6 +581,7 @@ export function HarmonyScreen({ onBack }: { onBack: () => void }) {
 
 const useStyles = makeStyles((c) => ({
   screen: { flex: 1, backgroundColor: c.surface },
+  keyLand: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center" },
   transportPill: { flexDirection: "row", alignItems: "center", gap: 4, padding: 4, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceTertiary, flexShrink: 0 },
   segmentCompact: { marginHorizontal: 0, marginTop: 0, padding: 2, alignSelf: "flex-start" },
   segBtnCompact: { flexGrow: 0, flexShrink: 0, flexBasis: "auto", height: 26, paddingHorizontal: 8 },

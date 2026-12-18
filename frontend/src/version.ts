@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.139.7 — En paysage, le bouton de tonalité suit le titre à gauche dans Les degrés de la gamme, Modes, Notes guides, Shell voicings, Improviser et Progressions d’accords (il était poussé à droite).
 // 1.139.6 — Explorer : dans Les degrés de la gamme, le bouton de tonalité dit « C » et non plus « C majeur » ; dans Shell voicings en paysage, il suit le titre à gauche au lieu d’être poussé à droite.
 // 1.139.5 — Explorer › Progressions d’accords : le bouton de tonalité n’affiche plus « majeur » — la tonique seule (C), la tonalité et son relatif pour une progression mineure (C · en Am), le mode joué pour un vamp modal (A dorien), comme dans Notes guides, Shell voicings et Improviser.
 // 1.139.4 — Modes, Notes guides et Shell voicings : les réglages de l’exercice s’ouvrent par le bouton rond à curseurs des gammes, sans libellé, et leur panneau s’appelle « Réglages » (comme Improviser).
@@ -332,4 +333,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.139.6";
+export const APP_VERSION = "1.139.7";
