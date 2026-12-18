@@ -15,7 +15,7 @@ import { KeyWheel } from "@/src/components/KeyWheel";
 import { NeckArrows } from "@/src/components/NeckArrows";
 import { Pill } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
-import { ExerciseFrame } from "@/src/components/ExerciseFrame";
+import { ExerciseFrame, SheetButton } from "@/src/components/ExerciseFrame";
 import { playNote } from "@/src/audio/sampler";
 import { RATE as PAD_RATE, playPads, synthPads, type PadPlayback } from "@/src/audio/pad";
 import { useGroove } from "@/src/audio/groove";
@@ -330,8 +330,8 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   const keyPill = <Pill testID="pill-key" label={keyLabel} accent onPress={() => setKeyOpen(true)} />;
   const progPill = <Pill testID="pill-impro-prog" label={tr(prog.name)} onPress={() => setSheet("prog")} />;
   const modeLabel = (m: ImproScaleMode) => (m === "penta" ? tr("Penta") : m === "parent" ? tr("Gamme parente") : prog.modal ? tr(prog.modal.name) : tr("Par accord"));
-  // Its settings (targets, bars…): « Réglages » with the exercises' sliders icon, like their Affichage (FS-87).
-  const settingsPill = <Pill testID="pill-impro-settings" label={tr("Réglages")} icon="sliders" onPress={() => setSheet("settings")} />;
+  // Its settings (targets, bars…): the round sliders button of the scale exercises, no label — the pills keep their room (FS-87).
+  const settingsPill = <SheetButton onPress={() => setSheet("settings")} testID="pill-impro-settings" />;
   const targetText = (c: ImproChord) => {
     const t = targetsIn(c, targets, mode);
     if (!t.size) return <Text style={styles.small}>{tr("aucune dans la penta")}</Text>;

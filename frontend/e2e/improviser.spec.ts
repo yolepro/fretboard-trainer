@@ -22,7 +22,10 @@ test.describe("Improviser", () => {
     await page.getByTestId("impro-prog-perfect").click();
     await expect(page.getByTestId("impro-step-1")).toBeVisible(); // V7 – I : deux accords
     await expect(page.getByTestId("impro-step-2")).toHaveCount(0);
-    await expect(page.getByTestId("pill-impro-settings").first()).toHaveText("Réglages"); // comme l’Affichage des exercices
+    // Réglages : le bouton rond à curseurs des gammes, sans libellé ; les pastilles tiennent sans défiler
+    await expect(page.getByTestId("pill-impro-settings").first()).toHaveText("");
+    const row = page.getByTestId("impro-pills");
+    expect(await row.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   });
 
   test("S’exercer n’a plus la carte Impro", async ({ page }) => {
