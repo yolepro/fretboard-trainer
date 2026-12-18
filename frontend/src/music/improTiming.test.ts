@@ -1,5 +1,5 @@
 // Impro : le temps dans un accord — temps restants, anticipation de l'accord suivant, barre de progression.
-import { anticFor, anticipating, beatsLeftFromGroove, beatsLeftFromPad, beatsLeftFromPadBeats, chordBeats, chordTiming, grooveSteps, progressWidth } from "@/src/music/improTiming";
+import { SCALE_LEAD_MS, anticFor, anticipating, beatsLeftFromGroove, beatsLeftFromPad, beatsLeftFromPadBeats, chordAt, chordBeats, chordTiming, grooveSteps, progressWidth } from "@/src/music/improTiming";
 
 describe("Combien de temps dure un accord", () => {
   test("en 4/4 : 4 temps par mesure ; « 1 mesure » d'anticipation = 4 temps", () => {
@@ -144,5 +144,37 @@ describe("Accords d'une demi-mesure (FS-86, blues)", () => {
   test("barre de progression d'un accord de 2 temps : à moitié au 1er temps, pleine au 2e", () => {
     expect(progressWidth(1, 1, true, 2, 2)).toBe("50%");
     expect(progressWidth(1, 1, true, 1, 2)).toBe("100%");
+  });
+});
+
+describe("La gamme du prochain accord s'affiche juste avant le changement (pas après)", () => {
+  const beats = [4, 2, 2]; // I7 (4 temps), I7 et V7 (2 temps)
+  const lead = SCALE_LEAD_MS / 500; // à 120 bpm
+
+  test("un quart de seconde avant le 5e temps, c'est déjà la gamme du 2e accord", () => {
+    expect(SCALE_LEAD_MS).toBeGreaterThanOrEqual(150);
+    expect(SCALE_LEAD_MS).toBeLessThanOrEqual(300);
+    expect(chordAt(4 - 0.6, beats, 0, lead, true)).toEqual({ i: 0, beat: 3 });
+    expect(chordAt(4 - 0.4, beats, 0, lead, true)).toEqual({ i: 1, beat: 0 });
+    expect(chordAt(6 - 0.4, beats, 0, lead, true)).toEqual({ i: 2, beat: 0 });
+  });
+
+  test("en boucle, juste avant la fin, c'est déjà le 1er accord", () => {
+    expect(chordAt(8 - 0.4, beats, 0, lead, true)).toEqual({ i: 0, beat: 0 });
+  });
+
+  test("sans boucle, le dernier accord reste jusqu'au bout", () => {
+    expect(chordAt(8 - 0.4, beats, 0, lead, false)).toEqual({ i: 2, beat: 1 });
+  });
+
+  test("lecture repartie du 2e accord : les temps comptent depuis lui, et la boucle reprend au 1er accord", () => {
+    expect(chordAt(0, beats, 1, lead, true)).toEqual({ i: 1, beat: 0 });
+    expect(chordAt(2 - 0.4, beats, 1, lead, true)).toEqual({ i: 2, beat: 0 });
+    expect(chordAt(4 - 0.4, beats, 1, lead, true)).toEqual({ i: 0, beat: 0 });
+  });
+
+  test("sans avance (les autres écrans), le changement tombe sur le temps", () => {
+    expect(chordAt(4 - 0.1, beats, 0, 0, true)).toEqual({ i: 0, beat: 3 });
+    expect(chordAt(4, beats, 0, 0, true)).toEqual({ i: 1, beat: 0 });
   });
 });

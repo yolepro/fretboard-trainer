@@ -72,3 +72,33 @@ export function beatsLeftFromPadBeats(t: number, beatMs: number, beats: number[]
   }
   return { i: 0, left: beats[0] ?? 0 };
 }
+
+/**
+ * How far ahead of the sound Impro shows the chord (its scale, its target notes): the screen is refreshed every 100 ms
+ * and drawing takes a moment, so a chord shown « on the beat » appeared after its root in the bass. A quarter of a
+ * second ahead, the next scale is there just before the change.
+ */
+export const SCALE_LEAD_MS = 250;
+
+/**
+ * The chord to show, `lead` beats ahead of `pos` (beats heard since chord `from` started): its index in `beats` (each
+ * chord's beats, the whole progression) and the beat within it. Past the end: the first chord if it loops (a loop
+ * always restarts at the top), else the last one to its end.
+ */
+export function chordAt(pos: number, beats: number[], from: number, lead: number, loop: boolean): { i: number; beat: number } {
+  const total = beats.slice(from).reduce((t, b) => t + b, 0);
+  let p = pos + lead;
+  let first = from;
+  if (p >= total) {
+    if (loop) {
+      p -= total;
+      first = 0;
+    } else p = total - 1e-6;
+  }
+  let start = 0;
+  for (let i = first; i < beats.length; i++) {
+    if (p < start + beats[i] || i === beats.length - 1) return { i, beat: Math.floor(p - start) };
+    start += beats[i];
+  }
+  return { i: first, beat: 0 };
+}

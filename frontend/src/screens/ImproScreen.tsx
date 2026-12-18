@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { anticFor, anticipating as isAnticipating, beatsLeftFromGroove, beatsLeftFromPadBeats, chordBeats, chordTiming, grooveSteps, progressWidth } from "@/src/music/improTiming";
+import { SCALE_LEAD_MS, anticFor, anticipating as isAnticipating, beatsLeftFromGroove, chordAt, chordBeats, chordTiming, grooveSteps, progressWidth } from "@/src/music/improTiming";
 import { IMPRO_GROUPS, barsOf, grooveForBars, groovesForBars, improProgById } from "@/src/music/improProgs";
 import { usePause } from "@/src/components/usePause";
 import { TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
@@ -265,9 +265,11 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
         return;
       }
       if (preMs) setCount(null);
-      const { i, left: l } = beatsLeftFromPadBeats(raw - preMs, beatMs, padBeats);
-      setAt(from + i);
-      setLeft(l);
+      // The chord about to be heard: its scale is shown just before the change (SCALE_LEAD_MS).
+      const all = lens.map((l) => l * beatsPer);
+      const { i, beat: into } = chordAt((raw - preMs) / beatMs, all, from, SCALE_LEAD_MS / beatMs, loop);
+      setAt(i);
+      setLeft(all[i] - into);
     }, 100);
   };
   const play = () => {
@@ -289,7 +291,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
           return { root: c.root, tones: [pcOf(c.third - c.root), c.quality === "ø" ? 6 : 7, pcOf(c.seventh - c.root)], beats: lens[i] * beatsPer, comp: comps[i].map((x) => x.midi) };
         }),
         from,
-        { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume, metronome, countIn: resume ? 0 : settings.countIn },
+        { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume, metronome, countIn: resume ? 0 : settings.countIn, leadMs: SCALE_LEAD_MS },
         (k, b) => {
           setAt(steps[k]);
           setLeft(beatsLeftFromGroove(k, b, steps, n, heards));
