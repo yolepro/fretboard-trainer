@@ -91,6 +91,15 @@ export const PROGRESSION_GROUPS: ProgressionGroup[] = [
     ],
   },
   {
+    id: "manouche",
+    name: "Jazz manouche",
+    family: "cadence",
+    items: [
+      { id: "anatole", name: "Cadence Anatole", roman: "VI7 – II7 – V7 – I", meta: "Une chaîne de dominantes qui retombe sur la tonique", jazz: true, steps: [[9, "", "7", "VI7"], [2, "", "7", "II7"], [7, "", "7", "V7"], [0, "", "∆7", "I"]] },
+      { id: "christophe", name: "Cadence Christophe", roman: "I – IV – iv – I", meta: "Le IV qui passe en mineur avant de revenir (All of Me, Django’s Tiger)", jazz: true, steps: [[0, "", "∆7", "I"], [5, "", "∆7", "IV"], [5, "m", "m7", "iv"], [0, "", "∆7", "I"]] },
+    ],
+  },
+  {
     id: "pop",
     name: "Pop & rock",
     family: "tonal",

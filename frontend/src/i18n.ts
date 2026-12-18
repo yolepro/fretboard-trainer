@@ -1294,6 +1294,11 @@ const EN: Record<string, string> = {
   "Noir profond, frettes laiton, losanges nacrés": "Deep black, brass frets, pearl diamonds",
   "Bleu nuit, frettes discrètes, barres indigo": "Midnight blue, discreet frets, indigo bars",
   // FS-87 — Improviser, cadences and progressions
+  "Jazz manouche": "Gypsy jazz",
+  "Cadence Anatole": "Anatole cadence",
+  "Une chaîne de dominantes qui retombe sur la tonique": "A chain of dominants that lands on the tonic",
+  "Cadence Christophe": "Christophe cadence",
+  "Le IV qui passe en mineur avant de revenir (All of Me, Django’s Tiger)": "The IV turning minor before coming home (All of Me, Django’s Tiger)",
   "Improviser": "Improvise",
   "Sur une cadence": "Over a cadence",
   "Progressions tonales": "Tonal progressions",

@@ -96,7 +96,7 @@ describe("Impro — chaque accord dans la position de sa propre gamme (1.133)", 
             });
           }
       }
-    expect(cases).toBe(18696); // 13 000 + les positions ouvertes (1.134) + les 7 cadences courtes (1.139)
+    expect(cases).toBe(20520); // 13 000 + les positions ouvertes (1.134) + les 7 cadences courtes (1.139) + Anatole et Christophe (1.141)
     expect(problems).toEqual([]);
   });
 

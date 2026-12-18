@@ -85,9 +85,9 @@ describe("Rythmiques avec des accords d'une demi-mesure", () => {
 describe("Improviser : les 4 familles (FS-87)", () => {
   const idsOf = (f: Family) => improFamilyGroups(f).flatMap((g) => g.items.map((p) => p.id));
 
-  test("Sur une cadence : les 9 cadences, rangées Conclure / Suspendre / Surprendre", () => {
-    expect(improFamilyGroups("cadence").map((g) => g.id)).toEqual(["conclude", "suspend", "surprise"]);
-    expect(idsOf("cadence")).toEqual(["perfect", "plagal", "plagalmin", "251", "251min", "half", "deceptive", "picardy", "backdoor"]);
+  test("Sur une cadence : les 11 cadences, rangées Conclure / Suspendre / Surprendre / Jazz manouche", () => {
+    expect(improFamilyGroups("cadence").map((g) => g.id)).toEqual(["conclude", "suspend", "surprise", "manouche"]);
+    expect(idsOf("cadence")).toEqual(["perfect", "plagal", "plagalmin", "251", "251min", "half", "deceptive", "picardy", "backdoor", "anatole", "christophe"]);
   });
 
   test("Grilles : le blues 12 mesures et le blues jazz", () => {
