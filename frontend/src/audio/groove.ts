@@ -19,6 +19,7 @@ export type GrooveChoice = GrooveStyle | "none";
 /** The grooves, as the rhythm panel shows them (name, then style · time signature). */
 export const GROOVES: { id: GrooveChoice; name: string; meta: string; hint: string }[] = [
   { id: "jazz", name: "Jazz", meta: "swing · 4/4", hint: "En swing : walking bass, ride (« ding, ding-da ding »), charley sur 2 et 4 ; la guitare en Charleston (le 1 et le « et » du 2)." },
+  { id: "blues", name: "Blues", meta: "shuffle · 4/4", hint: "Le shuffle : chaque temps « long-court », charley en shuffle, caisse claire sur 2 et 4 ; basse boogie (1 3 5 6 ♭7 6 5 3), la guitare en riff 5-6 sur les cordes graves, étouffée." },
   { id: "bossa", name: "Bossa nova", meta: "latin · 4/4", hint: "Contrebasse sur la fondamentale et la quinte, cross-stick en clave bossa, shaker en croches ; la guitare en « batida » de João Gilberto, accords courts." },
   { id: "valse", name: "Valse", meta: "jazz · 3/4", hint: "Valse jazz : chaque mesure de la progression devient une mesure à 3 temps ; ride « ding, ding-da, ding », walking bass, la guitare sur le 2 et le 3." },
   { id: "ballade", name: "Ballade", meta: "lent · 12/8", hint: "Ballade en 12/8 : chaque temps divisé en trois croches (le tempo compte les temps) ; caisse claire sur 2 et 4, basse ronde, la guitare en arpèges." },
@@ -27,7 +28,7 @@ export const GROOVES: { id: GrooveChoice; name: string; meta: string; hint: stri
   { id: "none", name: "Sans rythmique", meta: "accords seuls", hint: "Les accords seuls, comme avant." },
 ];
 /** The grooves in 4/4 — for the screens that keep their own bars of 4 (Shell voicings, Modes). */
-export const FOUR_FOUR: GrooveChoice[] = ["jazz", "bossa", "funk", "rock", "none"];
+export const FOUR_FOUR: GrooveChoice[] = ["jazz", "blues", "bossa", "funk", "rock", "none"];
 /** The bars of a groove: 4 beats, or 3 (Valse). */
 export const beatsPerBar = (style: GrooveChoice) => (style === "none" ? 4 : PATTERNS[style].beatsPerBar);
 

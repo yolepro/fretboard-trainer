@@ -16,7 +16,7 @@ import type { DrumName } from "@/src/audio/drums";
 import type { Tone } from "@/src/audio/dsp";
 
 export type Level = "x" | "o" | "g";
-export type GrooveId = "rock" | "jazz" | "bossa" | "funk" | "valse" | "ballade";
+export type GrooveId = "rock" | "jazz" | "bossa" | "funk" | "valse" | "ballade" | "blues";
 export type Lane =
   | "kick" | "snare" | "hat" | "hatOpen" | "crash" | "crashBig" | "ride" | "hatFoot" | "kickFeather" | "comp" | "bomb" | "xstick" | "shaker"
   | "bass" | "guitar";
@@ -33,10 +33,11 @@ export type Pattern = {
   first?: Bar;
   fill?: Bar;
   /** eighths: rockLine() · walking: walkOf() (backing.ts) · bossa / funk / ballad: the rhythm of the bass lane, its notes by rule. */
-  bass: "eighths" | "walking" | "bossa" | "funk" | "ballad";
+  bass: "eighths" | "walking" | "bossa" | "funk" | "ballad" | "boogie"; // boogie: boogieLine(), in shuffled eighths
   /** classic: the bass the app always had (3 sine partials, round and short) · upright: modal synthesis (FS-77). */
   bassSound: "classic" | "upright";
   arp?: boolean; // the guitar picks the chord one note per step (a ballad) instead of strumming it
+  riff?: boolean; // the guitar plays the blues riff on its two low strings (shuffleRiff) instead of the chord
   guitarGain: number;
   guitarTone?: Tone; // the guitar's colour in this groove
   guitarMax?: number; // the longest a chord rings, in beats (short stabs)
@@ -89,6 +90,13 @@ const valseBar = (comp: string, guitar: string): Bar => ({ ride: "x..o.go..", ha
 // Ballad in 12/8 (4 beats of 3 eighths): hi-hat on every eighth (the beats louder), kick on 1 and the « and » of 2,
 // snare on 2 and 4 (a little late); round bass leading to the next chord; guitar picked one note per eighth.
 const balladeBar: Bar = { hat: "xooxooxooxoo", snare: "...x.....x..", kick: "x....ox.....", bass: "o....oo..o.o", guitar: "xoooooxooooo" };
+
+// Blues shuffle (FS-88, eighth-note triplets, swung): hi-hat « long-short » on every beat, snare on 2 and 4 (a ghost
+// before the 4 every other bar), kick on 1 and 3 (and on the « da » of 2 every other bar); a crash to open, a triplet
+// fill at the end of a loop of 4 bars or more. Bass: the boogie line 1 3 5 6 ♭7 6 5 3 in shuffled eighths; guitar: the
+// 5-6 riff on the two low strings (Jimmy Reed), palm-muted.
+const bluesA: Bar = { hat: "o.go.go.go.g", snare: "...x.....x..", kick: "x.....x.....", bass: "o.oo.oo.oo.o", guitar: "x.oo.ox.oo.o" };
+const bluesB: Bar = { ...bluesA, snare: "...x....gx..", kick: "x....ox....." };
 
 export const PATTERNS: Record<GrooveId, Pattern> = {
   rock: {
@@ -186,6 +194,25 @@ export const PATTERNS: Record<GrooveId, Pattern> = {
     guitarMax: 1.6,
     strumMs: 10,
     feel: { ride: [-7, -7, -7], bass: [3, 3, 3] },
+  },
+  blues: {
+    id: "blues",
+    stepsPerBeat: 3,
+    beatsPerBar: 4,
+    swing: true,
+    drumGain: 0.8,
+    gains: { hat: { x: 0.75, o: 0.6, g: 0.38 }, snare: { x: 0.8, o: 0.62, g: 0.22 }, kick: { x: 0.85, o: 0.65, g: 0.45 } },
+    bars: [bluesA, bluesB, bluesA, bluesB],
+    first: { crash: "x..........." },
+    fill: { snare: "...x..g..xox" },
+    bass: "boogie",
+    bassSound: "classic",
+    riff: true,
+    guitarGain: 0.36,
+    guitarTone: { hp: 90, lp: 3600, peaks: [[900, 1.2, 1.4]] }, // a small amp, warm, a little mid push
+    guitarMax: 0.5,
+    strumMs: 6,
+    feel: { snare: [8, 8, 8] }, // the backbeat sits back
   },
   ballade: {
     id: "ballade",
@@ -285,4 +312,27 @@ export function swingHits(hits: GuitarHit[], tempo: number): GuitarHit[] {
     const l2 = Math.max(0.05, l + a - a2);
     return h.length === 3 ? [a2, l2, h[2]] : [a2, l2];
   });
+}
+
+/**
+ * The boogie bass of the blues (FS-88): semitones above the chord's root, one per shuffled eighth — 1 3 5 6 ♭7 6 5 3 on
+ * a major or dominant chord, 1 ♭3 4 5 ♭7 5 4 ♭3 on a minor one (`tones`: 3rd, 5th, 7th), bar after bar. `toNext`: the
+ * next root, in semitones above this one — the last eighth then leads into it by a half step (from under when the line
+ * goes up to it, from over when it goes down).
+ */
+export function boogieLine(tones: number[], eighths: number, toNext?: number): number[] {
+  const fig = tones[0] === 3 ? [0, 3, 5, 7, 10, 7, 5, 3] : [0, 4, 7, 9, 10, 9, 7, 4];
+  const out = Array.from({ length: eighths }, (_, e) => fig[e % 8]);
+  const off = toNext === undefined ? 0 : ((toNext % 12) + 12) % 12;
+  if (off !== 0 && eighths >= 4) {
+    const t = off <= 6 ? off : off - 12;
+    out[eighths - 1] = t > 0 ? t - 1 : t + 1;
+  }
+  return out;
+}
+
+/** The blues riff (FS-88): the upper note over the root, eighth `e` of the chord — 5 5 6 6, then 5 5 6 6 or ♭7 ♭7 6 6. */
+export function shuffleRiff(e: number): number {
+  const fig = Math.floor(e / 8) % 2 ? [7, 7, 9, 9, 10, 10, 9, 9] : [7, 7, 9, 9, 7, 7, 9, 9];
+  return fig[e % 8];
 }

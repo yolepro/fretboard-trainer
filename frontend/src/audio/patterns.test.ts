@@ -1,4 +1,5 @@
-import { LANES, PATTERNS, barOf, guitarHits, hitsOf, stepBeat, swingHits, swingRatio, type Bar, type DrumLane, type Pattern } from "@/src/audio/patterns";
+import { LANES, PATTERNS, barOf, boogieLine, guitarHits, hitsOf, shuffleRiff, stepBeat, swingHits, swingRatio, type Bar, type DrumLane, type Pattern } from "@/src/audio/patterns";
+import { groovesForBars } from "@/src/music/improProgs";
 
 const ALL = Object.values(PATTERNS);
 const lanesOf = (b: Bar) => Object.entries(b).filter((e): e is [string, string] => typeof e[1] === "string");
@@ -92,5 +93,50 @@ describe("La guitare dans un accord", () => {
     const hits = guitarHits(PATTERNS.valse, 6, 120);
     expect(hits.filter((h) => h[0] === 1 || h[0] === 4)).toHaveLength(2);
     hits.forEach(([at]) => expect(at).toBeLessThan(6));
+  });
+});
+
+describe("Blues (FS-88) : le shuffle", () => {
+  const blues = PATTERNS.blues;
+  const beats = (cells: string | undefined) => hitsOf(blues, cells, 100).map((h) => Math.round(h.beat * 100) / 100);
+
+  test("en 4/4, chaque temps coupé en « long-court » (triolet swingué)", () => {
+    expect(blues).toMatchObject({ beatsPerBar: 4, stepsPerBeat: 3, swing: true });
+  });
+
+  test("caisse claire sur 2 et 4, grosse caisse sur 1 et 3, charley en shuffle sur chaque temps et chaque « da »", () => {
+    for (const bar of blues.bars) {
+      expect(hitsOf(blues, bar.snare, 100).filter((h) => h.level !== "g").map((h) => h.beat)).toEqual([1, 3]);
+      const kick = hitsOf(blues, bar.kick, 100).map((h) => h.beat);
+      expect(kick.includes(0) && kick.includes(2)).toBe(true);
+    }
+    expect(beats(blues.bars[0].hat)).toEqual([0, 0.67, 1, 1.67, 2, 2.67, 3, 3.67]);
+  });
+
+  test("la basse joue 8 croches shuffle par mesure (sur le temps et le « da »)", () => {
+    expect(beats(blues.bars[0].bass)).toEqual([0, 0.67, 1, 1.67, 2, 2.67, 3, 3.67]);
+  });
+
+  test("basse boogie sur C7 : C E G A B♭ A G E (1 3 5 6 ♭7 6 5 3)", () => {
+    expect(boogieLine([4, 7, 10], 8)).toEqual([0, 4, 7, 9, 10, 9, 7, 4]);
+  });
+
+  test("basse boogie sur Cm7 : C E♭ F G B♭ G F E♭ (1 ♭3 4 5 ♭7 5 4 ♭3)", () => {
+    expect(boogieLine([3, 7, 10], 8)).toEqual([0, 3, 5, 7, 10, 7, 5, 3]);
+  });
+
+  test("sur 2 mesures le motif se répète ; la dernière croche mène au demi-ton de l’accord suivant (C7 → F7 : E, C7 → G7 : A♭)", () => {
+    expect(boogieLine([4, 7, 10], 16).slice(8, 15)).toEqual([0, 4, 7, 9, 10, 9, 7]);
+    expect(boogieLine([4, 7, 10], 16, 5).at(-1)).toBe(4);
+    expect(boogieLine([4, 7, 10], 16, 7).at(-1)).toBe(-4);
+    expect(boogieLine([4, 7, 10], 8, 0).at(-1)).toBe(4); // même accord : le motif tel quel
+  });
+
+  test("guitare : le riff 5-6 (Jimmy Reed), et 5-6-♭7-6 une mesure sur deux", () => {
+    expect([...Array(16).keys()].map((e) => shuffleRiff(e))).toEqual([7, 7, 9, 9, 7, 7, 9, 9, 7, 7, 9, 9, 10, 10, 9, 9]);
+  });
+
+  test("proposé aussi sur les grilles à la demi-mesure (le blues 12 mesures)", () => {
+    expect(groovesForBars([1, 0.5, 0.5])).toContain("blues");
   });
 });

@@ -9,7 +9,7 @@ import { decodeInt16, mixNoteInto, pcmRate } from "@/src/audio/render";
 import type { DrumName } from "@/src/audio/drums";
 import { mixLevels } from "@/src/audio/mix";
 import { applyTone, biquad, seeded, type Tone } from "@/src/audio/dsp";
-import { LANES, PATTERNS, barOf, feelOf, gainOf, hitsOf, type DrumLane, type GrooveId, type GuitarHit, type Level, type Pattern } from "@/src/audio/patterns";
+import { LANES, PATTERNS, barOf, boogieLine, feelOf, gainOf, hitsOf, shuffleRiff, swingRatio, type DrumLane, type GrooveId, type GuitarHit, type Level, type Pattern } from "@/src/audio/patterns";
 
 export type SwingChord = {
   root: number; // pc
@@ -347,7 +347,17 @@ export function renderSwing(spec: SwingSpec): { mix: Float32Array; rate: number;
     if (pat.bass === "eighths")
       // Rock bass: eighth notes, a figure of the chord's tones each bar (rockLine).
       rockLine(c, next.root, ci).forEach((m, e) => bass(m, t0 + e * 0.5 * beatMs, beatMs * 0.42, gb));
-    else if (pat.bass === "walking")
+    else if (pat.bass === "boogie") {
+      // Blues: the boogie line in shuffled eighths (the « da » where the swing falls at this tempo).
+      const r = swingRatio(spec.tempo);
+      const line = boogieLine(c.tones, Math.round(c.beats * 2), next.root - c.root);
+      const root = bassRoot(c.root);
+      line.forEach((x, e) => {
+        const b = Math.floor(e / 2) + (e % 2 ? r : 0);
+        const gap = e % 2 ? 1 - r : r;
+        bass(inRange(root + x), t0 + b * beatMs, beatMs * gap * 0.9, gb * (e % 2 ? 0.85 : 1));
+      });
+    } else if (pat.bass === "walking")
       // Walking bass, one note per beat.
       walkOf(c, next.root, ci).forEach((m, b) => bass(m, t0 + b * beatMs, beatMs * 0.92, gb));
     else laneBass(pat, c, next, beat, spec.tempo).forEach(({ at: b, midi, beats: l, level, step }) => {
@@ -359,7 +369,28 @@ export function renderSwing(spec: SwingSpec): { mix: Float32Array; rate: number;
     });
     // The guitar: strummed (down on the beats, up between: from the top, lighter, often missing the lowest string),
     // each attack cut after its length; a muted stroke ("g") is a dry click with a hint of the chord.
-    if (c.comp && pat.arp) {
+    if (c.comp && pat.riff) {
+      // Blues: the riff on the two low strings (root + 5th / 6th / ♭7), one dyad per shuffled eighth, palm-muted.
+      const r = swingRatio(spec.tempo);
+      const low = 40 + ((c.root - 4 + 12) % 12); // E2 … D♯3
+      for (let e = 0; e < Math.round(c.beats * 2); e++) {
+        const a = Math.floor(e / 2) + (e % 2 ? r : 0);
+        const step = Math.floor(e / 2) * pat.stepsPerBeat + (e % 2 ? 2 : 0);
+        const tHit = t0 + a * beatMs + feelOf(pat, "guitar", step) + jitter(2);
+        const ms = Math.min((e % 2 ? 1 - r : r) * 0.9, pat.guitarMax ?? 1) * beatMs;
+        const g0 = pat.guitarGain * (e % 2 ? 0.8 : e % 4 === 0 ? 1.15 : 1);
+        [low, low + shuffleRiff(e)].forEach((m, sIdx) => {
+          const t = tHit + sIdx * pat.strumMs;
+          const g = human(g0, 0.08);
+          if (samplesRate) {
+            const tmp = new Float32Array(len(ms) + len(60));
+            mixNoteInto(tmp, m, 0, g * vg, len(ms));
+            applyTone(tmp, tone, rate);
+            add(mix, tmp, at(t), 1, Infinity, rate);
+          } else live.push({ midi: m, at: countInMs + t, len: ms, gain: g / pat.guitarGain, tone });
+        });
+      }
+    } else if (c.comp && pat.arp) {
       // Picked one note per step: the root on the 1 of the bar, then up and down the chord, each ringing ~2 steps.
       const notes = c.comp.slice().sort((x, y) => x - y);
       const order = [0, 2, 3, notes.length - 1, 3, 2].map((i) => Math.min(i, notes.length - 1));

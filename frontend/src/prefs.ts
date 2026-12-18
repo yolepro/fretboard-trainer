@@ -140,7 +140,7 @@ export function writePref(screen: string, key: string, value: unknown) {
 }
 
 /** A stored groove must be one the app knows. */
-export const okGroove = (g: { style: string; guitar: boolean }) => ["rock", "jazz", "bossa", "funk", "valse", "ballade", "none"].includes(g.style) && typeof g.guitar === "boolean";
+export const okGroove = (g: { style: string; guitar: boolean }) => ["rock", "jazz", "bossa", "funk", "valse", "ballade", "blues", "none"].includes(g.style) && typeof g.guitar === "boolean";
 /** A pitch class. */
 export const okPc = (n: number) => Number.isInteger(n) && n >= 0 && n < 12;
 /** A tempo the screens accept. */

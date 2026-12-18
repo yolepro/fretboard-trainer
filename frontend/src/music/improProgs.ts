@@ -59,7 +59,7 @@ export const improProgKey = (family: Family) => `prog.${family}`;
 export const barsOf = (p: Progression): number[] => p.steps.map((s) => (s.length === 5 ? s[4] : 1));
 
 type GrooveChoice = GrooveId | "none";
-const ALL_GROOVES: GrooveChoice[] = ["jazz", "bossa", "valse", "ballade", "funk", "rock", "none"];
+const ALL_GROOVES: GrooveChoice[] = ["jazz", "blues", "bossa", "valse", "ballade", "funk", "rock", "none"];
 /**
  * The rhythms offered for a grid: all of them, except the Waltz when a bar holds two chords (how to share a bar of 3
  * beats between two chords is not decided yet). undefined: no restriction.
