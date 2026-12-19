@@ -10,6 +10,7 @@ import { initAudio } from "@/src/audio/sampler";
 import { renderedPlayback, wavUri } from "@/src/audio/render";
 import { webCtx } from "@/src/audio/webAudio";
 import { mixLevels } from "@/src/audio/mix";
+import { nextLead, relayAim } from "@/src/audio/loop";
 
 export const RATE = 16000; // a pad has little above 4 kHz: enough, and light to compute
 export type PadChord = { bass: number | null; notes: number[]; ms: number }; // midis; `notes` empty: bass only
@@ -186,51 +187,114 @@ export async function playPads(mix: Float32Array, loop: boolean, onEnd: () => vo
   initAudio();
   const first = await loadPlayer(mix, rate);
   if (!first) return null;
-  const { player } = first;
-  // Looping after an intro: the rest, in a player of its own, ready before the first one ends.
-  let next: { player: AudioPlayer; remove: () => void } | null = null;
-  let nextStarted = 0; // Date.now() when the rest started
-  let switchTimer: ReturnType<typeof setTimeout> | null = null;
-  player.loop = loop && !intro;
-  player.play();
   const started = Date.now();
   let stopped = false;
-  let fallback = false; // the rest could not be loaded: the end is reported, the caller starts the loop again
-  if (loop && intro) {
-    loadPlayer(mix.subarray(Math.round((intro / 1000) * rate)), rate).then((n) => {
-      if (!n) {
-        fallback = true;
-        return;
+  const num = (x: unknown) => (typeof x === "number" && Number.isFinite(x) && x > 0 ? x : 0);
+  if (!loop) {
+    const { player } = first;
+    player.play();
+    // The end: from the player's position, checked a few times a second.
+    const watch = setInterval(() => {
+      if (stopped) return;
+      const pos = num(player.currentTime) * 1000;
+      if (pos >= durationMs - 60 || Date.now() - started > durationMs + 1500) {
+        stop();
+        onEnd();
       }
-      if (stopped) return n.remove();
-      next = n;
-      n.player.loop = true;
-      // Aimed at the end of the first player, from its own position; started a little early (its start latency).
-      const LEAD = 40;
-      const aim = () => {
+    }, 200);
+    const stop = () => {
+      if (stopped) return;
+      stopped = true;
+      clearInterval(watch);
+      first.remove();
+    };
+    return { stop, positionMs: () => num(player.currentTime) * 1000 || Math.min(Date.now() - started, durationMs) };
+  }
+  // Looping (FS-97): never the player's own loop — on iOS it seeks back to the start, a gap at every repeat. Players
+  // relay each other: each started right when the one before ends (aimed from its own position, a little early: its
+  // start latency, measured at each relay). The first plays the intro (count-in, a start in the middle) and the first
+  // pass; then two players of the loop take turns.
+  type Loaded = { player: AudioPlayer; remove: () => void };
+  const body = intro ? mix.subarray(Math.round((intro / 1000) * rate)) : mix;
+  let cur: { p: Loaded; lenMs: number; offset: number; at: number } = { p: first, lenMs: durationMs, offset: 0, at: started };
+  const pool: Loaded[] = []; // the loop's players, waiting their turn
+  let lead = 40;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let fallback = false; // no second player: the end is reported, the caller starts again
+  let broken = false; // a loop player could not be loaded
+  const all = new Set<Loaded>([first]);
+  first.player.play();
+  const relay = () => {
+    if (stopped) return;
+    const nxt = pool.shift();
+    if (!nxt) {
+      // The one that just ended is being rewound (a very short loop): a moment later.
+      if (broken) fallback = true;
+      else timer = setTimeout(relay, 30);
+      return;
+    }
+    const pos = num(cur.p.player.currentTime) * 1000 || Date.now() - cur.at;
+    const aim = relayAim(cur.lenMs - pos, lead);
+    if ("lookAgainIn" in aim) {
+      pool.unshift(nxt);
+      timer = setTimeout(relay, aim.lookAgainIn);
+      return;
+    }
+    timer = setTimeout(() => {
+      if (stopped) return;
+      const call = Date.now();
+      nxt.player.play();
+      const old = cur.p;
+      cur = { p: nxt, lenMs: bodyMs, offset: intro, at: call };
+      // Its start latency, measured once it plays: the next relay aims with it.
+      const probe = setInterval(() => {
+        const q = num(nxt.player.currentTime);
+        if (stopped || q) {
+          clearInterval(probe);
+          if (q) lead = nextLead(lead, Date.now() - call - q * 1000);
+        }
+      }, 10);
+      // The one that ended: rewound, it waits its turn again (the first one, holding the intro, is freed).
+      setTimeout(() => {
         if (stopped) return;
-        const pos = (player.currentTime ?? 0) * 1000;
-        const left = durationMs - (pos > 0 ? pos : Date.now() - started);
-        if (left > 600) {
-          switchTimer = setTimeout(aim, left - 500);
+        if (old === first && intro) {
+          all.delete(old);
+          old.remove();
           return;
         }
-        switchTimer = setTimeout(() => {
-          if (stopped || !next) return;
-          next.player.play();
-          nextStarted = Date.now();
-          // The first one ends by itself; freed a moment later.
-          setTimeout(() => first.remove(), 400);
-        }, Math.max(0, left - LEAD));
-      };
-      aim();
-    });
-  }
-  // The end (non-looping): from the player's position, checked a few times a second.
+        try {
+          old.player.pause();
+          Promise.resolve(old.player.seekTo(0)).catch(() => {});
+        } catch {
+          // ignore
+        }
+        pool.push(old);
+      }, 400);
+      timer = setTimeout(relay, Math.max(0, bodyMs - 1500));
+    }, aim.startIn);
+  };
+  // The loop's players: one more (two if the first holds an intro), loaded while the first one plays.
+  (async () => {
+    for (let k = 0; k < (intro ? 2 : 1); k++) {
+      const l = await loadPlayer(body, rate);
+      if (!l) break;
+      if (stopped) return l.remove();
+      all.add(l);
+      pool.push(l);
+    }
+    if (!intro) pool.push(first); // no intro: the first one is a loop player too
+    if (pool.length < (intro ? 1 : 2)) {
+      broken = true;
+      fallback = true;
+      return;
+    }
+    relay();
+  })();
+  // No second player (it could not be loaded): the end of the first is reported, as before.
   const watch = setInterval(() => {
-    if (stopped || (loop && !fallback)) return;
-    const pos = (player.currentTime ?? 0) * 1000;
-    if (pos >= durationMs - 60 || Date.now() - started > durationMs + 1500) {
+    if (stopped || !fallback) return;
+    const pos = num(cur.p.player.currentTime) * 1000;
+    if (pos >= cur.lenMs - 60 || Date.now() - cur.at > cur.lenMs + 1500) {
       stop();
       onEnd();
     }
@@ -239,22 +303,16 @@ export async function playPads(mix: Float32Array, loop: boolean, onEnd: () => vo
     if (stopped) return;
     stopped = true;
     clearInterval(watch);
-    if (switchTimer) clearTimeout(switchTimer);
-    first.remove();
-    next?.remove();
+    if (timer) clearTimeout(timer);
+    all.forEach((l) => l.remove());
   };
   return {
     stop,
     positionMs: () => {
-      if (nextStarted && next) {
-        const q = next.player.currentTime;
-        const inBody = typeof q === "number" && Number.isFinite(q) && q > 0 ? q * 1000 : (Date.now() - nextStarted) % bodyMs;
-        return intro + inBody;
-      }
-      const p = player.currentTime;
-      if (typeof p === "number" && Number.isFinite(p) && p > 0) return Math.min(p * 1000, loop && intro ? durationMs : Infinity);
-      const t = Date.now() - started;
-      return loop ? inLoop(t) : t;
+      const q = num(cur.p.player.currentTime) * 1000;
+      const inPlayer = q || Math.min(Date.now() - cur.at, cur.lenMs);
+      return cur.offset + Math.min(inPlayer, cur.lenMs);
     },
   };
 }
+

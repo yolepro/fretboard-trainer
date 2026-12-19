@@ -31,3 +31,16 @@ export function heardPosition(pos: number, o: { preMs: number; introMs: number; 
   if (o.introMs > o.preMs && pos >= o.introMs) return { from: 0, beat: (pos - o.introMs) / o.beatMs };
   return { from: o.partFrom, beat: (pos - o.preMs) / o.beatMs };
 }
+
+/**
+ * Phones (FS-97): the native players' own loop leaves a gap (iOS seeks back to the start). Two players relay each
+ * other instead: `left` ms before the end of the one heard, look again 500 ms before it; then start the next one
+ * `lead` ms early — its start latency.
+ */
+export function relayAim(left: number, lead: number): { lookAgainIn: number } | { startIn: number } {
+  if (left > 600) return { lookAgainIn: left - 500 };
+  return { startIn: Math.max(0, left - lead) };
+}
+
+/** The start latency, measured at each relay (`measured`: ms between play() and the sound), smoothed, 0 to 200 ms. */
+export const nextLead = (lead: number, measured: number) => (lead + Math.max(0, Math.min(200, measured))) / 2;

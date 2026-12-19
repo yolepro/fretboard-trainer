@@ -1,6 +1,6 @@
 // FS-97 : la grille boucle sans coupure. Le son d'un tour boucle de lui-même ; ce qui est joué note à note (la guitare
 // sur le web) est programmé un tour à l'avance ; un départ au milieu de la grille est une intro jouée une fois.
-import { heardPosition, loopTick, type LoopState } from "@/src/audio/loop";
+import { heardPosition, loopTick, nextLead, relayAim, type LoopState } from "@/src/audio/loop";
 
 const run = (positions: number[], introMs: number, loopMs: number, ahead = 1500) => {
   let s: LoopState = { pass: 0, last: 0, scheduled: 0 };
@@ -48,5 +48,18 @@ describe("Où en est-on : le départ au milieu, puis la grille entière", () => 
   });
   test("sans départ au milieu : un seul repère, après le décompte", () => {
     expect(heardPosition(3000, { preMs: 2000, introMs: 2000, beatMs: 500, partFrom: 0 })).toEqual({ from: 0, beat: 2 });
+  });
+});
+
+describe("Sur téléphone : deux lecteurs qui se relaient, jamais la boucle du lecteur (elle laisse un blanc)", () => {
+  test("loin de la fin : on regarde de nouveau 500 ms avant ; tout près : le lecteur suivant part, en avance de son temps de démarrage", () => {
+    expect(relayAim(10000, 40)).toEqual({ lookAgainIn: 9500 });
+    expect(relayAim(450, 40)).toEqual({ startIn: 410 });
+    expect(relayAim(20, 40)).toEqual({ startIn: 0 });
+  });
+  test("le temps de démarrage est mesuré à chaque relais et lissé (jamais au-delà de 200 ms)", () => {
+    expect(nextLead(40, 80)).toBe(60);
+    expect(nextLead(40, 1000)).toBe(120);
+    expect(nextLead(40, -30)).toBe(20);
   });
 });
