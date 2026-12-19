@@ -59,4 +59,14 @@ test.describe("Impro — mode expert", () => {
     await page.getByTestId("impro-back").click();
     await expect(page.getByTestId("improviser-hub")).toBeVisible();
   });
+  test("chaque morceau s’ouvre dans sa tonalité et à son tempo (Blue Bossa en Cm, Autumn Leaves en Gm), quelle que soit celle de l’appli", async ({ page }) => {
+    await expect(page.getByTestId("pill-key").first()).toContainText("Cm");
+    await page.getByTestId("pill-impro-settings").first().click();
+    await expect(page.getByTestId("impro-song-defaults")).toContainText("150");
+    await expect(page.getByTestId("impro-song-defaults")).toContainText("Bossa");
+    await page.getByTestId("impro-settings-close").click();
+    await page.getByTestId("pill-impro-prog").first().click();
+    await page.getByTestId("impro-prog-autumn").click();
+    await expect(page.getByTestId("pill-key").first()).toContainText("Gm");
+  });
 });

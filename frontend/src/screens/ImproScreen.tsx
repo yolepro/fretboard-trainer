@@ -26,7 +26,8 @@ import { playNote } from "@/src/audio/sampler";
 import { RATE as PAD_RATE, playPads, synthPads, type PadPlayback } from "@/src/audio/pad";
 import { useGroove } from "@/src/audio/groove";
 import { addMetronome, withCountIn } from "@/src/audio/backing";
-import { grooveLabel } from "@/src/components/GroovePicker";
+import { grooveLabel, type GrooveValue } from "@/src/components/GroovePicker";
+import { isSong, okTweaks, songSettings, tweakSong, SONG_DEFAULTS, type SongTweaks } from "@/src/music/songs";
 import { resumeWebAudio } from "@/src/audio/webAudio";
 import { guideChords, twoStringVoicings } from "@/src/music/guides";
 import {
@@ -64,11 +65,18 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   const { settings } = useSettings();
   const sym = useChordSym();
 
-  const [keyPc, setKeyPc] = usePref<number>(SHARED, "key", 0, okPc);
-  const nameOf = useKeyNames(keyPc);
+  const [sharedKey, setSharedKey] = usePref<number>(SHARED, "key", 0, okPc);
   const [keyOpen, setKeyOpen] = useState(false);
   const [legacyProg] = usePref("impro", "prog", "251"); // before FS-87: one choice for all
   const [progId, setProgId] = usePref("impro", improProgKey(family), legacyProg);
+  const prog = improProgIn(family, progId);
+  // FS-96: a song (Grilles) has its own key, tempo and rhythm, and keeps what is changed in it; the others share them.
+  const [songTweaks, setSongTweaks] = usePref<Record<string, SongTweaks>>("impro", "songs", {}, (m) => !!m && typeof m === "object" && Object.values(m).every(okTweaks));
+  const song = isSong(prog.id) ? songSettings(prog.id, songTweaks[prog.id] ?? {}) : null;
+  const tweak = (change: SongTweaks) => setSongTweaks({ ...songTweaks, [prog.id]: tweakSong(prog.id, songTweaks[prog.id] ?? {}, change) });
+  const keyPc = song ? song.key : sharedKey;
+  const setKeyPc = (k: number) => (song ? tweak({ key: k }) : setSharedKey(k));
+  const nameOf = useKeyNames(keyPc);
   const famName = FAMILIES.find((f) => f.id === family)!.name;
   const win = useWindowDimensions();
   const landscapeNow = win.width > win.height;
@@ -87,14 +95,21 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   const [passage, setPassage] = useState(true); // paused: the next chord shown with this one (the way across)
   useKeepAwakeWhile(playing);
   const [loop, setLoop] = useSharedLoop(); // 1.121: shared
-  const [sharedGroove, setGroove] = useSharedGroove();
-  const [tempoPref, setTempo] = useSharedTempo(); // 1.121: shared
-  const tempo = clampTempo(tempoPref, TEMPO_MIN, TEMPO_MAX);
+  const [appGroove, setAppGroove] = useSharedGroove();
+  const [tempoPref, setSharedTempo] = useSharedTempo(); // 1.121: shared
+  const tempo = clampTempo(song ? song.tempo : tempoPref, TEMPO_MIN, TEMPO_MAX);
+  const setTempo = (bpm: number) => (song ? tweak({ tempo: bpm }) : setSharedTempo(bpm));
+  // A song: its rhythm (the guitar on or off stays the app's choice).
+  const sharedGroove = useMemo(() => (song ? { ...appGroove, style: song.groove } : appGroove), [appGroove, song?.groove]); // eslint-disable-line react-hooks/exhaustive-deps
+  const setGroove = (v: GrooveValue) => {
+    if (!song) return setAppGroove(v);
+    if (v.guitar !== appGroove.guitar) setAppGroove({ ...appGroove, guitar: v.guitar });
+    tweak({ groove: v.style });
+  };
   const [metronome, setMetronome] = useSharedMetronome();
   const [count, setCount] = useState<number | null>(null);
   const [posStep, setPosStep] = useState<number | null>(null);
 
-  const prog = improProgIn(family, progId);
   const chords = useMemo(() => improChords(prog, keyPc), [prog, keyPc]);
   const n = chords.length;
   // Each chord's length in bars of the grid: 1, or ½ in the blues (FS-86). There, no Waltz (a Waltz chosen elsewhere: Jazz).
@@ -526,6 +541,23 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
             <Chip key={a} testID={`impro-antic-${a}`} label={a === 0 ? tr("Non") : a === 4 ? tr("1 mesure") : tr("{n} temps", { n: a })} selected={antic === a} onPress={() => setAntic(a)} />
           ))}
         </ChipRow>
+        {song ? (
+          // FS-96: the song's own settings — what was changed in it is kept; this button brings back the record's ones.
+          <>
+            <SectionLabel>{tr("Ce morceau")}</SectionLabel>
+            <Text style={styles.songLine} testID="impro-song-defaults">
+              {tr("D’origine : {k} · ♩ {t} · {g}", { k: progressionKeyLabel(prog, SONG_DEFAULTS[prog.id].key, nameOf, tr), t: SONG_DEFAULTS[prog.id].tempo, g: grooveLabel({ style: SONG_DEFAULTS[prog.id].groove, guitar: true }) })}
+            </Text>
+            <ChipRow>
+              <Chip
+                testID="impro-song-reset"
+                label={song.custom ? tr("Revenir aux réglages du morceau") : tr("Réglages du morceau")}
+                selected={!song.custom}
+                onPress={() => setSongTweaks({ ...songTweaks, [prog.id]: {} })}
+              />
+            </ChipRow>
+          </>
+        ) : null}
         {family === "grid" ? null : (
           // A grid is played as written: one bar is one bar.
           <>
@@ -648,5 +680,6 @@ const useStyles = makeStyles((c) => ({
   stripRow: { flexDirection: "row", gap: 4, height: STRIP_H },
   stripSec: { position: "absolute", top: 1, left: 4, fontFamily: fonts.text, fontSize: 9, fontWeight: "800", color: c.brandText },
   hint: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary, lineHeight: 17, paddingHorizontal: spacing.lg },
+  songLine: { fontFamily: fonts.text, fontSize: 13, color: c.onSurfaceSecondary, paddingHorizontal: spacing.lg, paddingBottom: spacing.xs },
   pressed: { opacity: 0.85 },
 }));
