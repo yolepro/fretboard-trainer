@@ -14,6 +14,7 @@ import { Pill } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
 import { ExerciseFrame, SheetButton, InfoNote, useInfoShown } from "@/src/components/ExerciseFrame";
 import { playChordNotes, playNote, stopChordNotes, type ChordNote } from "@/src/audio/sampler";
+import { loopTick, type LoopState } from "@/src/audio/loop";
 import { mixNoteInto, pcmRate } from "@/src/audio/render";
 import { positionLadder } from "@/src/music/exercises";
 import { RATE as PAD_RATE, playPads, synthPads, type PadPlayback } from "@/src/audio/pad";
@@ -325,8 +326,9 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     }
     if (notes.length && !(samplesRate && (rate === samplesRate))) notes.forEach(([m, t]) => live.push({ midi: m, at: preMs + t }));
     // The whole run from the start, looping, and the same each time: the player loops it itself (no gap) — the count-in
-    // heard once before (playPads' intro). On the web the guitar is played live, so each pass is started again.
-    const nativeLoop = loop && from === 0 && order !== "random" && !live.length;
+    // heard once before (playPads' intro). The guitar played note by note (web): each pass scheduled 1.5 s ahead
+    // (FS-97; before, each pass was started again: a gap). In random order, each pass is drawn again.
+    const nativeLoop = loop && from === 0 && order !== "random";
     const p = await playPads(mix, nativeLoop, onEnd, rate, nativeLoop ? preMs : 0);
     if (my !== token.current) {
       p?.stop();
@@ -337,7 +339,18 @@ export function ModesScreen({ onBack }: { onBack: () => void }) {
     pad.current?.stop();
     pad.current = p;
     if (live.length) playChordNotes(live, settings.volume * 0.85);
-    follow(() => (nativeLoop && !preMs ? p.positionMs() % durationMs : p.positionMs())); // after an intro, it is counted once
+    const loopMs = (mix.length / (rate ?? PAD_RATE)) * 1000 - preMs;
+    const loopNotes = live.map((x) => ({ ...x, at: x.at - preMs })).filter((x) => x.at >= 0);
+    let loopState: LoopState = { pass: 0, last: 0, scheduled: 0 };
+    follow(() => {
+      const pos = p.positionMs();
+      if (nativeLoop && loopNotes.length) {
+        const t = loopTick(loopState, pos, preMs, loopMs, 1500);
+        loopState = t.state;
+        if (t.scheduleIn !== undefined) playChordNotes(loopNotes.map((x) => ({ ...x, at: x.at + t.scheduleIn! })), settings.volume * 0.85, true);
+      }
+      return nativeLoop && !preMs ? pos % durationMs : pos; // after an intro, it is counted once
+    });
   };
   const play = () => {
     if (playing) return pz.pause(); // the mode stays: Play goes on from it

@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowsIn, ArrowsOut, CaretDown, CaretLeft } from "phosphor-react-native";
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { usesNativeTabs } from "@/src/navigation";
+import { heardPosition } from "@/src/audio/loop";
 import { barOfChord, barState, gridBars, gridRows, portraitRowH, repeatBars, stripWindow } from "@/src/music/improGrid";
 import type { ScrollViewRef } from "@/src/types/refs";
 
@@ -245,31 +246,40 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   const startPad = async (from: number, first = true, noCount = false) => {
     const my = ++token.current;
     const beatMs = 60000 / tempo;
-    const padBeats = lens.slice(from).map((l) => l * beatsPer); // the pad is in 4/4
-    const part = guide.slice(from);
-    const voices = comps.slice(from);
-    const durationMs = padBeats.reduce((t, b) => t + b, 0) * beatMs;
     setPreparing(true);
     await new Promise((r) => setTimeout(r, 30));
     if (my !== token.current) return;
-    const pads = synthPads(
-      part.map((ch, i) => ({ bass: 36 + ch.root, notes: voices[i].map((x) => x.midi), ms: padBeats[i] * beatMs })),
-      settings.volume * 1.3,
-    );
-    if (metronome) addMetronome(pads, PAD_RATE, beatMs, settings.volume);
-    const { mix, preMs } = first && !noCount ? withCountIn(pads, PAD_RATE, beatMs, settings.countIn, settings.volume) : { mix: pads, preMs: 0 };
-    // The count-in heard once, then the passes chained with no gap (playPads' intro).
-    const nativeLoop = loop && from === 0;
+    // The pads of the chords from `f` to the end.
+    const padsFrom = (f: number) => {
+      const padBeats = lens.slice(f).map((l) => l * beatsPer); // the pad is in 4/4
+      const voices = comps.slice(f);
+      const pads = synthPads(
+        guide.slice(f).map((ch, i) => ({ bass: 36 + ch.root, notes: voices[i].map((x) => x.midi), ms: padBeats[i] * beatMs })),
+        settings.volume * 1.3,
+      );
+      if (metronome) addMetronome(pads, PAD_RATE, beatMs, settings.volume);
+      return pads;
+    };
+    const { mix: firstMix, preMs } = first && !noCount ? withCountIn(padsFrom(from), PAD_RATE, beatMs, settings.countIn, settings.volume) : { mix: padsFrom(from), preMs: 0 };
+    // FS-97: the count-in — and a start in the middle of the grid — heard once, then the whole grid loops with no gap.
+    const whole = loop && from > 0 ? padsFrom(0) : null;
+    let mix = firstMix;
+    if (whole) {
+      mix = new Float32Array(firstMix.length + whole.length);
+      mix.set(firstMix);
+      mix.set(whole, firstMix.length);
+    }
+    const introMs = whole ? (firstMix.length / PAD_RATE) * 1000 : preMs;
     const p = await playPads(
       mix,
-      nativeLoop,
+      loop,
       () => {
         if (my !== token.current) return;
         if (!loop) return stop();
-        startPad(0, false);
+        startPad(0, false); // only when the phone could not load the loop's second player
       },
       PAD_RATE,
-      nativeLoop ? preMs : 0,
+      loop ? introMs : 0,
     );
     if (my !== token.current) {
       p?.stop();
@@ -281,7 +291,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
     pad.current = p;
     if (poll.current) clearInterval(poll.current);
     poll.current = setInterval(() => {
-      const raw = nativeLoop && !preMs ? p.positionMs() % durationMs : p.positionMs(); // after an intro, it is counted once
+      const raw = p.positionMs(); // the intro counted once, then the time in the loop
       if (raw < preMs) {
         setCount((Math.floor(raw / beatMs) % 4) + 1);
         return;
@@ -289,7 +299,8 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
       if (preMs) setCount(null);
       // The chord about to be heard: its scale is shown just before the change (SCALE_LEAD_MS).
       const all = lens.map((l) => l * beatsPer);
-      const { i, beat: into } = chordAt((raw - preMs) / beatMs, all, from, SCALE_LEAD_MS / beatMs, loop);
+      const h = heardPosition(raw, { preMs, introMs, beatMs, partFrom: from });
+      const { i, beat: into } = chordAt(h.beat, all, h.from, SCALE_LEAD_MS / beatMs, loop);
       setAt(i);
       setLeft(all[i] - into);
     }, 100);

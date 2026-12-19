@@ -179,10 +179,11 @@ export function stopChordNotes() {
 
 /** A note of a chord: when (ms from now), and optionally how long (ms), how loud (× volume) and its tone (web). */
 export type ChordNote = { midi: number; at: number; len?: number; gain?: number; tone?: Tone };
-export function playChordNotes(notes: ChordNote[], volume = 1) {
+/** `keep`: the notes already scheduled ring on (the next pass of a loop, scheduled ahead — FS-97). */
+export function playChordNotes(notes: ChordNote[], volume = 1, keep = false) {
   initAudio();
   volume *= mixLevels.guitar; // Réglages › Audio › Mixage (E7)
-  stopChordNotes(); // the previous chord must not ring under this one
+  if (!keep) stopChordNotes(); // the previous chord must not ring under this one
   // The polyphonic notes must not be faded by the next monophonic playNote's “previous note”.
   current = null;
   const now = Date.now();

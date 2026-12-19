@@ -12,6 +12,7 @@ import { playPads, type PadPlayback } from "@/src/audio/pad";
 import { playChordNotes, stopChordNotes } from "@/src/audio/sampler";
 import { resumeWebAudio } from "@/src/audio/webAudio";
 import { chordAt } from "@/src/music/improTiming";
+import { heardPosition, loopTick, type LoopState } from "@/src/audio/loop";
 
 export type GrooveStyle = GrooveId;
 /** none: the screen's own playback (each chord once, or its pad). */
@@ -103,7 +104,6 @@ export function useGroove() {
     onIndex: (i: number, beat?: number) => void, // beat: the beat within chord i (from 0), once it is heard
     onEnd?: () => void,
     onCount?: (n: number | null) => void,
-    ready?: ReturnType<typeof renderSwing>, // the loop, mixed during the first pass (after a count-in): no gap
   ) => {
     const my = ++token.current;
     resumeWebAudio();
@@ -112,45 +112,54 @@ export function useGroove() {
     // A waltz plays each bar of 4 beats as a bar of 3: every chord lasts 3/4 of its beats.
     const B = PATTERNS[o.style].beatsPerBar;
     const scaled = chords.map((c) => (B === 4 ? c : { ...c, beats: (c.beats * B) / 4, hits: undefined }));
-    const starts: number[] = [];
-    let total = 0;
-    scaled.slice(from).forEach((c) => {
-      starts.push(total);
-      total += c.beats;
-    });
     const own = o.style === "rock" || o.style === "jazz"; // the screen's attacks fit these two; Bossa and Funk have their own
-    const part = scaled.slice(from).map((c, k) => ({
-      ...c,
-      hits: c.hits && own ? (o.style === "jazz" ? swingHits(c.hits, o.tempo) : c.hits) : grooveHits(o.style, c.beats, o.tempo, starts[k]),
-      comp: o.guitar ? c.comp.slice().sort((a, b) => a - b) : null,
-    }));
-    if (!ready) {
-      setPreparing(true);
-      await new Promise((r) => setTimeout(r, 30));
-      if (my !== token.current) return;
+    // The sound of the chords from `fromIdx` to the end (`countIn` bars of clicks before).
+    const build = (fromIdx: number, countIn: number) => {
+      const starts: number[] = [];
+      let total = 0;
+      scaled.slice(fromIdx).forEach((c) => {
+        starts.push(total);
+        total += c.beats;
+      });
+      const part = scaled.slice(fromIdx).map((c, k) => ({
+        ...c,
+        hits: c.hits && own ? (o.style === "jazz" ? swingHits(c.hits, o.tempo) : c.hits) : grooveHits(o.style, c.beats, o.tempo, starts[k]),
+        comp: o.guitar ? c.comp.slice().sort((a, b) => a - b) : null,
+      }));
+      return renderSwing({ style: o.style, chords: part, tempo: o.tempo, metronome: !!o.metronome, volume: o.volume, countIn });
+    };
+    setPreparing(true);
+    await new Promise((r) => setTimeout(r, 30));
+    if (my !== token.current) return;
+    // FS-97: looping, the sound loops by itself — a start in the middle of the grid is an intro heard once (as the
+    // count-in), followed by the whole grid, which loops. Before, every pass was mixed again and started over at the
+    // end of the one before: a pause at every repeat.
+    const first = build(from, o.countIn ?? 0);
+    const whole = o.loop && from > 0 ? build(0, 0) : null;
+    const msOf = (r: { mix: Float32Array; rate: number }) => (r.mix.length / r.rate) * 1000;
+    let mix = first.mix;
+    if (whole) {
+      mix = new Float32Array(first.mix.length + whole.mix.length);
+      mix.set(first.mix);
+      mix.set(whole.mix, first.mix.length);
     }
-    const swingSpec = (countIn: number) => renderSwing({ style: o.style, chords: part, tempo: o.tempo, metronome: !!o.metronome, volume: o.volume, countIn });
-    const r = ready ?? swingSpec(o.countIn ?? 0);
-    let loopMix: ReturnType<typeof renderSwing> | undefined;
-    const pre = r.countInMs;
-    // Looping natively — the count-in heard once (playPads' intro), the passes chained with no gap — only when the
-    // guitar is in the mix: played live (web, or the samples not decoded yet), it is scheduled one pass at a time, so
-    // each pass is started again — else the bass and drums looped on alone after the first passes.
-    const nativeLoop = o.loop && from === 0 && (r.guitarMixed || !o.guitar);
-    const durationMs = Math.ceil(total / B - 1e-6) * B * beat;
+    const pre = first.countInMs;
+    const introMs = whole ? msOf(first) : pre;
+    const loopMs = whole ? msOf(whole) : msOf(first) - pre;
     const p = await playPads(
-      r.mix,
-      nativeLoop,
+      mix,
+      !!o.loop,
       () => {
         if (my !== token.current) return;
-        if (o.loop) start(chords, 0, { ...o, countIn: 0 }, onIndex, onEnd, onCount, from === 0 ? loopMix : undefined);
+        // Not looping: the end. Looping, only when the phone could not load the loop's second player: started again.
+        if (o.loop) start(chords, 0, { ...o, countIn: 0 }, onIndex, onEnd, onCount);
         else {
           stop();
           onEnd?.();
         }
       },
-      r.rate,
-      nativeLoop ? pre : 0,
+      first.rate,
+      o.loop ? introMs : 0,
     );
     if (my !== token.current) {
       p?.stop();
@@ -164,27 +173,29 @@ export function useGroove() {
     }
     pad.current?.stop();
     pad.current = p;
-    // After a count-in, the loop (without it) is mixed now, while the first pass plays: it starts right on time.
-    if (o.loop && pre && from === 0 && !nativeLoop)
-      setTimeout(() => {
-        if (my === token.current) loopMix = swingSpec(0);
-      }, 200);
-    if (!r.guitarMixed && o.guitar) {
-      // Web: no samples to mix — the guitar live, on the same grid (renderSwing lays out each note: when, how long, its tone).
-      playChordNotes(r.live, o.volume * 0.85);
-    }
+    // The guitar played note by note (web, or its samples not decoded yet), on the same grid as the mix: the first
+    // pass (and the whole grid after a start in the middle) now, then each pass of the loop 1.5 s before it starts.
+    const live = !first.guitarMixed && o.guitar;
+    const loopNotes = live ? (whole ? whole.live : first.live.map((n) => ({ ...n, at: n.at - pre })).filter((n) => n.at >= 0)) : [];
+    if (live) playChordNotes(whole ? [...first.live, ...whole.live.map((n) => ({ ...n, at: n.at + introMs }))] : first.live, o.volume * 0.85);
+    let loopState: LoopState = { pass: 0, last: 0, scheduled: 0 };
     if (poll.current) clearInterval(poll.current);
     poll.current = setInterval(() => {
       const pos = p.positionMs();
+      if (live && o.loop) {
+        const t = loopTick(loopState, pos, introMs, loopMs, 1500);
+        loopState = t.state;
+        if (t.scheduleIn !== undefined) playChordNotes(loopNotes.map((n) => ({ ...n, at: n.at + t.scheduleIn! })), o.volume * 0.85, true);
+      }
       if (pos < pre) {
         onCount?.((Math.floor(pos / beat) % B) + 1);
         onIndex(from);
         return;
       }
       if (pre) onCount?.(null);
-      const b = (nativeLoop && !pre ? pos % durationMs : pos - pre) / beat; // after an intro, positionMs counts it once
       // The chord heard — or, with leadMs, the one about to be heard (Impro shows the next scale just before the change).
-      const { i, beat: into } = chordAt(b, scaled.map((c) => c.beats), from, (o.leadMs ?? 0) / beat, !!o.loop);
+      const h = heardPosition(pos, { preMs: pre, introMs, beatMs: beat, partFrom: from });
+      const { i, beat: into } = chordAt(h.beat, scaled.map((c) => c.beats), h.from, (o.leadMs ?? 0) / beat, !!o.loop);
       onIndex(i, into);
     }, 100);
   };
