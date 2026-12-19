@@ -60,9 +60,75 @@ const BLUE_BOSSA: Progression = {
   ],
 };
 
+const half = (semi: number, four: string, roman: string): Step => Q(semi, four, roman, 0.5);
+const ii_V = (ii: number, iiRoman: string, vRoman: string): Step[] => [half(ii, "m7", iiRoman), half((ii + 5) % 12, "7", vRoman)];
+
+/**
+ * Autumn Leaves (Kosma), 32 bars AABC in G minor — over B♭ major (minor: true). The 6th chords of the Real Book (Gm6)
+ * are played as m7 for now. The last line: the chromatic ii–V (Gm7 G♭7 | Fm7 E7) down to E♭∆7.
+ */
+const AL_A: Step[] = [Q(2, "m7", "ii"), Q(7, "7", "V7"), Q(0, "∆7", "I∆7"), Q(5, "∆7", "IV∆7"), Q(11, "ø", "iiø"), Q(4, "7", "V7/vi"), Q(9, "m7", "vi"), Q(9, "m7", "vi")];
+const AUTUMN: Progression = {
+  id: "autumn",
+  name: "Autumn Leaves",
+  roman: "ii V I IV · iiø V i",
+  meta: "Swing, 32 mesures AABC · Joseph Kosma",
+  minor: true,
+  sections: [["A", 0], ["A", 8], ["B", 16], ["C", 24]],
+  steps: [
+    ...AL_A,
+    ...AL_A,
+    Q(11, "ø", "iiø"), Q(4, "7", "V7/vi"), Q(9, "m7", "vi"), Q(9, "m7", "vi"), Q(2, "m7", "ii"), Q(7, "7", "V7"), Q(0, "∆7", "I∆7"), Q(5, "∆7", "IV∆7"),
+    Q(11, "ø", "iiø"), Q(4, "7", "V7/vi"), half(9, "m7", "vi"), half(8, "7", "♭VI7"), half(7, "m7", "v"), half(6, "7", "♯IV7"),
+    Q(5, "∆7", "IV∆7"), half(11, "ø", "iiø"), half(4, "7", "V7/vi"), Q(9, "m7", "vi"), Q(9, "m7", "vi"),
+  ],
+};
+/** Satin Doll (Ellington), 32 bars AABA in C: ii–Vs in half bars that climb (Dm7 G7, Em7 A7), then slide (Am7 D7, A♭m7 D♭7). */
+const SD_A: Step[] = [...ii_V(2, "ii", "V7"), ...ii_V(2, "ii", "V7"), ...ii_V(4, "iii", "VI7"), ...ii_V(4, "iii", "VI7"), ...ii_V(9, "vi", "II7"), ...ii_V(8, "♭vi", "♭II7"), Q(0, "∆7", "I∆7"), Q(0, "∆7", "I∆7")];
+const SATIN_DOLL: Progression = {
+  id: "satindoll",
+  name: "Satin Doll",
+  roman: "ii V · iii VI · ii V/IV",
+  meta: "Swing, 32 mesures AABA · Duke Ellington",
+  sections: [["A", 0], ["A", 8], ["B", 16], ["A", 24]],
+  steps: [
+    ...SD_A,
+    ...SD_A,
+    ...ii_V(7, "v", "I7"), ...ii_V(7, "v", "I7"), Q(5, "∆7", "IV∆7"), Q(5, "∆7", "IV∆7"), ...ii_V(9, "vi", "II7"), ...ii_V(9, "vi", "II7"), ...ii_V(2, "ii", "V7"), ...ii_V(2, "ii", "V7"),
+    ...SD_A,
+  ],
+};
+/** All of Me (Simons / Marks), 32 bars ABAC in C: the chain of dominants (E7, A7), and the Christophe at the end (F∆7 Fm7). C6 played as C∆7. */
+const AOM_A: Step[] = [Q(0, "∆7", "I∆7"), Q(0, "∆7", "I∆7"), Q(4, "7", "III7"), Q(4, "7", "III7"), Q(9, "7", "VI7"), Q(9, "7", "VI7"), Q(2, "m7", "ii"), Q(2, "m7", "ii")];
+const ALL_OF_ME: Progression = {
+  id: "allofme",
+  name: "All of Me",
+  roman: "I III7 VI7 ii · IV iv",
+  meta: "Swing, 32 mesures ABAC · Simons et Marks",
+  sections: [["A", 0], ["B", 8], ["A", 16], ["C", 24]],
+  steps: [
+    ...AOM_A,
+    Q(4, "7", "III7"), Q(4, "7", "III7"), Q(9, "m7", "vi"), Q(9, "m7", "vi"), Q(2, "7", "II7"), Q(2, "7", "II7"), Q(2, "m7", "ii"), Q(7, "7", "V7"),
+    ...AOM_A,
+    Q(5, "∆7", "IV∆7"), Q(5, "m7", "iv"), Q(4, "m7", "iii"), Q(9, "7", "VI7"), Q(2, "m7", "ii"), Q(7, "7", "V7"), Q(0, "∆7", "I∆7"), ...ii_V(2, "ii", "V7"),
+  ],
+};
+/** The minor blues (Mr. PC, Equinox), 12 bars in C minor — over E♭ major: i, iv, i, then ♭VI7 V7 i and Dø G7 back to the top. */
+const BLUES_MIN: Progression = {
+  id: "bluesmin",
+  name: "Blues mineur",
+  roman: "i – iv – ♭VI7 V7",
+  meta: "12 mesures · Mr. PC, Equinox",
+  minor: true,
+  steps: [
+    Q(9, "m7", "i"), Q(9, "m7", "i"), Q(9, "m7", "i"), Q(9, "m7", "i"), Q(2, "m7", "iv"), Q(2, "m7", "iv"), Q(9, "m7", "i"), Q(9, "m7", "i"),
+    Q(5, "7", "♭VI7"), Q(4, "7", "V7"), Q(9, "m7", "i"), half(11, "ø", "iiø"), half(4, "7", "V7"),
+  ],
+};
+
 export const IMPRO_GROUPS: ProgressionGroup[] = [
   ...PROGRESSION_GROUPS.map((g) => (g.id === "blues" ? { ...g, items: [BLUES, BLUES_JAZZ] } : { ...g, items: g.items.map(guideProgression) })),
-  { id: "standards", name: "Standards de jazz", family: "grid", items: [BLUE_BOSSA] },
+  { id: "standards", name: "Standards de jazz", family: "grid", items: [AUTUMN, BLUE_BOSSA, SATIN_DOLL, ALL_OF_ME, BLUES_MIN] },
 ];
 const ALL = IMPRO_GROUPS.flatMap((g) => g.items);
 export const improProgById = (id: string): Progression => ALL.find((c) => c.id === id) ?? ALL.find((c) => c.id === "251")!;

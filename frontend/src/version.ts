@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.143.0 — Quatre standards de plus dans Improviser › Grilles : Autumn Leaves (32 mesures AABC), Satin Doll (32 mesures AABA, II–V à la demi-mesure), All of Me (32 mesures ABAC) et le blues mineur (12 mesures). Les accords de 6 sont joués en ∆7 ou m7 pour l’instant.
 // 1.142.2 — Les menus de choix de progression (Improviser, Notes guides, Shell voicings, Progressions d’accords) n’affichent plus la liste des accords sous les choix.
 // 1.142.1 — Impro en mode expert : en portrait, le manche prend la hauteur que la grille laisse libre (plus large avec une grille de 16 mesures) ; en paysage, la bande des accords glisse d’une mesure vers la gauche à chaque changement, pour ne pas se perdre.
 // 1.142.0 — Impro en mode expert : plein écran, sans fioritures. Portrait : l’accord joué et sa gamme en gros, le manche réduit, puis la grille complète comme dans un Real Book (4 mesures par ligne, sections, demi-mesures, mesure jouée en orange, la suivante en pointillés), qu’un bouton passe en plein écran ; paysage : le manche en grand et la grille qui défile en bande dessous. La gamme et les autres choix passent dans Réglages. Premier standard dans Grilles : Blue Bossa (16 mesures).
@@ -338,4 +339,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.142.2";
+export const APP_VERSION = "1.143.0";

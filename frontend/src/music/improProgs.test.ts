@@ -56,7 +56,7 @@ describe("Blues jazz (FS-86) : les II–V du bebop à la demi-mesure", () => {
 describe("Les autres progressions d'Impro ne changent pas", () => {
   test("une mesure par accord, comme dans Notes guides", () => {
     IMPRO_GROUPS.flatMap((g) => g.items)
-      .filter((p) => !["blues", "bluesjazz", "bluebossa"].includes(p.id)) // the grids of Impro: their own (FS-86, standards)
+      .filter((p) => !improFamilyGroups("grid").some((g) => g.items.includes(p))) // the grids of Impro: their own (FS-86, standards)
       .forEach((p) => {
         expect(p).toEqual(guideProgression(PROGRESSION_GROUPS.flatMap((g) => g.items).find((c) => c.id === p.id)!));
         expect(barsOf(p).every((l) => l === 1)).toBe(true);
@@ -90,8 +90,8 @@ describe("Improviser : les 4 familles (FS-87)", () => {
     expect(idsOf("cadence")).toEqual(["perfect", "plagal", "plagalmin", "251", "251min", "half", "deceptive", "picardy", "backdoor", "anatole", "christophe"]);
   });
 
-  test("Grilles : le blues 12 mesures, le blues jazz, puis les standards (Blue Bossa)", () => {
-    expect(idsOf("grid")).toEqual(["blues", "bluesjazz", "bluebossa"]);
+  test("Grilles : le blues 12 mesures, le blues jazz, puis les standards", () => {
+    expect(idsOf("grid")).toEqual(["blues", "bluesjazz", "autumn", "bluebossa", "satindoll", "allofme", "bluesmin"]);
   });
 
   test("chaque progression d’Impro est dans une famille, et une seule", () => {
