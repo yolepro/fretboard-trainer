@@ -506,7 +506,6 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
             </ChipRow>
           </View>
         ))}
-        <Text style={styles.hint}>{chords.map(chordName).join(" – ")}</Text>
       </Sheet>
       <Sheet visible={sheet === "settings"} onClose={() => setSheet(null)} title={tr("Réglages")} testID="impro-settings">
         {/* The scale shown (it was a row of tabs under the neck): switched while it plays. */}

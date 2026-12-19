@@ -374,11 +374,11 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
         <ChipRow>
           <Chip testID="shells-prog-twelve" label={tr(TWELVE_NAME)} selected={twelve} onPress={() => { setProgId(TWELVE); setSheet(null); }} />
         </ChipRow>
-        <Text style={styles.hint}>
-          {twelve
-            ? tr("Cycle des quartes : C, F, B♭, E♭, A♭, D♭, G♭, B, E, A, D, G. Deux schémas qui alternent, sans grand déplacement : II sur Mi, V sur La, I sur Mi 2 cases plus bas, puis l’inverse.")
-            : chords.map(nameOfChord).join(" – ")}
-        </Text>
+        {twelve ? (
+          <Text style={styles.hint}>
+            {tr("Cycle des quartes : C, F, B♭, E♭, A♭, D♭, G♭, B, E, A, D, G. Deux schémas qui alternent, sans grand déplacement : II sur Mi, V sur La, I sur Mi 2 cases plus bas, puis l’inverse.")}
+          </Text>
+        ) : null}
       </Sheet>
       <Sheet visible={sheet === "settings"} onClose={() => setSheet(null)} title={tr("Réglages")} testID="shells-settings">
         <SectionLabel>{tr("Rythme")}</SectionLabel>

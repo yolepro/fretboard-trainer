@@ -298,7 +298,6 @@ export function ProgressionScreen({ onBack }: { onBack: () => void }) {
                         <Text style={styles.rowName}>{tr(c.name)}</Text>
                         <Text style={styles.rowRight}>{c.roman}</Text>
                       </View>
-                      <Text style={styles.rowChords}>{progressionChords(c, keyPc, style).map(nameOfChord).join(" – ")}</Text>
                       <Text style={styles.rowMeta}>
                         {c.minor ? `${tr("En {m}", { m: `${nameOf(pcOf(keyPc + 9))}m` })} · ` : ""}
                         {tr(c.meta)}

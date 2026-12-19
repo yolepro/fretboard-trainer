@@ -409,7 +409,6 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
             </ChipRow>
           </View>
         ))}
-        <Text style={styles.hint}>{chords.map(nameOfChord).join(" – ")}</Text>
       </Sheet>
       <Sheet visible={sheet === "settings"} onClose={() => setSheet(null)} title={tr("Réglages")} testID="guides-settings">
         <SectionLabel>{tr("Voix")}</SectionLabel>
