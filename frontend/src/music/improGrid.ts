@@ -1,0 +1,59 @@
+/**
+ * Impro, expert mode: the grid as in a Real Book — bar by bar, 4 bars a line, the sections (A, B…) at the head of
+ * their line — and, in landscape, the strip of bars under the neck. Pure: improGrid.test.ts.
+ */
+
+/** One bar of the grid: the chords heard in it (2 for a half-bar change), `cont` when it goes on with the chord before. */
+export type GridBar = { chords: number[]; cont?: boolean };
+
+/** The bars of a grid from each chord's length in bars (1, ½, 2…): half bars share a bar, a long chord takes several. */
+export function gridBars(lens: number[]): GridBar[] {
+  const out: GridBar[] = [];
+  let fill = 0; // how much of the last bar is taken
+  lens.forEach((len, i) => {
+    if (len < 1) {
+      if (fill > 0 && fill < 1) out[out.length - 1].chords.push(i);
+      else out.push({ chords: [i] });
+      fill = fill > 0 && fill < 1 ? fill + len : len;
+      if (fill >= 1) fill = 0;
+      return;
+    }
+    fill = 0;
+    for (let k = 0; k < Math.round(len); k++) out.push(k ? { chords: [i], cont: true } : { chords: [i] });
+  });
+  return out;
+}
+
+/** The bar a chord starts in. */
+export const barOfChord = (bars: GridBar[], chord: number) => Math.max(0, bars.findIndex((b) => b.chords.includes(chord)));
+
+/** The lines of the grid, `per` bars each; a section ([name, first bar]) names the line it starts. */
+export function gridRows(nBars: number, per: number, sections: [string, number][] = []): { sec?: string; bars: number[] }[] {
+  const rows: { sec?: string; bars: number[] }[] = [];
+  for (let start = 0; start < nBars; start += per) {
+    const bars = Array.from({ length: Math.min(per, nBars - start) }, (_, k) => start + k);
+    const sec = sections.find(([, at]) => at >= start && at < start + per)?.[0];
+    rows.push(sec ? { sec, bars } : { bars });
+  }
+  return rows;
+}
+
+export type BarState = "cur" | "next" | "past" | "todo";
+/** How a bar is drawn: the one heard (full), the next one (dashed — the first again at the end of a loop), the others. */
+export function barState(bar: number, cur: number, nBars: number, loop: boolean): BarState {
+  if (bar === cur) return "cur";
+  const next = cur + 1 < nBars ? cur + 1 : loop ? 0 : -1;
+  if (bar === next) return "next";
+  return bar < cur ? "past" : "todo";
+}
+
+/**
+ * The bars in the landscape strip: `before` bars before the one heard, then the rest up to `count` in all; with the
+ * loop the grid starts again after its end (and before its start), without it the strip stays inside the grid.
+ */
+export function stripWindow(nBars: number, cur: number, before: number, count: number, loop: boolean): number[] {
+  if (nBars <= count) return Array.from({ length: nBars }, (_, i) => i);
+  if (loop) return Array.from({ length: count }, (_, k) => (((cur - before + k) % nBars) + nBars) % nBars);
+  const start = Math.max(0, Math.min(cur - before, nBars - count));
+  return Array.from({ length: count }, (_, k) => start + k);
+}

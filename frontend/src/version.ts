@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.142.0 — Impro en mode expert : plein écran, sans fioritures. Portrait : l’accord joué et sa gamme en gros, le manche réduit, puis la grille complète comme dans un Real Book (4 mesures par ligne, sections, demi-mesures, mesure jouée en orange, la suivante en pointillés), qu’un bouton passe en plein écran ; paysage : le manche en grand et la grille qui défile en bande dessous. La gamme et les autres choix passent dans Réglages. Premier standard dans Grilles : Blue Bossa (16 mesures).
 // 1.141.0 — Deux cadences du jazz manouche (FS-89, FS-91), dans un groupe « Jazz manouche » d’Improviser › Sur une cadence (et dans Explorer, Notes guides, Shell voicings, Défis) : Anatole (VI7 – II7 – V7 – I, une chaîne de dominantes) et Christophe (I – IV – iv – I).
 // 1.140.0 — Nouvelle rythmique Blues (FS-88) : le shuffle — charley « long-court », caisse claire sur 2 et 4 ; basse boogie (1 3 5 6 ♭7 6 5 3) qui mène au demi-ton de l’accord suivant ; la guitare joue le riff 5-6 (et ♭7 une mesure sur deux) sur les cordes graves, étouffée. Proposée partout où il y a une rythmique, grilles de blues comprises.
 // 1.139.7 — En paysage, le bouton de tonalité suit le titre à gauche dans Les degrés de la gamme, Modes, Notes guides, Shell voicings, Improviser et Progressions d’accords (il était poussé à droite).
@@ -335,4 +336,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.141.0";
+export const APP_VERSION = "1.142.0";

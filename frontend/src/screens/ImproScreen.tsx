@@ -1,12 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { SCALE_LEAD_MS, anticFor, anticipating as isAnticipating, beatsLeftFromGroove, chordAt, chordBeats, chordTiming, grooveSteps, progressWidth } from "@/src/music/improTiming";
+import { SCALE_LEAD_MS, anticFor, anticipating as isAnticipating, beatsLeftFromGroove, chordAt, chordBeats, chordTiming, grooveSteps } from "@/src/music/improTiming";
 import { barsOf, grooveForBars, groovesForBars, improFamilyGroups, improProgIn, improProgKey } from "@/src/music/improProgs";
 import { FAMILIES, progressionKeyLabel, type Family } from "@/src/music/progressions";
 import { usePause } from "@/src/components/usePause";
 import { TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
 import { clampTempo, useSharedGroove, useSharedLoop, useSharedMetronome, useSharedTempo } from "@/src/playPrefs";
-import { useLandRowH } from "@/src/components/landEdges";
-import { Pressable, Text, View, useWindowDimensions } from "react-native";
+import { landEdges, useLandRowH } from "@/src/components/landEdges";
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ArrowsIn, ArrowsOut, CaretDown, CaretLeft } from "phosphor-react-native";
+import { StudioBackground } from "@/src/components/StudioBackground";
+import { usesNativeTabs } from "@/src/navigation";
+import { barOfChord, barState, gridBars, gridRows, stripWindow } from "@/src/music/improGrid";
+import type { ScrollViewRef } from "@/src/types/refs";
 
 import { useKeepAwakeWhile } from "@/src/keepAwake";
 import { Chip, ChipRow, SectionLabel } from "@/src/components/Chip";
@@ -15,7 +21,7 @@ import { KeyWheel } from "@/src/components/KeyWheel";
 import { NeckArrows } from "@/src/components/NeckArrows";
 import { Pill } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
-import { ExerciseFrame, SheetButton } from "@/src/components/ExerciseFrame";
+import { PlayBar, SheetButton } from "@/src/components/ExerciseFrame";
 import { playNote } from "@/src/audio/sampler";
 import { RATE as PAD_RATE, playPads, synthPads, type PadPlayback } from "@/src/audio/pad";
 import { useGroove } from "@/src/audio/groove";
@@ -30,11 +36,8 @@ import {
   improCells,
   improFrames,
   improChords,
-  scaleChange,
-  avoidNotes,
   modesFor,
   scaleIn,
-  targetsIn,
   type ImproChord,
   type ImproScaleMode,
   type ImproTargets,
@@ -48,7 +51,6 @@ import { tr } from "@/src/i18n";
 const MAJOR = SCALES.find((f) => f.id === "major")!;
 const NO_DEGREES = new Map();
 const NO_LAYERS = new Set<DegreeKey>();
-const ROLE_COLOR: Record<string, "degreeRoot" | "degree3rd" | "degree5th" | "degree7th"> = { root: "degreeRoot", third: "degree3rd", fifth: "degree5th", seventh: "degree7th" };
 
 /**
  * Improviser › a family › its progression (FS-43, FS-87): the chords of a progression in a loop (groove or pad), the
@@ -152,10 +154,11 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   const windowRange = useMemo<BoxWindow | null>(() => (whole ? null : { min: lo, max: hi }), [whole, lo, hi]);
 
   // The anticipation: the last `antic` beats of the chord, while it plays (not at the very end without loop).
-  const beatsPer = bars * 4;
+  const barsEff = family === "grid" ? 1 : bars; // a grid is played as written (« Mesures par accord » is for the others)
+  const beatsPer = barsEff * 4;
   // The beats of a chord as heard (a waltz: bars of 3) and the anticipation: improTiming.ts (tested).
-  const { barBeats, anticBeats: anticChoice } = chordTiming(bars, groove.style, antic);
-  const heards = useMemo(() => chordBeats(lens, bars, barBeats), [lens, bars, barBeats]); // each chord's beats as heard
+  const { barBeats, anticBeats: anticChoice } = chordTiming(barsEff, groove.style, antic);
+  const heards = useMemo(() => chordBeats(lens, barsEff, barBeats), [lens, barsEff, barBeats]); // each chord's beats as heard
   const curI = Math.min(at, n - 1);
   const anticBeats = anticFor(anticChoice, heards[curI], lens[curI]); // a half-bar chord: announced 1 beat before
   // Paused, the screen stays as it was (the anticipation included); « Passage » shows the next chord with this one.
@@ -221,7 +224,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   useEffect(() => {
     stop();
     pz.clear();
-  }, [keyPc, prog.id, bars, tempo, groove, metronome]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [keyPc, prog.id, barsEff, tempo, groove, metronome]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => setAt(0), [prog.id]);
 
   const startPad = async (from: number, first = true, noCount = false) => {
@@ -328,105 +331,27 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   const modeLabel = (m: ImproScaleMode) => (m === "penta" ? tr("Penta") : m === "parent" ? tr("Gamme parente") : prog.modal ? tr(prog.modal.name) : tr("Par accord"));
   // Its settings (targets, bars…): the round sliders button of the scale exercises, no label — the pills keep their room (FS-87).
   const settingsPill = <SheetButton onPress={() => setSheet("settings")} testID="pill-impro-settings" />;
-  const targetText = (c: ImproChord) => {
-    const t = targetsIn(c, targets, mode);
-    if (!t.size) return <Text style={styles.small}>{tr("aucune dans la penta")}</Text>;
-    return [...t.entries()].map(([pc, role]) => (
-      <Text key={pc} style={{ color: colors[ROLE_COLOR[role]] }}>
-        {nameOf(pc)} <Text style={styles.small}>({degreeOver(c, pc)})</Text>
-        {"  "}
-      </Text>
-    ));
-  };
-  const avoid = [...avoidNotes(cur, cur.scale.pcs)];
-  // The block under the neck (above it, nothing: the neck gets the room): the scale tabs — switched while it plays —,
-  // the chord now with its targets (and the notes to avoid), then what comes next. The legend is in the Théorie page.
-  const change = n > 1 ? scaleChange(cur, next, mode) : { gone: [], come: [] };
-  const curTargets = targetsIn(cur, targets, mode);
-  const nextTargets = [...targetsIn(next, targets, mode).keys()];
-  const passages = [...curTargets.keys()].map((from) => {
-    let to = from;
-    let d = 99;
-    nextTargets.forEach((pc) => {
-      const dd = Math.min(pcOf(pc - from), pcOf(from - pc));
-      if (dd < d) {
-        d = dd;
-        to = pc;
-      }
-    });
-    return { from, to, d };
-  }).filter((x) => x.d < 99);
-  const block = (
-    <View style={[styles.explain, anticipating && styles.explainOn]} testID="impro-block">
-      <View style={styles.tabs} testID="impro-scale">
-        {modes.map((m) => (
-          <Pressable key={m} testID={`impro-scale-${m}`} onPress={() => setMode(m)} style={[styles.tab, mode === m && styles.tabOn]} accessibilityState={{ selected: mode === m }}>
-            <Text style={[styles.tabText, mode === m && styles.tabTextOn]} numberOfLines={1}>
-              {modeLabel(m)}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-      <Text style={styles.explainLine} testID="impro-current">
-        <Text style={styles.strong}>{chordName(cur)}</Text> · {nameOf(scaleOf(cur).root)} {tr(scaleOf(cur).name)}
-      </Text>
-      <Text style={styles.explainLine}>
-        <Text style={styles.small}>{tr("Cibles")} : </Text>
-        {targetText(cur)}
-      </Text>
-      {mode === "chord" ? (
-        // Always there in « Par accord » (« aucune » when none): the block does not jump from chord to chord.
-        <Text style={styles.explainLine}>
-          <Text style={styles.small}>{tr("À éviter")} : </Text>
-          {avoid.length ? <Text style={styles.avoid}>{avoid.map((pc) => `${nameOf(pc)} (${degreeOver(cur, pc)})`).join("  ")}</Text> : <Text style={styles.small}>{tr("aucune")}</Text>}
-        </Text>
-      ) : null}
-      {paused && n > 1 ? (
-        <Pressable testID="impro-passage" onPress={() => setPassage(!passage)} style={[styles.passageBtn, passage && styles.passageBtnOn]} accessibilityState={{ selected: passage }}>
-          <Text style={[styles.tabText, passage && styles.tabTextOn]}>{tr("Passage vers {c}", { c: chordName(next) })}</Text>
-        </Pressable>
-      ) : null}
-      {passageOn ? (
-        // Each target of this chord and the nearest target of the next: the way across, a half step or a step.
-        <Text style={styles.explainLine} testID="impro-passage-lines">
-          <Text style={styles.small}>{tr("Passages")} : </Text>
-          {passages.map(({ from, to, d }) => (
-            <Text key={from}>
-              <Text style={{ color: colors[ROLE_COLOR[curTargets.get(from)!]] }}>{nameOf(from)}</Text>
-              {d === 0 ? " = " : " → "}
-              <Text style={{ color: colors.nextText }}>{nameOf(to)}</Text>
-              <Text style={styles.small}> ({d === 0 ? tr("reste") : d === 1 ? tr("½ ton") : d === 2 ? tr("1 ton") : tr("{n} demi-tons", { n: d })})</Text>
-              {"   "}
-            </Text>
-          ))}
-        </Text>
-      ) : null}
-      {n > 1 ? (
-        <>
-          <View style={styles.sep} />
-          <Text style={styles.explainLine} testID="impro-next">
-            <Text style={[styles.tag, anticipating && { color: colors.nextText }]}>{tr("Ensuite")} : </Text>
-            <Text style={styles.strong}>{chordName(next)}</Text> · {nameOf(scaleOf(next).root)} {tr(scaleOf(next).name)}
-          </Text>
-          <Text style={styles.explainLine}>
-            <Text style={styles.small}>{tr("Cibles")} : </Text>
-            {targetText(next)}
-          </Text>
-          <Text style={styles.explainLine}>
-            {change.gone.length || change.come.length
-              ? tr("La gamme change : {a} → {b}", { a: change.gone.map(nameOf).join(", "), b: change.come.map(nameOf).join(", ") })
-              : tr("Mêmes notes : seules les cibles changent.")}
-          </Text>
-        </>
-      ) : null}
-    </View>
-  );
-  const landRowH = useLandRowH(); // landscape: the neck takes the height left (1.116.4)
-  const fretboard = (scale: number, rowH: number) => (
-    <View>
+  const scaleName = (c: ImproChord) => `${nameOf(scaleOf(c).root)} ${tr(scaleOf(c).name)}`;
+
+  // ---------- expert mode (FS-87 → grids): full screen, the neck and the grid, nothing else ----------
+  const insets = useSafeAreaInsets();
+  const gbars = useMemo(() => gridBars(lens), [lens]);
+  const nBars = gbars.length;
+  const curBar = barOfChord(gbars, curI);
+  const [gridFull, setGridFull] = useState(false);
+  const landRowH = useLandRowH(STRIP_H + spacing.sm + 16); // the strip of bars under the neck
+  const gridRef = useRef<ScrollViewRef>(null);
+  const rowH = (gridFull ? BAR_H_BIG : BAR_H) + 4;
+  useEffect(() => {
+    // The line heard stays in view: one line above it shown.
+    gridRef.current?.scrollTo({ y: Math.max(0, (Math.floor(curBar / 4) - 1) * rowH), animated: true });
+  }, [curBar, rowH]);
+
+  const fretboard = (scale: number, rh: number) => (
+    <View testID="impro-neck">
       <Fretboard
         fretScale={scale}
-        rowH={rowH}
+        rowH={rh}
         degreeMap={NO_DEGREES}
         visibleLayers={NO_LAYERS}
         labelMode="degree"
@@ -449,42 +374,106 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
       ) : null}
     </View>
   );
-  const chip = (c: ImproChord, i: number, w: number | undefined, compact: boolean) => {
-    const on = i === at;
-    const soon = anticipating && i === nextIdx;
+  /** One bar of the grid: its chord (two in a half-bar change, « % » when it goes on); a chord picked: Play starts there. */
+  const barCell = (b: number, big: boolean, width?: number) => {
+    const bar = gbars[b];
+    const st = barState(b, curBar, nBars, loop);
+    const sec = prog.sections?.find(([, at]) => at === b)?.[0];
     return (
-      <Pressable
-        key={i}
-        testID={`impro-step-${i}`}
-        onPress={() => pick(i)}
-        style={({ pressed }) => [compact ? styles.stepRow : styles.step, w !== undefined ? { width: w } : { flex: 1 }, on && styles.stepOn, soon && styles.stepSoon, pressed && styles.pressed]}
+      <View
+        key={b}
+        testID={`impro-bar-${b}`}
+        style={[styles.bar, big && styles.barBig, width !== undefined && { width, flex: 0 }, st === "cur" && styles.barCur, st === "next" && styles.barNext, st === "next" && anticipating && styles.barNextOn]}
       >
-        <Text style={styles.stepChord} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-          {chordName(c)}
-        </Text>
-        <Text style={styles.stepNotes} numberOfLines={1}>
-          {tr(scaleOf(c).name)}
-        </Text>
-        {compact ? null : (
-          <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: progressWidth(i, at, on, left, heards[i]) as `${number}%` }]} />
-          </View>
-        )}
-      </Pressable>
+        {width !== undefined && sec ? <Text style={[styles.stripSec, st === "cur" && styles.onCur]}>{sec}</Text> : null}
+        {bar.chords.map((ci, k) => {
+          const heard = st === "cur" && (bar.chords.length === 1 || ci === curI);
+          return (
+            <Pressable
+              key={ci}
+              testID={bar.cont ? undefined : `impro-step-${ci}`}
+              onPress={() => pick(ci)}
+              style={({ pressed }) => [styles.barChord, k > 0 && (st === "cur" ? styles.barSplitCur : styles.barSplit), pressed && styles.pressed]}
+            >
+              <Text
+                style={[styles.barText, big && styles.barTextBig, st === "cur" && (heard ? styles.onCur : styles.onCurDim), st === "next" && styles.barTextNext, st === "past" && styles.barTextPast]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.6}
+              >
+                {bar.cont ? "%" : chordName(chords[ci])}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
     );
   };
-  const timeline = (avail: number, column: boolean) => {
-    if (grooveOnly) {
-      // A grid whose chords change mid-bar (the blues, FS-86): bars of the same width, 4 a line (2 in the side column);
-      // a half-bar chord takes half a bar.
-      const per = column ? 2 : 4;
-      const w = Math.floor((avail - (per - 1) * 4) / per);
-      return <View style={styles.timeline}>{chords.map((c, i) => chip(c, i, Math.floor(lens[i] * (w + 4) - 4), column))}</View>;
-    }
-    const per = column ? (n > 6 ? 3 : 1) : Math.min(n, 6);
-    const w = Math.floor((avail - (per - 1) * 4) / per);
-    return <View style={styles.timeline}>{chords.map((c, i) => chip(c, i, n > 6 || column ? w : undefined, column))}</View>;
+  const grid = (big: boolean) => (
+    <ScrollView ref={gridRef} testID="impro-grid" style={styles.grid} contentContainerStyle={styles.gridBody} showsVerticalScrollIndicator={false}>
+      {gridRows(nBars, 4, prog.sections).map((r, k) => (
+        <View key={k} style={styles.gridRow}>
+          <Text testID={r.sec ? `impro-sec-${r.sec}` : undefined} style={[styles.sec, big && styles.secBig]}>
+            {r.sec ?? ""}
+          </Text>
+          {r.bars.map((b) => barCell(b, big))}
+          {Array.from({ length: 4 - r.bars.length }, (_, i) => (
+            <View key={`e${i}`} style={styles.barEmpty} />
+          ))}
+        </View>
+      ))}
+    </ScrollView>
+  );
+  // The chord heard, big, its scale; what comes next (amber while it is announced).
+  const nowLine = (compact: boolean) => (
+    <View style={[styles.now, compact && styles.nowCompact]}>
+      <Text testID="impro-current" style={styles.nowLine} numberOfLines={1}>
+        <Text style={[styles.nowChord, compact && styles.nowChordSmall]}>{chordName(cur)}</Text>
+        <Text style={styles.nowScale}>{"  "}{scaleName(cur)}</Text>
+      </Text>
+      {n > 1 ? (
+        <Text testID="impro-next" style={[styles.nowNext, anticipating && styles.nowNextOn]} numberOfLines={1}>
+          {tr("puis")} <Text style={styles.nowNextChord}>{chordName(next)}</Text>
+        </Text>
+      ) : null}
+    </View>
+  );
+  const transport = {
+    tempo,
+    onTempo: setTempo,
+    loop,
+    onLoop: setLoop,
+    metronome,
+    onMetronome: setMetronome,
+    count,
+    preparing: !!(preparing || g.preparing),
+    sub: preparing || g.preparing ? tr("Préparation…") : groove.style !== "none" ? grooveLabel(groove) : tr("Basse + 3ce et 7e"),
+    groove,
+    onGroove: setGroove,
+    grooveOnly,
+    noneName: "Nappe",
+    playing,
+    onPlay: play,
+    pause: { paused, onStop: pz.stopAll },
+    testID: "impro",
   };
+  const header = (land: boolean) => (
+    <View style={[styles.header, { paddingTop: insets.top + (land ? spacing.xs : spacing.sm) }]}>
+      <Pressable testID="impro-back" onPress={onBack} style={({ pressed }) => [styles.back, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={tr("Improviser")} hitSlop={6}>
+        <CaretLeft size={18} color={colors.onSurface} weight="bold" />
+      </Pressable>
+      {land ? nowLine(true) : null}
+      <Pressable testID="pill-impro-prog" onPress={() => setSheet("prog")} style={({ pressed }) => [styles.titleBtn, land && styles.titleBtnLand, pressed && styles.pressed]} accessibilityRole="button">
+        <Text style={[styles.title, land && styles.titleLand]} numberOfLines={1}>
+          {tr(prog.name)}
+        </Text>
+        <CaretDown size={14} color={colors.onSurfaceTertiary} weight="bold" />
+      </Pressable>
+      {keyPill}
+      {settingsPill}
+      {land ? <PlayBar landscape {...transport} /> : null}
+    </View>
+  );
   const sheets = (
     <>
       <KeyWheel visible={keyOpen} rootPc={keyPc} nameOf={nameOf} onClose={() => setKeyOpen(false)} onChange={setKeyPc} />
@@ -511,6 +500,13 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
         <Text style={styles.hint}>{chords.map(chordName).join(" – ")}</Text>
       </Sheet>
       <Sheet visible={sheet === "settings"} onClose={() => setSheet(null)} title={tr("Réglages")} testID="impro-settings">
+        {/* The scale shown (it was a row of tabs under the neck): switched while it plays. */}
+        <SectionLabel>{tr("Gamme")}</SectionLabel>
+        <ChipRow testID="impro-scale">
+          {modes.map((m) => (
+            <Chip key={m} testID={`impro-scale-${m}`} label={modeLabel(m)} selected={mode === m} onPress={() => setMode(m)} />
+          ))}
+        </ChipRow>
         <SectionLabel>{tr("Notes cibles")}</SectionLabel>
         <ChipRow testID="impro-targets">
           <Chip testID="impro-targets-arp" label={tr("Arpège 1 – 3 – 5 – 7")} selected={targets === "arp"} onPress={() => setTargets("arp")} />
@@ -522,100 +518,115 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
             <Chip key={a} testID={`impro-antic-${a}`} label={a === 0 ? tr("Non") : a === 4 ? tr("1 mesure") : tr("{n} temps", { n: a })} selected={antic === a} onPress={() => setAntic(a)} />
           ))}
         </ChipRow>
-        <SectionLabel>{tr("Mesures par accord")}</SectionLabel>
-        <ChipRow testID="impro-bars">
-          {IMPRO_BARS.map((b) => (
-            <Chip key={b} testID={`impro-bars-${b}`} label={String(b)} selected={bars === b} onPress={() => setBars(b)} />
-          ))}
-        </ChipRow>
+        {family === "grid" ? null : (
+          // A grid is played as written: one bar is one bar.
+          <>
+            <SectionLabel>{tr("Mesures par accord")}</SectionLabel>
+            <ChipRow testID="impro-bars">
+              {IMPRO_BARS.map((b) => (
+                <Chip key={b} testID={`impro-bars-${b}`} label={String(b)} selected={bars === b} onPress={() => setBars(b)} />
+              ))}
+            </ChipRow>
+          </>
+        )}
       </Sheet>
     </>
   );
+
+  if (landscapeNow) {
+    const { availW, bodyMargin } = landEdges(win.width, insets);
+    const per = Math.max(4, Math.floor((availW - STRIP_CUR_W + STRIP_W) / (STRIP_W + 4)));
+    return (
+      <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="impro-screen">
+        <StudioBackground />
+        {header(true)}
+        <View style={[styles.landBody, { paddingBottom: insets.bottom + spacing.xs, ...bodyMargin }]}>
+          {fretboard(fitScale(availW, whole ? Math.min(15, settings.fretCount) : 12), landRowH)}
+          <View testID="impro-strip" style={styles.strip}>
+            {stripWindow(nBars, curBar, 2, per, loop).map((b) => barCell(b, false, b === curBar ? STRIP_CUR_W : STRIP_W))}
+          </View>
+        </View>
+        {sheets}
+      </View>
+    );
+  }
   return (
-    <ExerciseFrame
-      testID="impro"
-      theoryId="impro"
-      title={tr(famName)}
-      landTitle={tr("Improviser")}
-      onBack={onBack}
-      backLabel={tr("Improviser")}
-      transport={{
-        tempo,
-        onTempo: setTempo,
-        loop,
-        onLoop: setLoop,
-        metronome,
-        onMetronome: setMetronome,
-        count,
-        preparing: !!(preparing || g.preparing),
-        sub: preparing || g.preparing ? tr("Préparation…") : groove.style !== "none" ? grooveLabel(groove) : tr("Basse + 3ce et 7e"),
-        groove,
-        onGroove: setGroove,
-        grooveOnly,
-        noneName: "Nappe",
-        playing,
-        onPlay: play,
-        pause: { paused, onStop: pz.stopAll },
-        testID: "impro",
-      }}
-      pills={
-        <>
-          {keyPill}
-          {progPill}
-          {settingsPill}
-        </>
-      }
-      portrait={(contentW) => (
-        <>
-          {timeline(contentW, false)}
-          <View style={styles.bleed}>{fretboard(1, 30)}</View>
-          {block}
-        </>
-      )}
-      landscape={(leftW, sideW) => ({
-        left: (
-          <>
-            {fretboard(fitScale(leftW, whole ? Math.min(15, settings.fretCount) : 12), landRowH) /* whole neck: 16 frets in view (0–15), the rest by sliding the neck (1.124) */}
-          </>
-        ),
-        side: (
-          <>
-            {timeline(sideW, true)}
-            {block}
-          </>
-        ),
-      })}
-      sheets={sheets}
-    />
+    <View style={styles.screen} testID="impro-screen">
+      <StudioBackground />
+      {header(false)}
+      {nowLine(false)}
+      {gridFull ? null : fretboard(1, 20)}
+      <View style={styles.gridHead}>
+        <Text style={styles.gridTitle}>{tr("Grille · {n} mesures", { n: nBars })}</Text>
+        <Pressable
+          testID="impro-grid-full"
+          onPress={() => setGridFull(!gridFull)}
+          style={({ pressed }) => [styles.fullBtn, pressed && styles.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel={gridFull ? tr("Revenir au manche") : tr("Grille en plein écran")}
+          hitSlop={6}
+        >
+          {gridFull ? <ArrowsIn size={16} color={colors.onSurface} weight="bold" /> : <ArrowsOut size={16} color={colors.onSurface} weight="bold" />}
+        </Pressable>
+      </View>
+      {grid(gridFull)}
+      <View style={{ paddingBottom: usesNativeTabs ? 0 : insets.bottom }}>
+        <PlayBar landscape={false} {...transport} />
+      </View>
+      {sheets}
+    </View>
   );
 }
 
+const BAR_H = 40;
+const BAR_H_BIG = 68;
+const STRIP_H = 46;
+const STRIP_W = 66;
+const STRIP_CUR_W = 96;
+
 const useStyles = makeStyles((c) => ({
-  bleed: { marginHorizontal: -spacing.lg },
-  timeline: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
-  step: { minWidth: 0, height: 58, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 2 },
-  stepRow: { height: 34, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 6, gap: 4 },
-  stepOn: { borderColor: c.brandPrimary, borderWidth: 2, backgroundColor: c.amberTint },
-  stepSoon: { borderColor: c.next, borderWidth: 2, borderStyle: "dashed" },
-  stepChord: { flexShrink: 1, fontFamily: fonts.text, fontSize: 12, fontWeight: "700", color: c.onSurface },
-  stepNotes: { flexShrink: 1, fontFamily: fonts.text, fontSize: 10, fontWeight: "600", color: c.onSurfaceTertiary },
-  progressTrack: { width: "70%", height: 3, borderRadius: 2, backgroundColor: c.surfaceTertiary, overflow: "hidden" },
-  progressFill: { height: 3, backgroundColor: c.brandPrimary },
-  tabs: { flexDirection: "row", gap: 4, padding: 3, borderRadius: radius.md, backgroundColor: c.surfaceTertiary, marginBottom: 2 },
-  tab: { flex: 1, paddingVertical: 6, paddingHorizontal: 8, borderRadius: radius.sm, alignItems: "center" },
-  tabOn: { backgroundColor: c.tabOn },
-  tabText: { fontFamily: fonts.text, fontSize: 13, fontWeight: "700", color: c.onSurfaceSecondary },
-  tabTextOn: { color: c.onTabOn },
-  passageBtn: { alignSelf: "flex-start", paddingVertical: 5, paddingHorizontal: 10, borderRadius: radius.pill, borderWidth: 1, borderColor: c.border },
-  passageBtnOn: { backgroundColor: c.tabOn, borderColor: c.tabOn },
-  sep: { height: 1, backgroundColor: c.border, marginVertical: 2 },
-  small: { fontSize: 11, fontWeight: "500", color: c.onSurfaceTertiary },
-  strong: { fontWeight: "700", color: c.onSurface },
-  explain: { gap: 4, padding: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary },
-  explainOn: { borderColor: c.next },
-  explainLine: { fontFamily: fonts.text, fontSize: 13, lineHeight: 19, color: c.onSurfaceSecondary },
-  tag: { fontWeight: "700", color: c.onSurfaceTertiary },
+  screen: { flex: 1, backgroundColor: c.surface },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.xs },
+  back: { width: 36, height: 36, borderRadius: radius.sm, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center" },
+  titleBtn: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 4 },
+  titleBtnLand: { flex: 0, flexShrink: 1, maxWidth: 180 },
+  title: { flexShrink: 1, fontFamily: fonts.display, fontSize: 16, fontWeight: "700", color: c.onSurface },
+  titleLand: { fontSize: 14, color: c.onSurfaceSecondary },
+  now: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xs, flexDirection: "row", alignItems: "baseline", gap: spacing.sm },
+  nowCompact: { flex: 1, minWidth: 0, paddingHorizontal: 0, paddingBottom: 0 },
+  nowLine: { flex: 1, minWidth: 0 },
+  nowChord: { fontFamily: fonts.display, fontSize: 28, fontWeight: "700", color: c.brandText },
+  nowChordSmall: { fontSize: 22 },
+  nowScale: { fontFamily: fonts.text, fontSize: 13, fontWeight: "500", color: c.onSurfaceSecondary },
+  nowNext: { fontFamily: fonts.text, fontSize: 13, color: c.onSurfaceTertiary },
+  nowNextOn: { color: c.nextText },
+  nowNextChord: { fontWeight: "700" },
+  gridHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: 4 },
+  gridTitle: { fontFamily: fonts.text, fontSize: 11, fontWeight: "700", letterSpacing: 0.8, textTransform: "uppercase", color: c.onSurfaceTertiary },
+  fullBtn: { width: 32, height: 32, borderRadius: radius.sm, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center" },
+  grid: { flex: 1 },
+  gridBody: { paddingHorizontal: spacing.sm, paddingBottom: spacing.sm, gap: 4 },
+  gridRow: { flexDirection: "row", gap: 4, alignItems: "stretch" },
+  sec: { width: 16, paddingTop: 10, fontFamily: fonts.text, fontSize: 11, fontWeight: "800", color: c.brandText },
+  secBig: { width: 18, paddingTop: 22, fontSize: 13 },
+  bar: { flex: 1, minWidth: 0, height: BAR_H, borderRadius: radius.sm, backgroundColor: c.surfaceSecondary, flexDirection: "row", alignItems: "center", paddingHorizontal: 2 },
+  barBig: { height: BAR_H_BIG },
+  barEmpty: { flex: 1 },
+  barCur: { backgroundColor: c.brandPrimary },
+  barNext: { borderWidth: 1.5, borderStyle: "dashed", borderColor: c.border },
+  barNextOn: { borderColor: c.next, borderWidth: 2 },
+  barChord: { flex: 1, minWidth: 0, alignSelf: "stretch", alignItems: "center", justifyContent: "center", paddingHorizontal: 2 },
+  barSplit: { borderLeftWidth: 1, borderLeftColor: c.border },
+  barSplitCur: { borderLeftWidth: 1, borderLeftColor: c.onBrandPrimary },
+  barText: { fontFamily: fonts.text, fontSize: 15, fontWeight: "700", color: c.onSurface },
+  barTextBig: { fontSize: 20 },
+  barTextNext: { color: c.nextText },
+  barTextPast: { color: c.onSurfaceTertiary },
+  onCur: { color: c.onBrandPrimary },
+  onCurDim: { color: c.onBrandPrimary, opacity: 0.55 },
+  landBody: { flex: 1, paddingHorizontal: spacing.lg, gap: spacing.xs, justifyContent: "space-between" },
+  strip: { height: STRIP_H, flexDirection: "row", gap: 4, overflow: "hidden" },
+  stripSec: { position: "absolute", top: 1, left: 4, fontFamily: fonts.text, fontSize: 9, fontWeight: "800", color: c.brandText },
   hint: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary, lineHeight: 17, paddingHorizontal: spacing.lg },
-  avoid: { color: c.avoidText },
   pressed: { opacity: 0.85 },
 }));

@@ -1294,6 +1294,13 @@ const EN: Record<string, string> = {
   "Noir profond, frettes laiton, losanges nacrés": "Deep black, brass frets, pearl diamonds",
   "Bleu nuit, frettes discrètes, barres indigo": "Midnight blue, discreet frets, indigo bars",
   // FS-87 — Improviser, cadences and progressions
+  // Impro, mode expert (grilles)
+  "puis": "then",
+  "Grille · {n} mesures": "Form · {n} bars",
+  "Revenir au manche": "Back to the neck",
+  "Grille en plein écran": "Form full screen",
+  "Standards de jazz": "Jazz standards",
+  "Bossa, 16 mesures · Kenny Dorham": "Bossa, 16 bars · Kenny Dorham",
   "Jazz manouche": "Gypsy jazz",
   "Cadence Anatole": "Anatole cadence",
   "Une chaîne de dominantes qui retombe sur la tonique": "A chain of dominants that lands on the tonic",

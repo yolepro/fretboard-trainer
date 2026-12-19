@@ -28,7 +28,17 @@ export type Step = [number, string, string, string] | [number, string, string, s
  */
 export type ModalScale = { name: string; root: number; steps: number[] };
 export type Modal = { tonic: number; name: string; color: string; scales: ModalScale[]; pentas: ModalScale[] };
-export type Progression = { id: string; name: string; roman: string; meta: string; minor?: boolean; jazz?: boolean; modal?: Modal; steps: Step[] };
+export type Progression = {
+  id: string;
+  name: string;
+  roman: string;
+  meta: string;
+  minor?: boolean;
+  jazz?: boolean;
+  modal?: Modal;
+  steps: Step[];
+  sections?: [string, number][]; // a grid's sections: [name, first bar] (A, B…), shown at the head of their line
+};
 
 const DORIAN = [0, 2, 3, 5, 7, 9, 10];
 const AEOLIAN = [0, 2, 3, 5, 7, 8, 10];

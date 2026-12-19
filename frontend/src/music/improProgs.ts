@@ -39,9 +39,31 @@ const BLUES_JAZZ: Progression = {
   ],
 };
 
-export const IMPRO_GROUPS: ProgressionGroup[] = PROGRESSION_GROUPS.map((g) =>
-  g.id === "blues" ? { ...g, items: [BLUES, BLUES_JAZZ] } : { ...g, items: g.items.map(guideProgression) },
-);
+const Q = (semi: number, four: string, roman: string, bars = 1): Step => {
+  const tri = four === "m7" ? "m" : four === "ø" ? "°" : "";
+  return bars === 1 ? [semi, tri, four, roman] : [semi, tri, four, roman, bars];
+};
+/**
+ * Blue Bossa (Kenny Dorham), 16 bars in C minor — written over E♭ major, its relative (minor: true): Cm7 · Fm7 ·
+ * Dø G7 · Cm7, then the bars in D♭ (E♭m7 A♭7 · D♭∆7), Dø G7 back to Cm7, and Dø G7 in half bars to start again.
+ */
+const BLUE_BOSSA: Progression = {
+  id: "bluebossa",
+  name: "Blue Bossa",
+  roman: "i – iv – iiø V – i · ii V en ♭II",
+  meta: "Bossa, 16 mesures · Kenny Dorham",
+  minor: true,
+  sections: [["A", 0], ["B", 8]],
+  steps: [
+    Q(9, "m7", "i"), Q(9, "m7", "i"), Q(2, "m7", "iv"), Q(2, "m7", "iv"), Q(11, "ø", "iiø"), Q(4, "7", "V7"), Q(9, "m7", "i"), Q(9, "m7", "i"),
+    Q(0, "m7", "ii/♭II"), Q(5, "7", "V/♭II"), Q(10, "∆7", "♭II∆7"), Q(10, "∆7", "♭II∆7"), Q(11, "ø", "iiø"), Q(4, "7", "V7"), Q(9, "m7", "i"), Q(11, "ø", "iiø", 0.5), Q(4, "7", "V7", 0.5),
+  ],
+};
+
+export const IMPRO_GROUPS: ProgressionGroup[] = [
+  ...PROGRESSION_GROUPS.map((g) => (g.id === "blues" ? { ...g, items: [BLUES, BLUES_JAZZ] } : { ...g, items: g.items.map(guideProgression) })),
+  { id: "standards", name: "Standards de jazz", family: "grid", items: [BLUE_BOSSA] },
+];
 const ALL = IMPRO_GROUPS.flatMap((g) => g.items);
 export const improProgById = (id: string): Progression => ALL.find((c) => c.id === id) ?? ALL.find((c) => c.id === "251")!;
 

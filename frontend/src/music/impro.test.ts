@@ -1,5 +1,6 @@
 import { GUIDE_PROGS, guideProgById } from "@/src/music/guides";
 import { improCells, improChords, improFrames, modesFor, scaleIn, type ImproChord, type ImproScaleMode } from "@/src/music/impro";
+import { improFamilyGroups } from "@/src/music/improProgs";
 import { SCALES, TUNING, boxVariant, cellKey, hasFullSecond, pcOf, scaleBoxes, type BoxWindow } from "@/src/music/theory";
 
 const FRETS = 22; // the app's default neck
@@ -75,7 +76,9 @@ describe("Impro — chaque accord dans la position de sa propre gamme (1.133)", 
   test("toutes tonalités, progressions et positions : la forme de l'accord est complète, sans note en trop", () => {
     const problems: string[] = [];
     let cases = 0;
-    for (const prog of GUIDE_PROGS)
+    // The catalogue, and the grids Impro plays its own way (the blues in half bars, the standards).
+    const grids = improFamilyGroups("grid").flatMap((g) => g.items).filter((p) => p.id !== "blues");
+    for (const prog of [...GUIDE_PROGS, ...grids])
       for (let key = 0; key < 12; key++) {
         const chords = improChords(prog, key);
         for (const pos of keyPositions(key))
@@ -96,7 +99,7 @@ describe("Impro — chaque accord dans la position de sa propre gamme (1.133)", 
             });
           }
       }
-    expect(cases).toBe(20520); // 13 000 + les positions ouvertes (1.134) + les 7 cadences courtes (1.139) + Anatole et Christophe (1.141)
+    expect(cases).toBe(27816); // 13 000 + les positions ouvertes (1.134) + les 7 cadences courtes (1.139) + Anatole et Christophe (1.141) + les grilles d’Impro : blues jazz, Blue Bossa (1.142)
     expect(problems).toEqual([]);
   });
 
