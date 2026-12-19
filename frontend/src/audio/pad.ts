@@ -11,6 +11,8 @@ import { renderedPlayback, wavUri } from "@/src/audio/render";
 import { webCtx } from "@/src/audio/webAudio";
 import { mixLevels } from "@/src/audio/mix";
 import { nextLead, relayAim } from "@/src/audio/loop";
+import { playOnContext, type AudioCtxLike } from "@/src/audio/contextPlayback";
+import { nativeAudioContext } from "@/src/audio/nativeAudio";
 
 export const RATE = 16000; // a pad has little above 4 kHz: enough, and light to compute
 export type PadChord = { bass: number | null; notes: number[]; ms: number }; // midis; `notes` empty: bass only
@@ -148,41 +150,20 @@ export async function playPads(mix: Float32Array, loop: boolean, onEnd: () => vo
   const durationMs = (mix.length / rate) * 1000;
   const intro = loop ? Math.max(0, Math.min(introMs, durationMs - 50)) : 0;
   const bodyMs = durationMs - intro;
-  const inLoop = (t: number) => (t < intro ? t : intro + ((t - intro) % bodyMs));
   if (!renderedPlayback) {
     // Web: an AudioBuffer, looped by the browser (after the intro: loopStart).
     const ctx = webCtx();
     if (!ctx) return null;
-    const buf = ctx.createBuffer(1, mix.length, rate);
-    buf.getChannelData(0).set(mix);
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    src.loop = loop;
-    if (loop && intro) {
-      src.loopStart = intro / 1000;
-      src.loopEnd = buf.duration;
+    return playOnContext(ctx as unknown as AudioCtxLike, mix, loop, onEnd, rate, introMs);
+  }
+  // Phones, in a development build: the same, on react-native-audio-api — exact loops (FS-97).
+  const engine = nativeAudioContext();
+  if (engine) {
+    try {
+      return playOnContext(engine, mix, loop, onEnd, rate, introMs);
+    } catch {
+      // the engine failed: the media players below
     }
-    src.connect(ctx.destination);
-    const t0 = ctx.currentTime;
-    src.start();
-    let stopped = false;
-    src.onended = () => {
-      if (!stopped) onEnd();
-    };
-    return {
-      stop: () => {
-        stopped = true;
-        try {
-          src.stop();
-        } catch {
-          // ignore
-        }
-      },
-      positionMs: () => {
-        const t = (ctx.currentTime - t0) * 1000;
-        return loop ? inLoop(t) : Math.min(t, durationMs);
-      },
-    };
   }
   initAudio();
   const first = await loadPlayer(mix, rate);

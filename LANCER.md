@@ -22,6 +22,42 @@ Puis appuyer sur `w` pour ouvrir la version web, ou scanner le QR code avec Expo
 2. Téléphone et Mac sur le même Wi-Fi.
 3. `yarn expo start --port 3000` puis scanner le QR code.
 
+## Version de développement (moteur audio, depuis 1.146.0)
+
+Depuis 1.146.0, la rythmique boucle sur **react-native-audio-api**, un moteur audio natif qui enchaîne les tours
+sans aucune coupure (FS-97). **Expo Go ne le contient pas** : dans Expo Go, l'appli marche toujours, mais la boucle
+garde un très léger blanc à chaque reprise. Pour le moteur, il faut une version de développement de l'appli,
+compilée une fois (puis à chaque ajout de module natif) ; le code se recharge ensuite comme avec Expo Go.
+
+### Sur l'iPhone, depuis le Mac (Xcode installé, gratuit)
+
+```bash
+cd /Users/mbp-yoanncharpiot/Dev/fretboard-trainer/frontend
+yarn install
+npx expo run:ios --device
+```
+
+Choisir l'iPhone branché en USB dans la liste. La première fois : Xcode › Settings › Accounts (ton identifiant
+Apple), puis sur l'iPhone, Réglages › Général › VPN et gestion de l'appareil › faire confiance au développeur.
+Avec un identifiant Apple gratuit, l'appli installée ainsi expire au bout de 7 jours : relancer la commande.
+
+### Ou dans le cloud, avec EAS (compte Apple Developer payant pour l'iPhone)
+
+```bash
+npx eas build --profile development --platform ios
+```
+
+Installer l'appli depuis le lien donné à la fin, puis lancer `yarn expo start --port 3000 --dev-client` et
+scanner le QR code.
+
+### Ensuite, au quotidien
+
+```bash
+yarn expo start --port 3000 --dev-client
+```
+
+Ouvrir l'appli « FretStudio » (version de développement) sur l'iPhone : elle se connecte au Mac comme Expo Go.
+
 ## Dépannage
 
 - Utiliser `yarn` (pas `npm install`) : le script `preinstall` du projet peut le bloquer.

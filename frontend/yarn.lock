@@ -4308,6 +4308,38 @@ expo-constants@~58.0.13, expo-constants@~58.0.16:
     "@expo/env" "~2.6.0"
     "@expo/require-utils" "^58.0.6"
 
+expo-dev-client@~58.0.23:
+  version "58.0.23"
+  resolved "https://registry.yarnpkg.com/expo-dev-client/-/expo-dev-client-58.0.23.tgz#130809ecbe12ffdb552b9596b16b0682a03b76c7"
+  integrity sha512-UHzfjCMgTu+ofeLH1obGzAksKE5euIeOjvyCFkMi4ii8HMGGFvKgv9hCV0U5QTnYJh96q+LmvVKjI6OLG65O3Q==
+  dependencies:
+    expo-dev-launcher "~58.1.1"
+    expo-dev-menu "~58.0.13"
+    expo-dev-menu-interface "~58.0.2"
+    expo-manifests "~58.0.1"
+    expo-updates-interface "~58.0.1"
+
+expo-dev-launcher@~58.1.1:
+  version "58.1.1"
+  resolved "https://registry.yarnpkg.com/expo-dev-launcher/-/expo-dev-launcher-58.1.1.tgz#78946c24b9c4f4f2ff6215aec126db8815dedb59"
+  integrity sha512-K5JWLxyjU899lS8wZQEdpsI51DHL/eTZlF7cz8TAlZlkrR50va5aU84onCFVq1gSxMs9gwC/s07tuzi7QR807w==
+  dependencies:
+    "@expo/schema-utils" "^58.0.3"
+    expo-dev-menu "~58.0.13"
+    expo-manifests "~58.0.1"
+
+expo-dev-menu-interface@~58.0.2:
+  version "58.0.2"
+  resolved "https://registry.yarnpkg.com/expo-dev-menu-interface/-/expo-dev-menu-interface-58.0.2.tgz#244bc612154167e116fba980cbca4bd3a231ad8c"
+  integrity sha512-9InDNbxNWz4cQN7dsvD2+GBd4IFfsnfkWJHMHxwpoa8U3crHxc6oeV5VV4Zgg8uC2IdNjWmhNqtgC2Vdnq/JVg==
+
+expo-dev-menu@~58.0.13:
+  version "58.0.13"
+  resolved "https://registry.yarnpkg.com/expo-dev-menu/-/expo-dev-menu-58.0.13.tgz#08c8dbc8b19c463ce8d7a39a257ec8ab7c06b801"
+  integrity sha512-7p1wBpNV8g7hV7GGj8/sllwQi07jJDneZDKZuGpjNL8MIYn7FfjnZbiJIVtP8vZZfb7WHKJFykCbAQCHIM36DQ==
+  dependencies:
+    expo-dev-menu-interface "~58.0.2"
+
 expo-doctor@1.19.8:
   version "1.19.8"
   resolved "https://registry.yarnpkg.com/expo-doctor/-/expo-doctor-1.19.8.tgz#e2132a728755cd42a98ad08e3feeb0503edb12e7"
@@ -7357,6 +7389,13 @@ react-is@^19.1.0:
   version "19.3.1"
   resolved "https://registry.yarnpkg.com/react-is/-/react-is-19.3.1.tgz#81f7f7e431fc9b5bd9781b0a9f19997f08dee51b"
   integrity sha512-RRieF6IyxQBkcK6pP8xOHprLTPW6QjRkbGdImtqNme+/hYVwCZkLQLdlZGOhUqXwkS9IEynaGvPJtv6XB/cz0Q==
+
+react-native-audio-api@1.0.2:
+  version "1.0.2"
+  resolved "https://registry.yarnpkg.com/react-native-audio-api/-/react-native-audio-api-1.0.2.tgz#075eba203b1de751ddca4395008c58cd5f1c25fa"
+  integrity sha512-OgPnxEHuAtQ/UgARKqESFSftLjmgq4FDUly/GVnkNa+31xpdr6H2kxO2n273mCb3nu/KNhaYOtQ1A8De3yHuNQ==
+  dependencies:
+    semver "^7.7.3"
 
 react-native-dotenv@3.4.11:
   version "3.4.11"
