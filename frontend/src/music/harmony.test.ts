@@ -256,9 +256,10 @@ describe("Notes guides (3ce et 7e)", () => {
 });
 
 describe("Shell voicings (1-3-7)", () => {
-  test("tonique à la basse (Mi ou La), puis la 3ce et la 7e ; le ø ajoute sa ♭5 ; dans les 12 tonalités", () => {
-    const semis: Record<ShellQuality, number[]> = { "∆7": [0, 4, 11], m7: [0, 3, 10], "7": [0, 4, 10], ø: [0, 3, 6, 10] };
-    for (const { id } of SHELL_QUALITIES)
+  test("tonique à la basse (Mi ou La), puis la 3ce et la 7e (la 6te des accords 6) ; le ø et le °7 ajoutent leur ♭5 ; dans les 12 tonalités", () => {
+    const semis: Record<ShellQuality, number[]> = { "∆7": [0, 4, 11], m7: [0, 3, 10], "7": [0, 4, 10], ø: [0, 3, 6, 10], "6": [0, 4, 9], m6: [0, 3, 9], "°7": [0, 3, 6, 9] };
+    expect(SHELL_QUALITIES.every(({ id }) => id in semis)).toBe(true);
+    for (const id of Object.keys(semis) as ShellQuality[])
       for (const bass of [6, 5] as const)
         for (const k of KEYS) {
           const s = firstShell(id, bass, k);
