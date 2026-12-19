@@ -106,11 +106,16 @@ if [ "${SKIP_PULL:-0}" != "1" ]; then
 fi
 AFTER="$(git rev-parse HEAD)"
 
-# 3. Dépendances : seulement si elles ont changé, ou si elles ne sont pas installées
+# 3. Dépendances : installées si yarn.lock ne correspond plus à ce qui est installé — y compris quand le code a été
+#    récupéré avant ce script (un git pull à la main) : on compare au yarn.lock de la dernière installation
+#    (node_modules/.fretstudio-lock), pas seulement à ce que ce git pull a changé.
 cd "$FRONT"
-if [ ! -d node_modules ] || ! git diff --quiet "$BEFORE" "$AFTER" -- package.json yarn.lock; then
+LOCK_HASH="$(git hash-object yarn.lock)"
+STAMP=node_modules/.fretstudio-lock
+if [ ! -d node_modules ] || [ "$(cat "$STAMP" 2>/dev/null)" != "$LOCK_HASH" ] || ! git diff --quiet "$BEFORE" "$AFTER" -- package.json yarn.lock; then
   say "Installation des dépendances"
   yarn install --frozen-lockfile || fail "yarn install a échoué (voir ci-dessus)."
+  echo "$LOCK_HASH" > "$STAMP"
 fi
 
 # 4. Numéro de version
