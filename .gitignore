@@ -86,3 +86,8 @@ android-sdk/
 credentials.json
 *.key
 .credentials
+
+# Version compilée (1.146.0) : dossiers natifs générés par « expo run:ios / run:android » (expo prebuild) —
+# régénérés depuis app.json, jamais versionnés.
+frontend/ios/
+frontend/android/
