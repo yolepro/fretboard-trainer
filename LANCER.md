@@ -29,7 +29,18 @@ sans aucune coupure (FS-97). **Expo Go ne le contient pas** : dans Expo Go, l'ap
 garde un très léger blanc à chaque reprise. Pour le moteur, il faut une version de développement de l'appli,
 compilée une fois (puis à chaque ajout de module natif) ; le code se recharge ensuite comme avec Expo Go.
 
-### Sur l'iPhone, depuis le Mac (Xcode installé, gratuit)
+### Le plus simple : le script
+
+```bash
+./frontend/scripts/deploy-dev.sh build   # compile et installe (menu : iPhone ou Android, appareil, développement ou autonome)
+./frontend/scripts/deploy-dev.sh dev     # ensuite, au quotidien : le serveur pour l'appli installée
+```
+
+Le menu de `deploy.sh` propose aussi ces deux choix (4 et 5). Sans menu : `TARGET_OS=ios|android`,
+`DEVICE="iPhone de Yoann"` (ou `DEVICE=simulator`), `RELEASE=1` pour une version autonome (le code embarqué,
+utilisable sans le Mac, à recompiler à chaque nouvelle version).
+
+### Sur l'iPhone, depuis le Mac, à la main (Xcode installé, gratuit)
 
 ```bash
 cd /Users/mbp-yoanncharpiot/Dev/fretboard-trainer/frontend

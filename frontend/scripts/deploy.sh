@@ -3,10 +3,13 @@
 #   expo   → publication dans Expo Go (EAS Update), message = numéro de version de l'appli
 #   local  → serveur Expo sur cette machine (simulateur, Expo Go sur le même réseau, ou la VM avec son nom DNS)
 #   both   → les deux : publication puis serveur local
+#   build  → version compilée (react-native-audio-api, la boucle sans coupure — 1.146.0) : compile et installe l'appli
+#            sur un iPhone, un simulateur, un téléphone ou un émulateur Android (Xcode / Android Studio requis)
+#   dev    → serveur local pour la version compilée (au lieu d'Expo Go) : ouvrir l'appli FretStudio installée
 #
 # Usage, depuis n'importe quel dossier :
 #   ./frontend/scripts/deploy.sh [expo|local|both] [branche]   (sans argument : un menu demande le choix)
-#   yarn deploy [expo|local|both] [branche]                     (depuis frontend/)
+#   yarn deploy [expo|local|both|build|dev] [branche]           (depuis frontend/)
 #   ./frontend/scripts/deploy-dev.sh [expo|local|both]          (= la branche des évolutions « harmonisation »)
 #   yarn deploy:dev [expo|local|both]
 #
@@ -30,6 +33,11 @@
 #   OPEN=ios|android|web                                 local : ouvrir directement le simulateur / le navigateur
 #   OFFLINE=1                                            local : sans compte Expo (évite l'erreur « codesigning »)
 #   KEEP_CACHE=1                                         local : ne pas vider le cache de Metro
+#   TARGET_OS=ios|android                                build : la plateforme (sinon demandée)
+#   DEVICE="iPhone de Yoann" | DEVICE=simulator          build : l'appareil (sinon la liste est proposée)
+#   RELEASE=1                                            build : version autonome (le code embarqué, sans le Mac ;
+#                                                        à recompiler à chaque nouvelle version) — sinon version de
+#                                                        développement, qui charge le code depuis ce Mac
 set -euo pipefail
 
 FRONT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -45,9 +53,9 @@ fail() { printf '\n✖ %s\n' "$*" >&2; exit 1; }
 MODE="${1:-}"
 if [ -z "$MODE" ]; then
   if [ -t 0 ]; then
-    printf 'Où déployer ?\n  1) Expo Go (publication EAS Update, iPhone + Android, organisation yolepros-team)\n  2) En local (serveur Expo sur cette machine)\n  3) Les deux\n'
-    read -r -p 'Choix [1-3] : ' c
-    case "$c" in 1) MODE=expo ;; 2) MODE=local ;; 3) MODE=both ;; *) fail "Choix inconnu : $c" ;; esac
+    printf 'Où déployer ?\n  1) Expo Go (publication EAS Update, iPhone + Android, organisation yolepros-team)\n  2) En local (serveur Expo sur cette machine, pour Expo Go)\n  3) Les deux\n  4) Version compilée : compiler et installer l’appli sur un appareil (boucle audio sans coupure)\n  5) En local pour la version compilée (ouvrir l’appli FretStudio installée)\n'
+    read -r -p 'Choix [1-5] : ' c
+    case "$c" in 1) MODE=expo ;; 2) MODE=local ;; 3) MODE=both ;; 4) MODE=build ;; 5) MODE=dev ;; *) fail "Choix inconnu : $c" ;; esac
   else
     MODE=expo
   fi
@@ -56,13 +64,22 @@ case "$MODE" in
   expo | go | expo-go) MODE=expo ;;
   local) ;;
   both | les-deux | all) MODE=both ;;
-  *) fail "Mode inconnu : $MODE (expo, local ou both)." ;;
+  build | compile | natif | native) MODE=build ;;
+  dev | dev-client) MODE=dev ;;
+  *) fail "Mode inconnu : $MODE (expo, local, both, build ou dev)." ;;
 esac
 TARGET="${2:-${BRANCH:-}}"
 PUBLISH=0
 LOCAL=0
-[ "$MODE" != "local" ] && PUBLISH=1
-[ "$MODE" != "expo" ] && LOCAL=1
+BUILD=0
+DEV_CLIENT=0
+case "$MODE" in
+  expo) PUBLISH=1 ;;
+  local) LOCAL=1 ;;
+  both) PUBLISH=1; LOCAL=1 ;;
+  build) BUILD=1 ;;
+  dev) LOCAL=1; DEV_CLIENT=1 ;;
+esac
 
 # 1. Prérequis
 command -v git >/dev/null || fail "git est introuvable."
@@ -140,9 +157,63 @@ if [ "$PUBLISH" = 1 ]; then
   fi
 fi
 
-# 6. Serveur local (reste ouvert : Ctrl-C pour l'arrêter)
+# 6. Version compilée : compile et installe l'appli (expo run). En version de développement, le serveur démarre
+#    ensuite tout seul : l'appli se recharge à chaque modification, comme Expo Go.
+if [ "$BUILD" = 1 ]; then
+  OS="${TARGET_OS:-}"
+  if [ -z "$OS" ]; then
+    if [ -t 0 ]; then
+      printf '\nPlateforme ?\n  1) iPhone / iPad (Xcode)\n  2) Android (Android Studio)\n'
+      read -r -p 'Choix [1-2] : ' c
+      case "$c" in 1) OS=ios ;; 2) OS=android ;; *) fail "Choix inconnu : $c" ;; esac
+    else
+      OS=ios
+    fi
+  fi
+  case "$OS" in ios | iphone) OS=ios ;; android) ;; *) fail "Plateforme inconnue : $OS (ios ou android)." ;; esac
+  if [ "$OS" = ios ]; then
+    [ "$(uname)" = Darwin ] || fail "La compilation iPhone demande un Mac avec Xcode (ou : npx eas build --profile development --platform ios)."
+    command -v xcodebuild >/dev/null || fail "Xcode est introuvable : installe-le depuis l’App Store, puis lance-le une fois."
+  else
+    [ -n "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}" ] || [ -d "$HOME/Library/Android/sdk" ] \
+      || fail "Le SDK Android est introuvable : installe Android Studio (ou : npx eas build --profile development --platform android)."
+  fi
+  REL="${RELEASE:-}"
+  if [ -z "$REL" ] && [ -t 0 ]; then
+    printf '\nQuelle version ?\n  1) Développement : le code chargé depuis ce Mac, rechargé à chaque modification\n  2) Autonome : le code embarqué, utilisable sans le Mac (à recompiler à chaque nouvelle version)\n'
+    read -r -p 'Choix [1-2] : ' c
+    case "$c" in 1) REL=0 ;; 2) REL=1 ;; *) fail "Choix inconnu : $c" ;; esac
+  fi
+  RUN=()
+  if [ "$OS" = ios ]; then
+    RUN=(npx expo run:ios)
+    # Sans nom : la liste des iPhone branchés et des simulateurs est proposée. « simulator » : le simulateur par défaut.
+    case "${DEVICE:-}" in
+      "") RUN+=(--device) ;;
+      simulator | simulateur) ;;
+      *) RUN+=(--device "$DEVICE") ;;
+    esac
+    [ "$REL" = 1 ] && RUN+=(--configuration Release)
+  else
+    RUN=(npx expo run:android)
+    case "${DEVICE:-}" in
+      "") RUN+=(--device) ;;
+      simulator | simulateur | emulator | emulateur) ;;
+      *) RUN+=(--device "$DEVICE") ;;
+    esac
+    [ "$REL" = 1 ] && RUN+=(--variant release)
+  fi
+  RUN+=(--port "$PORT")
+  say "Compilation de la v$VERSION ($BRANCH, $COMMIT) pour $OS — la première fois, compter plusieurs minutes"
+  printf '  %s\n' "${RUN[*]}"
+  [ "$REL" = 1 ] || printf '  Ensuite, au quotidien : ./frontend/scripts/deploy.sh dev (sans recompiler, tant qu’aucun module natif n’est ajouté).\n'
+  exec "${RUN[@]}"
+fi
+
+# 7. Serveur local (reste ouvert : Ctrl-C pour l'arrêter)
 if [ "$LOCAL" = 1 ]; then
   ARGS=(--port "$PORT")
+  [ "$DEV_CLIENT" = 1 ] && ARGS+=(--dev-client)
   [ "${KEEP_CACHE:-0}" = "1" ] || ARGS+=(-c)
   [ "${OFFLINE:-0}" = "1" ] && ARGS+=(--offline)
   case "${OPEN:-}" in
@@ -158,6 +229,10 @@ if [ "$LOCAL" = 1 ]; then
     ARGS+=(--lan)
     printf '\nAdresse pour Expo Go : exp://%s:%s\n' "$HOST" "$PORT"
   fi
-  say "Serveur local de la v$VERSION ($BRANCH, $COMMIT) — Ctrl-C pour l’arrêter"
+  if [ "$DEV_CLIENT" = 1 ]; then
+    say "Serveur local de la v$VERSION ($BRANCH, $COMMIT) pour la version compilée — ouvre l’appli FretStudio (pas Expo Go). Ctrl-C pour l’arrêter"
+  else
+    say "Serveur local de la v$VERSION ($BRANCH, $COMMIT) — Ctrl-C pour l’arrêter"
+  fi
   exec npx expo start "${ARGS[@]}"
 fi
