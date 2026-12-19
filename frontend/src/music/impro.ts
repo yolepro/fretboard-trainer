@@ -32,7 +32,9 @@ const MODES: ScaleDef[] = [
   { name: "Locrien", steps: [0, 1, 3, 5, 6, 8, 10] },
 ];
 const PHRYGIAN_DOMINANT: ScaleDef = { name: "Mixolydien ♭9 ♭13", steps: [0, 1, 4, 5, 7, 8, 10] };
-const BY_QUALITY: Record<string, ScaleDef> = { "7": MODES[4], m7: MODES[1], "∆7": MODES[0], ø: MODES[6] };
+// The diminished chord's scale: tone / half tone, 8 notes — the chord's 4, and one a tone above each.
+const DIMINISHED: ScaleDef = { name: "Diminuée ton / demi-ton", steps: [0, 2, 3, 5, 6, 8, 9, 11] };
+const BY_QUALITY: Record<string, ScaleDef> = { "7": MODES[4], m7: MODES[1], "∆7": MODES[0], ø: MODES[6], "6": MODES[0], m6: MODES[1], "°7": DIMINISHED };
 const MAJOR_STEPS = MODES[0].steps;
 const HARMONIC_MINOR = [0, 2, 3, 5, 7, 8, 11];
 const NATURAL_MINOR = MODES[5].steps;
@@ -53,9 +55,10 @@ export const modesFor = (prog: Progression): ImproScaleMode[] => (prog.modal ? [
 const PENTA_MINOR = [0, 3, 5, 7, 10];
 const PENTA_MAJOR = [0, 2, 4, 7, 9];
 
-const QUAL_STEPS: Record<string, number[]> = { "7": [0, 4, 7, 10], m7: [0, 3, 7, 10], "∆7": [0, 4, 7, 11], ø: [0, 3, 6, 10] };
+const QUAL_STEPS: Record<string, number[]> = { "7": [0, 4, 7, 10], m7: [0, 3, 7, 10], "∆7": [0, 4, 7, 11], ø: [0, 3, 6, 10], "6": [0, 4, 7, 9], m6: [0, 3, 7, 9], "°7": [0, 3, 6, 9] };
+const flatFive = (q: string) => q === "ø" || q === "°7";
 const chordPcs = (c: GuideChord) => (QUAL_STEPS[c.quality] ?? [0, 4, 7, 10]).map((s) => pcOf(c.root + s));
-const isMinor = (c: GuideChord) => c.quality === "m7" || c.quality === "m";
+const isMinor = (c: GuideChord) => c.quality === "m7" || c.quality === "m" || c.quality === "m6";
 
 /** The parent scale of a progression in a key (`keyPc`: the major tonic, as in the cadences). */
 export function parentScale(prog: Progression, keyPc: number): ImproScale {
@@ -92,10 +95,10 @@ export function improChords(prog: Progression, keyPc: number): ImproChord[] {
     // A modal vamp: the mode and the pentatonic its data gives for this chord (cadences.ts).
     const of = (m: { name: string; root: number; steps: number[] }): ImproScale => ({ name: m.name, root: pcOf(keyPc + m.root), pcs: m.steps.map((s) => pcOf(keyPc + m.root + s)) });
     const scale = prog.modal ? of(prog.modal.scales[i]) : chordScale(c, chords[(i + 1) % chords.length], keyPc);
-    const minor = isMinor(c) || c.quality === "ø";
+    const minor = isMinor(c) || flatFive(c.quality);
     return {
       ...c,
-      fifth: pcOf(c.root + (c.quality === "ø" ? 6 : 7)),
+      fifth: pcOf(c.root + (flatFive(c.quality) ? 6 : 7)),
       scale,
       parent,
       penta: prog.modal ? of(prog.modal.pentas[i]) : { name: minor ? "Penta mineure" : "Penta majeure", root: c.root, pcs: (minor ? PENTA_MINOR : PENTA_MAJOR).map((s) => pcOf(c.root + s)) },
@@ -131,8 +134,8 @@ export function degreeOver(c: ImproChord, pc: number): string {
   if (i === 0) return "1";
   if (pc === c.third) return c.thirdLabel;
   if (pc === c.seventh) return c.seventhLabel;
-  if (pc === c.fifth) return c.quality === "ø" ? "♭5" : "5";
-  const minor = c.quality === "m7" || c.quality === "ø";
+  if (pc === c.fifth) return flatFive(c.quality) ? "♭5" : "5";
+  const minor = c.quality === "m7" || c.quality === "m6" || flatFive(c.quality);
   const T: Record<number, string> = { 1: "♭9", 2: "9", 3: minor ? "♭3" : "♯9", 4: "3", 5: "11", 6: "♯11", 7: "5", 8: "♭13", 9: "13", 10: "♭7", 11: "7" };
   return T[i];
 }
@@ -193,7 +196,11 @@ export function scalePositions(sc: ImproScale, fretCount: number): BoxWindow[] {
   scaleBoxes(sc.root, formula, !penta).forEach((b) => {
     const own: BoxWindow = b.cells ? { min: b.min, max: b.max, cells: b.cells } : { min: b.min, max: b.max };
     // A pentatonic box an octave up: shifted here (boxVariant cuts it at the end of the neck, as if it were whole).
-    [own, shift(own, 12), shift(own, 24), ...(b.cells ? [boxVariant(b, 1)] : [])].forEach((x) => {
+    // The second variant of a box. The diminished scale's (8 notes): kept only whole — cut by the end of the neck it
+    // lacks notes (frets 19–22), and the whole box a fret lower is the one to play.
+    const variant = b.cells ? boxVariant(b, 1) : null;
+    const whole = variant && (semis.length < 8 || (variant.cells && variant.cells.size >= b.cells!.size)) ? [variant] : [];
+    [own, shift(own, 12), shift(own, 24), ...whole].forEach((x) => {
       const c: BoxWindow = x.cells ? { min: x.min, max: x.max, cells: x.cells } : { min: x.min, max: x.max };
       if (fits(c) && !out.some((o) => o.min === c.min && o.max === c.max)) out.push(c);
     });

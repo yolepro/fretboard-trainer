@@ -74,7 +74,7 @@ describe("La hauteur du manche en portrait : la place que la grille laisse", () 
   });
 });
 
-describe("Les standards (Grilles › Standards de jazz), sans accords de 6 pour l’instant", () => {
+describe("Les standards (Grilles › Standards de jazz)", () => {
   const names = (id: string, key: number) => {
     const p = improProgById(id);
     const NAMES = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"];
@@ -85,12 +85,13 @@ describe("Les standards (Grilles › Standards de jazz), sans accords de 6 pour 
     return { bars: gridBars(barsOf(p)).length, sections: (p.sections ?? []).map(([n, at]) => `${n}${at}`) };
   };
 
-  test("Autumn Leaves en Gm (B♭ majeur) : 32 mesures AABC ; A = Cm7 F7 B♭∆7 E♭∆7 Aø D7 Gm7 Gm7", () => {
+  test("Autumn Leaves en Gm (B♭ majeur) : 32 mesures AABC ; A = Cm7 F7 B♭∆7 E♭∆7 Aø D7 Gm6 Gm6", () => {
     expect(shape("autumn")).toEqual({ bars: 32, sections: ["A0", "A8", "B16", "C24"] });
     expect(improProgById("autumn").minor).toBe(true);
-    expect(names("autumn", 10).slice(0, 8)).toEqual(["Cm7", "F7", "B♭∆7", "E♭∆7", "Aø", "D7", "Gm7", "Gm7"]);
-    // la fin : Aø D7 | Gm7 G♭7 | Fm7 E7 | E♭∆7 | Aø D7 | Gm7 | Gm7
-    expect(names("autumn", 10).slice(-11)).toEqual(["Aø", "D7", "Gm7", "G♭7", "Fm7", "E7", "E♭∆7", "Aø", "D7", "Gm7", "Gm7"]);
+    expect(names("autumn", 10).slice(0, 8)).toEqual(["Cm7", "F7", "B♭∆7", "E♭∆7", "Aø", "D7", "Gm6", "Gm6"]);
+    expect(names("autumn", 10).slice(16, 20)).toEqual(["Aø", "D7", "Gm6", "Gm6"]);
+    // la fin : Aø D7 | Gm7 G♭7 | Fm7 E7 | E♭∆7 | Aø D7 | Gm6 | Gm6
+    expect(names("autumn", 10).slice(-11)).toEqual(["Aø", "D7", "Gm7", "G♭7", "Fm7", "E7", "E♭∆7", "Aø", "D7", "Gm6", "Gm6"]);
   });
 
   test("Satin Doll en C : 32 mesures AABA, des II–V à la demi-mesure ; A finit sur A♭m7 D♭7 | C∆7", () => {
@@ -100,10 +101,10 @@ describe("Les standards (Grilles › Standards de jazz), sans accords de 6 pour 
     expect(names("satindoll", 0).slice(28, 42)).toEqual(["Gm7", "C7", "Gm7", "C7", "F∆7", "F∆7", "Am7", "D7", "Am7", "D7", "Dm7", "G7", "Dm7", "G7"]);
   });
 
-  test("All of Me en C : 32 mesures ABAC ; C∆7 E7 A7 Dm7… et la fin F∆7 Fm7 (la Christophe) Em7 A7 Dm7 G7 C∆7", () => {
+  test("All of Me en C : 32 mesures ABAC ; C6 E7 A7 Dm7… et la fin F6 Fm6 (la Christophe) Em7 E♭°7 Dm7 G7 C6", () => {
     expect(shape("allofme")).toEqual({ bars: 32, sections: ["A0", "B8", "A16", "C24"] });
-    expect(names("allofme", 0).slice(0, 8)).toEqual(["C∆7", "C∆7", "E7", "E7", "A7", "A7", "Dm7", "Dm7"]);
-    expect(names("allofme", 0).slice(24)).toEqual(["F∆7", "Fm7", "Em7", "A7", "Dm7", "G7", "C∆7", "Dm7", "G7"]);
+    expect(names("allofme", 0).slice(0, 8)).toEqual(["C6", "C6", "E7", "E7", "A7", "A7", "Dm7", "Dm7"]);
+    expect(names("allofme", 0).slice(24)).toEqual(["F6", "Fm6", "Em7", "E♭°7", "Dm7", "G7", "C6", "Dm7", "G7"]);
   });
 
   test("Blues mineur en Cm (E♭ majeur) : 12 mesures — Cm7 ×4, Fm7 ×2, Cm7 ×2, A♭7 G7 Cm7, Dø G7", () => {

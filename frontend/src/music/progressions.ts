@@ -12,6 +12,9 @@ export const QUALITIES: Record<string, number[]> = {
   m7: [0, 3, 7, 10],
   "∆7": [0, 4, 7, 11],
   ø: [0, 3, 6, 10],
+  "6": [0, 4, 7, 9], // the 6th in place of the 7th: tonic chords (C6, Gm6) — FS-93
+  m6: [0, 3, 7, 9],
+  "°7": [0, 3, 6, 9], // the diminished 7th (♭♭7): passing chords
 };
 const DEGREE_LABEL: Record<number, string> = { 0: "1", 3: "b3", 4: "3", 6: "b5", 7: "5", 10: "b7", 11: "7" };
 const DEGREE_NUM: Record<number, number> = { 0: 1, 3: 3, 4: 3, 6: 5, 7: 5, 10: 7, 11: 7 };
@@ -225,8 +228,15 @@ export function progressionChords(c: Progression, keyPc: number, style: ChordSty
     return { root, quality, roman, pcs: QUALITIES[quality].map((i) => pcOf(root + i)) };
   });
 }
-export const chordLabel = (ch: Chord, pc: number) => DEGREE_LABEL[pcOf(pc - ch.root)] ?? "?";
-export const chordNum = (ch: Chord, pc: number) => DEGREE_NUM[pcOf(pc - ch.root)] ?? 1;
+// The interval 9: the 6th of a 6 or m6 chord, the diminished 7th (♭♭7) of a °7.
+export const chordLabel = (ch: Chord, pc: number) => {
+  const i = pcOf(pc - ch.root);
+  return i === 9 ? (ch.quality === "°7" ? "bb7" : "6") : (DEGREE_LABEL[i] ?? "?");
+};
+export const chordNum = (ch: Chord, pc: number) => {
+  const i = pcOf(pc - ch.root);
+  return i === 9 ? (ch.quality === "°7" ? 7 : 6) : (DEGREE_NUM[i] ?? 1);
+};
 
 /** A note on the neck: Fretboard strings (0 = high e). */
 export type ChordNote = { string: number; fret: number; label: string };

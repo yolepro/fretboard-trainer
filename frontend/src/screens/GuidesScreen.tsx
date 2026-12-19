@@ -268,7 +268,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
       g.start(
         steps.map((i) => {
           const c = chords[i];
-          return { root: c.root, tones: [pcOf(c.third - c.root), c.quality === "ø" ? 6 : 7, pcOf(c.seventh - c.root)], beats: bars * 4, comp: pairs[i].map((x) => x.midi) };
+          return { root: c.root, tones: [pcOf(c.third - c.root), c.quality === "ø" || c.quality === "°7" ? 6 : 7, pcOf(c.seventh - c.root)], beats: bars * 4, comp: pairs[i].map((x) => x.midi) };
         }),
         from,
         { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume, metronome, countIn: resume ? 0 : settings.countIn },

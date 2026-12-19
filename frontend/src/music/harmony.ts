@@ -41,7 +41,7 @@ const DEGREES: { roman: string; semi: number; quality: string; fn: Fn }[] = [
   { roman: "VIIø", semi: 11, quality: "ø", fn: "D" },
 ];
 /** How a quality is written after the chord name. */
-export const SYMBOL: Record<string, string> = { "∆7": "Δ", m7: "m7", "7": "7", ø: "ø" };
+export const SYMBOL: Record<string, string> = { "∆7": "Δ", m7: "m7", "7": "7", ø: "ø", "6": "6", m6: "m6", "°7": "°7" };
 
 export type DegreeChord = Chord & { fn: Fn; deg: number };
 export const degreeChords = (keyPc: number): DegreeChord[] =>

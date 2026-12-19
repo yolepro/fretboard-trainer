@@ -196,7 +196,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
     });
     const part = chords.slice(from).map((c, k) => ({
       root: c.root,
-      tones: [pcOf(c.third - c.root), c.quality === "ø" ? 6 : 7, pcOf(c.seventh - c.root)],
+      tones: [pcOf(c.third - c.root), c.quality === "ø" || c.quality === "°7" ? 6 : 7, pcOf(c.seventh - c.root)],
       beats: plan[from + k].beats,
       // Jazz: the shells' own rhythm (Réglages), swung; the other grooves: their pattern's.
       hits: backing === "jazz" ? swingHits(plan[from + k].hits, tempo) : grooveHits(backing === "none" ? "jazz" : backing, plan[from + k].beats, tempo, startOf[k]),

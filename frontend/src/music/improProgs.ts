@@ -40,7 +40,7 @@ const BLUES_JAZZ: Progression = {
 };
 
 const Q = (semi: number, four: string, roman: string, bars = 1): Step => {
-  const tri = four === "m7" ? "m" : four === "ø" ? "°" : "";
+  const tri = four === "m7" || four === "m6" ? "m" : four === "ø" || four === "°7" ? "°" : "";
   return bars === 1 ? [semi, tri, four, roman] : [semi, tri, four, roman, bars];
 };
 /**
@@ -64,10 +64,10 @@ const half = (semi: number, four: string, roman: string): Step => Q(semi, four, 
 const ii_V = (ii: number, iiRoman: string, vRoman: string): Step[] => [half(ii, "m7", iiRoman), half((ii + 5) % 12, "7", vRoman)];
 
 /**
- * Autumn Leaves (Kosma), 32 bars AABC in G minor — over B♭ major (minor: true). The 6th chords of the Real Book (Gm6)
- * are played as m7 for now. The last line: the chromatic ii–V (Gm7 G♭7 | Fm7 E7) down to E♭∆7.
+ * Autumn Leaves (Kosma), 32 bars AABC in G minor — over B♭ major (minor: true): the tonic is Gm6, as in the Real
+ * Book. The last line: the chromatic ii–V (Gm7 G♭7 | Fm7 E7) down to E♭∆7.
  */
-const AL_A: Step[] = [Q(2, "m7", "ii"), Q(7, "7", "V7"), Q(0, "∆7", "I∆7"), Q(5, "∆7", "IV∆7"), Q(11, "ø", "iiø"), Q(4, "7", "V7/vi"), Q(9, "m7", "vi"), Q(9, "m7", "vi")];
+const AL_A: Step[] = [Q(2, "m7", "ii"), Q(7, "7", "V7"), Q(0, "∆7", "I∆7"), Q(5, "∆7", "IV∆7"), Q(11, "ø", "iiø"), Q(4, "7", "V7/vi"), Q(9, "m6", "i"), Q(9, "m6", "i")];
 const AUTUMN: Progression = {
   id: "autumn",
   name: "Autumn Leaves",
@@ -78,9 +78,9 @@ const AUTUMN: Progression = {
   steps: [
     ...AL_A,
     ...AL_A,
-    Q(11, "ø", "iiø"), Q(4, "7", "V7/vi"), Q(9, "m7", "vi"), Q(9, "m7", "vi"), Q(2, "m7", "ii"), Q(7, "7", "V7"), Q(0, "∆7", "I∆7"), Q(5, "∆7", "IV∆7"),
+    Q(11, "ø", "iiø"), Q(4, "7", "V7/vi"), Q(9, "m6", "i"), Q(9, "m6", "i"), Q(2, "m7", "ii"), Q(7, "7", "V7"), Q(0, "∆7", "I∆7"), Q(5, "∆7", "IV∆7"),
     Q(11, "ø", "iiø"), Q(4, "7", "V7/vi"), half(9, "m7", "vi"), half(8, "7", "♭VI7"), half(7, "m7", "v"), half(6, "7", "♯IV7"),
-    Q(5, "∆7", "IV∆7"), half(11, "ø", "iiø"), half(4, "7", "V7/vi"), Q(9, "m7", "vi"), Q(9, "m7", "vi"),
+    Q(5, "∆7", "IV∆7"), half(11, "ø", "iiø"), half(4, "7", "V7/vi"), Q(9, "m6", "i"), Q(9, "m6", "i"),
   ],
 };
 /** Satin Doll (Ellington), 32 bars AABA in C: ii–Vs in half bars that climb (Dm7 G7, Em7 A7), then slide (Am7 D7, A♭m7 D♭7). */
@@ -98,8 +98,8 @@ const SATIN_DOLL: Progression = {
     ...SD_A,
   ],
 };
-/** All of Me (Simons / Marks), 32 bars ABAC in C: the chain of dominants (E7, A7), and the Christophe at the end (F∆7 Fm7). C6 played as C∆7. */
-const AOM_A: Step[] = [Q(0, "∆7", "I∆7"), Q(0, "∆7", "I∆7"), Q(4, "7", "III7"), Q(4, "7", "III7"), Q(9, "7", "VI7"), Q(9, "7", "VI7"), Q(2, "m7", "ii"), Q(2, "m7", "ii")];
+/** All of Me (Simons / Marks), 32 bars ABAC in C: the chain of dominants (E7, A7), and the Christophe at the end (F6 Fm6), E♭°7 passing down to Dm7. */
+const AOM_A: Step[] = [Q(0, "6", "I6"), Q(0, "6", "I6"), Q(4, "7", "III7"), Q(4, "7", "III7"), Q(9, "7", "VI7"), Q(9, "7", "VI7"), Q(2, "m7", "ii"), Q(2, "m7", "ii")];
 const ALL_OF_ME: Progression = {
   id: "allofme",
   name: "All of Me",
@@ -110,7 +110,7 @@ const ALL_OF_ME: Progression = {
     ...AOM_A,
     Q(4, "7", "III7"), Q(4, "7", "III7"), Q(9, "m7", "vi"), Q(9, "m7", "vi"), Q(2, "7", "II7"), Q(2, "7", "II7"), Q(2, "m7", "ii"), Q(7, "7", "V7"),
     ...AOM_A,
-    Q(5, "∆7", "IV∆7"), Q(5, "m7", "iv"), Q(4, "m7", "iii"), Q(9, "7", "VI7"), Q(2, "m7", "ii"), Q(7, "7", "V7"), Q(0, "∆7", "I∆7"), ...ii_V(2, "ii", "V7"),
+    Q(5, "6", "IV6"), Q(5, "m6", "iv6"), Q(4, "m7", "iii"), Q(3, "°7", "♭III°7"), Q(2, "m7", "ii"), Q(7, "7", "V7"), Q(0, "6", "I6"), ...ii_V(2, "ii", "V7"),
   ],
 };
 /** The minor blues (Mr. PC, Equinox), 12 bars in C minor — over E♭ major: i, iv, i, then ♭VI7 V7 i and Dø G7 back to the top. */

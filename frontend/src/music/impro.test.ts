@@ -103,15 +103,16 @@ describe("Impro — chaque accord dans la position de sa propre gamme (1.133)", 
     expect(problems).toEqual([]);
   });
 
-  test("la main ne glisse jamais de plus de 2 cases, et le cadre affiché fait au plus 6 cases", () => {
-    for (const prog of GUIDE_PROGS)
+  test("la main ne glisse jamais de plus de 2 cases (les grilles aussi), et le cadre d’une progression courte fait au plus 6 cases", () => {
+    const grids = improFamilyGroups("grid").flatMap((g) => g.items).filter((p) => p.id !== "blues");
+    for (const prog of [...GUIDE_PROGS, ...grids])
       for (let key = 0; key < 12; key++) {
         const chords = improChords(prog, key);
         for (const pos of keyPositions(key))
           for (const mode of modesFor(prog)) {
             const { frames, all } = improFrames(chords, mode, pos.box, FRETS);
             frames.forEach((f) => expect(Math.abs(f.min - pos.box.min)).toBeLessThanOrEqual(2));
-            expect(all.max - all.min + 1).toBeLessThanOrEqual(6);
+            if (!grids.includes(prog)) expect(all.max - all.min + 1).toBeLessThanOrEqual(6); // a 32-bar grid: 7
           }
       }
   });

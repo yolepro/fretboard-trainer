@@ -34,11 +34,13 @@ export const GUIDE_PROGS = ALL_PROGRESSIONS.map(guideProgression);
 export const guideProgById = (id: string) => GUIDE_PROGS.find((c) => c.id === id) ?? GUIDE_PROGS.find((c) => c.id === "251")!;
 
 const LABEL: Record<number, string> = { 3: "♭3", 4: "3", 10: "♭7", 11: "7" };
+// The guide tone that takes the 7th's place: the 6th of a 6 / m6 chord, the ♭♭7 of a °7.
+const label7 = (quality: string, iv: number) => (iv === 9 ? (quality === "°7" ? "♭♭7" : "6") : LABEL[iv]);
 export function guideChords(c: Progression, keyPc: number): GuideChord[] {
   return c.steps.map(([semi, , four, roman]) => {
     const root = pcOf(keyPc + semi);
     const q = QUALITIES[four];
-    return { root, quality: four, roman, third: pcOf(root + q[1]), seventh: pcOf(root + q[3]), thirdLabel: LABEL[q[1]], seventhLabel: LABEL[q[3]] };
+    return { root, quality: four, roman, third: pcOf(root + q[1]), seventh: pcOf(root + q[3]), thirdLabel: LABEL[q[1]], seventhLabel: label7(four, q[3]) };
   });
 }
 
