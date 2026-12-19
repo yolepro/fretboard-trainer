@@ -57,3 +57,13 @@ export function stripWindow(nBars: number, cur: number, before: number, count: n
   const start = Math.max(0, Math.min(cur - before, nBars - count));
   return Array.from({ length: count }, (_, k) => start + k);
 }
+
+/**
+ * Portrait: the neck's string spacing — the height the screen leaves once the grid is shown in full (`rows` lines of
+ * 44: a bar of 40 and its gap), the header, the chord line, the grid's title and the play bar (280 together, the fret
+ * numbers and the position arrows included) set aside. Between 20 (a long grid) and 32.
+ */
+export function portraitRowH(height: number, insetsV: number, rows: number): number {
+  const free = height - insetsV - 280 - rows * 44;
+  return Math.max(20, Math.min(32, Math.floor(free / 6)));
+}

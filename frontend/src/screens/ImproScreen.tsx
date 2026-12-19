@@ -6,12 +6,12 @@ import { usePause } from "@/src/components/usePause";
 import { TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
 import { clampTempo, useSharedGroove, useSharedLoop, useSharedMetronome, useSharedTempo } from "@/src/playPrefs";
 import { landEdges, useLandRowH } from "@/src/components/landEdges";
-import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { Animated, Easing, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowsIn, ArrowsOut, CaretDown, CaretLeft } from "phosphor-react-native";
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { usesNativeTabs } from "@/src/navigation";
-import { barOfChord, barState, gridBars, gridRows, stripWindow } from "@/src/music/improGrid";
+import { barOfChord, barState, gridBars, gridRows, portraitRowH, stripWindow } from "@/src/music/improGrid";
 import type { ScrollViewRef } from "@/src/types/refs";
 
 import { useKeepAwakeWhile } from "@/src/keepAwake";
@@ -342,6 +342,15 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   const landRowH = useLandRowH(STRIP_H + spacing.sm + 16); // the strip of bars under the neck
   const gridRef = useRef<ScrollViewRef>(null);
   const rowH = (gridFull ? BAR_H_BIG : BAR_H) + 4;
+  // Landscape: the strip slides one bar to the left at each change — the eye follows the movement (a picked chord too).
+  const slide = useRef(new Animated.Value(0)).current;
+  const shownBar = useRef(curBar);
+  useEffect(() => {
+    if (shownBar.current === curBar) return;
+    shownBar.current = curBar;
+    slide.setValue(STRIP_W + 4);
+    Animated.timing(slide, { toValue: 0, duration: 280, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [curBar, slide]);
   useEffect(() => {
     // The line heard stays in view: one line above it shown.
     gridRef.current?.scrollTo({ y: Math.max(0, (Math.floor(curBar / 4) - 1) * rowH), animated: true });
@@ -543,7 +552,18 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
         <View style={[styles.landBody, { paddingBottom: insets.bottom + spacing.xs, ...bodyMargin }]}>
           {fretboard(fitScale(availW, whole ? Math.min(15, settings.fretCount) : 12), landRowH)}
           <View testID="impro-strip" style={styles.strip}>
-            {stripWindow(nBars, curBar, 2, per, loop).map((b) => barCell(b, false, b === curBar ? STRIP_CUR_W : STRIP_W))}
+            {/* One bar more on the left, out of view: it is the one that slides away. */}
+            <Animated.View style={[styles.stripRow, { marginLeft: -(STRIP_W + 4), transform: [{ translateX: slide }] }]}>
+              {(() => {
+                const win2 = stripWindow(nBars, curBar, 2, per, loop);
+                // The hidden one: the bar before the strip (an empty cell at the very start, or when the strip holds the whole grid).
+                const prev = nBars > per ? (loop ? (win2[0] - 1 + nBars) % nBars : win2[0] - 1) : -1;
+                return [
+                  prev >= 0 ? barCell(prev, false, STRIP_W) : <View key="pad" style={{ width: STRIP_W }} />,
+                  ...win2.map((b) => barCell(b, false, b === curBar ? STRIP_CUR_W : STRIP_W)),
+                ];
+              })()}
+            </Animated.View>
           </View>
         </View>
         {sheets}
@@ -555,7 +575,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
       <StudioBackground />
       {header(false)}
       {nowLine(false)}
-      {gridFull ? null : fretboard(1, 20)}
+      {gridFull ? null : fretboard(1, portraitRowH(win.height, insets.top + insets.bottom, Math.ceil(nBars / 4)))}
       <View style={styles.gridHead}>
         <Text style={styles.gridTitle}>{tr("Grille · {n} mesures", { n: nBars })}</Text>
         <Pressable
@@ -625,7 +645,8 @@ const useStyles = makeStyles((c) => ({
   onCur: { color: c.onBrandPrimary },
   onCurDim: { color: c.onBrandPrimary, opacity: 0.55 },
   landBody: { flex: 1, paddingHorizontal: spacing.lg, gap: spacing.xs, justifyContent: "space-between" },
-  strip: { height: STRIP_H, flexDirection: "row", gap: 4, overflow: "hidden" },
+  strip: { height: STRIP_H, overflow: "hidden" },
+  stripRow: { flexDirection: "row", gap: 4, height: STRIP_H },
   stripSec: { position: "absolute", top: 1, left: 4, fontFamily: fonts.text, fontSize: 9, fontWeight: "800", color: c.brandText },
   hint: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary, lineHeight: 17, paddingHorizontal: spacing.lg },
   pressed: { opacity: 0.85 },
