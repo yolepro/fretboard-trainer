@@ -67,3 +67,22 @@ export function portraitRowH(height: number, insetsV: number, rows: number): num
   const free = height - insetsV - 280 - rows * 44;
   return Math.max(20, Math.min(32, Math.floor(free / 6)));
 }
+
+/**
+ * The bars written « % » (as in a Real Book): a bar of one chord that is the same as the previous bar's single chord
+ * (same root, same quality) — or the rest of a chord held several bars. A section starts with its chord written out,
+ * and a half-bar change is always written.
+ */
+export function repeatBars(bars: GridBar[], steps: readonly (readonly [number, string, string, ...unknown[]])[], sections: [string, number][] = []): Set<number> {
+  const out = new Set<number>();
+  const starts = new Set(sections.map(([, at]) => at));
+  bars.forEach((b, i) => {
+    if (i === 0 || starts.has(i) || b.chords.length !== 1) return;
+    const prev = bars[i - 1];
+    if (b.cont) return void out.add(i);
+    if (prev.chords.length !== 1) return;
+    const [x, y] = [steps[b.chords[0]], steps[prev.chords[0]]];
+    if (x[0] === y[0] && x[2] === y[2]) out.add(i);
+  });
+  return out;
+}

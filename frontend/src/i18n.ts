@@ -1305,6 +1305,7 @@ const EN: Record<string, string> = {
   "Swing, 32 mesures AABA · Duke Ellington": "Swing, 32 bars AABA · Duke Ellington",
   "Swing, 32 mesures ABAC · Simons et Marks": "Swing, 32 bars ABAC · Simons and Marks",
   "Blues mineur": "Minor blues",
+  "Diminuée ton / demi-ton": "Whole-half diminished",
   "Ce morceau": "This tune",
   "D’origine : {k} · ♩ {t} · {g}": "Original: {k} · ♩ {t} · {g}",
   "Revenir aux réglages du morceau": "Back to the tune’s settings",

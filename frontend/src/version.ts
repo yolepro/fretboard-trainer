@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.145.1 — Grilles : la mesure qui reprend l’accord de la précédente s’écrit « % », comme dans un Real Book (une section récrit son accord, une demi-mesure est toujours écrite) ; la gamme diminuée a son nom en anglais.
 // 1.145.0 — Accords 6, m6 et °7 : leurs notes (la 6te, la ♭♭7), leurs notes guides et shell voicings, leur gamme pour improviser (ionien sur 6, dorien sur m6, diminuée ton / demi-ton sur °7). Les grilles les reprennent : Gm6 dans Autumn Leaves ; C6, F6, Fm6 et E♭°7 dans All of Me.
 // 1.144.0 — Chaque morceau d’Improviser › Grilles a sa tonalité, son tempo et sa rythmique d’origine (FS-96) : Autumn Leaves en Gm à 140 en Jazz, Blue Bossa en Cm à 150 en Bossa… Ce que tu y changes est retenu pour ce morceau seulement ; Réglages › Ce morceau montre les réglages d’origine et y ramène. Les autres progressions gardent les réglages communs.
 // 1.143.0 — Quatre standards de plus dans Improviser › Grilles : Autumn Leaves (32 mesures AABC), Satin Doll (32 mesures AABA, II–V à la demi-mesure), All of Me (32 mesures ABAC) et le blues mineur (12 mesures). Les accords de 6 sont joués en ∆7 ou m7 pour l’instant.
@@ -341,4 +342,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.145.0";
+export const APP_VERSION = "1.145.1";

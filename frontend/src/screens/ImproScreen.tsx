@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowsIn, ArrowsOut, CaretDown, CaretLeft } from "phosphor-react-native";
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { usesNativeTabs } from "@/src/navigation";
-import { barOfChord, barState, gridBars, gridRows, portraitRowH, stripWindow } from "@/src/music/improGrid";
+import { barOfChord, barState, gridBars, gridRows, portraitRowH, repeatBars, stripWindow } from "@/src/music/improGrid";
 import type { ScrollViewRef } from "@/src/types/refs";
 
 import { useKeepAwakeWhile } from "@/src/keepAwake";
@@ -351,6 +351,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   // ---------- expert mode (FS-87 → grids): full screen, the neck and the grid, nothing else ----------
   const insets = useSafeAreaInsets();
   const gbars = useMemo(() => gridBars(lens), [lens]);
+  const repeats = useMemo(() => repeatBars(gbars, prog.steps, prog.sections), [gbars, prog]); // « % »
   const nBars = gbars.length;
   const curBar = barOfChord(gbars, curI);
   const [gridFull, setGridFull] = useState(false);
@@ -425,7 +426,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
                 adjustsFontSizeToFit
                 minimumFontScale={0.6}
               >
-                {bar.cont ? "%" : chordName(chords[ci])}
+                {repeats.has(b) && width === undefined ? "%" : chordName(chords[ci])}
               </Text>
             </Pressable>
           );

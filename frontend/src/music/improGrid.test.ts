@@ -1,5 +1,5 @@
 // L'écran Impro en mode expert : la grille comme dans un Real Book (4 mesures par ligne) et sa bande en paysage.
-import { barState, gridBars, gridRows, portraitRowH, stripWindow } from "@/src/music/improGrid";
+import { barState, gridBars, gridRows, portraitRowH, repeatBars, stripWindow } from "@/src/music/improGrid";
 import { barsOf, improProgById } from "@/src/music/improProgs";
 
 describe("La grille, mesure par mesure", () => {
@@ -111,5 +111,35 @@ describe("Les standards (Grilles › Standards de jazz)", () => {
     expect(shape("bluesmin").bars).toBe(12);
     expect(improProgById("bluesmin").minor).toBe(true);
     expect(names("bluesmin", 3)).toEqual(["Cm7", "Cm7", "Cm7", "Cm7", "Fm7", "Fm7", "Cm7", "Cm7", "A♭7", "G7", "Cm7", "Dø", "G7"]);
+  });
+});
+
+describe("Le « % » : la mesure qui reprend l’accord de la précédente", () => {
+  test("Blue Bossa : Cm7 | % | Fm7 | % | Dø | G7 | Cm7 | % — et D♭∆7 | % dans le B", () => {
+    const p = improProgById("bluebossa");
+    const bars = gridBars(barsOf(p));
+    const rep = repeatBars(bars, p.steps, p.sections);
+    expect([...rep].sort((a, b) => a - b)).toEqual([1, 3, 7, 11]);
+  });
+
+  test("une section qui commence récrit son accord (Autumn Leaves : Gm6 | % en fin de A, puis le A suivant repart sur Cm7)", () => {
+    const p = improProgById("autumn");
+    const rep = repeatBars(gridBars(barsOf(p)), p.steps, p.sections);
+    expect(rep.has(7)).toBe(true); // Gm6 | %
+    expect(rep.has(19)).toBe(true); // B : Aø D7 Gm6 %
+    expect(rep.has(31)).toBe(true);
+  });
+
+  test("une demi-mesure n’est jamais un « % », ni la mesure qui la suit si l’accord change", () => {
+    const p = improProgById("satindoll");
+    const bars = gridBars(barsOf(p));
+    const rep = repeatBars(bars, p.steps, p.sections);
+    expect(rep.has(1)).toBe(false); // Dm7 G7 | Dm7 G7 : deux demi-mesures, réécrites
+    expect(rep.has(7)).toBe(true); // C∆7 | %
+  });
+
+  test("un accord de 2 mesures : sa seconde mesure est un « % »", () => {
+    const steps = [[0, "", "∆7", "I", 2], [7, "", "7", "V"]] as never;
+    expect([...repeatBars(gridBars([2, 1]), steps)]).toEqual([1]);
   });
 });

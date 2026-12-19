@@ -28,6 +28,9 @@ test.describe("Impro — mode expert", () => {
     await expect(page.getByTestId("impro-bar-15")).toBeVisible();
     await expect(page.getByTestId("impro-bar-16")).toHaveCount(0);
     await expect(page.getByTestId("impro-sec-B")).toBeVisible();
+    // Cm7 | % | Fm7 | % … : la mesure qui reprend l'accord de la précédente
+    await expect(page.getByTestId("impro-bar-1")).toHaveText("%");
+    await expect(page.getByTestId("impro-bar-2")).not.toHaveText("%");
     await expect(page.getByTestId("impro-current")).toContainText("m7"); // le 1er accord, Xm7, et sa gamme
     // la dernière mesure : Dø et G7 en demi-mesures, dans la même case
     await expect(page.getByTestId("impro-bar-15").getByTestId("impro-step-16")).toBeVisible();
