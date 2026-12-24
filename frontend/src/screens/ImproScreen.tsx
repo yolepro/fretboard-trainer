@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { SCALE_LEAD_MS, anticFor, anticipating as isAnticipating, beatsLeftFromGroove, chordAt, chordBeats, chordTiming, grooveSteps } from "@/src/music/improTiming";
-import { barsOf, grooveForBars, groovesForBars, homeKey, improFamilyGroups, improProgIn, improProgKey, isOneMode, oneModeGroups } from "@/src/music/improProgs";
+import { barsOf, grooveForBars, groovesForBars, homeKey, improFamilyGroups, improProgById, improProgIn, improProgKey, isOneMode, oneModeGroups } from "@/src/music/improProgs";
 import { STRING_SETS, stringView, type StringCount } from "@/src/music/strings";
 import { useStringsLabel } from "@/src/components/useStringsLabel";
-import { FAMILIES, progressionKeyLabel, type Family } from "@/src/music/progressions";
+import { FAMILIES, progressionKeyLabel, type Family, type Progression } from "@/src/music/progressions";
 import { usePause } from "@/src/components/usePause";
 import { TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
 import { clampTempo, useSharedGroove, useSharedLoop, useSharedMetronome, useSharedTempo } from "@/src/playPrefs";
@@ -26,8 +26,10 @@ import { Pill } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
 import { PlayBar, SheetButton } from "@/src/components/ExerciseFrame";
 import { playNote } from "@/src/audio/sampler";
-import { RATE as PAD_RATE, playPads, synthPads, type PadPlayback } from "@/src/audio/pad";
+import { RATE as PAD_RATE, preparePads, synthPads, type PadPlayback } from "@/src/audio/pad";
 import { useGroove } from "@/src/audio/groove";
+import { handOver, type BarGrid } from "@/src/audio/handover";
+import { RotateHint } from "@/src/components/RotateHint";
 import { addMetronome, withCountIn } from "@/src/audio/backing";
 import { grooveLabel, type GrooveValue } from "@/src/components/GroovePicker";
 import { isSong, okTweaks, songSettings, tweakSong, SONG_DEFAULTS, type SongTweaks } from "@/src/music/songs";
@@ -227,11 +229,22 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   }, [cells, cur, shownNext, show, nameOf]);
 
   // ---------- sound: groove (Rock / Jazz, the guitar on the 3rd and the 7th) or pad (bass + 3rd + 7th) ----------
-  const guide = useMemo(() => guideChords(prog, keyPc), [prog, keyPc]);
   const maxFret = Math.min(settings.fretCount, 17);
-  const comps = useMemo(() => twoStringVoicings(guide, 7, maxFret), [guide, maxFret]);
+  const voicesOf = (p: Progression) => {
+    const guide = guideChords(p, keyPc);
+    return { guide, comps: twoStringVoicings(guide, 7, maxFret) };
+  };
+  const voices = useMemo(() => voicesOf(prog), [prog, keyPc, maxFret]); // eslint-disable-line react-hooks/exhaustive-deps
   const pad = useRef<PadPlayback | null>(null);
+  const bar = useRef<BarGrid>({ preMs: 0, barMs: 1 }); // the bars of the pad heard
   const poll = useRef<ReturnType<typeof setInterval> | null>(null);
+  // « Un mode, un accord »: another mode picked while it plays waits for the end of the bar — the rhythm goes on.
+  const [pending, setPendingId] = useState<string | null>(null);
+  const pendingRef = useRef<string | null>(null);
+  const setPending = (id: string | null) => {
+    pendingRef.current = id;
+    setPendingId(id);
+  };
   const token = useRef(0);
   const [preparing, setPreparing] = useState(false);
   const g = useGroove();
@@ -246,6 +259,8 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
     setPlaying(false);
     setCount(null);
     setLeft(99);
+    if (pendingRef.current) setProgId(pendingRef.current); // stopped before the change: the mode picked is the one shown
+    setPending(null);
   };
   useEffect(
     () => () => {
@@ -255,27 +270,28 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
     },
     [],
   );
-  const again = useRef(false); // another mode picked while it plays: it goes on in that mode
+  const tookOver = useRef(false); // the mode has just changed on the bar line: its sound plays already
   useEffect(() => {
+    if (tookOver.current) return void (tookOver.current = false);
     stop();
     pz.clear();
-    if (again.current) start(0, true);
-    again.current = false;
   }, [keyPc, prog.id, barsEff, tempo, groove, metronome]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => setAt(0), [prog.id]);
 
-  const startPad = async (from: number, first = true, noCount = false) => {
+  /** `onTakeOver`: it takes over from the pad heard at the end of its bar (called then). */
+  const startPad = async (from: number, first = true, noCount = false, { guide, comps } = voices, onTakeOver?: () => void) => {
     const my = ++token.current;
     const beatMs = 60000 / tempo;
-    setPreparing(true);
+    const old = onTakeOver ? pad.current : null;
+    if (!old) setPreparing(true);
     await new Promise((r) => setTimeout(r, 30));
     if (my !== token.current) return;
     // The pads of the chords from `f` to the end.
     const padsFrom = (f: number) => {
       const padBeats = lens.slice(f).map((l) => l * beatsPer); // the pad is in 4/4
-      const voices = comps.slice(f);
+      const comp = comps.slice(f);
       const pads = synthPads(
-        guide.slice(f).map((ch, i) => ({ bass: 36 + ch.root, notes: voices[i].map((x) => x.midi), ms: padBeats[i] * beatMs })),
+        guide.slice(f).map((ch, i) => ({ bass: 36 + ch.root, notes: comp[i].map((x) => x.midi), ms: padBeats[i] * beatMs })),
         settings.volume * 1.3,
       );
       if (metronome) addMetronome(pads, PAD_RATE, beatMs, settings.volume);
@@ -291,25 +307,29 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
       mix.set(whole, firstMix.length);
     }
     const introMs = whole ? (firstMix.length / PAD_RATE) * 1000 : preMs;
-    const p = await playPads(
+    const ready = await preparePads(
       mix,
       loop,
       () => {
         if (my !== token.current) return;
         if (!loop) return stop();
-        startPad(0, false); // only when the phone could not load the loop's second player
+        startPad(0, false, false, { guide, comps }); // only when the phone could not load the loop's second player
       },
       PAD_RATE,
       loop ? introMs : 0,
     );
-    if (my !== token.current) {
-      p?.stop();
-      return;
-    }
+    const delay = ready && old ? await handOver(old, bar.current, ready.leadMs, () => my === token.current) : 0;
+    if (my !== token.current || delay === null) return ready?.cancel();
+    const p = ready?.begin(delay);
     setPreparing(false);
     if (!p) return stop();
-    pad.current?.stop();
+    if (old) {
+      old.stop(delay, 350); // a crossfade
+      setCount(null);
+    } else pad.current?.stop();
     pad.current = p;
+    bar.current = { preMs, barMs: 4 * beatMs };
+    onTakeOver?.();
     if (poll.current) clearInterval(poll.current);
     poll.current = setInterval(() => {
       const raw = p.positionMs(); // the intro counted once, then the time in the loop
@@ -335,8 +355,19 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
     }
     start(Math.min(at, n - 1), pz.resume());
   };
-  /** The sound from chord `from`; `resume`: at once, without the count-in. */
-  const start = (from: number, resume: boolean) => {
+  /**
+   * The sound from chord `from`; `resume`: at once, without the count-in. `to`: another mode (one chord too) that takes
+   * over at the end of the bar heard; the screen follows then.
+   */
+  const start = (from: number, resume: boolean, to?: Progression) => {
+    const { guide, comps } = to ? voicesOf(to) : voices;
+    const onTakeOver = to
+      ? () => {
+          tookOver.current = to.id !== prog.id;
+          setPending(null);
+          setProgId(to.id);
+        }
+      : undefined;
     resumeWebAudio();
     setPlaying(true);
     if (groove.style !== "none") {
@@ -347,7 +378,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
           return { root: c.root, tones: [pcOf(c.third - c.root), c.quality === "ø" || c.quality === "°7" ? 6 : 7, pcOf(c.seventh - c.root)], beats: lens[i] * beatsPer, comp: comps[i].map((x) => x.midi) };
         }),
         from,
-        { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume, metronome, countIn: resume ? 0 : settings.countIn, leadMs: SCALE_LEAD_MS },
+        { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume, metronome, countIn: resume ? 0 : settings.countIn, leadMs: SCALE_LEAD_MS, onTakeOver },
         (k, b) => {
           setAt(steps[k]);
           setLeft(beatsLeftFromGroove(k, b, steps, n, heards));
@@ -357,7 +388,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
       );
       return;
     }
-    startPad(from, true, resume);
+    startPad(from, true, resume, { guide, comps }, onTakeOver);
   };
   // A chord picked in the timeline: shown alone (its scale), Play starts from it. The way to the next chord
   // (« Passage ») is only for a real pause.
@@ -494,12 +525,13 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   );
   // A held chord has no grid: the 7 modes in its place, one touch away — the tonic stays, the notes change.
   const pickMode = (id: string) => {
-    if (id === prog.id) return;
-    again.current = playing;
-    setProgId(id);
+    if (id === (pending ?? prog.id)) return;
+    if (!playing) return setProgId(id);
+    setPending(id);
+    start(0, true, improProgById(id));
   };
   const modeChips = (g: ReturnType<typeof oneModeGroups>[number]) =>
-    g.items.map((p) => <Chip key={p.id} testID={`impro-mode-${p.id}`} label={tr(p.name)} selected={p.id === prog.id} onPress={() => pickMode(p.id)} />);
+    g.items.map((p) => <Chip key={p.id} testID={`impro-mode-${p.id}`} label={tr(p.name)} selected={p.id === prog.id} next={p.id === pending} onPress={() => pickMode(p.id)} />);
   const modePicker = (
     <View testID="impro-modes" style={styles.modes}>
       {oneModeGroups().map((g) => (
@@ -508,7 +540,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
           <View style={styles.modeRow}>{modeChips(g)}</View>
         </View>
       ))}
-      <Text style={styles.hint}>{tr("La tonique ne change pas : écoute la note qui bouge.")}</Text>
+      <Text style={styles.hint}>{pending ? tr("{m} à la prochaine mesure", { m: tr(improProgById(pending).name) }) : tr("La tonique ne change pas : écoute la note qui bouge.")}</Text>
     </View>
   );
   // The chord heard, big, its scale; what comes next (amber while it is announced).
@@ -576,8 +608,8 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
                   label={tr(c.name)}
                   selected={prog.id === c.id}
                   onPress={() => {
-                    again.current = playing && held && c.id !== prog.id && isOneMode(c.id);
-                    setProgId(c.id);
+                    if (held && isOneMode(c.id)) pickMode(c.id);
+                    else setProgId(c.id);
                     setSheet(null);
                   }}
                 />
@@ -685,6 +717,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
       {header(false)}
       {nowLine(false)}
       {gridFull && !held ? null : fretboard(1, portraitRowH(win.height, insets.top + insets.bottom, Math.ceil(nBars / 4)))}
+      {strings ? <RotateHint /> : null}
       {held ? (
         <ScrollView style={styles.grid} showsVerticalScrollIndicator={false}>
           {modePicker}

@@ -12,8 +12,31 @@ async function openDorian(page: Page) {
   await page.getByTestId("impro-prog-one-dorian").click();
 }
 
+type Sound = { start: number; loop: number; stop?: number };
+/** Note quand chaque longue piste (l'accompagnement) part et s'arrête, à l'horloge audio. */
+const spy = () => {
+  const w = window as unknown as { __sounds: object[] };
+  w.__sounds = [];
+  const P = AudioBufferSourceNode.prototype;
+  const [start, stop] = [P.start, P.stop];
+  P.start = function (when = 0, ...rest: number[]) {
+    if (this.buffer && this.buffer.duration > 6) {
+      const s = { start: when, loop: this.buffer.duration };
+      w.__sounds.push(s);
+      (this as unknown as { __s: object }).__s = s;
+    }
+    return start.call(this, when, ...(rest as []));
+  };
+  P.stop = function (when?: number) {
+    const s = (this as unknown as { __s?: { stop?: number } }).__s;
+    if (s) s.stop = when ?? this.context.currentTime;
+    return stop.call(this, when);
+  };
+};
+
 test.describe("Un mode, un accord", () => {
   test.beforeEach(async ({ page }) => {
+    await page.addInitScript(spy);
     await openApp(page);
     await openDorian(page);
   });
@@ -27,8 +50,19 @@ test.describe("Un mode, un accord", () => {
 
     await page.getByTestId("impro-play").first().click();
     await expect(page.getByTestId("impro-stop")).toBeVisible({ timeout: 15_000 });
+    await page.waitForTimeout(8000); // après le décompte, au milieu d'une mesure
+    await page.getByTestId("impro-mode-one-phrygian").click(); // on hésite : seul le dernier choix compte
     await page.getByTestId("impro-mode-one-lydian").click();
-    await expect(page.getByTestId("impro-current")).toContainText("C∆7");
+    await expect(page.getByTestId("impro-modes")).toContainText("Lydien à la prochaine mesure");
+    await expect(page.getByTestId("impro-current")).toContainText("Cm7"); // la mesure se finit en dorien
+    await page.screenshot({ path: "/tmp/shots/mode-en-attente.png" });
+    await expect(page.getByTestId("impro-current")).toContainText("C∆7", { timeout: 15_000 });
+    // le nouveau son part sur une barre de mesure de l'ancien (4 temps à 80 : 3 s), qui s'éteint au même instant
+    const [a, b, ...more] = await page.evaluate(() => (window as unknown as { __sounds: Sound[] }).__sounds);
+    expect(more).toHaveLength(0);
+    const bars = (b.start - a.start) / 3;
+    expect(Math.abs(bars - Math.round(bars))).toBeLessThan(0.01);
+    expect(Math.abs(a.stop! - b.start)).toBeLessThan(0.03);
     await expect(page.getByTestId("pill-key").first()).toContainText("C lydien");
     await page.waitForTimeout(1500);
     await expect(page.getByTestId("impro-stop")).toBeVisible(); // la musique continue
@@ -43,15 +77,46 @@ test.describe("Un mode, un accord", () => {
     await page.waitForTimeout(700);
     const label = page.getByTestId("impro-string-arrows-label");
     await expect(label).toHaveText("Corde de B");
+    await expect(page.getByTestId("rotate-hint")).toBeVisible(); // portrait : tourner le téléphone
     await page.screenshot({ path: "/tmp/shots/une-corde-portrait.png" });
     await page.getByTestId("impro-string-arrows-next").click();
     await expect(label).toHaveText("Corde de E aigu");
     await expect(page.getByTestId("impro-string-arrows-next")).toHaveCount(0);
     await page.setViewportSize({ width: 844, height: 390 });
+    await expect(page.getByTestId("rotate-hint")).toHaveCount(0);
     await page.getByTestId("impro-string-arrows-prev").click();
     const modes = (await page.getByTestId("impro-modes").boundingBox())!;
     expect(modes.y + modes.height).toBeLessThanOrEqual(390);
     await page.waitForTimeout(500);
     await page.screenshot({ path: "/tmp/shots/une-corde-paysage.png" });
   });
+
+  test("sans rythmique (la nappe), le changement attend aussi la fin de la mesure", async ({ page }) => {
+    await page.getByTestId("impro-tempo").first().click();
+    await page.getByTestId("impro-tempo-groove-none").click();
+    await page.getByTestId("impro-tempo-outside").click({ position: { x: 5, y: 5 } });
+    await page.waitForTimeout(600);
+    await page.getByTestId("impro-play").first().click();
+    await page.waitForTimeout(8000);
+    await page.getByTestId("impro-mode-one-ionian").click();
+    await expect(page.getByTestId("impro-current")).toContainText("Cm7");
+    await expect(page.getByTestId("impro-current")).toContainText("C∆7", { timeout: 15_000 });
+    const [a, b] = await page.evaluate(() => (window as unknown as { __sounds: Sound[] }).__sounds);
+    const bars = (b.start - a.start) / 3;
+    expect(Math.abs(bars - Math.round(bars))).toBeLessThan(0.01);
+    await page.getByTestId("impro-play").first().click(); // Pause coupe bien le nouveau son
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __sounds: Sound[] }).__sounds[1].stop !== undefined)).toBe(true);
+  });
+});
+
+test("S’exercer, tierces horizontales : l’invitation à tourner le téléphone, qui se ferme", async ({ page }) => {
+  await openApp(page);
+  await page.getByTestId("tab-learn").click();
+  await skipTour(page);
+  await page.getByTestId("library-card-thirds-h").click();
+  await skipTour(page);
+  await expect(page.getByTestId("rotate-hint")).toBeVisible();
+  await page.screenshot({ path: "/tmp/shots/exercer-tourner.png" });
+  await page.getByTestId("rotate-hint-close").click();
+  await expect(page.getByTestId("rotate-hint")).toHaveCount(0);
 });

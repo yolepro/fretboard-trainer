@@ -62,6 +62,7 @@ test.describe("Explorer : sections et cordes", () => {
     await page.getByTestId("explorer-card-strings").click();
     const where = page.getByTestId("manche-string-arrows-label");
     await expect(where).toHaveText("Corde de B");
+    await expect(page.getByTestId("rotate-hint")).toBeVisible(); // le long du manche : mieux en paysage
     await page.getByTestId("manche-string-arrows-next").click();
     await expect(where).toHaveText("Corde de E aigu");
     await expect(page.getByTestId("manche-string-arrows-next")).toHaveCount(0);

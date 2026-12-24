@@ -9,6 +9,7 @@ export type AudioCtxLike = {
   state?: string;
   resume?: () => Promise<unknown>;
   createBuffer: (channels: number, length: number, sampleRate: number) => { readonly duration: number; copyToChannel: (src: Float32Array, ch: number) => void };
+  createGain?: () => { gain: { setValueAtTime: (v: number, t: number) => unknown; linearRampToValueAtTime: (v: number, t: number) => unknown }; connect: (dest: never) => unknown };
   createBufferSource: () => {
     buffer: unknown;
     loop: boolean;
@@ -20,10 +21,18 @@ export type AudioCtxLike = {
     stop: (when?: number) => void;
   };
 };
-export type ContextPlayback = { stop: () => void; positionMs: () => number };
+/** stop(): at once — or `inMs` from now, fading out in `fadeMs` (the next sound takes over: handover.ts). */
+export type ContextPlayback = { stop: (inMs?: number, fadeMs?: number) => void; positionMs: () => number; ended: () => boolean };
 
-/** `introMs` (looping only): heard once, then the rest loops; positionMs() counts it once: intro + time in the loop. */
-export function playOnContext(ctx: AudioCtxLike, mix: Float32Array, loop: boolean, onEnd: () => void, rate: number, introMs = 0): ContextPlayback {
+/** Plays at once: see prepareOnContext. */
+export const playOnContext = (ctx: AudioCtxLike, mix: Float32Array, loop: boolean, onEnd: () => void, rate: number, introMs = 0): ContextPlayback =>
+  prepareOnContext(ctx, mix, loop, onEnd, rate, introMs)(0);
+
+/**
+ * The sound ready to start: call the result with a delay (ms), exact to the sample.
+ * `introMs` (looping only): heard once, then the rest loops; positionMs() counts it once: intro + time in the loop.
+ */
+export function prepareOnContext(ctx: AudioCtxLike, mix: Float32Array, loop: boolean, onEnd: () => void, rate: number, introMs = 0): (inMs: number) => ContextPlayback {
   if (ctx.state === "suspended") ctx.resume?.().catch(() => {});
   const durationMs = (mix.length / rate) * 1000;
   const intro = loop ? Math.max(0, Math.min(introMs, durationMs - 50)) : 0;
@@ -38,25 +47,38 @@ export function playOnContext(ctx: AudioCtxLike, mix: Float32Array, loop: boolea
     src.loopStart = intro / 1000;
     src.loopEnd = buf.duration;
   }
-  src.connect(ctx.destination as never);
-  const t0 = ctx.currentTime;
-  src.start();
-  let stopped = false;
-  src.onended = () => {
-    if (!stopped) onEnd();
-  };
-  return {
-    stop: () => {
-      stopped = true;
-      try {
-        src.stop();
-      } catch {
-        // ignore
-      }
-    },
-    positionMs: () => {
-      const t = (ctx.currentTime - t0) * 1000;
-      return loop ? inLoop(t) : Math.min(t, durationMs);
-    },
+  const out = ctx.createGain?.();
+  if (out) {
+    src.connect(out as never);
+    out.connect(ctx.destination as never);
+  } else src.connect(ctx.destination as never);
+  return (inMs) => {
+    const t0 = ctx.currentTime + inMs / 1000;
+    src.start(t0);
+    let stopped = false;
+    let over = false;
+    src.onended = () => {
+      over = true;
+      if (!stopped) onEnd();
+    };
+    return {
+      stop: (after = 0, fadeMs = 0) => {
+        stopped = true;
+        try {
+          if (!after && !fadeMs) return src.stop();
+          const at = ctx.currentTime + after / 1000;
+          out?.gain.setValueAtTime(1, at);
+          out?.gain.linearRampToValueAtTime(0, at + fadeMs / 1000);
+          src.stop(at + fadeMs / 1000);
+        } catch {
+          // ignore
+        }
+      },
+      positionMs: () => {
+        const t = Math.max(0, (ctx.currentTime - t0) * 1000);
+        return loop ? inLoop(t) : Math.min(t, durationMs);
+      },
+      ended: () => over || stopped,
+    };
   };
 }

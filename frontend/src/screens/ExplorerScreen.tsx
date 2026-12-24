@@ -24,6 +24,7 @@ import { StudioBackground } from "@/src/components/StudioBackground";
 import { ExerciseHeader } from "@/src/components/ExerciseFrame";
 import { playClick, playNote, preloadClicks, preloadNotes, initAudio } from "@/src/audio/sampler";
 import { positionLadder, windowNotes } from "@/src/music/exercises";
+import { RotateHint } from "@/src/components/RotateHint";
 import { useStringsLabel } from "@/src/components/useStringsLabel";
 import { STRING_SETS, stringPath, stringWindow, type StringCount } from "@/src/music/strings";
 import {
@@ -510,6 +511,7 @@ export function ExplorerScreen({ initialMode, byString = false, onBack }: { init
         ) : null}
       </View>
 
+      {byString ? <RotateHint /> : null}
       {isLandscape && showScore ? <Score layout={layout} activeIndex={stepIdx} onNotePress={tapScoreNote} testID="manche-score" /> : null}
 
       {!isLandscape ? (

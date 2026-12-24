@@ -4,6 +4,7 @@ import { TransportButton } from "@/src/components/TransportButton";
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { MAJOR, PAIR_FORMULA, PAIR_STYLES, pairRoots } from "@/src/music/triadPairs";
 import { KeyButton, KeySplit, KeyWheel, KeyWheelView, useSheetWheelSize } from "@/src/components/KeyWheel";
+import { RotateHint } from "@/src/components/RotateHint";
 import { NeckArrows } from "@/src/components/NeckArrows";
 import { PRESETS } from "@/src/library/exercises";
 import { shortName } from "@/src/music/shortNames";
@@ -658,6 +659,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
         {arrows ? <NeckArrows label={positionBadge} onPrev={() => stepBy(-1)} onNext={() => stepBy(1)} hasPrev={hasPrev} hasNext={hasNext} testID="fingering-position-arrows" tour /> : null}
       </View>
 
+      {horizontal ? <RotateHint /> : null}
       {showScore ? <Score layout={layout} activeIndex={stepIdx} onNotePress={tapNote} testID="fingering-score" /> : null}
       {/* Behind the « i »: what the exercise is, and (FS-85) what the numbers on the neck and the strokes on the score mean. */}
       {/* They give way to the play bar: the zone shrinks and scrolls when the screen is full. */}

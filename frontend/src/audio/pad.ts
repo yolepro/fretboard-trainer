@@ -11,7 +11,7 @@ import { renderedPlayback, wavUri } from "@/src/audio/render";
 import { webCtx } from "@/src/audio/webAudio";
 import { mixLevels } from "@/src/audio/mix";
 import { nextLead, relayAim } from "@/src/audio/loop";
-import { playOnContext, type AudioCtxLike } from "@/src/audio/contextPlayback";
+import { prepareOnContext, type AudioCtxLike } from "@/src/audio/contextPlayback";
 import { nativeAudioContext } from "@/src/audio/nativeAudio";
 
 export const RATE = 16000; // a pad has little above 4 kHz: enough, and light to compute
@@ -107,7 +107,27 @@ function synthesize(chords: PadChord[], gain: number, rate: number): Float32Arra
   return out;
 }
 
-export type PadPlayback = { stop: () => void; positionMs: () => number };
+/** stop(): at once — or `inMs` from now, fading out in `fadeMs` (another sound takes over: handover.ts). */
+export type PadPlayback = { stop: (inMs?: number, fadeMs?: number) => void; positionMs: () => number; ended: () => boolean };
+/** A sound loaded, not started: begin(delay in ms); `leadMs`: how long before its start begin() should be called. */
+export type PreparedPads = { leadMs: number; begin: (inMs: number) => PadPlayback; cancel: () => void };
+
+/** Stops a media player: at once, or after `inMs`, its volume going down in `fadeMs`. */
+function fadeThen(player: AudioPlayer, inMs: number, fadeMs: number, stop: () => void) {
+  if (!inMs && !fadeMs) return stop();
+  const t0 = Date.now() + inMs;
+  const tick = () => {
+    const k = fadeMs ? (Date.now() - t0) / fadeMs : 1;
+    if (k >= 1) return stop();
+    try {
+      player.volume = 1 - Math.max(0, k);
+    } catch {
+      return stop();
+    }
+    setTimeout(tick, 20);
+  };
+  setTimeout(tick, inMs);
+}
 
 /** A native player of a mix, loaded (or null). */
 async function loadPlayer(mix: Float32Array, rate: number): Promise<{ player: AudioPlayer; remove: () => void } | null> {
@@ -146,21 +166,25 @@ async function loadPlayer(mix: Float32Array, rate: number): Promise<{ player: Au
  * the loop. (Before, the first pass was played alone and the loop started after it: a pause at the end of pass 1.)
  */
 export async function playPads(mix: Float32Array, loop: boolean, onEnd: () => void, rate = RATE, introMs = 0): Promise<PadPlayback | null> {
+  return (await preparePads(mix, loop, onEnd, rate, introMs))?.begin(0) ?? null;
+}
+
+/** The same, loaded only: it starts when begin() is called — on a bar line of the sound it replaces, for instance. */
+export async function preparePads(mix: Float32Array, loop: boolean, onEnd: () => void, rate = RATE, introMs = 0): Promise<PreparedPads | null> {
   // rate: the pads, 16 kHz; the swing backing (backing.ts), the samples' rate.
   const durationMs = (mix.length / rate) * 1000;
   const intro = loop ? Math.max(0, Math.min(introMs, durationMs - 50)) : 0;
-  const bodyMs = durationMs - intro;
   if (!renderedPlayback) {
     // Web: an AudioBuffer, looped by the browser (after the intro: loopStart).
     const ctx = webCtx();
     if (!ctx) return null;
-    return playOnContext(ctx as unknown as AudioCtxLike, mix, loop, onEnd, rate, introMs);
+    return { leadMs: ENGINE_LEAD_MS, begin: prepareOnContext(ctx as unknown as AudioCtxLike, mix, loop, onEnd, rate, introMs), cancel: () => {} };
   }
   // Phones, in a development build: the same, on react-native-audio-api — exact loops (FS-97).
   const engine = nativeAudioContext();
   if (engine) {
     try {
-      return playOnContext(engine, mix, loop, onEnd, rate, introMs);
+      return { leadMs: ENGINE_LEAD_MS, begin: prepareOnContext(engine, mix, loop, onEnd, rate, introMs), cancel: () => {} };
     } catch {
       // the engine failed: the media players below
     }
@@ -168,6 +192,16 @@ export async function playPads(mix: Float32Array, loop: boolean, onEnd: () => vo
   initAudio();
   const first = await loadPlayer(mix, rate);
   if (!first) return null;
+  // A media player starts at once, a moment after it is asked to (its latency): begin() is called that much ahead.
+  return { leadMs: PLAYER_LEAD_MS, begin: () => playLoaded(first, mix, loop, onEnd, rate, intro), cancel: first.remove };
+}
+const ENGINE_LEAD_MS = 100;
+const PLAYER_LEAD_MS = 40;
+
+/** The phones' media players (Expo Go), the first one loaded. */
+function playLoaded(first: { player: AudioPlayer; remove: () => void }, mix: Float32Array, loop: boolean, onEnd: () => void, rate: number, intro: number): PadPlayback {
+  const durationMs = (mix.length / rate) * 1000;
+  const bodyMs = durationMs - intro;
   const started = Date.now();
   let stopped = false;
   const num = (x: unknown) => (typeof x === "number" && Number.isFinite(x) && x > 0 ? x : 0);
@@ -189,7 +223,7 @@ export async function playPads(mix: Float32Array, loop: boolean, onEnd: () => vo
       clearInterval(watch);
       first.remove();
     };
-    return { stop, positionMs: () => num(player.currentTime) * 1000 || Math.min(Date.now() - started, durationMs) };
+    return { stop: (inMs = 0, fadeMs = 0) => fadeThen(player, inMs, fadeMs, stop), ended: () => stopped, positionMs: () => num(player.currentTime) * 1000 || Math.min(Date.now() - started, durationMs) };
   }
   // Looping (FS-97): never the player's own loop — on iOS it seeks back to the start, a gap at every repeat. Players
   // relay each other: each started right when the one before ends (aimed from its own position, a little early: its
@@ -202,11 +236,12 @@ export async function playPads(mix: Float32Array, loop: boolean, onEnd: () => vo
   let lead = 40;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let fallback = false; // no second player: the end is reported, the caller starts again
+  let closing = false; // about to give way to another sound: no more relay
   let broken = false; // a loop player could not be loaded
   const all = new Set<Loaded>([first]);
   first.player.play();
   const relay = () => {
-    if (stopped) return;
+    if (stopped || closing) return;
     const nxt = pool.shift();
     if (!nxt) {
       // The one that just ended is being rewound (a very short loop): a moment later.
@@ -222,7 +257,7 @@ export async function playPads(mix: Float32Array, loop: boolean, onEnd: () => vo
       return;
     }
     timer = setTimeout(() => {
-      if (stopped) return;
+      if (stopped || closing) return;
       const call = Date.now();
       nxt.player.play();
       const old = cur.p;
@@ -288,7 +323,11 @@ export async function playPads(mix: Float32Array, loop: boolean, onEnd: () => vo
     all.forEach((l) => l.remove());
   };
   return {
-    stop,
+    stop: (inMs = 0, fadeMs = 0) => {
+      closing = true;
+      fadeThen(cur.p.player, inMs, fadeMs, stop);
+    },
+    ended: () => stopped,
     positionMs: () => {
       const q = num(cur.p.player.currentTime) * 1000;
       const inPlayer = q || Math.min(Date.now() - cur.at, cur.lenMs);

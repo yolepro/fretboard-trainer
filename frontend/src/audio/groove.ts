@@ -8,7 +8,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { renderSwing } from "@/src/audio/backing";
 import { PATTERNS, guitarHits, swingHits, type GrooveId, type GuitarHit } from "@/src/audio/patterns";
-import { playPads, type PadPlayback } from "@/src/audio/pad";
+import { handOver, type BarGrid } from "@/src/audio/handover";
+import { preparePads, type PadPlayback } from "@/src/audio/pad";
 import { playChordNotes, stopChordNotes } from "@/src/audio/sampler";
 import { resumeWebAudio } from "@/src/audio/webAudio";
 import { chordAt } from "@/src/music/improTiming";
@@ -64,6 +65,8 @@ export type GrooveOptions = {
   metronome?: boolean;
   countIn?: number;
   leadMs?: number; // onIndex this much ahead of the sound (Impro: the next scale shown just before the change)
+  /** While something plays: this one takes over at the end of the bar heard, without a break (called then). */
+  onTakeOver?: () => void;
 };
 
 /**
@@ -72,6 +75,7 @@ export type GrooveOptions = {
  */
 export function useGroove() {
   const pad = useRef<PadPlayback | null>(null);
+  const grid = useRef<BarGrid>({ preMs: 0, barMs: 1 }); // the bars of what is heard
   const poll = useRef<ReturnType<typeof setInterval> | null>(null);
   const token = useRef(0);
   const [preparing, setPreparing] = useState(false);
@@ -128,7 +132,8 @@ export function useGroove() {
       }));
       return renderSwing({ style: o.style, chords: part, tempo: o.tempo, metronome: !!o.metronome, volume: o.volume, countIn });
     };
-    setPreparing(true);
+    const old = o.onTakeOver ? pad.current : null; // it plays on while the next one is mixed
+    if (!old) setPreparing(true);
     await new Promise((r) => setTimeout(r, 30));
     if (my !== token.current) return;
     // FS-97: looping, the sound loops by itself — a start in the middle of the grid is an intro heard once (as the
@@ -146,13 +151,13 @@ export function useGroove() {
     const pre = first.countInMs;
     const introMs = whole ? msOf(first) : pre;
     const loopMs = whole ? msOf(whole) : msOf(first) - pre;
-    const p = await playPads(
+    const ready = await preparePads(
       mix,
       !!o.loop,
       () => {
         if (my !== token.current) return;
         // Not looping: the end. Looping, only when the phone could not load the loop's second player: started again.
-        if (o.loop) start(chords, 0, { ...o, countIn: 0 }, onIndex, onEnd, onCount);
+        if (o.loop) start(chords, 0, { ...o, countIn: 0, onTakeOver: undefined }, onIndex, onEnd, onCount);
         else {
           stop();
           onEnd?.();
@@ -161,23 +166,30 @@ export function useGroove() {
       first.rate,
       o.loop ? introMs : 0,
     );
-    if (my !== token.current) {
-      p?.stop();
+    const delay = ready && old ? await handOver(old, grid.current, ready.leadMs, () => my === token.current) : 0;
+    if (my !== token.current || delay === null) {
+      ready?.cancel();
       return;
     }
+    const p = ready?.begin(delay);
     setPreparing(false);
     if (!p) {
       stop();
       onEnd?.();
       return;
     }
-    pad.current?.stop();
+    if (old) {
+      old.stop(Math.max(0, delay - 25), 30); // silent just as the next 1 falls
+      onCount?.(null);
+    } else pad.current?.stop();
     pad.current = p;
+    grid.current = { preMs: pre, barMs: B * beat };
+    o.onTakeOver?.();
     // The guitar played note by note (web, or its samples not decoded yet), on the same grid as the mix: the first
     // pass (and the whole grid after a start in the middle) now, then each pass of the loop 1.5 s before it starts.
     const live = !first.guitarMixed && o.guitar;
     const loopNotes = live ? (whole ? whole.live : first.live.map((n) => ({ ...n, at: n.at - pre })).filter((n) => n.at >= 0)) : [];
-    if (live) playChordNotes(whole ? [...first.live, ...whole.live.map((n) => ({ ...n, at: n.at + introMs }))] : first.live, o.volume * 0.85);
+    if (live) playChordNotes((whole ? [...first.live, ...whole.live.map((n) => ({ ...n, at: n.at + introMs }))] : first.live).map((n) => ({ ...n, at: n.at + delay })), o.volume * 0.85);
     let loopState: LoopState = { pass: 0, last: 0, scheduled: 0 };
     if (poll.current) clearInterval(poll.current);
     poll.current = setInterval(() => {
