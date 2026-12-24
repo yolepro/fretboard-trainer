@@ -1,0 +1,68 @@
+import { hasTheory } from "@/src/help/theory";
+import { hasEnglish } from "@/src/i18n";
+import { EXERCISE_FILTERS, PRESETS } from "@/src/library/exercises";
+import { EXPLORER_FILTERS, EXPLORER_ITEMS } from "@/src/library/explorer";
+import { SECTIONS, groupBySection, type SectionId } from "@/src/library/sections";
+
+const show = (groups: { section: { id: string }; items: { id: string }[] }[]) => Object.fromEntries(groups.map((g) => [g.section.id, g.items.map((x) => x.id)]));
+
+describe("Les 4 sections de S’exercer et d’Explorer", () => {
+  it("S’exercer : chaque exercice est rangé selon la façon de parcourir le manche", () => {
+    expect(show(groupBySection(PRESETS, null))).toEqual({
+      position: ["scale", "thirds", "triads", "sevenths", "broken-3", "broken-4", "arp", "pairs"],
+      strings: ["thirds-h", "triads-h", "sevenths-h"],
+      link: ["arp-h", "arp-2"],
+      colours: ["modes", "guides", "shells"],
+    });
+  });
+
+  it("Explorer : les cartes ouvertes par section, les autres dans « Bientôt », à la fin", () => {
+    const groups = groupBySection(EXPLORER_ITEMS, null);
+    expect(show(groups)).toEqual({
+      position: ["open", "barre", "power", "shells", "scales"],
+      strings: ["strings"],
+      link: ["caged", "chords"],
+      colours: ["degrees", "cadences"],
+      soon: ["three", "four"],
+    });
+    expect(groups[groups.length - 1].section.id).toBe("soon");
+  });
+
+  it("aucune carte perdue ni en double, avec ou sans filtre", () => {
+    const check = <T extends { id: string; section: SectionId; filter: string }>(items: T[], filters: readonly string[]) => {
+      const all = groupBySection(items, null).flatMap((g) => g.items.map((x) => x.id));
+      expect([...all].sort()).toEqual(items.map((x) => x.id).sort());
+      const byFilter = filters.flatMap((f) => groupBySection(items, f).flatMap((g) => g.items.map((x) => x.id)));
+      expect([...byFilter].sort()).toEqual([...all].sort());
+      filters.forEach((f) => expect(groupBySection(items, f).length).toBeGreaterThan(0));
+    };
+    check(PRESETS, EXERCISE_FILTERS.map((f) => f.id));
+    check(EXPLORER_ITEMS, EXPLORER_FILTERS.map((f) => f.id));
+  });
+
+  it("un filtre garde les sections, sans section vide : Triades = en position, le long des cordes, relier", () => {
+    expect(show(groupBySection(PRESETS, "triads"))).toEqual({ position: ["triads", "pairs"], strings: ["triads-h"], link: ["arp-2"] });
+    expect(show(groupBySection(EXPLORER_ITEMS, "arps"))).toEqual({ link: ["chords"] });
+  });
+
+  it("les identifiants d’avant sont gardés (records, Reprendre, Théorie)", () => {
+    expect(PRESETS.map((p) => p.id).sort()).toEqual(
+      ["arp", "arp-2", "arp-h", "broken-3", "broken-4", "guides", "modes", "pairs", "scale", "sevenths", "sevenths-h", "shells", "thirds", "thirds-h", "triads", "triads-h"],
+    );
+  });
+
+  it("« En position » et « Le long des cordes » ont leur page Théorie", () => {
+    expect(SECTIONS.filter((s) => s.theoryId).map((s) => s.id)).toEqual(["position", "strings"]);
+    SECTIONS.forEach((s) => s.theoryId && expect(hasTheory(s.theoryId)).toBe(true));
+  });
+
+  it("tous les textes affichés existent en anglais", () => {
+    const texts = [
+      ...SECTIONS.flatMap((s) => [s.title, s.lead.exercises, s.lead.explorer, s.inspiration]),
+      ...[...PRESETS, ...EXPLORER_ITEMS].flatMap((x) => [x.name, x.meta]),
+      ...[...EXERCISE_FILTERS, ...EXPLORER_FILTERS].map((f) => f.label),
+    ].filter((t): t is string => !!t);
+    const SAME = ["Shell voicings", "Power chords", "Modes"];
+    expect(texts.filter((t) => !hasEnglish(t) && !SAME.includes(t))).toEqual([]);
+  });
+});

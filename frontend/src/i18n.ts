@@ -1349,6 +1349,28 @@ const EN: Record<string, string> = {
   "Réglages s’ouvre par la roue dentée, en haut de l’Accueil.": "Settings opens from the gear at the top of Home.",
   "Dans les exercices d’harmonie et dans Improviser (ici, Sur une cadence), la rythmique, choisie dans le panneau du tempo, décide qui joue avec toi :": "In the harmony exercises and in Improvise (here, Over a cadence), the backing, chosen in the tempo panel, decides who plays with you:",
   "Les accords d’une progression joués comme en jazz : notes guides (3ce et 7e) et shell voicings (1 – 3 – 7). Pour improviser dessus : l’onglet Improviser.": "A progression’s chords played the jazz way: guide tones (3rd and 7th) and shell voicings (1 – 3 – 7). To improvise over them: the Improvise tab.",
+  // ---- S’exercer and Explorer by approach (FS-104)
+  "En position": "In position",
+  "Le long des cordes": "Along the strings",
+  "Relier les positions": "Connecting positions",
+  "Couleurs et accords": "Colours and chords",
+  "La main reste en place, ce sont les notes qui changent de corde.": "The hand stays put; the notes change strings.",
+  "Les formes et les gammes, la main posée à un endroit du manche.": "Shapes and scales, with the hand settled at one place on the neck.",
+  "Repères : système CAGED, William Leavitt": "Landmarks: CAGED system, William Leavitt",
+  "On garde les mêmes cordes, c’est la main qui voyage.": "Same strings all along; the hand does the travelling.",
+  "Voir une gamme comme une distance, sur une ou deux cordes.": "See a scale as a distance, on one or two strings.",
+  "Inspiré de l’approche de Mick Goodrick": "Inspired by Mick Goodrick’s approach",
+  "Traverser le manche, d’une forme à l’autre.": "Cross the neck, from one shape to the next.",
+  "Le même accord, d’un bout à l’autre du manche.": "The same chord, from one end of the neck to the other.",
+  "Entendre un mode, conduire les voix d’une progression.": "Hear a mode, lead the voices of a progression.",
+  "Comment les accords d’une tonalité s’enchaînent.": "How the chords of a key follow one another.",
+  "Gammes corde par corde": "Scales string by string",
+  "Une corde, ou deux cordes voisines, sur tout le manche": "One string, or two neighbouring ones, along the whole neck",
+  "{n} grave": "low {n}",
+  "{n} aigu": "high {n}",
+  "1 corde": "1 string",
+  "Corde de {a}": "{a} string",
+  "Cordes de {a} et {b}": "{a} and {b} strings",
 };
 
 /** Translate a French source string to the current language, filling `{name}` placeholders. */

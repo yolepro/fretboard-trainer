@@ -6,6 +6,7 @@
  * Blocks marked « generated » are drawn by TheoryScreen from the working key (their notes are never written here).
  */
 import { EXPLORE } from "@/src/help/theoryExplore";
+import { APPROACH } from "@/src/help/theoryApproach";
 import { PRACTICE } from "@/src/help/theoryPractice";
 
 export type L = { fr: string; en: string };
@@ -43,6 +44,7 @@ const up = MAJOR.map((s) => [s]);
 export const THEORY: Record<string, TheoryPage> = {
   ...PRACTICE,
   ...EXPLORE,
+  ...APPROACH,
   // ---------------------------------------------------------------------------------------------------------------
   scale: {
     minutes: 3,

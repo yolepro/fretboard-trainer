@@ -32,3 +32,43 @@ test.describe("Explorer", () => {
     });
   }
 });
+
+// FS-104 : les cartes rangées par façon de parcourir le manche, et la gamme corde par corde.
+test.describe("Explorer : sections et cordes", () => {
+  test.beforeEach(async ({ page }) => {
+    await openApp(page);
+    await skipTour(page);
+    await page.getByTestId("tab-explore").click();
+    await expect(page.getByTestId("explorer-library")).toBeVisible();
+  });
+
+  test("4 sections puis Bientôt ; le filtre Arpèges ne garde que « Relier les positions »", async ({ page }) => {
+    for (const s of ["position", "strings", "link", "colours", "soon"]) await expect(page.getByTestId(`section-${s}`)).toHaveCount(1);
+    await page.getByTestId("explorer-filter-arps").click();
+    await expect(page.getByTestId("section-link")).toBeVisible();
+    await expect(page.getByTestId("section-position")).toHaveCount(0);
+  });
+
+  test("« Le long des cordes » ouvre sa page Théorie", async ({ page }) => {
+    await page.getByTestId("section-strings-theory").click();
+    await expect(page.getByTestId("theory-screen")).toContainText("Jouer le long des cordes");
+  });
+
+  test("Gammes corde par corde : les flèches changent de corde, puis deux cordes, puis la lecture", async ({ page }) => {
+    await page.getByTestId("explorer-card-strings").click();
+    const where = page.getByTestId("manche-string-arrows-label");
+    await expect(where).toHaveText("Corde de B");
+    await page.getByTestId("manche-string-arrows-next").click();
+    await expect(where).toHaveText("Corde de E aigu");
+    await expect(page.getByTestId("manche-string-arrows-next")).toHaveCount(0);
+    await page.getByTestId("strings-2").click();
+    await expect(where).toHaveText("Cordes de B et E aigu");
+    await page.getByTestId("manche-string-arrows-prev").click();
+    await expect(where).toHaveText("Cordes de G et B");
+    const play = page.getByTestId("play-formula-button");
+    await play.click();
+    await expect(play).toHaveAttribute("aria-label", "Stop");
+    await page.getByTestId("explorer-back").click();
+    await expect(page.getByTestId("explorer-library")).toBeVisible();
+  });
+});

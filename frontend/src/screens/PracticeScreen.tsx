@@ -5,7 +5,7 @@ import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { MAJOR, PAIR_FORMULA, PAIR_STYLES, pairRoots } from "@/src/music/triadPairs";
 import { KeyButton, KeySplit, KeyWheel, KeyWheelView, useSheetWheelSize } from "@/src/components/KeyWheel";
 import { NeckArrows } from "@/src/components/NeckArrows";
-import { PRESETS } from "@/src/components/ExerciseLibrary";
+import { PRESETS } from "@/src/library/exercises";
 import { shortName } from "@/src/music/shortNames";
 import { Pill, PillRow } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";

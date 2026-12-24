@@ -2,7 +2,7 @@
 // les mêmes quand on revient à la bibliothèque puis à un exercice (jeu de cordes, schéma d'arpège, motif perso…).
 import { useEffect, useMemo, useState } from "react";
 
-import { PRESETS, type ExercisePreset } from "@/src/components/ExerciseLibrary";
+import { PRESETS, type ExercisePreset } from "@/src/library/exercises";
 import type { ArpTypeId } from "@/src/music/arpeggios";
 import { BROKEN_PATTERNS, exerciseAllowed, type ExerciseId, type Extent } from "@/src/music/exercises";
 import { brokenMotif, type PracticeSubject } from "@/src/music/practicePlan";

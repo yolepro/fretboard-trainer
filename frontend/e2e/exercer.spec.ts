@@ -113,8 +113,8 @@ test.describe("S'exercer", () => {
       await page.getByTestId(`library-card-${card}`).click();
       await skipTour(page);
       await page.setViewportSize({ width: 844, height: 390 });
-      const key = (await page.getByTestId("pill-key").first().boundingBox())!;
-      expect(key.x).toBeLessThan(844 / 2);
+      // La rotation redessine l'écran : on attend que le bouton soit en place avant de le mesurer.
+      await expect.poll(async () => (await page.getByTestId("pill-key").first().boundingBox())?.x ?? 844).toBeLessThan(844 / 2);
     });
   }
 });

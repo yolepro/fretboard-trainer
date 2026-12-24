@@ -24,10 +24,12 @@ import { StudioBackground } from "@/src/components/StudioBackground";
 import { ExerciseHeader } from "@/src/components/ExerciseFrame";
 import { playClick, playNote, preloadClicks, preloadNotes, initAudio } from "@/src/audio/sampler";
 import { positionLadder, windowNotes } from "@/src/music/exercises";
+import { STRING_SETS, stringPath, stringWindow, type StringCount } from "@/src/music/strings";
 import {
   CHORDS,
   DEGREE_META,
   SCALES,
+  TUNING,
   buildDegreeMap,
   degreeKeyFromNum,
   formulaDegrees,
@@ -39,7 +41,7 @@ import {
   type DegreeKey,
 } from "@/src/music/theory";
 import { usesNativeTabs } from "@/src/navigation";
-import { useSettings, useFormulaNames, useChordSym } from "@/src/settings";
+import { useSettings, useFormulaNames, useKeyNames, useChordSym } from "@/src/settings";
 import { SHARED, usePref, okPc } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
@@ -47,8 +49,12 @@ import { tr } from "@/src/i18n";
 export type ExploreMode = "scale" | "chord";
 type Mode = ExploreMode;
 
-/** Explorer: « Les gammes » / « Les arpèges » — the whole neck, the score, playback. */
-export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMode; onBack: () => void }) {
+/**
+ * Explorer: « Les gammes » / « Les arpèges » — the whole neck, the score, playback.
+ * `byString` (FS-104, « Gammes corde par corde »): the scale on one string or two neighbouring ones along the neck; the
+ * arrows change strings instead of positions.
+ */
+export function ExplorerScreen({ initialMode, byString = false, onBack }: { initialMode: ExploreMode; byString?: boolean; onBack: () => void }) {
   const insets = useSafeAreaInsets();
   const bottomChrome = usesNativeTabs ? insets.bottom : 0;
   const styles = useStyles();
@@ -67,9 +73,13 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
   const [variants, setVariants] = useState<number[]>([]);
   const [active, setActive] = useState<{ midi: number; string: number; fret: number } | null>(null);
   const [playing, setPlaying] = useState(false);
-  const theory = useTheory(mode === "scale" ? "scales" : "chords"); // the « Théorie » page: the title opens it
+  const theory = useTheory(byString ? "approach-strings" : mode === "scale" ? "scales" : "chords"); // the « Théorie » page: the title opens it
   useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays
   const [stepIdx, setStepIdx] = useState<number | null>(null);
+  const [stringCount, setStringCount] = usePref<StringCount>("explorer:strings", "count", 1, (n) => n === 1 || n === 2);
+  const [stringSet, setStringSet] = usePref<number>("explorer:strings", "set", 4, (n) => Number.isInteger(n) && n >= 0 && n < 6); // the B string
+  const stringSets = STRING_SETS[stringCount];
+  const setI = Math.min(stringSet, stringSets.length - 1);
   const [startOnRoot, setStartOnRoot] = usePref(`explorer:${initialMode}`, "startOnRoot", true);
   // One focused sheet per pill, and the key wheel.
   const [sheet, setSheet] = useState<null | "formula" | "display">(null);
@@ -129,14 +139,15 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
   const variant = position !== null && hasSecond[position] ? (variants[position] ?? 0) : 0;
   // Memoized so the Fretboard's scroll effect only fires when the window really changes.
   const windowRange = useMemo(
-    () => (position !== null && boxes[position] ? boxVariant(boxes[position], variant) : null),
-    [boxes, position, variant],
+    () => (byString ? stringWindow(rootPc, formula, stringSets[setI], settings.fretCount) : position !== null && boxes[position] ? boxVariant(boxes[position], variant) : null),
+    [boxes, position, variant, byString, rootPc, formula, stringSets, setI, settings.fretCount],
   );
 
   // The notes "Écouter" plays: also what the score under the neck shows.
   // With a scale position selected: every note of the position, from its lowest note (or lowest root) upward.
   // Otherwise: from the root up to the octave.
   const path = useMemo(() => {
+    if (byString) return stringPath(rootPc, formula, stringSets[setI], settings.fretCount);
     if (windowRange) {
       // A position is selected: every note of the position, scales (contiguous ladder) and chords (all chord tones).
       let ladder = mode === "scale" ? positionLadder(rootPc, formula, windowRange) : windowNotes(rootPc, formula, windowRange);
@@ -147,7 +158,7 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
       if (ladder.length) return ladder;
     }
     return playbackPath(rootPc, formula, mode === "scale", windowRange);
-  }, [rootPc, formula, mode, windowRange, startOnRoot, settings.fretCount]);
+  }, [rootPc, formula, mode, windowRange, startOnRoot, settings.fretCount, byString, stringSets, setI]);
   useEffect(() => {
     preloadNotes(path.map((st) => st.midi));
   }, [path]);
@@ -354,7 +365,7 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
 
   // ---- Sheets: one per pill ----
   // FS-50: the position is changed with the arrows on the neck; « départ » moved to the display sheet.
-  const startBlock = windowRange ? (
+  const startBlock = windowRange && !byString ? (
     <>
       <SectionLabel>{tr("Écoute et partition : départ")}</SectionLabel>
       <ChipRow testID="manche-start-selector">
@@ -390,6 +401,17 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
       setVariants([]);
     } else goStep(boxes[lastStep.current.p] ? lastStep.current : { p: 0, v: 0 });
   };
+  const title = byString ? tr("Gammes corde par corde") : mode === "scale" ? tr("Les gammes") : tr("Les arpèges");
+  // « Corde de Si », « Cordes de La et Ré »: named by their open notes, in the chosen notation.
+  const openNames = useKeyNames(0); // the open strings: always natural notes, whatever the key
+  const openName = (s: number) => (s === 5 ? tr("{n} grave", { n: openNames(pcOf(TUNING[s])) }) : s === 0 ? tr("{n} aigu", { n: openNames(pcOf(TUNING[s])) }) : openNames(pcOf(TUNING[s])));
+  const stringLabel = stringCount === 1 ? tr("Corde de {a}", { a: openName(stringSets[setI][0]) }) : tr("Cordes de {a} et {b}", { a: openName(stringSets[setI][0]), b: openName(stringSets[setI][1]) });
+  const stringChips = byString ? (
+    <>
+      <Chip testID="strings-1" label={tr("1 corde")} selected={stringCount === 1} onPress={() => setStringCount(1)} />
+      <Chip testID="strings-2" label={tr("2 cordes")} selected={stringCount === 2} onPress={() => setStringCount(2)} />
+    </>
+  ) : null;
   const displaySheet = (
     <>
       {startBlock}
@@ -435,7 +457,7 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
       {isLandscape ? (
         // Landscape: one row aligned with the tab bar — like S'exercer.
         <ExerciseHeader onTitle={theory.onTitle}
-          title={mode === "scale" ? tr("Les gammes") : tr("Les arpèges")}
+          title={title}
           onBack={onBack}
           backLabel={tr("Explorer")}
           landscape
@@ -445,6 +467,7 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
           <View style={styles.headerPills}>
             <PillRow inset={false}>
               <Pill testID="pill-formula" label={formulaPillLabel} accent onPress={() => setSheet("formula")} />
+            {stringChips}
               <Pill testID="pill-display" label={tr("Affichage")} icon="sliders" onPress={() => setSheet("display")} />
             </PillRow>
           </View>
@@ -459,9 +482,10 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
       ) : (
         <>
           {/* The key, the scale / chord and the position are on the pills just below. */}
-          <ExerciseHeader onTitle={theory.onTitle} title={mode === "scale" ? tr("Les gammes") : tr("Les arpèges")} onBack={onBack} backLabel={tr("Explorer")} landscape={false} testID="explorer" />
+          <ExerciseHeader onTitle={theory.onTitle} title={title} onBack={onBack} backLabel={tr("Explorer")} landscape={false} testID="explorer" />
           <PillRow testID="manche-pills">
             <Pill testID="pill-formula" label={formulaPillLabel} accent onPress={() => setSheet("formula")} />
+            {stringChips}
             <Pill testID="pill-display" label={tr("Affichage")} icon="sliders" onPress={() => setSheet("display")} />
           </PillRow>
         </>
@@ -481,7 +505,9 @@ export function ExplorerScreen({ initialMode, onBack }: { initialMode: ExploreMo
           activeMidi={active}
           onNotePress={onNotePress}
         />
-        {boxes.length > 0 ? (
+        {byString ? (
+          <NeckArrows label={stringLabel} onPrev={() => setStringSet(setI - 1)} onNext={() => setStringSet(setI + 1)} hasPrev={setI > 0} hasNext={setI < stringSets.length - 1} testID="manche-string-arrows" />
+        ) : boxes.length > 0 ? (
           <NeckArrows label={positionLabel} onPrev={() => stepBy(-1)} onNext={() => stepBy(1)} all={{ on: position === null, onToggle: toggleAll }} hasPrev={stepAt > 0} hasNext={stepAt < steps.length - 1} testID="manche-position-arrows" />
         ) : null}
       </View>

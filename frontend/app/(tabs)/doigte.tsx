@@ -2,7 +2,8 @@
 // L'exercice lui-même est dans src/screens/PracticeScreen.tsx ; ses réglages restent ici, d'une visite à l'autre.
 import React, { useState } from "react";
 
-import { ExerciseLibrary, PRESETS, type ExercisePreset } from "@/src/components/ExerciseLibrary";
+import { ExerciseLibrary } from "@/src/components/ExerciseLibrary";
+import { PRESETS, type ExercisePreset } from "@/src/library/exercises";
 import { noteOpened, useOpenRequest } from "@/src/resume";
 import { GuidesScreen } from "@/src/screens/GuidesScreen";
 import { ModesScreen } from "@/src/screens/ModesScreen";
