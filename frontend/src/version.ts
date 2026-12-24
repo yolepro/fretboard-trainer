@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.150.0 — Improviser sur un mode, corde par corde (FS-103). Progressions modales › Un mode, un accord : l’accord est tenu et les 7 modes se choisissent sous le manche, sur la même tonique, sans arrêter la musique. Réglages › Cordes jouées : toutes, 2 cordes ou 1 corde, le long du manche, sur toutes les progressions ; les flèches changent de corde.
 // 1.149.0 — Une seule couleur pour la carte sélectionnée (FS-105) : dans Explorer, S’exercer et Improviser, la carte qu’on vient de quitter est sur fond ambre au retour, comme la carte ouverte dans Défis ; « Les arpèges », qui portait cette couleur en permanence, reprend celle des autres cartes.
 // 1.148.0 — Théorie › Jouer le long des cordes : les 7 modes dans un tableau, une colonne par case, les majeurs puis les mineurs ; la première ligne sert de référence et ce qui change est en couleur (♯4 en lydien, 6 en dorien…). Touche un mode pour l’entendre sur sa tonique. D’après une vidéo d’Andy Bowen, en lien (FS-103).
 // 1.147.0 — S’exercer et Explorer rangés par façon de parcourir le manche (FS-104) : En position, Le long des cordes, Relier les positions, Couleurs et accords ; les filtres choisissent la matière (gammes, triades, arpèges…). Deux pages Théorie, « Jouer en position » et « Jouer le long des cordes », s’ouvrent depuis leur section. Nouvelle carte Explorer › Gammes corde par corde : la gamme sur une corde, ou deux cordes voisines, le long du manche ; les flèches changent de corde.
@@ -348,4 +349,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.149.0";
+export const APP_VERSION = "1.150.0";

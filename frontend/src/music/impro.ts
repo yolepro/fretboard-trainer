@@ -236,7 +236,7 @@ const inFrame = (b: BoxWindow, string: number, fret: number) => (b.cells ? b.cel
 export function improCells(
   cur: ImproChord,
   next: ImproChord | null,
-  o: { mode: ImproScaleMode; targets: ImproTargets; lo: number; hi: number; wholeNeck?: boolean; curFrame?: BoxWindow; nextFrame?: BoxWindow },
+  o: { mode: ImproScaleMode; targets: ImproTargets; lo: number; hi: number; wholeNeck?: boolean; curFrame?: BoxWindow; nextFrame?: BoxWindow; strings?: number[] },
 ): ImproCell[] {
   const scaleOf = (c: ImproChord) => new Set(scaleIn(c, o.mode).pcs);
   const curScale = scaleOf(cur);
@@ -246,7 +246,8 @@ export function improCells(
   const avoid = o.mode === "chord" ? avoidNotes(cur, cur.scale.pcs) : new Set<number>();
   const tonicPc = scaleIn(cur, o.mode).root;
   const out: ImproCell[] = [];
-  for (let s = 0; s < 6; s++)
+  for (let s = 0; s < 6; s++) {
+    if (o.strings && !o.strings.includes(s)) continue; // « Cordes jouées » (FS-103): the others stay empty
     for (let f = Math.max(0, o.lo); f <= o.hi; f++) {
       const midi = TUNING[s] + f;
       const pc = pcOf(midi);
@@ -260,6 +261,7 @@ export function improCells(
       if (o.nextFrame && incoming && !inFrame(o.nextFrame, s, f)) continue;
       out.push({ string: s, fret: f, midi, pc, role, nextRole: nextT?.get(pc) ?? null, inScale, incoming, leaving: !!next && inScale && role === null && !inNext, avoid: avoid.has(pc), tonic: inScale && pc === tonicPc });
     }
+  }
   // G and B are a major third apart: a note outside the major key's positions can fall twice in the frame — on G at
   // its top fret and on B at its bottom fret (E♭ over Cm7, frets 4–8). The one on B is outside the position's shape.
   // Only within one position (1.124.2): over the whole neck nearly every note of B is also on G four frets higher,

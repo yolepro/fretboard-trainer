@@ -116,6 +116,7 @@ export const APPROACH: Record<string, TheoryPage> = {
           { fr: "Choisis une corde et une gamme. Monte et descends en disant les degrés.", en: "Pick a string and a scale. Go up and down saying the degrees." },
           { fr: "Invente une phrase de 3 ou 4 notes, puis chante-la avant de la rejouer.", en: "Make up a phrase of 3 or 4 notes, then sing it before playing it again." },
           { fr: "Tu n’as plus d’idée ? C’est normal, et c’est là que l’exercice commence : reste sur la corde, laisse des silences.", en: "Out of ideas? That is normal, and that is where the exercise begins: stay on the string, leave silences." },
+          { fr: "En musique : **Improviser** › Progressions modales › Un mode, un accord, puis Réglages › Cordes jouées › 1 corde.", en: "With music: **Improvise** › Modal progressions › One mode, one chord, then Settings › Strings played › 1 string." },
           { fr: "Passe à deux cordes voisines, puis rejoins les positions : **En position**.", en: "Move to two neighbouring strings, then join the positions: **In position**." },
         ],
       },

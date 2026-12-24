@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { SCALE_LEAD_MS, anticFor, anticipating as isAnticipating, beatsLeftFromGroove, chordAt, chordBeats, chordTiming, grooveSteps } from "@/src/music/improTiming";
-import { barsOf, grooveForBars, groovesForBars, improFamilyGroups, improProgIn, improProgKey } from "@/src/music/improProgs";
+import { barsOf, grooveForBars, groovesForBars, homeKey, improFamilyGroups, improProgIn, improProgKey, isOneMode, oneModeGroups } from "@/src/music/improProgs";
+import { STRING_SETS, stringView, type StringCount } from "@/src/music/strings";
+import { useStringsLabel } from "@/src/components/useStringsLabel";
 import { FAMILIES, progressionKeyLabel, type Family } from "@/src/music/progressions";
 import { usePause } from "@/src/components/usePause";
 import { TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
@@ -77,7 +79,11 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   const tweak = (change: SongTweaks) => setSongTweaks({ ...songTweaks, [prog.id]: tweakSong(prog.id, songTweaks[prog.id] ?? {}, change) });
   const keyPc = song ? song.key : sharedKey;
   const setKeyPc = (k: number) => (song ? tweak({ key: k }) : setSharedKey(k));
-  const nameOf = useKeyNames(keyPc);
+  // « Un mode, un accord » (FS-103): the chord held, the 7 modes on the same tonic; the neck and the names follow the
+  // major key that has the mode's notes (C dorian: B♭).
+  const held = isOneMode(prog.id);
+  const homePc = homeKey(prog, keyPc);
+  const nameOf = useKeyNames(homePc);
   const famName = FAMILIES.find((f) => f.id === family)!.name;
   const win = useWindowDimensions();
   const landscapeNow = win.width > win.height;
@@ -129,7 +135,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   const chordName = (c: ImproChord) => `${nameOf(c.root)}${sym(c.quality)}`;
 
   // The position: the major key's (as in Les notes guides), the same for every chord — the hand stays put.
-  const majorBoxes = useMemo(() => scaleBoxes(keyPc, MAJOR, true), [keyPc, settings.fretCount]);
+  const majorBoxes = useMemo(() => scaleBoxes(homePc, MAJOR, true), [homePc, settings.fretCount]);
   const posSteps = useMemo(() => {
     const out: { p: number; v: number; two: boolean; box: BoxWindow }[] = [];
     majorBoxes.forEach((b, p) => {
@@ -159,7 +165,14 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   const step = posSteps[pIdx];
   // Landscape: « Tout le manche » shows the scale and the targets over the whole neck (as in Les gammes).
   const [allNeck, setAllNeck] = usePref<boolean>("impro", "allNeck", false, (v) => typeof v === "boolean");
-  const whole = allNeck && landscapeNow;
+  // « Cordes jouées » (FS-103): all of them in a position, or one or two along the whole neck — the arrows then change string.
+  const [stringCount, setStringCount] = usePref<0 | StringCount>("impro", "strings", 0, oneOf<0 | StringCount>([0, 1, 2]));
+  const [stringSet, setStringSet] = usePref<number>("impro", "stringSet", 4, (v) => Number.isInteger(v) && v >= 0 && v < 6); // the B string
+  const stringSets = stringCount ? STRING_SETS[stringCount] : null;
+  const setI = stringSets ? Math.min(stringSet, stringSets.length - 1) : 0;
+  const strings = stringSets?.[setI];
+  const stringsLabel = useStringsLabel();
+  const whole = !!strings || (allNeck && landscapeNow);
   // Each chord in the position of its own scale nearest to the key's (1.133); the neck's window holds them all.
   const pos = useMemo(
     () => (step ? improFrames(chords, mode, step.box, settings.fretCount) : null),
@@ -167,10 +180,14 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   );
   const lo = whole ? 0 : pos ? pos.all.min : 0;
   const hi = whole ? settings.fretCount : pos ? pos.all.max : 4;
-  const windowRange = useMemo<BoxWindow | null>(() => (whole ? null : { min: lo, max: hi }), [whole, lo, hi]);
+  const windowRange = useMemo<BoxWindow | null>(
+    () => (strings ? stringView(chords[0].root, strings, settings.fretCount) : whole ? null : { min: lo, max: hi }),
+    [strings, chords[0].root, settings.fretCount, whole, lo, hi], // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
   // The anticipation: the last `antic` beats of the chord, while it plays (not at the very end without loop).
-  const barsEff = family === "grid" ? 1 : bars; // a grid is played as written (« Mesures par accord » is for the others)
+  // A grid is played as written, a held chord never changes: « Mesures par accord » is for the others.
+  const barsEff = family === "grid" ? 1 : held ? 4 : bars;
   const beatsPer = barsEff * 4;
   // The beats of a chord as heard (a waltz: bars of 3) and the anticipation: improTiming.ts (tested).
   const { barBeats, anticBeats: anticChoice } = chordTiming(barsEff, groove.style, antic);
@@ -190,10 +207,11 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
         lo,
         hi,
         wholeNeck: whole,
+        strings,
         curFrame: whole || !pos ? undefined : pos.frames[Math.min(at, n - 1)],
         nextFrame: whole || !pos || !shownNext ? undefined : pos.frames[nextIdx],
       }),
-    [cur, shownNext, mode, targets, lo, hi, whole, pos, at, n, nextIdx],
+    [cur, shownNext, mode, targets, lo, hi, whole, strings, pos, at, n, nextIdx],
   );
   const marks = useMemo(() => {
     const m = new Map<string, ChordMark>();
@@ -237,9 +255,12 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
     },
     [],
   );
+  const again = useRef(false); // another mode picked while it plays: it goes on in that mode
   useEffect(() => {
     stop();
     pz.clear();
+    if (again.current) start(0, true);
+    again.current = false;
   }, [keyPc, prog.id, barsEff, tempo, groove, metronome]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => setAt(0), [prog.id]);
 
@@ -312,12 +333,14 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
       setLeft(keep);
       return;
     }
-    const resume = pz.resume();
+    start(Math.min(at, n - 1), pz.resume());
+  };
+  /** The sound from chord `from`; `resume`: at once, without the count-in. */
+  const start = (from: number, resume: boolean) => {
     resumeWebAudio();
     setPlaying(true);
     if (groove.style !== "none") {
       const steps = grooveSteps(n, lens); // an even number of bars for the groove's phrases
-      const from = Math.min(at, n - 1);
       g.start(
         steps.map((i) => {
           const c = guide[i];
@@ -334,7 +357,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
       );
       return;
     }
-    startPad(Math.min(at, n - 1), true, resume);
+    startPad(from, true, resume);
   };
   // A chord picked in the timeline: shown alone (its scale), Play starts from it. The way to the next chord
   // (« Passage ») is only for a real pause.
@@ -397,7 +420,16 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
         windowRange={windowRange}
         marks={marks}
       />
-      {step ? (
+      {stringSets && strings ? (
+        <NeckArrows
+          label={stringsLabel(strings)}
+          onPrev={() => setStringSet(setI - 1)}
+          onNext={() => setStringSet(setI + 1)}
+          hasPrev={setI > 0}
+          hasNext={setI < stringSets.length - 1}
+          testID="impro-string-arrows"
+        />
+      ) : step ? (
         <NeckArrows
           all={landscapeNow ? { on: allNeck, onToggle: () => setAllNeck(!allNeck) } : undefined}
           label={step.two ? `Pos. ${step.p + 1} · ${step.v + 1}/2` : `Pos. ${step.p + 1}`}
@@ -459,6 +491,25 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
         </View>
       ))}
     </ScrollView>
+  );
+  // A held chord has no grid: the 7 modes in its place, one touch away — the tonic stays, the notes change.
+  const pickMode = (id: string) => {
+    if (id === prog.id) return;
+    again.current = playing;
+    setProgId(id);
+  };
+  const modeChips = (g: ReturnType<typeof oneModeGroups>[number]) =>
+    g.items.map((p) => <Chip key={p.id} testID={`impro-mode-${p.id}`} label={tr(p.name)} selected={p.id === prog.id} onPress={() => pickMode(p.id)} />);
+  const modePicker = (
+    <View testID="impro-modes" style={styles.modes}>
+      {oneModeGroups().map((g) => (
+        <View key={g.kind}>
+          <SectionLabel>{tr(g.kind === "major" ? "Majeurs" : "Mineurs")}</SectionLabel>
+          <View style={styles.modeRow}>{modeChips(g)}</View>
+        </View>
+      ))}
+      <Text style={styles.hint}>{tr("La tonique ne change pas : écoute la note qui bouge.")}</Text>
+    </View>
   );
   // The chord heard, big, its scale; what comes next (amber while it is announced).
   const nowLine = (compact: boolean) => (
@@ -525,6 +576,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
                   label={tr(c.name)}
                   selected={prog.id === c.id}
                   onPress={() => {
+                    again.current = playing && held && c.id !== prog.id && isOneMode(c.id);
                     setProgId(c.id);
                     setSheet(null);
                   }}
@@ -542,17 +594,27 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
             <Chip key={m} testID={`impro-scale-${m}`} label={modeLabel(m)} selected={mode === m} onPress={() => setMode(m)} />
           ))}
         </ChipRow>
+        <SectionLabel>{tr("Cordes jouées")}</SectionLabel>
+        <ChipRow testID="impro-strings">
+          <Chip testID="impro-strings-0" label={tr("Toutes")} selected={stringCount === 0} onPress={() => setStringCount(0)} />
+          <Chip testID="impro-strings-2" label={tr("2 cordes")} selected={stringCount === 2} onPress={() => setStringCount(2)} />
+          <Chip testID="impro-strings-1" label={tr("1 corde")} selected={stringCount === 1} onPress={() => setStringCount(1)} />
+        </ChipRow>
         <SectionLabel>{tr("Notes cibles")}</SectionLabel>
         <ChipRow testID="impro-targets">
           <Chip testID="impro-targets-arp" label={tr("Arpège 1 – 3 – 5 – 7")} selected={targets === "arp"} onPress={() => setTargets("arp")} />
           <Chip testID="impro-targets-guides" label={tr("Notes guides 3 – 7")} selected={targets === "guides"} onPress={() => setTargets("guides")} />
         </ChipRow>
-        <SectionLabel>{tr("Anticipation du changement")}</SectionLabel>
-        <ChipRow testID="impro-antic">
-          {ANTICIPATIONS.map((a) => (
-            <Chip key={a} testID={`impro-antic-${a}`} label={a === 0 ? tr("Non") : a === 4 ? tr("1 mesure") : tr("{n} temps", { n: a })} selected={antic === a} onPress={() => setAntic(a)} />
-          ))}
-        </ChipRow>
+        {held ? null : (
+          <>
+            <SectionLabel>{tr("Anticipation du changement")}</SectionLabel>
+            <ChipRow testID="impro-antic">
+              {ANTICIPATIONS.map((a) => (
+                <Chip key={a} testID={`impro-antic-${a}`} label={a === 0 ? tr("Non") : a === 4 ? tr("1 mesure") : tr("{n} temps", { n: a })} selected={antic === a} onPress={() => setAntic(a)} />
+              ))}
+            </ChipRow>
+          </>
+        )}
         {song ? (
           // FS-96: the song's own settings — what was changed in it is kept; this button brings back the record's ones.
           <>
@@ -570,7 +632,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
             </ChipRow>
           </>
         ) : null}
-        {family === "grid" ? null : (
+        {family === "grid" || held ? null : (
           // A grid is played as written: one bar is one bar.
           <>
             <SectionLabel>{tr("Mesures par accord")}</SectionLabel>
@@ -594,20 +656,24 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
         {header(true)}
         <View style={[styles.landBody, { paddingBottom: insets.bottom + spacing.xs, ...bodyMargin }]}>
           {fretboard(fitScale(availW, whole ? Math.min(15, settings.fretCount) : 12), landRowH)}
-          <View testID="impro-strip" style={styles.strip}>
-            {/* One bar more on the left, out of view: it is the one that slides away. */}
-            <Animated.View style={[styles.stripRow, { marginLeft: -(STRIP_W + 4), transform: [{ translateX: slide }] }]}>
-              {(() => {
-                const win2 = stripWindow(nBars, curBar, 2, per, loop);
-                // The hidden one: the bar before the strip (an empty cell at the very start, or when the strip holds the whole grid).
-                const prev = nBars > per ? (loop ? (win2[0] - 1 + nBars) % nBars : win2[0] - 1) : -1;
-                return [
-                  prev >= 0 ? barCell(prev, false, STRIP_W) : <View key="pad" style={{ width: STRIP_W }} />,
-                  ...win2.map((b) => barCell(b, false, b === curBar ? STRIP_CUR_W : STRIP_W)),
-                ];
-              })()}
-            </Animated.View>
-          </View>
+          {held ? (
+            <ChipRow testID="impro-modes">{oneModeGroups().flatMap(modeChips)}</ChipRow>
+          ) : (
+            <View testID="impro-strip" style={styles.strip}>
+              {/* One bar more on the left, out of view: it is the one that slides away. */}
+              <Animated.View style={[styles.stripRow, { marginLeft: -(STRIP_W + 4), transform: [{ translateX: slide }] }]}>
+                {(() => {
+                  const win2 = stripWindow(nBars, curBar, 2, per, loop);
+                  // The hidden one: the bar before the strip (an empty cell at the very start, or when the strip holds the whole grid).
+                  const prev = nBars > per ? (loop ? (win2[0] - 1 + nBars) % nBars : win2[0] - 1) : -1;
+                  return [
+                    prev >= 0 ? barCell(prev, false, STRIP_W) : <View key="pad" style={{ width: STRIP_W }} />,
+                    ...win2.map((b) => barCell(b, false, b === curBar ? STRIP_CUR_W : STRIP_W)),
+                  ];
+                })()}
+              </Animated.View>
+            </View>
+          )}
         </View>
         {sheets}
       </View>
@@ -618,21 +684,29 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
       <StudioBackground />
       {header(false)}
       {nowLine(false)}
-      {gridFull ? null : fretboard(1, portraitRowH(win.height, insets.top + insets.bottom, Math.ceil(nBars / 4)))}
-      <View style={styles.gridHead}>
-        <Text style={styles.gridTitle}>{tr("Grille · {n} mesures", { n: nBars })}</Text>
-        <Pressable
-          testID="impro-grid-full"
-          onPress={() => setGridFull(!gridFull)}
-          style={({ pressed }) => [styles.fullBtn, pressed && styles.pressed]}
-          accessibilityRole="button"
-          accessibilityLabel={gridFull ? tr("Revenir au manche") : tr("Grille en plein écran")}
-          hitSlop={6}
-        >
-          {gridFull ? <ArrowsIn size={16} color={colors.onSurface} weight="bold" /> : <ArrowsOut size={16} color={colors.onSurface} weight="bold" />}
-        </Pressable>
-      </View>
-      {grid(gridFull)}
+      {gridFull && !held ? null : fretboard(1, portraitRowH(win.height, insets.top + insets.bottom, Math.ceil(nBars / 4)))}
+      {held ? (
+        <ScrollView style={styles.grid} showsVerticalScrollIndicator={false}>
+          {modePicker}
+        </ScrollView>
+      ) : (
+        <>
+          <View style={styles.gridHead}>
+            <Text style={styles.gridTitle}>{tr("Grille · {n} mesures", { n: nBars })}</Text>
+            <Pressable
+              testID="impro-grid-full"
+              onPress={() => setGridFull(!gridFull)}
+              style={({ pressed }) => [styles.fullBtn, pressed && styles.pressed]}
+              accessibilityRole="button"
+              accessibilityLabel={gridFull ? tr("Revenir au manche") : tr("Grille en plein écran")}
+              hitSlop={6}
+            >
+              {gridFull ? <ArrowsIn size={16} color={colors.onSurface} weight="bold" /> : <ArrowsOut size={16} color={colors.onSurface} weight="bold" />}
+            </Pressable>
+          </View>
+          {grid(gridFull)}
+        </>
+      )}
       <View style={{ paddingBottom: usesNativeTabs ? 0 : insets.bottom }}>
         <PlayBar landscape={false} {...transport} />
       </View>
@@ -652,7 +726,7 @@ const useStyles = makeStyles((c) => ({
   header: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.xs },
   back: { width: 36, height: 36, borderRadius: radius.sm, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center" },
   titleBtn: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 4 },
-  titleBtnLand: { flex: 0, flexShrink: 1, maxWidth: 180 },
+  titleBtnLand: { flexGrow: 0, flexShrink: 1, flexBasis: "auto", maxWidth: 180 },
   title: { flexShrink: 1, fontFamily: fonts.display, fontSize: 16, fontWeight: "700", color: c.onSurface },
   titleLand: { fontSize: 14, color: c.onSurfaceSecondary },
   now: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xs, flexDirection: "row", alignItems: "baseline", gap: spacing.sm },
@@ -691,6 +765,8 @@ const useStyles = makeStyles((c) => ({
   strip: { height: STRIP_H, overflow: "hidden" },
   stripRow: { flexDirection: "row", gap: 4, height: STRIP_H },
   stripSec: { position: "absolute", top: 1, left: 4, fontFamily: fonts.text, fontSize: 9, fontWeight: "800", color: c.brandText },
+  modes: { gap: spacing.sm, paddingTop: spacing.sm, paddingBottom: spacing.md },
+  modeRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, paddingHorizontal: spacing.lg },
   hint: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary, lineHeight: 17, paddingHorizontal: spacing.lg },
   songLine: { fontFamily: fonts.text, fontSize: 13, color: c.onSurfaceSecondary, paddingHorizontal: spacing.lg, paddingBottom: spacing.xs },
   pressed: { opacity: 0.85 },

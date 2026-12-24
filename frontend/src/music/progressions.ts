@@ -27,10 +27,11 @@ export type Step = [number, string, string, string] | [number, string, string, s
 /**
  * A modal vamp (Impro): the mode to play and its pentatonic, per chord (`root`: semitones above the MAJOR tonic, as the
  * steps; `steps`: the scale's intervals). `tonic`, `name`: the mode of the whole vamp, for the key pill (« A éolien »);
- * `color`: its characteristic degree, the note to bring out.
+ * `color`: its characteristic degree, the note to bring out. `parent`: the major key with the same notes, in semitones
+ * above the tonic, when it is not the key itself (« Un mode, un accord »: C dorian has the notes of B♭ major).
  */
 export type ModalScale = { name: string; root: number; steps: number[] };
-export type Modal = { tonic: number; name: string; color: string; scales: ModalScale[]; pentas: ModalScale[] };
+export type Modal = { tonic: number; name: string; color: string; scales: ModalScale[]; pentas: ModalScale[]; parent?: number };
 export type Progression = {
   id: string;
   name: string;
@@ -69,7 +70,7 @@ export type Family = "cadence" | "tonal" | "modal" | "grid";
 export const FAMILIES: { id: Family; name: string; what: string }[] = [
   { id: "cadence", name: "Sur une cadence", what: "2 ou 3 accords : la tension et sa résolution." },
   { id: "tonal", name: "Progressions tonales", what: "Une tonalité, une suite d’accords en boucle." },
-  { id: "modal", name: "Progressions modales", what: "Deux accords qui installent un mode." },
+  { id: "modal", name: "Progressions modales", what: "Un ou deux accords qui installent un mode." },
   { id: "grid", name: "Grilles", what: "La forme entière d’un morceau." },
 ];
 export type ProgressionGroup = { id: string; name: string; family: Family; items: Progression[] };

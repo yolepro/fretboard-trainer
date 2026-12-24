@@ -39,3 +39,13 @@ export function stringWindow(rootPc: number, formula: Formula, strings: number[]
   const frets = stringPath(rootPc, formula, strings, fretCount).map((st) => st.loc!.fret);
   return { min: Math.min(...frets), max: Math.max(...frets), cells, noColumns: true };
 }
+
+/**
+ * Improviser › Cordes jouées (FS-103): the part of the neck brought into view, from the lowest tonic (`rootPc`) of the
+ * low string and up its octave. The strings themselves are lit over their whole length: no note of them is faded.
+ */
+export function stringView(rootPc: number, strings: number[], fretCount: number): BoxWindow {
+  const min = pcOf(rootPc - TUNING[strings[0]]);
+  const cells = new Set(strings.flatMap((s) => Array.from({ length: fretCount + 1 }, (_, f) => cellKey(s, f))));
+  return { min, max: Math.min(min + 12, fretCount), cells, noColumns: true };
+}

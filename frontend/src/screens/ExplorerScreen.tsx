@@ -24,6 +24,7 @@ import { StudioBackground } from "@/src/components/StudioBackground";
 import { ExerciseHeader } from "@/src/components/ExerciseFrame";
 import { playClick, playNote, preloadClicks, preloadNotes, initAudio } from "@/src/audio/sampler";
 import { positionLadder, windowNotes } from "@/src/music/exercises";
+import { useStringsLabel } from "@/src/components/useStringsLabel";
 import { STRING_SETS, stringPath, stringWindow, type StringCount } from "@/src/music/strings";
 import {
   CHORDS,
@@ -402,10 +403,7 @@ export function ExplorerScreen({ initialMode, byString = false, onBack }: { init
     } else goStep(boxes[lastStep.current.p] ? lastStep.current : { p: 0, v: 0 });
   };
   const title = byString ? tr("Gammes corde par corde") : mode === "scale" ? tr("Les gammes") : tr("Les arpèges");
-  // « Corde de Si », « Cordes de La et Ré »: named by their open notes, in the chosen notation.
-  const openNames = useKeyNames(0); // the open strings: always natural notes, whatever the key
-  const openName = (s: number) => (s === 5 ? tr("{n} grave", { n: openNames(pcOf(TUNING[s])) }) : s === 0 ? tr("{n} aigu", { n: openNames(pcOf(TUNING[s])) }) : openNames(pcOf(TUNING[s])));
-  const stringLabel = stringCount === 1 ? tr("Corde de {a}", { a: openName(stringSets[setI][0]) }) : tr("Cordes de {a} et {b}", { a: openName(stringSets[setI][0]), b: openName(stringSets[setI][1]) });
+  const stringLabel = useStringsLabel()(stringSets[setI]);
   const stringChips = byString ? (
     <>
       <Chip testID="strings-1" label={tr("1 corde")} selected={stringCount === 1} onPress={() => setStringCount(1)} />

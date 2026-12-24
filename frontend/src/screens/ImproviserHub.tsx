@@ -50,7 +50,7 @@ export function ImproviserHub({ current, onPick }: { current: Family | null; onP
                 <Text style={styles.name}>{tr(f.name)}</Text>
                 <Text style={styles.what}>{tr(f.what)}</Text>
                 <Text style={styles.examples} numberOfLines={2}>
-                  {items.map((p) => tr(p.name)).join(" · ")}
+                  {[...new Set(items.map((p) => tr(p.name)))].join(" · ")}
                 </Text>
               </View>
               <CaretRight size={18} color={colors.onSurfaceTertiary} weight="bold" />

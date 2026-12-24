@@ -1,7 +1,7 @@
 // Impro : les progressions proposées, dont les deux grilles de blues qui changent d'accord à la demi-mesure (FS-86).
 import { guideProgression } from "@/src/music/guides";
 import { improChords } from "@/src/music/impro";
-import { IMPRO_GROUPS, barsOf, grooveForBars, groovesForBars, improFamilyGroups, improProgById, improProgIn, improProgKey } from "@/src/music/improProgs";
+import { IMPRO_GROUPS, barsOf, grooveForBars, groovesForBars, improFamilyGroups, improProgById, improProgIn, improProgKey, isOneMode } from "@/src/music/improProgs";
 import { FAMILIES, PROGRESSION_GROUPS, type Family } from "@/src/music/progressions";
 
 /** The grid of a progression, bar by bar, as a musician writes it: « I7 IV7 » for a bar split in two. */
@@ -57,6 +57,7 @@ describe("Les autres progressions d'Impro ne changent pas", () => {
   test("une mesure par accord, comme dans Notes guides", () => {
     IMPRO_GROUPS.flatMap((g) => g.items)
       .filter((p) => !improFamilyGroups("grid").some((g) => g.items.includes(p))) // the grids of Impro: their own (FS-86, standards)
+      .filter((p) => !isOneMode(p.id)) // « Un mode, un accord » : propre à Improviser (FS-103)
       .forEach((p) => {
         expect(p).toEqual(guideProgression(PROGRESSION_GROUPS.flatMap((g) => g.items).find((c) => c.id === p.id)!));
         expect(barsOf(p).every((l) => l === 1)).toBe(true);

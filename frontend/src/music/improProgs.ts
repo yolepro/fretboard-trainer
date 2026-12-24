@@ -8,6 +8,8 @@
  */
 import { PROGRESSION_GROUPS, type Family, type Progression, type ProgressionGroup, type Step } from "@/src/music/progressions";
 import { guideProgression } from "@/src/music/guides";
+import { RELATIVE, formulaOf, modeById, type ModeId } from "@/src/music/modes";
+import { pcOf } from "@/src/music/theory";
 import type { GrooveId } from "@/src/audio/patterns";
 
 const D7 = (semi: number, roman: string, bars = 1): Step => (bars === 1 ? [semi, "7", "7", roman] : [semi, "7", "7", roman, bars]);
@@ -126,8 +128,53 @@ const BLUES_MIN: Progression = {
   ],
 };
 
+/**
+ * Un mode, un accord (FS-103): one chord held, one mode — as Andy Bowen practises Goodrick's parallel modes. The key is
+ * the TONIC here, for the 7 modes: going from C ionian to C dorian, only the notes change. Major ones first, then minor,
+ * each family from its reference. The pentatonic lies inside the mode: on the tonic, except Lydian (the II's major one,
+ * which holds the ♯4) and Locrian (the minor one of its ♭3, which holds the ♭5).
+ */
+const ONE_MODES: { id: string; mode: ModeId; kind: "major" | "minor"; quality: string; color: string; penta?: number }[] = [
+  { id: "one-ionian", mode: "major", kind: "major", quality: "∆7", color: "7" },
+  { id: "one-lydian", mode: "lydian", kind: "major", quality: "∆7", color: "♯4", penta: 2 },
+  { id: "one-mixolydian", mode: "mixolydian", kind: "major", quality: "7", color: "♭7" },
+  { id: "one-aeolian", mode: "minor", kind: "minor", quality: "m7", color: "♭6" },
+  { id: "one-dorian", mode: "dorian", kind: "minor", quality: "m7", color: "6" },
+  { id: "one-phrygian", mode: "phrygian", kind: "minor", quality: "m7", color: "♭2" },
+  { id: "one-locrian", mode: "locrian", kind: "minor", quality: "ø", color: "♭5", penta: 3 },
+];
+const PENTAS = { major: { name: "Penta majeure", steps: [0, 2, 4, 7, 9] }, minor: { name: "Penta mineure", steps: [0, 3, 5, 7, 10] } };
+const oneMode = ({ id, mode, kind, quality, color, penta = 0 }: (typeof ONE_MODES)[number]): Progression => {
+  const { name } = modeById(mode);
+  const roman = kind === "major" ? "I" : "i";
+  return {
+    id,
+    name,
+    roman: `${roman}${quality}`,
+    meta: "Un accord tenu, un mode",
+    modal: {
+      tonic: 0,
+      name,
+      color,
+      parent: pcOf(-RELATIVE[mode].semi),
+      scales: [{ name, root: 0, steps: formulaOf(mode).intervals.map((i) => i.semi) }],
+      pentas: [{ ...PENTAS[kind], root: penta }],
+    },
+    steps: [Q(0, quality, roman)],
+  };
+};
+export const ONE_MODE_GROUP: ProgressionGroup = { id: "onemode", name: "Un mode, un accord", family: "modal", items: ONE_MODES.map(oneMode) };
+export const isOneMode = (id: string) => ONE_MODES.some((m) => m.id === id);
+/** The 7 modes in two families, by their third: the choice under the neck. */
+export const oneModeGroups = () =>
+  (["major", "minor"] as const).map((kind) => ({ kind, items: ONE_MODE_GROUP.items.filter((_, i) => ONE_MODES[i].kind === kind) }));
+
+/** The major key whose notes and positions the neck shows: the key chosen, or the mode's parent (C dorian: B♭). */
+export const homeKey = (p: Progression, keyPc: number) => pcOf(keyPc + (p.modal?.parent ?? 0));
+
 export const IMPRO_GROUPS: ProgressionGroup[] = [
   ...PROGRESSION_GROUPS.map((g) => (g.id === "blues" ? { ...g, items: [BLUES, BLUES_JAZZ] } : { ...g, items: g.items.map(guideProgression) })),
+  ONE_MODE_GROUP,
   { id: "standards", name: "Standards de jazz", family: "grid", items: [AUTUMN, BLUE_BOSSA, SATIN_DOLL, ALL_OF_ME, BLUES_MIN] },
 ];
 const ALL = IMPRO_GROUPS.flatMap((g) => g.items);

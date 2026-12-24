@@ -251,6 +251,21 @@ export const THEORY: Record<string, TheoryPage> = {
           en: "In the **Modal** group you stay a long time on one or two chords: play **the mode** — Dorian, Aeolian, Mixolydian, Lydian, Phrygian — bringing out **its characteristic note** (6, ♭6, ♭7, ♯4, ♭2). The **matching pentatonic** is simpler: 5 notes, none to avoid; only the chord tones it holds are targets. In Lydian, the major pentatonic of the II (D over C∆7) gives the ♯4.",
         },
       },
+      {
+        t: "p",
+        text: {
+          fr: "**Un mode, un accord** va plus loin : l’accord est tenu, la tonique ne bouge pas, et tu passes d’un mode à l’autre sans arrêter la musique. Compare C ionien et C lydien : une seule note change, et toute la couleur avec elle.",
+          en: "**One mode, one chord** goes further: the chord is held, the tonic stays, and you move from mode to mode without stopping the music. Compare C Ionian and C Lydian: a single note changes, and the whole colour with it.",
+        },
+      },
+      { t: "h", text: { fr: "Sur une ou deux cordes", en: "On one or two strings" } },
+      {
+        t: "p",
+        text: {
+          fr: "Dans Réglages, **Cordes jouées** ne garde qu’une corde, ou deux voisines, sur toute la longueur du manche. Plus de doigté à réciter : tu joues des distances et des phrases. Commence sur un mode et un accord, puis essaie sur une progression. L’idée vient de Mick Goodrick.",
+          en: "In Settings, **Strings played** keeps a single string, or two neighbouring ones, along the whole neck. No fingering to recite: you play distances and phrases. Start with one mode and one chord, then try it over a progression. The idea comes from Mick Goodrick.",
+        },
+      },
       { t: "h", text: { fr: "Sur l’écran", en: "On the screen" } },
       {
         t: "steps",
