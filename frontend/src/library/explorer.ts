@@ -11,7 +11,7 @@ export const EXPLORER_FILTERS: { id: ExplorerFilter; label: string }[] = [
 
 /** What a card opens (`byString`: the scales, one or two strings at a time). */
 export type ExplorerView = { explore: "scale" | "chord"; byString?: boolean } | { shape: "open" | "barre" | "power" | "caged" } | { lesson: "degrees" } | { cadence: true } | { shells: true };
-export type ExplorerItem = { id: string; section: SectionId; filter: ExplorerFilter; name: string; meta: string; open?: ExplorerView; bible?: boolean; soon?: boolean; isNew?: boolean };
+export type ExplorerItem = { id: string; section: SectionId; filter: ExplorerFilter; name: string; meta: string; open?: ExplorerView; soon?: boolean; isNew?: boolean };
 
 export const EXPLORER_ITEMS: ExplorerItem[] = [
   { id: "open", section: "position", filter: "chords", name: "Accords ouverts", meta: "C, A, G, E, D, F, B, Am, Em, Dm, Fm, Bm et leurs 7 · cases 0 à 5 (F, B, Fm et Bm se jouent barrés : pas de forme ouverte)", open: { shape: "open" } },
@@ -21,7 +21,7 @@ export const EXPLORER_ITEMS: ExplorerItem[] = [
   { id: "scales", section: "position", filter: "scales", name: "Les gammes", meta: "Majeure, mineures, modes, pentatoniques, blues · 5 positions", open: { explore: "scale" } },
   { id: "strings", section: "strings", filter: "scales", name: "Gammes corde par corde", meta: "Une corde, ou deux cordes voisines, sur tout le manche", open: { explore: "scale", byString: true }, isNew: true },
   { id: "caged", section: "link", filter: "chords", name: "Système CAGED", meta: "Les 5 formes d’un accord le long du manche", open: { shape: "caged" } },
-  { id: "chords", section: "link", filter: "arps", name: "Les arpèges", meta: "Triades, sus, septièmes, 6, 9, 11, 13 · partition et écoute", open: { explore: "chord" }, bible: true },
+  { id: "chords", section: "link", filter: "arps", name: "Les arpèges", meta: "Triades, sus, septièmes, 6, 9, 11, 13 · partition et écoute", open: { explore: "chord" } },
   { id: "degrees", section: "colours", filter: "harmony", name: "Les degrés de la gamme", meta: "IΔ, IIm7, IIIm7, IVΔ, V7, VIm7, VIIø · tonique, sous-dominante, dominante, relatifs", open: { lesson: "degrees" } },
   { id: "cadences", section: "colours", filter: "chords", name: "Progressions d’accords", meta: "Les bases du rock, Pop 4 accords, II–V–I… · accords simples ou dans la position", open: { cadence: true } },
   { id: "three", section: "strings", filter: "chords", name: "Accords à 3 sons", meta: "Triades sur 3 cordes · 3 renversements", soon: true },

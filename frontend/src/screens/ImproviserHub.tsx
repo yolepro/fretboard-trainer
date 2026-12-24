@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowBendDownRight, CaretRight, GridFour, Repeat, Waves } from "phosphor-react-native";
 
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
+import { currentCard } from "@/src/components/currentCard";
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { tr } from "@/src/i18n";
 import { improFamilyGroups } from "@/src/music/improProgs";
@@ -14,7 +15,8 @@ import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 
 const ICONS: Record<Family, typeof Repeat> = { cadence: ArrowBendDownRight, tonal: Repeat, modal: Waves, grid: GridFour };
 
-export function ImproviserHub({ onPick }: { onPick: (f: Family) => void }) {
+/** `current`: the family just left, highlighted like the cards of the other tabs (FS-105). */
+export function ImproviserHub({ current, onPick }: { current: Family | null; onPick: (f: Family) => void }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -38,7 +40,7 @@ export function ImproviserHub({ onPick }: { onPick: (f: Family) => void }) {
               key={f.id}
               testID={`improviser-family-${f.id}`}
               onPress={() => onPick(f.id)}
-              style={({ pressed }) => [styles.card, landscape && styles.cardWide, pressed && styles.pressed]}
+              style={({ pressed }) => [styles.card, landscape && styles.cardWide, f.id === current && styles.cardCurrent, pressed && styles.pressed]}
               accessibilityRole="button"
             >
               <View style={styles.icon}>
@@ -78,6 +80,7 @@ const useStyles = makeStyles((c) => ({
     backgroundColor: c.panel,
   },
   cardWide: { width: "48.5%" },
+  cardCurrent: currentCard(c),
   icon: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.brandTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   text: { flex: 1, minWidth: 0, gap: 2 },
   name: { fontFamily: fonts.display, fontSize: 17, fontWeight: "700", color: c.onSurface },

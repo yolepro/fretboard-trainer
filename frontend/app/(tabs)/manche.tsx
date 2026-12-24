@@ -5,6 +5,7 @@ import { BookOpen, CaretRight, Eye, HandPointing, MusicNotes } from "phosphor-re
 
 import { Chip, ChipRow } from "@/src/components/Chip";
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
+import { currentCard } from "@/src/components/currentCard";
 import { SectionHeader } from "@/src/components/SectionHeader";
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { useRevealOnOpen } from "@/src/components/useRevealOnOpen";
@@ -79,22 +80,22 @@ export default function ExplorerTab() {
                   disabled={!it.open}
                   onLayout={reveal.at(it.id, `cards:${section.id}`)}
                   onPress={() => openItem(it)}
-                  style={({ pressed }) => [styles.card, landscape && styles.cardWide, it.bible && styles.cardBible, it.soon && styles.cardSoon, it.id === lastId && styles.cardCurrent, pressed && styles.pressed]}
+                  style={({ pressed }) => [styles.card, landscape && styles.cardWide, it.soon && styles.cardSoon, it.id === lastId && styles.cardCurrent, pressed && styles.pressed]}
                   accessibilityRole="button"
                 >
-                  <View style={[styles.cardIcon, it.bible && styles.cardIconBible]}>
+                  <View style={styles.cardIcon}>
                     {it.filter === "harmony" ? (
                       <MusicNotes size={18} color={colors.violet} weight="bold" />
                     ) : it.filter === "scales" ? (
                       <Eye size={18} color={colors.brandSecondary} weight="bold" />
-                    ) : it.bible ? (
-                      <BookOpen size={18} color={colors.brandText} weight="bold" />
+                    ) : it.filter === "arps" ? (
+                      <BookOpen size={18} color={colors.onSurfaceSecondary} />
                     ) : (
                       <HandPointing size={18} color={colors.onSurfaceSecondary} />
                     )}
                   </View>
                   <View style={styles.cardText}>
-                    <Text style={styles.cardName} numberOfLines={1}>
+                    <Text style={styles.cardName} numberOfLines={2}>
                       {tr(it.name)}
                     </Text>
                     <Text style={styles.cardMeta} numberOfLines={3}>
@@ -135,11 +136,9 @@ const useStyles = makeStyles((c) => ({
     backgroundColor: c.panel,
   },
   cardWide: { width: "48.5%" },
-  cardCurrent: { borderColor: c.brandPrimary },
-  cardBible: { borderColor: c.amberTintBorder, backgroundColor: c.amberTint },
+  cardCurrent: currentCard(c),
   cardSoon: { opacity: 0.6 },
   cardIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: c.surfaceTertiary, alignItems: "center", justifyContent: "center", flexShrink: 0 },
-  cardIconBible: { backgroundColor: c.amberWash },
   cardText: { flex: 1, minWidth: 0, gap: 2 },
   cardName: { fontFamily: fonts.display, fontSize: 16, fontWeight: "700", color: c.onSurface },
   cardMeta: { fontFamily: fonts.text, fontSize: 13, color: c.onSurfaceTertiary },

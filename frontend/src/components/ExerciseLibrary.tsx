@@ -6,6 +6,7 @@ import { useRouter } from "expo-router";
 
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { Chip, ChipRow } from "@/src/components/Chip";
+import { currentCard } from "@/src/components/currentCard";
 import { SectionHeader } from "@/src/components/SectionHeader";
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { useRevealOnOpen } from "@/src/components/useRevealOnOpen";
@@ -112,7 +113,7 @@ const useStyles = makeStyles((c) => ({
     backgroundColor: c.panel,
   },
   cardWide: { width: "48.5%" },
-  cardCurrent: { borderColor: c.brandPrimary },
+  cardCurrent: currentCard(c),
   cardText: { flex: 1, minWidth: 0, gap: 2 },
   cardName: { fontFamily: fonts.display, fontSize: 16, fontWeight: "700", color: c.onSurface },
   cardMeta: { fontFamily: fonts.text, fontSize: 13, color: c.onSurfaceTertiary },
