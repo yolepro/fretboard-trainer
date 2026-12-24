@@ -1349,7 +1349,14 @@ const EN: Record<string, string> = {
   "Réglages s’ouvre par la roue dentée, en haut de l’Accueil.": "Settings opens from the gear at the top of Home.",
   "Dans les exercices d’harmonie et dans Improviser (ici, Sur une cadence), la rythmique, choisie dans le panneau du tempo, décide qui joue avec toi :": "In the harmony exercises and in Improvise (here, Over a cadence), the backing, chosen in the tempo panel, decides who plays with you:",
   "Les accords d’une progression joués comme en jazz : notes guides (3ce et 7e) et shell voicings (1 – 3 – 7). Pour improviser dessus : l’onglet Improviser.": "A progression’s chords played the jazz way: guide tones (3rd and 7th) and shell voicings (1 – 3 – 7). To improvise over them: the Improvise tab.",
-  // ---- S’exercer and Explorer by approach (FS-104)
+  // ---- S’exercer and Explorer by approach (FS-104), the table of modes (FS-103)
+  "Majeurs": "Major",
+  "Mineurs": "Minor",
+  "tierce majeure": "major third",
+  "tierce mineure": "minor third",
+  "référence": "reference",
+  "Touche un mode pour l’entendre sur sa tonique.": "Tap a mode to hear it over its tonic.",
+  "Écouter {name}": "Hear {name}",
   "En position": "In position",
   "Le long des cordes": "Along the strings",
   "Relier les positions": "Connecting positions",

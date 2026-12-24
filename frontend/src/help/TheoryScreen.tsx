@@ -3,7 +3,8 @@
  * working key; « Écouter » plays the page's example there. Opened by the exercise's title (or its i).
  */
 import React, { useEffect } from "react";
-import { Modal, Pressable, ScrollView, Text, View } from "react-native";
+import {Linking, Modal, Pressable, ScrollView, Text, View} from "react-native";
+import { ModeTable } from "@/src/help/ModeTable";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Play, X } from "phosphor-react-native";
 
@@ -213,6 +214,14 @@ export function TheoryScreen({ id, onClose, onStart }: Props) {
           </View>
         );
       }
+      case "modeTable":
+        return <ModeTable key={i} tonic={tonic} />;
+      case "link":
+        return (
+          <Pressable key={i} testID="theory-link" onPress={() => Linking.openURL(b.url)} style={({ pressed }) => [styles.link, pressed && styles.pressed]} accessibilityRole="link">
+            <Text style={styles.linkText}>{t(b.text)}</Text>
+          </Pressable>
+        );
       case "steps":
         return (
           <View key={i} style={styles.steps}>
@@ -337,5 +346,7 @@ const useStyles = makeStyles((c) => ({
   stepText: { flex: 1, fontFamily: fonts.text, fontSize: 15, lineHeight: 22, color: c.onSurfaceSecondary },
   keep: { borderRadius: 18, borderWidth: 1.5, borderColor: c.brandPrimary, padding: 16, gap: 8, marginTop: spacing.md },
   keepLabel: { fontFamily: fonts.text, fontSize: 12, fontWeight: "700", letterSpacing: 1, textTransform: "uppercase", color: c.brandText },
+  link: { minHeight: 44, justifyContent: "center" },
+  linkText: { fontFamily: fonts.text, fontSize: 15, fontWeight: "700", color: c.brandText, textDecorationLine: "underline" },
   pressed: { opacity: 0.85 },
 }));

@@ -64,7 +64,7 @@ export const APPROACH: Record<string, TheoryPage> = {
 
   // ---------------------------------------------------------------------------------------------------------------
   "approach-strings": {
-    minutes: 4,
+    minutes: 6,
     title: { fr: "Jouer le long des cordes", en: "Playing along the strings" },
     summary: {
       fr: "On reste sur une corde, ou sur deux, et c’est la main qui voyage. La gamme devient une distance qu’on voit et qu’on entend.",
@@ -90,6 +90,17 @@ export const APPROACH: Record<string, TheoryPage> = {
           { title: { fr: "Deux cordes", en: "Two strings" }, big: { fr: "1–4 · 5–8", en: "1–4 · 5–8" }, sub: { fr: "quatre notes par corde, une octave sous la main", en: "four notes per string, an octave under the hand" } },
         ],
       },
+      { t: "h", text: { fr: "Les 7 modes, case par case", en: "The 7 modes, fret by fret" } },
+      {
+        t: "p",
+        text: {
+          fr: "Garde la **même tonique** et compare. Chaque colonne est une case de la corde. La tierce fait deux familles : **majeurs** et **mineurs**. Dans chacune, apprends la première ligne ; pour les autres, retiens seulement ce qui change, **en couleur**.",
+          en: "Keep the **same tonic** and compare. Each column is a fret of the string. The third makes two families: **major** and **minor**. In each, learn the first line; for the others, remember only what changes, **in colour**.",
+        },
+      },
+      { t: "modeTable" },
+      { t: "small", text: { fr: "Tableau d’après Andy Bowen (Jazz guitar with Andy), qui part des modes parallèles de Goodrick.", en: "Table after Andy Bowen (Jazz guitar with Andy), building on Goodrick’s parallel modes." } },
+      { t: "link", text: { fr: "Voir sa vidéo (en anglais)", en: "Watch his video" }, url: "https://youtu.be/tfDQzYnApco" },
       { t: "h", text: from },
       {
         t: "p",

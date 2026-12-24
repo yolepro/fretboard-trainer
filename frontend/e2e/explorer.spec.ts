@@ -52,6 +52,10 @@ test.describe("Explorer : sections et cordes", () => {
   test("« Le long des cordes » ouvre sa page Théorie", async ({ page }) => {
     await page.getByTestId("section-strings-theory").click();
     await expect(page.getByTestId("theory-screen")).toContainText("Jouer le long des cordes");
+    // FS-103 : le tableau des 7 modes ; toucher un mode le joue sans quitter la page.
+    await expect(page.getByTestId("mode-table")).toContainText("Mixolydien");
+    await page.getByTestId("mode-row-dorian").click();
+    await expect(page.getByTestId("mode-table")).toBeVisible();
   });
 
   test("Gammes corde par corde : les flèches changent de corde, puis deux cordes, puis la lecture", async ({ page }) => {
