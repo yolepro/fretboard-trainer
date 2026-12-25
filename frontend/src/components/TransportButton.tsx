@@ -27,7 +27,8 @@ type Props = {
   max: number;
   onBpm: (bpm: number) => void;
   loop: boolean;
-  onLoop: (v: boolean) => void;
+  /** Left out: the screen always loops (a held chord), no button. */
+  onLoop?: (v: boolean) => void;
   metronome: boolean;
   onMetronome: (v: boolean) => void;
   /** Count-in in progress: its beat replaces the tempo. */
@@ -192,7 +193,7 @@ export function TransportButton(p: Props) {
 
               {/* Loop, metronome, pace: tiles */}
               <View style={styles.tiles}>
-                {tile(`${p.testID}-loop`, tr("Boucle"), p.loop, () => p.onLoop(!p.loop), <Repeat size={22} color={p.loop ? on : off} weight="bold" />)}
+                {p.onLoop ? tile(`${p.testID}-loop`, tr("Boucle"), p.loop, () => p.onLoop!(!p.loop), <Repeat size={22} color={p.loop ? on : off} weight="bold" />) : null}
                 {tile(`${p.testID}-metronome`, tr("Métronome"), p.metronome, () => p.onMetronome(!p.metronome), <Metronome size={22} color={p.metronome ? on : off} weight="bold" />)}
                 {p.pace && paceKinds ? (
                   <Pressable

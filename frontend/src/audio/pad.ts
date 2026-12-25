@@ -245,7 +245,8 @@ function playLoaded(first: { player: AudioPlayer; remove: () => void }, mix: Flo
     const nxt = pool.shift();
     if (!nxt) {
       // The one that just ended is being rewound (a very short loop): a moment later.
-      if (broken) fallback = true;
+      // Alone (the other one could not be loaded): nobody will ever take over.
+      if (broken || all.size < 2) fallback = true;
       else timer = setTimeout(relay, 30);
       return;
     }
@@ -280,7 +281,7 @@ function playLoaded(first: { player: AudioPlayer; remove: () => void }, mix: Flo
         }
         try {
           old.player.pause();
-          Promise.resolve(old.player.seekTo(0)).catch(() => {});
+          Promise.resolve(old.player.seekTo(0, 0, 0)).catch(() => {});
         } catch {
           // ignore
         }
@@ -298,8 +299,9 @@ function playLoaded(first: { player: AudioPlayer; remove: () => void }, mix: Flo
       all.add(l);
       pool.push(l);
     }
-    if (!intro) pool.push(first); // no intro: the first one is a loop player too
-    if (pool.length < (intro ? 1 : 2)) {
+    // Without an intro the first one is a loop player too: it joins the pool when it has been relayed, as the others do.
+    // (Put there now as well, it was in it twice: after three passes it relayed itself, and a whole pass was silent.)
+    if (!pool.length) {
       broken = true;
       fallback = true;
       return;

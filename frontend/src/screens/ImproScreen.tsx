@@ -86,6 +86,10 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   // « Un mode, un accord » (FS-103): the chord held, the 7 modes on the same tonic; the neck and the names follow the
   // major key that has the mode's notes (C dorian: B♭).
   const held = isOneMode(prog.id);
+  const [sharedLoop, setLoop] = useSharedLoop(); // 1.121: shared
+  const loop = sharedLoop || held; // a held chord goes on until it is stopped
+  const loopNow = useRef(loop); // the loop switched on while it plays: known at the end of the pass
+  loopNow.current = loop;
   const homePc = homeKey(prog, keyPc);
   const nameOf = useKeyNames(homePc);
   const famName = FAMILIES.find((f) => f.id === family)!.name;
@@ -105,7 +109,6 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   const paused = pz.paused;
   const [passage, setPassage] = useState(true); // paused: the next chord shown with this one (the way across)
   useKeepAwakeWhile(playing);
-  const [loop, setLoop] = useSharedLoop(); // 1.121: shared
   const [appGroove, setAppGroove] = useSharedGroove();
   const [tempoPref, setSharedTempo] = useSharedTempo(); // 1.121: shared
   const tempo = clampTempo(song ? song.tempo : tempoPref, TEMPO_MIN, TEMPO_MAX);
@@ -316,7 +319,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
       loop,
       () => {
         if (my !== token.current) return;
-        if (!loop) return stop();
+        if (!loop) return loopNow.current ? startNow.current(0, true) : stop();
         startPad(0, false, false, { guide, comps }); // only when the phone could not load the loop's second player
       },
       PAD_RATE,
@@ -387,13 +390,15 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
           setAt(steps[k]);
           setLeft(beatsLeftFromGroove(k, b, steps, n, heards));
         },
-        () => setPlaying(false),
+        () => (loopNow.current ? startNow.current(0, true) : setPlaying(false)),
         setCount,
       );
       return;
     }
     startPad(from, true, resume, { guide, comps }, onTakeOver);
   };
+  const startNow = useRef(start); // the current one, for the end of a pass started earlier
+  startNow.current = start;
   // A chord picked in the timeline: shown alone (its scale), Play starts from it. The way to the next chord
   // (« Passage ») is only for a real pause.
   const pick = (i: number) => {
@@ -587,7 +592,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
     tempo,
     onTempo: setTempo,
     loop,
-    onLoop: setLoop,
+    onLoop: held ? undefined : setLoop,
     metronome,
     onMetronome: setMetronome,
     count,

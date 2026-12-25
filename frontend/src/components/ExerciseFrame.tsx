@@ -133,7 +133,7 @@ export type TransportProps = {
   tempo: number;
   onTempo: (n: number) => void;
   loop: boolean;
-  onLoop: (v: boolean) => void;
+  onLoop?: (v: boolean) => void;
   metronome: boolean;
   onMetronome: (v: boolean) => void;
   count: number | null;
@@ -156,14 +156,16 @@ export type TransportProps = {
  * FS-65: the loop and the metronome, two buttons always in view before the tempo (the play bars of every exercise,
  * Harmonie). Their sheet no longer repeats them.
  */
-export function LoopMetronome({ testID, loop, onLoop, metronome, onMetronome }: { testID: string; loop: boolean; onLoop: (v: boolean) => void; metronome: boolean; onMetronome: (v: boolean) => void }) {
+export function LoopMetronome({ testID, loop, onLoop, metronome, onMetronome }: { testID: string; loop: boolean; onLoop?: (v: boolean) => void; metronome: boolean; onMetronome: (v: boolean) => void }) {
   const styles = useStyles();
   const { colors } = useTheme();
   return (
     <>
-      <Pressable ref={tourRef("loop")} testID={`${testID}-loop`} onPress={() => onLoop(!loop)} style={[styles.smallBtn, loop && styles.smallBtnOn]} accessibilityLabel={tr("Boucle")} accessibilityState={{ selected: loop }}>
-        <Repeat size={18} color={loop ? colors.brandText : colors.onSurfaceTertiary} weight="bold" />
-      </Pressable>
+      {onLoop ? (
+        <Pressable ref={tourRef("loop")} testID={`${testID}-loop`} onPress={() => onLoop(!loop)} style={[styles.smallBtn, loop && styles.smallBtnOn]} accessibilityLabel={tr("Boucle")} accessibilityState={{ selected: loop }}>
+          <Repeat size={18} color={loop ? colors.brandText : colors.onSurfaceTertiary} weight="bold" />
+        </Pressable>
+      ) : null}
       <Pressable testID={`${testID}-metronome`} onPress={() => onMetronome(!metronome)} style={[styles.smallBtn, metronome && styles.smallBtnOn]} accessibilityLabel={tr("Métronome")} accessibilityState={{ selected: metronome }}>
         <Metronome size={18} color={metronome ? colors.brandText : colors.onSurfaceTertiary} weight="bold" />
       </Pressable>

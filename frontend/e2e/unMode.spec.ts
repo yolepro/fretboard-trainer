@@ -12,7 +12,7 @@ async function openDorian(page: Page) {
   await page.getByTestId("impro-prog-one-dorian").click();
 }
 
-type Sound = { start: number; loop: number; stop?: number };
+type Sound = { start: number; loop: number; looped: boolean; stop?: number };
 /** Note quand chaque longue piste (l'accompagnement) part et s'arrête, à l'horloge audio. */
 const spy = () => {
   const w = window as unknown as { __sounds: object[] };
@@ -21,7 +21,7 @@ const spy = () => {
   const [start, stop] = [P.start, P.stop];
   P.start = function (when = 0, ...rest: number[]) {
     if (this.buffer && this.buffer.duration > 6) {
-      const s = { start: when, loop: this.buffer.duration };
+      const s = { start: when, loop: this.buffer.duration, looped: this.loop };
       w.__sounds.push(s);
       (this as unknown as { __s: object }).__s = s;
     }
@@ -48,6 +48,7 @@ test.describe("Un mode, un accord", () => {
     for (const m of ["ionian", "lydian", "mixolydian", "aeolian", "dorian", "phrygian", "locrian"]) await expect(page.getByTestId(`impro-mode-one-${m}`)).toBeInViewport();
     await page.screenshot({ path: "/tmp/shots/un-mode-portrait.png" });
 
+    await expect(page.getByTestId("impro-loop")).toHaveCount(0); // un accord tenu tourne toujours : pas de bouton Boucle
     await page.getByTestId("impro-play").first().click();
     await expect(page.getByTestId("impro-stop")).toBeVisible({ timeout: 15_000 });
     await page.waitForTimeout(8000); // après le décompte, au milieu d'une mesure
@@ -60,6 +61,7 @@ test.describe("Un mode, un accord", () => {
     // le nouveau son part sur une barre de mesure de l'ancien (4 temps à 80 : 3 s), qui s'éteint au même instant
     const [a, b, ...more] = await page.evaluate(() => (window as unknown as { __sounds: Sound[] }).__sounds);
     expect(more).toHaveLength(0);
+    expect([a.looped, b.looped]).toEqual([true, true]); // sans Boucle dans les réglages, il tourne quand même
     const bars = (b.start - a.start) / 3;
     expect(Math.abs(bars - Math.round(bars))).toBeLessThan(0.01);
     expect(Math.abs(a.stop! - b.start)).toBeLessThan(0.03);
@@ -160,4 +162,20 @@ test.describe("Note de caractère et « Une idée »", () => {
     expect(card.y + card.height).toBeLessThanOrEqual(play.y);
     await page.screenshot({ path: "/tmp/shots/idee-grille.png" });
   });
+});
+
+test("Boucle activée pendant la lecture d’une cadence : elle repart à la fin au lieu de s’arrêter", async ({ page }) => {
+  await page.addInitScript(spy);
+  await openApp(page);
+  await page.getByTestId("tab-improviser").click();
+  await skipTour(page);
+  await page.getByTestId("improviser-family-cadence").click();
+  await skipTour(page);
+  await page.getByTestId("impro-play").first().click();
+  await expect(page.getByTestId("impro-stop")).toBeVisible({ timeout: 15_000 });
+  await page.getByTestId("impro-loop").click();
+  const sounds = () => page.evaluate(() => (window as unknown as { __sounds: Sound[] }).__sounds);
+  await expect.poll(async () => (await sounds()).length, { timeout: 60_000 }).toBe(2);
+  expect((await sounds()).map((x) => x.looped)).toEqual([false, true]);
+  await expect(page.getByTestId("impro-stop")).toBeVisible();
 });

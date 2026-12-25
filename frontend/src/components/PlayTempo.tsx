@@ -14,7 +14,7 @@ type Props = {
   bpm: number;
   onBpm: (bpm: number) => void;
   loop: boolean;
-  onLoop: (v: boolean) => void;
+  onLoop?: (v: boolean) => void;
   metronome: boolean;
   onMetronome: (v: boolean) => void;
   /** The count-in beat (1…4) while it plays. */
