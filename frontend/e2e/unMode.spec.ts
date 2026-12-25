@@ -120,3 +120,44 @@ test("S’exercer, tierces horizontales : l’invitation à tourner le télépho
   await page.getByTestId("rotate-hint-close").click();
   await expect(page.getByTestId("rotate-hint")).toHaveCount(0);
 });
+
+test.describe("Note de caractère et « Une idée »", () => {
+  test.beforeEach(async ({ page }) => {
+    await openApp(page);
+    await openDorian(page);
+  });
+
+  test("C dorien : « 6 · A » ; en lydien « ♯4 · F# » ; une idée, une autre, puis on la ferme", async ({ page }) => {
+    await expect(page.getByTestId("impro-colour")).toContainText("6 · A");
+    await page.getByTestId("impro-mode-one-lydian").click();
+    await expect(page.getByTestId("impro-colour")).toContainText("♯4 · F#");
+    await expect(page.getByTestId("impro-idea")).toHaveCount(0);
+    await page.getByTestId("impro-idea-button").click();
+    const text = page.getByTestId("impro-idea-text");
+    const first = await text.textContent();
+    await page.screenshot({ path: "/tmp/shots/idee-portrait.png" });
+    await page.getByTestId("impro-idea-another").click();
+    await expect(text).not.toHaveText(first!);
+    await page.setViewportSize({ width: 844, height: 390 });
+    const card = (await page.getByTestId("impro-idea").boundingBox())!;
+    const modes = (await page.getByTestId("impro-modes").boundingBox())!;
+    expect(card.y).toBeGreaterThanOrEqual(modes.y + modes.height);
+    expect(card.y + card.height).toBeLessThanOrEqual(390);
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: "/tmp/shots/idee-paysage.png" });
+    await page.getByTestId("impro-idea-close").click();
+    await expect(page.getByTestId("impro-idea")).toHaveCount(0);
+  });
+
+  test("sur une grille aussi : l’idée est au-dessus de la lecture, le manche et la grille restent visibles", async ({ page }) => {
+    await page.getByTestId("pill-impro-prog").first().click();
+    await page.getByTestId("impro-prog-dorian-i-iii").click();
+    await expect(page.getByTestId("impro-colour")).toBeVisible();
+    await page.getByTestId("impro-idea-button").click();
+    await expect(page.getByTestId("impro-bar-0")).toBeInViewport();
+    const card = (await page.getByTestId("impro-idea").boundingBox())!;
+    const play = (await page.getByTestId("impro-play").first().boundingBox())!;
+    expect(card.y + card.height).toBeLessThanOrEqual(play.y);
+    await page.screenshot({ path: "/tmp/shots/idee-grille.png" });
+  });
+});

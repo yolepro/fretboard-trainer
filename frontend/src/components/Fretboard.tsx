@@ -59,6 +59,7 @@ export type ChordMark = {
   fade?: boolean; // a note about to leave the scale (Impro)
   avoid?: boolean; // a note to avoid over the chord (Impro: a half step above a chord tone)
   tonic?: boolean; // the starting note of the scale shown, ringed in white (Impro)
+  colour?: boolean; // the mode's characteristic note: violet — filled in the scale, a ring round a chord tone (Impro)
 };
 
 type Props = {
@@ -151,14 +152,14 @@ const NoteColumn = memo(function NoteColumn({
               <View style={big}>
               <TonicWrap on={!!m?.tonic} color={colors.onSurface}>
               {m && meta && m.kind === "played" ? (
-                <View style={[styles.node, { backgroundColor: colors[meta.color], width: node, height: node, borderRadius: node / 2 }, m.ring && styles.movedNode, m.next && styles.nextNode, activeString === s && styles.activeNode]}>
+                <View style={[styles.node, { backgroundColor: colors[meta.color], width: node, height: node, borderRadius: node / 2 }, m.ring && styles.movedNode, m.colour && styles.colourRing, m.next && styles.nextNode, activeString === s && styles.activeNode]}>
                   <Text style={[styles.nodeText, { color: colors[meta.on] }]} numberOfLines={1}>
                     {m.label}
                   </Text>
                 </View>
               ) : m && m.kind === "scale" ? (
-                <View style={[styles.neutral, m.avoid && styles.avoidNode, m.next && styles.nextScale, m.fade && styles.faded, activeString === s && styles.activeNode]}>
-                  <Text style={[styles.neutralText, m.avoid && styles.avoidText]} numberOfLines={1}>
+                <View style={[styles.neutral, m.avoid && styles.avoidNode, m.colour && [styles.colourNode, { width: node, height: node, borderRadius: node / 2 }], m.next && styles.nextScale, m.fade && styles.faded, activeString === s && styles.activeNode]}>
+                  <Text style={[styles.neutralText, m.avoid && styles.avoidText, m.colour && styles.colourText]} numberOfLines={1}>
                     {m.label}
                   </Text>
                 </View>
@@ -529,6 +530,9 @@ const useStyles = makeStyles((c) => ({
     backgroundColor: c.degreeNeutral,
     opacity: 0.75,
   },
+  colourRing: { borderWidth: 3, borderColor: c.violet },
+  colourNode: { backgroundColor: c.violet, opacity: 1 },
+  colourText: { fontSize: 10, fontWeight: "700", color: c.surface },
   avoidNode: { borderWidth: 1.5, borderColor: c.avoid, backgroundColor: c.avoidTint },
   avoidText: { color: c.avoidText },
   nextScale: { borderWidth: 2, borderColor: c.next, opacity: 1 },

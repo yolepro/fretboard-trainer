@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.151.0 — Improviser (FS-103) : dans les progressions modales, la note de caractère du mode est en violet sur le manche et nommée près de l’accord (♯4 en lydien, 6 en dorien…). « Une idée » : l’ampoule propose une consigne de jeu (deux notes seulement, laisser un silence, chanter avant de jouer…), à garder ou à changer, sans score.
 // 1.150.1 — Un mode, un accord : choisir un autre mode ne coupe plus la rythmique, elle va au bout de la mesure et le nouveau mode part sur le 1 (en attendant, son bouton est en pointillés). Le long des cordes (S’exercer, Explorer, Improviser sur 1 ou 2 cordes), l’appli invite à tourner le téléphone pour voir tout le manche.
 // 1.150.0 — Improviser sur un mode, corde par corde (FS-103). Progressions modales › Un mode, un accord : l’accord est tenu et les 7 modes se choisissent sous le manche, sur la même tonique, sans arrêter la musique. Réglages › Cordes jouées : toutes, 2 cordes ou 1 corde, le long du manche, sur toutes les progressions ; les flèches changent de corde.
 // 1.149.0 — Une seule couleur pour la carte sélectionnée (FS-105) : dans Explorer, S’exercer et Improviser, la carte qu’on vient de quitter est sur fond ambre au retour, comme la carte ouverte dans Défis ; « Les arpèges », qui portait cette couleur en permanence, reprend celle des autres cartes.
@@ -350,4 +351,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.150.1";
+export const APP_VERSION = "1.151.0";

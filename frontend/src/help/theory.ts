@@ -270,9 +270,11 @@ export const THEORY: Record<string, TheoryPage> = {
       {
         t: "steps",
         items: [
-          { fr: "Les onglets sous le manche changent de gamme (par accord, gamme parente, mode ou penta) sans arrêter la lecture.", en: "The tabs under the neck change the scale (by chord, parent scale, mode or pentatonic) without stopping the playback." },
+          { fr: "Dans Réglages, change de gamme (par accord, gamme parente, mode ou penta) sans arrêter la lecture.", en: "In Settings, change the scale (by chord, parent scale, mode or pentatonic) without stopping the playback." },
           { fr: "Les cibles en couleur ; les autres notes de la gamme en gris, avec leur nom sur l’accord (9, 11, 13…).", en: "Targets in colour; the scale’s other notes in grey, with their name over the chord (9, 11, 13…)." },
           { fr: "Cerclée de blanc : la note de départ de la gamme (du mode, de la penta ou de la gamme parente).", en: "Ringed in white: the scale’s starting note (of the mode, the pentatonic or the parent scale)." },
+          { fr: "En violet, dans les progressions modales : la note de caractère du mode (♯4 en lydien, 6 en dorien…). Un cercle violet quand elle est déjà dans l’accord (la ♭7 du mixolydien).", en: "In violet, in modal progressions: the mode’s colour note (♯4 in Lydian, 6 in Dorian…). A violet ring when it is already in the chord (the ♭7 of Mixolydian)." },
+          { fr: "**Une idée** (l’ampoule) propose une façon de jouer : garde-la le temps d’y trouver quelque chose, ou demandes-en une autre. Rien n’est noté.", en: "**An idea** (the bulb) suggests a way to play: keep it until you find something in it, or ask for another. Nothing is scored." },
           { fr: "En rouge : les notes à éviter en appui, un demi-ton au-dessus d’une note de l’accord.", en: "In red: notes to avoid landing on, a half step above a chord tone." },
           { fr: "Avant le changement : les cibles suivantes cerclées en orange, les notes qui arrivent en pointillés, celles qui partent estompées.", en: "Before the change: the next targets ringed in orange, incoming notes dotted, leaving ones faded." },
           { fr: "Pause : l’écran reste tel quel. « Passage vers… » montre l’accord suivant avec celui-ci, et pour chaque cible la plus proche de l’accord suivant (reste, ½ ton, 1 ton) : le chemin d’un accord à l’autre.", en: "Pause: the screen stays as it is. “Way to…” shows the next chord with this one, and for each target the nearest one of the next chord (stays, ½ step, 1 step): the way from one chord to the other." },

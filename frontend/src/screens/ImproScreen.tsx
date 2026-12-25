@@ -29,6 +29,8 @@ import { playNote } from "@/src/audio/sampler";
 import { RATE as PAD_RATE, preparePads, synthPads, type PadPlayback } from "@/src/audio/pad";
 import { useGroove } from "@/src/audio/groove";
 import { handOver, type BarGrid } from "@/src/audio/handover";
+import { IDEA_H, IdeaButton, IdeaCard } from "@/src/components/IdeaCard";
+import { ideaById, ideasFor, nextIdea, type IdeaContext } from "@/src/music/ideas";
 import { RotateHint } from "@/src/components/RotateHint";
 import { addMetronome, withCountIn } from "@/src/audio/backing";
 import { grooveLabel, type GrooveValue } from "@/src/components/GroovePicker";
@@ -219,10 +221,12 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
     const m = new Map<string, ChordMark>();
     cells.forEach((c) => {
       const over = c.incoming && shownNext ? shownNext : cur;
-      const label = show === "note" ? nameOf(c.pc) : degreeOver(over, c.pc);
+      // The mode's note under its own name (♯4, not ♯11) over the mode's tonic chord.
+      const ownName = c.colour && !c.role && !c.incoming && cur.root === cur.scale.root;
+      const label = show === "note" ? nameOf(c.pc) : ownName ? cur.colour!.label : degreeOver(over, c.pc);
       const k = cellKey(c.string, c.fret);
-      if (c.role) m.set(k, { kind: "played", degree: c.role, label, next: !!c.nextRole, tonic: c.tonic });
-      else if (c.inScale) m.set(k, { kind: "scale", degree: "root", label, next: !!c.nextRole, fade: c.leaving, avoid: c.avoid, tonic: c.tonic });
+      if (c.role) m.set(k, { kind: "played", degree: c.role, label, next: !!c.nextRole, tonic: c.tonic, colour: c.colour });
+      else if (c.inScale) m.set(k, { kind: "scale", degree: "root", label, next: !!c.nextRole, fade: c.leaving, avoid: c.avoid, tonic: c.tonic, colour: c.colour });
       else m.set(k, { kind: "incoming", degree: c.nextRole ?? "root", label, next: !!c.nextRole });
     });
     return m;
@@ -420,7 +424,18 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   const nBars = gbars.length;
   const curBar = barOfChord(gbars, curI);
   const [gridFull, setGridFull] = useState(false);
-  const landRowH = useLandRowH(STRIP_H + spacing.sm + 16); // the strip of bars under the neck
+  // « Une idée » (FS-103): a playing instruction, kept until another one is asked for or it is closed.
+  const ideaCtx: IdeaContext = { strings: stringCount, modal: !!prog.modal && mode === "chord" };
+  const [ideas, setIdeas] = useState<string[]>([]);
+  const [ideaOn, setIdeaOn] = useState(false);
+  const idea = ideaOn ? ideaById(ideas[ideas.length - 1]) : undefined;
+  const ideaShown = idea && ideasFor(ideaCtx).includes(idea) ? idea : undefined; // one that no longer fits (strings changed) goes
+  const drawIdea = () => {
+    setIdeas(nextIdea(ideaCtx, ideas));
+    setIdeaOn(true);
+  };
+  const ideaCard = (compact: boolean) => (ideaShown ? <IdeaCard text={ideaShown.text} compact={compact} onAnother={drawIdea} onClose={() => setIdeaOn(false)} /> : null);
+  const landRowH = useLandRowH(STRIP_H + spacing.sm + 16 + (ideaShown ? IDEA_H + spacing.xs : 0)); // the strip of bars under the neck
   const gridRef = useRef<ScrollViewRef>(null);
   const rowH = (gridFull ? BAR_H_BIG : BAR_H) + 4;
   // Landscape: the strip slides one bar to the left at each change — the eye follows the movement (a picked chord too).
@@ -540,6 +555,11 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
           <View style={styles.modeRow}>{modeChips(g)}</View>
         </View>
       ))}
+      {ideaShown ? null : (
+        <View style={styles.ideaRow}>
+          <IdeaButton onPress={drawIdea} />
+        </View>
+      )}
       <Text style={styles.hint}>{pending ? tr("{m} à la prochaine mesure", { m: tr(improProgById(pending).name) }) : tr("La tonique ne change pas : écoute la note qui bouge.")}</Text>
     </View>
   );
@@ -549,6 +569,12 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
       <Text testID="impro-current" style={styles.nowLine} numberOfLines={1}>
         <Text style={[styles.nowChord, compact && styles.nowChordSmall]}>{chordName(cur)}</Text>
         <Text style={styles.nowScale}>{"  "}{scaleName(cur)}</Text>
+        {cur.colour && scaleOf(cur).pcs.includes(cur.colour.pc) ? (
+          <Text testID="impro-colour" style={styles.nowColour}>
+            {"  "}
+            {cur.colour.label} · {nameOf(cur.colour.pc)}
+          </Text>
+        ) : null}
       </Text>
       {n > 1 ? (
         <Text testID="impro-next" style={[styles.nowNext, anticipating && styles.nowNextOn]} numberOfLines={1}>
@@ -589,6 +615,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
         <CaretDown size={14} color={colors.onSurfaceTertiary} weight="bold" />
       </Pressable>
       {keyPill}
+      {land ? <IdeaButton round on={!!ideaShown} onPress={ideaShown ? () => setIdeaOn(false) : drawIdea} /> : null}
       {settingsPill}
       {land ? <PlayBar landscape {...transport} /> : null}
     </View>
@@ -706,6 +733,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
               </Animated.View>
             </View>
           )}
+          {ideaCard(true)}
         </View>
         {sheets}
       </View>
@@ -726,6 +754,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
         <>
           <View style={styles.gridHead}>
             <Text style={styles.gridTitle}>{tr("Grille · {n} mesures", { n: nBars })}</Text>
+            {ideaShown ? null : <IdeaButton onPress={drawIdea} />}
             <Pressable
               testID="impro-grid-full"
               onPress={() => setGridFull(!gridFull)}
@@ -740,6 +769,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
           {grid(gridFull)}
         </>
       )}
+      {ideaCard(false)}
       <View style={{ paddingBottom: usesNativeTabs ? 0 : insets.bottom }}>
         <PlayBar landscape={false} {...transport} />
       </View>
@@ -768,11 +798,12 @@ const useStyles = makeStyles((c) => ({
   nowChord: { fontFamily: fonts.display, fontSize: 28, fontWeight: "700", color: c.brandText },
   nowChordSmall: { fontSize: 22 },
   nowScale: { fontFamily: fonts.text, fontSize: 13, fontWeight: "500", color: c.onSurfaceSecondary },
+  nowColour: { fontFamily: fonts.text, fontSize: 13, fontWeight: "700", color: c.violet },
   nowNext: { fontFamily: fonts.text, fontSize: 13, color: c.onSurfaceTertiary },
   nowNextOn: { color: c.nextText },
   nowNextChord: { fontWeight: "700" },
-  gridHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: 4 },
-  gridTitle: { fontFamily: fonts.text, fontSize: 11, fontWeight: "700", letterSpacing: 0.8, textTransform: "uppercase", color: c.onSurfaceTertiary },
+  gridHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: 4 },
+  gridTitle: { flex: 1, fontFamily: fonts.text, fontSize: 11, fontWeight: "700", letterSpacing: 0.8, textTransform: "uppercase", color: c.onSurfaceTertiary },
   fullBtn: { width: 32, height: 32, borderRadius: radius.sm, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center" },
   grid: { flex: 1 },
   gridBody: { paddingHorizontal: spacing.sm, paddingBottom: spacing.sm, gap: 4 },
@@ -800,6 +831,7 @@ const useStyles = makeStyles((c) => ({
   stripSec: { position: "absolute", top: 1, left: 4, fontFamily: fonts.text, fontSize: 9, fontWeight: "800", color: c.brandText },
   modes: { gap: spacing.sm, paddingTop: spacing.sm, paddingBottom: spacing.md },
   modeRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, paddingHorizontal: spacing.lg },
+  ideaRow: { flexDirection: "row", paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
   hint: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary, lineHeight: 17, paddingHorizontal: spacing.lg },
   songLine: { fontFamily: fonts.text, fontSize: 13, color: c.onSurfaceSecondary, paddingHorizontal: spacing.lg, paddingBottom: spacing.xs },
   pressed: { opacity: 0.85 },
