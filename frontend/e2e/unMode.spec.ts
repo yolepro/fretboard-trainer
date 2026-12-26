@@ -141,6 +141,8 @@ test.describe("Note de caractère et « Une idée »", () => {
     await page.getByTestId("impro-idea-another").click();
     await expect(text).not.toHaveText(first!);
     await page.setViewportSize({ width: 844, height: 390 });
+    await expect(page.getByTestId("impro-neck")).toBeVisible(); // la page a fini de tourner
+    await expect(page.getByTestId("impro-idea")).toBeVisible();
     const card = (await page.getByTestId("impro-idea").boundingBox())!;
     const modes = (await page.getByTestId("impro-modes").boundingBox())!;
     expect(card.y).toBeGreaterThanOrEqual(modes.y + modes.height);

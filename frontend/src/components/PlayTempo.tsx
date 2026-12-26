@@ -7,6 +7,7 @@ import React from "react";
 import { View } from "react-native";
 
 import { TransportButton } from "@/src/components/TransportButton";
+import type { CompingId } from "@/src/audio/comping";
 import type { GrooveValue } from "@/src/components/GroovePicker";
 import type { GrooveChoice } from "@/src/audio/groove";
 
@@ -27,6 +28,8 @@ type Props = {
   // `only`: the grooves this screen can play — passed on to the panel (1.134: it was lost here, so Modes and Shell
   // voicings offered the waltz in portrait).
   groove?: { value: GrooveValue; onChange: (g: GrooveValue) => void; noneName?: string; only?: GrooveChoice[] };
+  /** How the jazz guitar comps (Improviser). */
+  comping?: { value: CompingId; onChange: (id: CompingId) => void };
   testID?: string;
 };
 
@@ -34,7 +37,7 @@ export const TEMPO_MIN = 40;
 export const TEMPO_MAX = 220;
 
 /** 1.123: the same button and panel as in landscape (TransportButton) — portrait shows it as a wide bar button. */
-export function PlayTempo({ bpm, onBpm, loop, onLoop, metronome, onMetronome, count, sub, compact, groove, testID = "tempo" }: Props) {
+export function PlayTempo({ bpm, onBpm, loop, onLoop, metronome, onMetronome, count, sub, compact, groove, comping, testID = "tempo" }: Props) {
   const button = (
     <TransportButton
       testID={testID}
@@ -50,6 +53,7 @@ export function PlayTempo({ bpm, onBpm, loop, onLoop, metronome, onMetronome, co
       count={count}
       sub={sub}
       groove={groove}
+      comping={comping}
     />
   );
   // The wide button fills its parent: here it gets a box of its own, as wide as the bar allows (1.125: no Rythmique

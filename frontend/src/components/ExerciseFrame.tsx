@@ -19,6 +19,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CaretLeft, Metronome, Pause, Play, Repeat, SlidersHorizontal, Stop } from "phosphor-react-native";
 
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
+import type { CompingId } from "@/src/audio/comping";
 import { type GrooveValue } from "@/src/components/GroovePicker";
 import type { GrooveChoice } from "@/src/audio/groove";
 import { PillRow } from "@/src/components/Pill";
@@ -130,6 +131,8 @@ export function ExerciseHeader({ title, landTitle, onTitle, onBack, backLabel, l
 // ---------------------------------------------------------------------------------------------------------------
 
 export type TransportProps = {
+  /** How the jazz guitar comps (Improviser, FS-101). */
+  comping?: { value: CompingId; onChange: (id: CompingId) => void };
   tempo: number;
   onTempo: (n: number) => void;
   loop: boolean;
@@ -193,6 +196,7 @@ export function PlayBar({ landscape, ...t }: TransportProps & { landscape: boole
         count={t.count}
         sub={t.sub}
         groove={t.groove && t.onGroove ? { value: t.groove, onChange: t.onGroove, noneName: t.noneName, only: t.grooveOnly } : undefined}
+        comping={t.comping}
       />
       {/* 1.125: no Rythmique button — the rhythm is chosen in the tempo's panel; the tempo takes the room. */}
     </>
@@ -229,6 +233,7 @@ export function PlayBar({ landscape, ...t }: TransportProps & { landscape: boole
           count={t.count}
           sub={t.preparing || !t.groove ? t.sub : undefined}
           groove={t.groove && t.onGroove ? { value: t.groove, onChange: t.onGroove, noneName: t.noneName, only: t.grooveOnly } : undefined}
+        comping={t.comping}
         />
         {play}
       </View>

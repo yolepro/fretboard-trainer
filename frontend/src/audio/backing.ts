@@ -27,6 +27,8 @@ export type SwingSpec = {
   volume: number;
   /** Bars of clicks before the first chord (E2): the count-in, in the same sound — it cannot drift. */
   countIn?: number;
+  /** The guitar, softer or louder than its groove has it (a comping that strikes every beat: comping.ts). */
+  guitarLevel?: number;
 };
 
 const WEB_RATE = 22050;
@@ -419,7 +421,7 @@ export function renderSwing(spec: SwingSpec): { mix: Float32Array; rate: number;
         let notes = up ? c.comp!.slice().reverse() : c.comp!.slice();
         if (up && notes.length >= 3 && rnd() < 0.6) notes = notes.slice(0, -1);
         const muted = level === "g";
-        const g0 = pat.guitarGain * (level === "x" ? 1.2 : muted ? 0.45 : 1) * (up ? 0.85 : 1);
+        const g0 = pat.guitarGain * (level === "x" ? 1.2 : muted ? 0.45 : 1) * (up ? 0.85 : 1) * (spec.guitarLevel ?? 1);
         const ms = muted ? 28 : hitLen * beatMs;
         const nTone: Tone | undefined = muted ? { hp: 900, lp: 1500 } : tone;
         notes.forEach((m, sIdx) => {

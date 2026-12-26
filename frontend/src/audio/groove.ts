@@ -64,6 +64,7 @@ export type GrooveOptions = {
   volume: number;
   metronome?: boolean;
   countIn?: number;
+  guitarLevel?: number; // the guitar in the band (comping.ts)
   leadMs?: number; // onIndex this much ahead of the sound (Impro: the next scale shown just before the change)
   /** While something plays: this one takes over at the end of the bar heard, without a break (called then). */
   onTakeOver?: () => void;
@@ -127,10 +128,11 @@ export function useGroove() {
       });
       const part = scaled.slice(fromIdx).map((c, k) => ({
         ...c,
-        hits: c.hits && own ? (o.style === "jazz" ? swingHits(c.hits, o.tempo) : c.hits) : grooveHits(o.style, c.beats, o.tempo, starts[k]),
+        // A chord struck just before its bar (comping.ts): on the 1 when nothing comes before it.
+        hits: c.hits && own ? (o.style === "jazz" ? swingHits(k ? c.hits : c.hits.map((h) => (h[0] < 0 ? ([0, h[1], h[2] ?? "o"] as GuitarHit) : h)), o.tempo) : c.hits) : grooveHits(o.style, c.beats, o.tempo, starts[k]),
         comp: o.guitar ? c.comp.slice().sort((a, b) => a - b) : null,
       }));
-      return renderSwing({ style: o.style, chords: part, tempo: o.tempo, metronome: !!o.metronome, volume: o.volume, countIn });
+      return renderSwing({ style: o.style, chords: part, tempo: o.tempo, metronome: !!o.metronome, volume: o.volume, countIn, guitarLevel: o.guitarLevel });
     };
     const old = o.onTakeOver ? pad.current : null; // it plays on while the next one is mixed
     if (!old) setPreparing(true);
