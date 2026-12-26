@@ -1329,8 +1329,6 @@ const EN: Record<string, string> = {
   "{m} à la prochaine mesure": "{m} at the next bar",
   "Tourne ton téléphone pour voir tout le manche.": "Turn your phone to see the whole neck.",
   "Masquer ce conseil": "Hide this tip",
-  "Pendant la lecture, en portrait": "While playing, in portrait",
-  "Garder le manche": "Keep the neck",
   "Guitare d’accompagnement": "Comping guitar",
   "Quatre temps": "Four to the bar",
   "Syncopé": "Syncopated",

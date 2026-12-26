@@ -181,3 +181,24 @@ test("Boucle activée pendant la lecture d’une cadence : elle repart à la fin
   expect((await sounds()).map((x) => x.looped)).toEqual([false, true]);
   await expect(page.getByTestId("impro-stop")).toBeVisible();
 });
+
+test("une corde choisie dans « Un mode, un accord » ne déborde pas : Autumn Leaves montre toujours la gamme entière", async ({ page }) => {
+  await openApp(page);
+  await openDorian(page);
+  await page.getByTestId("pill-impro-settings").first().click();
+  await page.getByTestId("impro-strings-1").click();
+  await page.getByTestId("impro-settings-close").click();
+  await expect(page.getByTestId("impro-string-arrows-label")).toBeVisible();
+  await page.getByTestId("impro-back").click();
+  await page.getByTestId("improviser-family-grid").click();
+  await skipTour(page);
+  await expect(page.getByTestId("impro-neck")).toBeVisible();
+  await expect(page.getByTestId("impro-string-arrows-label")).toHaveCount(0); // les positions, toutes les cordes
+  await page.getByTestId("pill-impro-settings").first().click();
+  await page.getByTestId("impro-strings-2").click(); // là aussi, on peut le demander
+  await page.getByTestId("impro-settings-close").click();
+  await expect(page.getByTestId("impro-string-arrows-label")).toContainText("Cordes de");
+  await page.getByTestId("impro-back").click();
+  await page.getByTestId("improviser-family-modal").click();
+  await expect(page.getByTestId("impro-string-arrows-label")).toContainText("Corde de"); // chacun garde son choix
+});

@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.152.1 — Improviser : lancer la lecture ne cache plus le manche ; la grille passe en plein écran seulement par son bouton, directement, sans étape intermédiaire (FS-100). Une corde choisie dans « Un mode, un accord » ne réduit plus la gamme des autres progressions : chacun garde son réglage.
 // 1.152.0 — Improviser. En portrait, la lecture passe la grille en plein écran (FS-100) : il ne reste que les accords et les commandes ; Pause, Stop ou les flèches ramènent le manche, et Réglages permet de toujours le garder. Rythmique Jazz (FS-101) : une vraie guitare d’accompagnement, accords à trois notes (tierce, septième, 9 ou 13) et quatre rythmes au choix dans le panneau du tempo : Charleston, quatre temps, syncopé, tenue.
 // 1.151.1 — L’accompagnement ne s’arrête plus après quelques tours (Expo Go) : sans décompte — après un changement de mode, une reprise —, un tour entier restait muet au bout de trois. Un mode, un accord : l’accord tourne jusqu’à ce qu’on l’arrête, sans bouton Boucle. Improviser : la boucle activée pendant la lecture est prise en compte.
 // 1.151.0 — Improviser (FS-103) : dans les progressions modales, la note de caractère du mode est en violet sur le manche et nommée près de l’accord (♯4 en lydien, 6 en dorien…). « Une idée » : l’ampoule propose une consigne de jeu (deux notes seulement, laisser un silence, chanter avant de jouer…), à garder ou à changer, sans score.
@@ -353,4 +354,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.152.0";
+export const APP_VERSION = "1.152.1";

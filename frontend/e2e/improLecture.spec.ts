@@ -1,4 +1,4 @@
-// Improviser pendant la lecture : la grille en plein écran en portrait (FS-100), la guitare du jazz (FS-101).
+// Improviser : la grille en plein écran, par son bouton seulement (FS-100), la guitare du jazz (FS-101).
 import { expect, test, type Page } from "@playwright/test";
 
 import { openApp, skipTour } from "./helpers";
@@ -18,48 +18,31 @@ test.describe("Improviser, pendant la lecture", () => {
     await openAutumn(page);
   });
 
-  test("portrait : il ne reste que la grille et la lecture ; Pause ramène le manche, Reprendre la grille", async ({ page }) => {
-    const play = page.getByTestId("impro-play").first();
-    await play.click();
-    await expect(page.getByTestId("impro-neck")).toHaveCount(0);
-    for (const gone of ["impro-back", "pill-key", "impro-current", "pill-impro-settings"]) await expect(page.getByTestId(gone)).toHaveCount(0);
-    await expect(page.getByTestId("impro-bar-0")).toBeInViewport();
-    await expect(play).toBeInViewport();
-    await page.waitForTimeout(3000);
-    await page.screenshot({ path: "/tmp/shots/lecture-plein-ecran.png" });
-    await play.click();
-    await expect(page.getByTestId("impro-neck")).toBeVisible();
-    await expect(page.getByTestId("impro-back")).toBeVisible();
-    await play.click();
-    await expect(page.getByTestId("impro-neck")).toHaveCount(0);
-    await page.getByTestId("impro-stop").click();
-    await expect(page.getByTestId("impro-neck")).toBeVisible();
+  test("lancer la lecture ne change pas l’écran : le manche, l’accord et la gamme restent visibles", async ({ page }) => {
+    await page.getByTestId("impro-play").first().click();
+    await expect(page.getByTestId("impro-stop")).toBeVisible({ timeout: 15_000 });
+    for (const kept of ["impro-neck", "impro-back", "impro-current"]) await expect(page.getByTestId(kept).first()).toBeVisible();
+    await page.waitForTimeout(1700 + 1300); // le décompte, puis la fin de la 1re mesure : l'accord suivant s'annonce
+    await page.screenshot({ path: "/tmp/shots/lecture-manche.png" });
   });
 
-  test("les flèches ramènent le manche sans couper la musique, jusqu’à la lecture suivante", async ({ page }) => {
-    const play = page.getByTestId("impro-play").first();
-    await play.click();
+  test("le bouton d’agrandissement : tout de suite la grille et les commandes, rien d’autre ; il ramène le manche sans couper la musique", async ({ page }) => {
+    const only = async () => {
+      for (const gone of ["impro-neck", "impro-back", "pill-key", "impro-current", "pill-impro-settings"]) await expect(page.getByTestId(gone)).toHaveCount(0);
+      await expect(page.getByTestId("impro-bar-0")).toBeInViewport();
+      await expect(page.getByTestId("impro-play").first()).toBeInViewport();
+    };
+    await page.getByTestId("impro-grid-full").click(); // à l'arrêt déjà
+    await only();
+    await page.getByTestId("impro-play").first().click();
+    await expect(page.getByTestId("impro-stop")).toBeVisible({ timeout: 15_000 });
+    await only();
+    await page.getByTestId("impro-play").first().click(); // Pause : on y reste
+    await only();
+    await page.getByTestId("impro-play").first().click();
     await page.getByTestId("impro-grid-full").click();
     await expect(page.getByTestId("impro-neck")).toBeVisible();
     await expect(page.getByTestId("impro-stop")).toBeVisible();
-    await page.getByTestId("impro-stop").click();
-    await play.click();
-    await expect(page.getByTestId("impro-neck")).toHaveCount(0);
-  });
-
-  test("Réglages › Garder le manche ; en paysage, le manche reste toujours", async ({ page }) => {
-    await page.getByTestId("impro-play").first().click();
-    await expect(page.getByTestId("impro-neck")).toHaveCount(0);
-    await page.setViewportSize({ width: 844, height: 390 });
-    await expect(page.getByTestId("impro-neck")).toBeVisible();
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.getByTestId("impro-stop").click();
-    await page.getByTestId("pill-impro-settings").first().click();
-    await page.getByTestId("impro-playfull-off").click();
-    await page.getByTestId("impro-settings-close").click();
-    await page.getByTestId("impro-play").first().click();
-    await expect(page.getByTestId("impro-stop")).toBeVisible();
-    await expect(page.getByTestId("impro-neck")).toBeVisible();
   });
 
   test("Jazz : quatre façons d’accompagner, seulement avec la guitare et en Jazz ; le choix est gardé", async ({ page }) => {

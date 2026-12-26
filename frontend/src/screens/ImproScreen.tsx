@@ -175,7 +175,10 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   // Landscape: « Tout le manche » shows the scale and the targets over the whole neck (as in Les gammes).
   const [allNeck, setAllNeck] = usePref<boolean>("impro", "allNeck", false, (v) => typeof v === "boolean");
   // « Cordes jouées » (FS-103): all of them in a position, or one or two along the whole neck — the arrows then change string.
-  const [stringCount, setStringCount] = usePref<0 | StringCount>("impro", "strings", 0, oneOf<0 | StringCount>([0, 1, 2]));
+  // Two choices kept apart: one string over « Un mode, un accord » must not hide the scale of every other progression.
+  const heldStrings = usePref<0 | StringCount>("impro", "strings", 0, oneOf<0 | StringCount>([0, 1, 2]));
+  const progStrings = usePref<0 | StringCount>("impro", "stringsProg", 0, oneOf<0 | StringCount>([0, 1, 2]));
+  const [stringCount, setStringCount] = held ? heldStrings : progStrings;
   const [stringSet, setStringSet] = usePref<number>("impro", "stringSet", 4, (v) => Number.isInteger(v) && v >= 0 && v < 6); // the B string
   const stringSets = stringCount ? STRING_SETS[stringCount] : null;
   const setI = stringSets ? Math.min(stringSet, stringSets.length - 1) : 0;
@@ -362,7 +365,6 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
       setLeft(keep);
       return;
     }
-    setNeckAsked(false);
     start(Math.min(at, n - 1), pz.resume());
   };
   /**
@@ -434,12 +436,8 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   const nBars = gbars.length;
   const curBar = barOfChord(gbars, curI);
   const [gridFull, setGridFull] = useState(false);
-  // FS-100: in portrait, playing leaves only the grid and the play bar; Pause, Stop or the arrows bring the neck back.
-  // Not on one or two strings nor on a held chord: there, the neck is what is read.
-  const [playFull, setPlayFull] = usePref<boolean>("impro", "playFull", true, (v) => typeof v === "boolean");
-  const [neckAsked, setNeckAsked] = useState(false); // the neck brought back during this playback
-  const focus = playFull && playing && !neckAsked && !landscapeNow && !held && !strings;
-  const bigGrid = gridFull || focus;
+  // FS-100: its button, and nothing else, leaves the grid and the play bar alone on the screen (portrait).
+  const focus = gridFull && !landscapeNow && !held;
   // « Une idée » (FS-103): a playing instruction, kept until another one is asked for or it is closed.
   const ideaCtx: IdeaContext = { strings: stringCount, modal: !!prog.modal && mode === "chord" };
   const [ideas, setIdeas] = useState<string[]>([]);
@@ -453,7 +451,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   const ideaCard = (compact: boolean) => (ideaShown ? <IdeaCard text={ideaShown.text} compact={compact} onAnother={drawIdea} onClose={() => setIdeaOn(false)} /> : null);
   const landRowH = useLandRowH(STRIP_H + spacing.sm + 16 + (ideaShown ? IDEA_H + spacing.xs : 0)); // the strip of bars under the neck
   const gridRef = useRef<ScrollViewRef>(null);
-  const rowH = (bigGrid ? BAR_H_BIG : BAR_H) + 4;
+  const rowH = (focus ? BAR_H_BIG : BAR_H) + 4;
   // Landscape: the strip slides one bar to the left at each change — the eye follows the movement (a picked chord too).
   const slide = useRef(new Animated.Value(0)).current;
   const shownBar = useRef(curBar);
@@ -691,15 +689,6 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
             </ChipRow>
           </>
         )}
-        {held || strings ? null : (
-          <>
-            <SectionLabel>{tr("Pendant la lecture, en portrait")}</SectionLabel>
-            <ChipRow testID="impro-playfull">
-              <Chip testID="impro-playfull-on" label={tr("Grille en plein écran")} selected={playFull} onPress={() => setPlayFull(true)} />
-              <Chip testID="impro-playfull-off" label={tr("Garder le manche")} selected={!playFull} onPress={() => setPlayFull(false)} />
-            </ChipRow>
-          </>
-        )}
         {song ? (
           // FS-96: the song's own settings — what was changed in it is kept; this button brings back the record's ones.
           <>
@@ -770,7 +759,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
       <StudioBackground />
       {focus ? <View style={{ height: insets.top + spacing.sm }} /> : header(false)}
       {focus ? null : nowLine(false)}
-      {bigGrid && !held ? null : fretboard(1, portraitRowH(win.height, insets.top + insets.bottom, Math.ceil(nBars / 4)))}
+      {focus ? null : fretboard(1, portraitRowH(win.height, insets.top + insets.bottom, Math.ceil(nBars / 4)))}
       {strings ? <RotateHint /> : null}
       {held ? (
         <ScrollView style={styles.grid} showsVerticalScrollIndicator={false}>
@@ -783,16 +772,16 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
             {ideaShown || focus ? null : <IdeaButton onPress={drawIdea} />}
             <Pressable
               testID="impro-grid-full"
-              onPress={() => (focus ? (setNeckAsked(true), setGridFull(false)) : setGridFull(!gridFull))}
+              onPress={() => setGridFull(!gridFull)}
               style={({ pressed }) => [styles.fullBtn, pressed && styles.pressed]}
               accessibilityRole="button"
-              accessibilityLabel={bigGrid ? tr("Revenir au manche") : tr("Grille en plein écran")}
+              accessibilityLabel={focus ? tr("Revenir au manche") : tr("Grille en plein écran")}
               hitSlop={6}
             >
-              {bigGrid ? <ArrowsIn size={16} color={colors.onSurface} weight="bold" /> : <ArrowsOut size={16} color={colors.onSurface} weight="bold" />}
+              {focus ? <ArrowsIn size={16} color={colors.onSurface} weight="bold" /> : <ArrowsOut size={16} color={colors.onSurface} weight="bold" />}
             </Pressable>
           </View>
-          {grid(bigGrid)}
+          {grid(focus)}
         </>
       )}
       {ideaCard(false)}
