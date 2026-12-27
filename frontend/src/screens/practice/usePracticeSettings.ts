@@ -5,7 +5,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { PRESETS, type ExercisePreset } from "@/src/library/exercises";
 import type { ArpTypeId } from "@/src/music/arpeggios";
 import { BROKEN_PATTERNS, exerciseAllowed, fittingExercise, intervalScale, isInterval, type ExerciseId, type Extent, type IntervalId } from "@/src/music/exercises";
-import { brokenMotif, type PracticeSubject } from "@/src/music/practicePlan";
+import { NECK_ROUTES, passageScale } from "@/src/music/passages";
+import { brokenMotif, type PassageMode, type PracticeSubject } from "@/src/music/practicePlan";
 import { SCALES } from "@/src/music/theory";
 import type { PairStyle } from "@/src/music/triadPairs";
 import { useSharedScale } from "@/src/playPrefs";
@@ -19,7 +20,8 @@ export function usePracticeSettings() {
   // Gamme par intervalles: three scales only, D dorian plays as C major. The app keeps D dorian until something is chosen
   // here — then the key and the scale go together (G from C major is G major, not G dorian).
   const gaps = !!preset?.gaps;
-  const { rootPc, scaleId } = useMemo(() => (gaps ? intervalScale(keptPc, keptScale) : { rootPc: keptPc, scaleId: keptScale }), [gaps, keptPc, keptScale]);
+  const majorOnly = preset?.subject === "passages"; // Trouver les passages: the major scale (its modes have the same passages)
+  const { rootPc, scaleId } = useMemo(() => (majorOnly ? { rootPc: passageScale(keptPc, keptScale), scaleId: "major" } : gaps ? intervalScale(keptPc, keptScale) : { rootPc: keptPc, scaleId: keptScale }), [gaps, majorOnly, keptPc, keptScale]);
   const setRootPc = useCallback(
     (pc: number) => {
       keepScale(scaleId);
@@ -43,6 +45,9 @@ export function usePracticeSettings() {
   // Intervalles: the interval, in half steps, and the fret of the hand.
   const [interval, setInterval] = usePref<number>("practice", "intervalSemis", 5, (n) => Number.isInteger(n) && n >= 1 && n <= 12);
   const [intervalFret, setIntervalFret] = useState(5);
+  // Trouver les passages: the exercise, and the pair of positions (routeKey).
+  const [passage, setPassage] = usePref<PassageMode>("practice", "passage", "pair", (m) => m === "pair" || NECK_ROUTES.some((r) => r.id === m));
+  const [passageFrom, setPassageFrom] = useState(0);
   const [startOnRoot, setStartOnRoot] = useState(false);
   // Gammes brisées: two cards (motifs of 3 and of 4 notes); the motif is one of BROKEN_PATTERNS of that size, or
   // « custom », built in the exercise sheet (as many notes as the card's size).
@@ -115,7 +120,7 @@ export function usePracticeSettings() {
 
   return {
     rootPc, setRootPc, scaleId, setScaleId, formula,
-    position, setPosition, variants, setVariants, exerciseId, gaps, gap, setGap, interval, setInterval, intervalFret, setIntervalFret, startOnRoot, setStartOnRoot,
+    position, setPosition, variants, setVariants, exerciseId, gaps, gap, setGap, interval, setInterval, intervalFret, setIntervalFret, passage, setPassage, passageFrom, setPassageFrom, startOnRoot, setStartOnRoot,
     brokenId, setBrokenId, brokenSize, customs, setCustoms, draft, setDraft, custom, brokenOffsets,
     horizontal, setIdx, setSetIdx, stringCount, setStringCount, extent, setExtent,
     subject, arp, pairs, presetId, pairStyle, setPairStyle,

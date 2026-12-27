@@ -14,6 +14,7 @@ import {
   type DegreeKey,
   type IntervalDef,
 } from "@/src/music/theory";
+import { PassageOverlay, type PassageDrawing } from "@/src/components/PassageOverlay";
 import { MARKER_SIZE, fretboardPalette } from "@/src/fretboardStyles";
 import { useSettings } from "@/src/settings";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
@@ -86,6 +87,8 @@ type Props = {
   labels?: Map<string, string> | null;
   /** Chord shapes: the index finger lying across strings `from`–`to` (0 = high e) at `fret`. */
   barre?: { fret: number; from: number; to: number } | null;
+  /** Trouver les passages: the squares and the slides, under the notes. */
+  passages?: PassageDrawing | null;
 };
 
 type ColumnProps = {
@@ -253,6 +256,7 @@ function FretboardImpl({
   marks = null,
   labels = null,
   barre = null,
+  passages = null,
 }: Props) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -326,7 +330,7 @@ function FretboardImpl({
     let start = 0;
     for (let f = 0; f < windowRange.min; f++) start += widths[f];
     let end = start;
-    for (let f = windowRange.min; f <= windowRange.max; f++) end += widths[f];
+    for (let f = windowRange.min; f <= Math.max(windowRange.max, windowRange.reach ?? 0); f++) end += widths[f];
     const vw = viewW.current;
     const x0 = scrollX.current;
     if (noColumns) {
@@ -337,7 +341,9 @@ function FretboardImpl({
       return;
     }
     if (vw > 0 && start >= x0 && end <= x0 + vw) return;
-    scrollRef.current?.scrollTo({ x: Math.max(0, start - widths[0]), animated: vw > 0 });
+    // A little of the neck before the zone, unless the zone needs the room to show its last fret.
+    const before = vw > 0 ? Math.max(0, Math.min(widths[0], vw - (end - start))) : widths[0];
+    scrollRef.current?.scrollTo({ x: Math.max(0, start - before), animated: vw > 0 });
   };
   const focusRef = useRef(focusWindow);
   focusRef.current = focusWindow;
@@ -434,6 +440,19 @@ function FretboardImpl({
                 borderWidth: 1,
                 borderColor: colors.ghostBorder,
               }}
+            />
+          ) : null}
+
+          {passages ? (
+            <PassageOverlay
+              {...passages}
+              width={totalW}
+              rowH={rowH}
+              left={(f) => widths.slice(0, f).reduce((a, b) => a + b, 0)}
+              fretW={(f) => widths[f] ?? 0}
+              half={nodeW / 2}
+              squareColor={colors.next}
+              slideColor={colors.violet}
             />
           ) : null}
 

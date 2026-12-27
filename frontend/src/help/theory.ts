@@ -24,6 +24,7 @@ export type Block =
   | { t: "diatonic"; kind: "triads" | "sevenths" } // generated: the 7 chords of the key, I to vii
   | { t: "modes" } // generated: the 7 modes on the tonic, brightest to darkest, with the note each one changes
   | { t: "modeTable" } // generated: the 7 modes on 12 half steps, major then minor, what changes in amber; a row plays
+  | { t: "passages" } // generated: the 5 positions with their squares and their slides to the next one
   | { t: "link"; text: L; url: string }
   | { t: "steps"; items: L[] }
   | { t: "keep"; text: L }; // « À retenir »

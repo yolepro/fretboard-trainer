@@ -22,11 +22,12 @@ import {
   type Extent,
 } from "./exercises";
 import { acrossStrings, startFrets, type Pair } from "./intervals";
+import { neckRoute, pairRoutes, roundTrip, type NeckRouteId, type PairRoute, type PassageLine } from "./passages";
 import { stringGroups } from "./strings";
 import { boxVariant, cellKey, hasFullSecond, scaleBoxes, type BoxWindow, type Formula, type PathStep } from "./theory";
 import { MAJOR, PAIR_FORMULA, pairSequence, type PairStyle } from "./triadPairs";
 
-export type PracticeSubject = "scale" | "arp" | "pairs" | "intervals";
+export type PracticeSubject = "scale" | "arp" | "pairs" | "intervals" | "passages";
 
 /** Gammes brisées : le motif joué (celui de la liste, ou le motif perso ; tant qu'il n'est pas tapé, le 1er de sa taille). */
 export function brokenMotif(o: { subject: PracticeSubject; exerciseId: ExerciseId; brokenId: string; brokenSize: 3 | 4; custom: number[] }): number[] | undefined {
@@ -61,20 +62,29 @@ export type PracticeChoice = {
   /** Intervalles: the half steps between the two notes, and the fret the hand is at. */
   interval: number;
   intervalFret: number;
+  /** Trouver les passages: the round trip between two positions, or a way up the whole neck; `passageFrom`: see `routeKey`. */
+  passage: PassageMode;
+  passageFrom: number;
   fretCount: number;
 };
+
+export type PassageMode = "pair" | NeckRouteId;
+
+/** A pair of positions, kept from one key to another: its first position (0–4), + 5 for its second place on the neck. */
+export const routeKey = (routes: PairRoute[], i: number) => routes[i].from.pos + 5 * routes.slice(0, i).filter((r) => r.from.pos === routes[i].from.pos).length;
 
 /** Everything an exercise shows and plays, from its settings. */
 export function practicePlan(c: PracticeChoice) {
   const arp = c.subject === "arp";
   const pairs = c.subject === "pairs"; // triad pairs (IV & V of the key, through a position of the major scale)
   const intervals = c.subject === "intervals"; // no key, no scale: rootPc and formula are not read
+  const passages = c.subject === "passages"; // the major scale (rootPc), from one position to the next by a slide
   const { rootPc, formula, exerciseId, horizontal, startOnRoot, brokenOffsets } = c;
   // What is shown on the neck and written on the score: the scale, or the chord of the arpeggio.
   const shown = pairs ? PAIR_FORMULA : arp ? arpFormula(c.arpType) : formula;
   const twoStrings = arp && horizontal && c.arpKind === "twoStrings";
   // Arpeggios: 4 notes per beat; the triad on 2 strings without its 7th: 3 notes per beat (triplets).
-  const rhythmId: ExerciseId = intervals ? "thirds" : pairs ? "triads" : arp ? (twoStrings && !c.withSeventh ? "triads" : "sevenths") : exerciseId;
+  const rhythmId: ExerciseId = passages ? "scale" : intervals ? "thirds" : pairs ? "triads" : arp ? (twoStrings && !c.withSeventh ? "triads" : "sevenths") : exerciseId;
 
   const boxes = scaleBoxes(rootPc, pairs ? MAJOR : formula, true);
   const pos = Math.min(c.position, boxes.length - 1);
@@ -107,10 +117,16 @@ export function practicePlan(c: PracticeChoice) {
   const arpV = Math.max(0, Math.min(c.arpVariant, arpList.length - 1));
   const twoStringGroups = twoStrings ? arpTwoStringGroups(c.arpType, rootPc, c.withSeventh) : [];
   const arpNotes: ArpNote[] = twoStrings ? twoStringGroups.flat() : (arpList[arpV] ?? []);
+  const routes = passages ? pairRoutes(rootPc, c.fretCount) : [];
+  const keys = routes.map((_, i) => routeKey(routes, i));
+  const routeAt = Math.max(0, keys.includes(c.passageFrom) ? keys.indexOf(c.passageFrom) : keys.indexOf(c.passageFrom % 5));
+  const line: PassageLine | null = !passages ? null : c.passage === "pair" ? roundTrip(routes[routeAt], c.repeat) : neckRoute(rootPc, c.passage, c.fretCount);
   const windowRange: BoxWindow = intervals ? { ...routeWindow(intervalPairs), noColumns: false } : arp ? arpWindow(arpNotes, horizontal) : horizontal ? routeWindow(hGroups) : positionWindow;
 
   const ladder = positionLadder(rootPc, formula, positionWindow);
-  const sequence: PathStep[] = intervals
+  const sequence: PathStep[] = passages
+    ? (line?.steps ?? [])
+    : intervals
     ? intervalPairs.flat()
     : pairs
     ? pairSequence(rootPc, positionWindow, c.pairStyle)
@@ -122,7 +138,7 @@ export function practicePlan(c: PracticeChoice) {
           ? hGroups.flat()
           : buildExercise(ladder, exerciseId, rootPc, startOnRoot, brokenOffsets, c.repeat);
 
-  return { intervals, intervalPairs, intervalFret, intervalFrets: frets, arp, pairs, twoStrings, shown, rhythmId, boxes, pos, hasSecond, variant, positionWindow, stringCounts, nStrings, stringSets, setI, hGroups, arpList, arpV, twoStringGroups, arpNotes, windowRange, ladder, sequence };
+  return { passages, line, routes, routeAt, intervals, intervalPairs, intervalFret, intervalFrets: frets, arp, pairs, twoStrings, shown, rhythmId, boxes, pos, hasSecond, variant, positionWindow, stringCounts, nStrings, stringSets, setI, hGroups, arpList, arpV, twoStringGroups, arpNotes, windowRange, ladder, sequence };
 }
 export type PracticePlan = ReturnType<typeof practicePlan>;
 

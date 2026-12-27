@@ -7,7 +7,7 @@ import {
   groupCells,
   nextPassTempo,
   positionSteps,
-  practicePlan,
+  practicePlan, routeKey,
   tapTarget,
   type PracticeChoice,
 } from "./practicePlan";
@@ -40,6 +40,8 @@ function choice(over: Partial<PracticeChoice> = {}): PracticeChoice {
     withSeventh: true,
     interval: 5,
     intervalFret: 5,
+    passage: "pair",
+    passageFrom: 0,
     fretCount: 22,
     ...over,
   };
@@ -360,5 +362,25 @@ describe("Gamme par intervalles : trois gammes suffisent", () => {
 
   test("les gammes qui ont les mêmes notes que C majeur : D dorien, E phrygien, F lydien, G mixolydien, A mineur naturel, B locrien", () => {
     expect(sameNotesAsMajor(0).map((x) => [x.rootPc, x.scaleId])).toEqual([[2, "dorian"], [4, "phrygian"], [5, "lydian"], [7, "mixolydian"], [9, "minor"], [11, "locrian"]]);
+  });
+});
+
+describe("Trouver les passages : la paire de positions choisie (FS-114)", () => {
+  const plan = (over: Partial<PracticeChoice>) => practicePlan(choice({ subject: "passages", ...over }));
+  test("au départ : positions 1 et 2 ; elles restent quand on change de tonalité", () => {
+    for (const rootPc of KEYS) expect(plan({ rootPc }).line!.boxes.map((b) => b.pos + 1)).toEqual([1, 2]);
+  });
+  test("chaque paire proposée par les flèches se retrouve par son numéro", () => {
+    for (const rootPc of KEYS) {
+      const { routes } = plan({ rootPc });
+      routes.forEach((_, i) => expect(plan({ rootPc, passageFrom: routeKey(routes, i) }).routeAt).toBe(i));
+    }
+  });
+  test("une paire qui n’a pas de deuxième place dans la nouvelle tonalité revient à la première", () => {
+    for (const rootPc of KEYS) for (let from = 5; from < 10; from++) expect(plan({ rootPc, passageFrom: from }).line!.boxes[0].pos).toBe(from - 5);
+  });
+  test("tout le manche : les notes de la route ; rien à jouer là où elle ne tient pas", () => {
+    expect(plan({ rootPc: 8, passage: "4-5" }).sequence).toHaveLength(21);
+    expect(plan({ rootPc: 6, passage: "4-5", fretCount: 20 }).sequence).toEqual([]);
   });
 });

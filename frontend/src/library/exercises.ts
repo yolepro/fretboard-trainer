@@ -18,7 +18,7 @@ export type ExercisePreset = {
   filter: ExerciseFilter; // the subject
   name: string;
   meta: string;
-  subject: "scale" | "arp" | "pairs" | "intervals" | "modes" | "guides" | "shells"; // modes, guides, shells: their own screens (Impro: the Improviser tab)
+  subject: "scale" | "arp" | "pairs" | "intervals" | "passages" | "modes" | "guides" | "shells"; // modes, guides, shells: their own screens (Impro: the Improviser tab)
   exerciseId?: ExerciseId;
   gaps?: boolean; // Gamme par intervalles: from the second to the octave, chosen on the screen
   horizontal: boolean;
@@ -41,6 +41,7 @@ export const PRESETS: ExercisePreset[] = [
   { id: "intervals-h", section: "strings", filter: "intervals", name: "Gamme par intervalles horizontale", meta: "De la seconde à l’octave, sur chaque degré · sur 2 cordes, le long du manche", subject: "scale", exerciseId: "thirds", gaps: true, horizontal: true },
   { id: "triads-h", section: "strings", filter: "triads", name: "Gamme par triades horizontales", meta: "Sur 2 ou 3 cordes, le long du manche", subject: "scale", exerciseId: "triads", horizontal: true },
   { id: "sevenths-h", section: "strings", filter: "arps", name: "Gamme par arpèges 7e horizontaux", meta: "Sur 2 à 4 cordes, le long du manche", subject: "scale", exerciseId: "sevenths", horizontal: true },
+  { id: "passages", section: "link", filter: "scales", name: "Trouver les passages", meta: "Glisser d’une position à la suivante · aller-retour ou tout le manche", subject: "passages", horizontal: false },
   { id: "arp-h", section: "link", filter: "arps", name: "Enchaînement d’arpèges", meta: "D’un schéma au voisin, vers la caisse ou le sillet", subject: "arp", horizontal: true, arpKind: "shapes" },
   { id: "arp-2", section: "link", filter: "triads", name: "Triade en octaves", meta: "Une forme sur 2 cordes, remontée sur Mi-La, Ré-Sol, Si-Mi · avec ou sans la 7e", subject: "arp", horizontal: true, arpKind: "twoStrings" },
   { id: "modes", section: "colours", filter: "modes", name: "Les modes sur une tonique", meta: "Lydien → Locrien sur la même tonique : une note change à chaque accord", subject: "modes", horizontal: false },

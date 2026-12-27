@@ -38,7 +38,7 @@ const noteWidth = (perBeat: number) => (perBeat >= 4 ? 22 : perBeat === 3 ? 27 :
 
 export type ScoreTempo = { bpm: number; half: boolean };
 
-export function layoutScore(model: ScoreModel, opts: { showTab: boolean; tempo?: ScoreTempo | null; picks?: ("down" | "up")[] | null }): ScoreLayout {
+export function layoutScore(model: ScoreModel, opts: { showTab: boolean; tempo?: ScoreTempo | null; picks?: ("down" | "up" | null)[] | null; /** Notes reached by a slide: a line from the note before. */ slides?: number[] | null }): ScoreLayout {
   const { events, groups, perBeat, keySig, slow, groupsPerBar, timeSig } = model;
   // Slow pace: quarter notes (no beam), quarter-note triplets (no beam, bracket), eighth notes (one beam).
   const beams = slow ? (perBeat >= 4 ? 1 : 0) : perBeat >= 4 ? 2 : 1;
@@ -195,10 +195,17 @@ export function layoutScore(model: ScoreModel, opts: { showTab: boolean; tempo?:
 
   if (opts.picks)
     opts.picks.forEach((p, i) => {
-      if (i >= events.length) return;
+      if (i >= events.length || !p) return; // a slide: no stroke
       const d = p === "down" ? "M -4,4 L -4,-3.5 L 4,-3.5 L 4,4" : "M -4,-4 L 0,4 L 4,-4";
       shapes.push({ t: "path", d, tx: nx[i], ty: pickY, c: "muted", w: p === "down" ? 1.8 : 1.5 });
     });
+
+  // Slides (Trouver les passages): a line from the note before to the one reached, on the staff and between the frets.
+  (opts.slides ?? []).forEach((i) => {
+    if (i < 1 || i >= events.length) return;
+    const y = (k: number) => stepY(events[k].step) + y0;
+    shapes.push({ t: "line", x1: nx[i - 1] + 8, y1: y(i - 1), x2: nx[i] - 8, y2: y(i), w: 1.6, c: "ink" });
+  });
 
   // chord / interval labels
   groups.forEach((g) => {
@@ -224,6 +231,14 @@ export function layoutScore(model: ScoreModel, opts: { showTab: boolean; tempo?:
       shapes.push({ t: "text", x: nx[i], y: tabY(e.string) + 4, s: String(e.fret), size: 12, c: "ink", anchor: "middle", bold: true });
     });
   }
+  if (opts.showTab)
+    (opts.slides ?? []).forEach((i) => {
+      if (i < 1 || i >= events.length) return;
+      const [a, b] = [events[i - 1], events[i]];
+      const d = b.fret > a.fret ? 4 : -4;
+      const half = (e: ScoreEvent) => (String(e.fret).length * 7 + 5) / 2 + 1;
+      shapes.push({ t: "line", x1: nx[i - 1] + half(a), y1: tabY(a.string) + d, x2: nx[i] - half(b), y2: tabY(b.string) - d, w: 1.6, c: "ink" });
+    });
   // barlines of the staff, notes etc. were already shifted; staff-lines through chords row are fine.
 
   // ---- highlights ----

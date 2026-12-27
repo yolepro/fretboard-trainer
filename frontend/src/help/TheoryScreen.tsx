@@ -4,6 +4,9 @@
  */
 import React, { useEffect } from "react";
 import {Linking, Modal, Pressable, ScrollView, Text, View} from "react-native";
+import { PassageDiagrams } from "@/src/help/PassageDiagrams";
+import { passageScale } from "@/src/music/passages";
+import { useSharedScale } from "@/src/playPrefs";
 import { ModeTable } from "@/src/help/ModeTable";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Play, X } from "phosphor-react-native";
@@ -36,6 +39,7 @@ export function TheoryScreen({ id, onClose, onStart }: Props) {
   const insets = useSafeAreaInsets();
   const { settings } = useSettings();
   const [keyPc] = usePref<number>(SHARED, "key", 0, okPc);
+  const [scaleId] = useSharedScale();
   const nameOf = useKeyNames(keyPc);
   const sym = useChordSym();
   useEffect(() => () => stopChordNotes(), []);
@@ -216,6 +220,8 @@ export function TheoryScreen({ id, onClose, onStart }: Props) {
       }
       case "modeTable":
         return <ModeTable key={i} tonic={tonic} />;
+      case "passages":
+        return <PassageDiagrams key={i} rootPc={passageScale(keyPc, scaleId)} />;
       case "link":
         return (
           <Pressable key={i} testID="theory-link" onPress={() => Linking.openURL(b.url)} style={({ pressed }) => [styles.link, pressed && styles.pressed]} accessibilityRole="link">

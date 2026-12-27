@@ -162,6 +162,59 @@ test.describe("S'exercer", () => {
       await page.screenshot({ path: `/tmp/${card}-l.png` });
     });
 
+  test("Trouver les passages (FS-114) : aller-retour entre deux positions, tout le manche, et la Théorie des 5 positions", async ({ page }) => {
+    await openCard(page, "passages");
+    const pill = page.getByTestId("pill-where").first();
+    await expect(pill).toHaveText("Aller-retour");
+    await expect(page.getByTestId("passage-overlay")).toBeVisible();
+    const first = (await where(page).textContent()) ?? "";
+    expect(first).toMatch(/^Pos\. \d → \d$/);
+    await page.getByTestId("fingering-position-arrows-prev").click();
+    await expect(where(page)).not.toHaveText(first);
+    await page.getByTestId("fingering-position-arrows-next").click();
+    await expect(where(page)).toHaveText(first);
+    await page.waitForTimeout(400);
+    // En portrait, toute la position et la note où le glissé arrive sont à l’écran (C, positions 1 et 2 : cases 7 à 12).
+    for (const cell of ["note-s5-f7", "note-s4-f12"]) await expect(page.getByTestId(cell)).toBeInViewport({ ratio: 0.9 });
+    await page.screenshot({ path: "/tmp/p1.png" });
+    await play(page).click();
+    await expect(play(page)).toHaveAttribute("aria-label", "Pause");
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForTimeout(6000);
+    await page.screenshot({ path: "/tmp/p2.png" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByTestId("fingering-stop").first().click();
+    // Tout le manche
+    await pill.click();
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: "/tmp/p3.png" });
+    await page.getByTestId("passage-4-5").click();
+    await page.keyboard.press("Escape");
+    await expect(pill).toHaveText("Tout le manche · 4 → 5");
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: "/tmp/p4.png" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await play(page).click();
+    await expect(play(page)).toHaveAttribute("aria-label", "Pause");
+    await back(page);
+    await openCard(page, "passages");
+    await expect(pill).toHaveText("Tout le manche · 4 → 5");
+    // La gamme : majeure seulement, avec le rappel des modes
+    await page.getByTestId("pill-scale").first().click();
+    await expect(page.getByTestId(/^picker-item-/)).toHaveCount(1);
+    await expect(page.getByTestId("same-notes")).toContainText("D dorien");
+    await page.keyboard.press("Escape");
+    await page.getByTestId("open-exercise").first().click();
+    for (let n = 1; n <= 5; n++) await expect(page.getByTestId(`passage-diagram-${n}`)).toBeAttached();
+    await page.getByTestId("passage-diagram-1").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: "/tmp/p5.png" });
+    await page.getByTestId("passage-diagram-5").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: "/tmp/p6.png" });
+  });
+
   test("arpèges à 4 sons : les flèches changent de schéma", async ({ page }) => {
     await openCard(page, "arp");
     const first = (await where(page).textContent()) ?? "";
