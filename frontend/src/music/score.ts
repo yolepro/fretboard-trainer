@@ -7,7 +7,7 @@ const NATURAL_PC = [0, 2, 4, 5, 7, 9, 11]; // C D E F G A B
 const LETTERS_EN = ["C", "D", "E", "F", "G", "A", "B"];
 const LETTERS_LATIN = ["Do", "Ré", "Mi", "Fa", "Sol", "La", "Si"];
 
-type Spelled = { letter: number; acc: number };
+export type Spelled = { letter: number; acc: number };
 
 const ROOT_SHARP: Spelled[] = [
   { letter: 0, acc: 0 }, { letter: 0, acc: 1 }, { letter: 1, acc: 0 }, { letter: 1, acc: 1 },
@@ -174,11 +174,13 @@ export type ScoreInput = {
   formula: Formula;
   accidental: "sharp" | "flat";
   notation: "english" | "latin";
+  /** Each note already spelled (intervals: no key), in the order of `steps`: no key signature then. */
+  spelling?: Spelled[] | null;
 };
 
 export function buildScoreModel(inp: ScoreInput): ScoreModel {
   const spelled = spellFormula(inp.rootPc, inp.formula, inp.accidental);
-  const { sig, keyAcc } = keySignatureOf(spelled, inp.formula.intervals.length);
+  const { sig, keyAcc } = keySignatureOf(spelled, inp.spelling ? 0 : inp.formula.intervals.length);
   const events: ScoreEvent[] = [];
   const groups: ScoreGroup[] = [];
   let state = new Map<number, number>(); // step -> accidental currently in force in the bar
@@ -194,7 +196,7 @@ export function buildScoreModel(inp: ScoreInput): ScoreModel {
     }
     const pc = pcOf(st.midi);
     const sp: Spelled =
-      spelled.get(pc) ?? (inp.accidental === "flat" ? ROOT_FLAT : ROOT_SHARP)[pc];
+      inp.spelling?.[i] ?? spelled.get(pc) ?? (inp.accidental === "flat" ? ROOT_FLAT : ROOT_SHARP)[pc];
     const written = st.midi + 12;
     const natural = written - sp.acc;
     const octave = Math.floor(natural / 12) - 1;

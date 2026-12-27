@@ -3,7 +3,7 @@ import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import Svg, { Ellipse, Line, Path, Rect, Text as SvgText } from "react-native-svg";
 
 import { layoutScore, type ScoreLayout, type Shape, type Tone } from "@/src/components/scoreLayout";
-import { buildScoreModel, type ScoreModel } from "@/src/music/score";
+import { buildScoreModel, type ScoreModel, type Spelled } from "@/src/music/score";
 import type { ExerciseId } from "@/src/music/exercises";
 import type { Formula, PathStep } from "@/src/music/theory";
 import { useSettings } from "@/src/settings";
@@ -23,11 +23,12 @@ export function useScore(
   tempoBpm: number | null = null,
   tempoHalf = false,
   picks: ("down" | "up")[] | null = null,
+  spelling: Spelled[] | null = null,
 ): { model: ScoreModel; layout: ScoreLayout } {
   const { settings } = useSettings();
   const model = useMemo(
-    () => buildScoreModel({ steps, kind, perBeat, slow, rootPc, formula, accidental: settings.accidental, notation: settings.notation }),
-    [steps, kind, perBeat, slow, rootPc, formula, settings.accidental, settings.notation],
+    () => buildScoreModel({ steps, kind, perBeat, slow, rootPc, formula, accidental: settings.accidental, notation: settings.notation, spelling }),
+    [spelling, steps, kind, perBeat, slow, rootPc, formula, settings.accidental, settings.notation],
   );
   const layout = useMemo(
     () => layoutScore(model, { showTab, tempo: tempoBpm ? { bpm: tempoBpm, half: tempoHalf } : null, picks }),

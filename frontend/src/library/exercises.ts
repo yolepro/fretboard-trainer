@@ -2,9 +2,10 @@
 import type { SectionId } from "@/src/library/sections";
 import type { ExerciseId } from "@/src/music/exercises";
 
-export type ExerciseFilter = "scales" | "triads" | "arps" | "modes" | "chords";
+export type ExerciseFilter = "scales" | "intervals" | "triads" | "arps" | "modes" | "chords";
 export const EXERCISE_FILTERS: { id: ExerciseFilter; label: string }[] = [
   { id: "scales", label: "Gammes" },
+  { id: "intervals", label: "Intervalles" },
   { id: "triads", label: "Triades" },
   { id: "arps", label: "Arpèges" },
   { id: "modes", label: "Modes" },
@@ -17,9 +18,8 @@ export type ExercisePreset = {
   filter: ExerciseFilter; // the subject
   name: string;
   meta: string;
-  subject: "scale" | "arp" | "pairs" | "modes" | "guides" | "shells"; // modes, guides, shells: their own screens (Impro: the Improviser tab)
+  subject: "scale" | "arp" | "pairs" | "intervals" | "modes" | "guides" | "shells"; // modes, guides, shells: their own screens (Impro: the Improviser tab)
   exerciseId?: ExerciseId;
-  intervals?: boolean; // Gamme par intervalles: the gap (fourths, sixths, octaves) is chosen on the screen
   horizontal: boolean;
   arpKind?: "shapes" | "twoStrings";
   pattern?: string; // Gammes brisées: the first motif shown (BROKEN_PATTERNS id); the card shows the motifs of its size
@@ -29,7 +29,7 @@ export type ExercisePreset = {
 export const PRESETS: ExercisePreset[] = [
   { id: "scale", section: "position", filter: "scales", name: "Montée & descente de gamme", meta: "Sur une position · toutes les gammes", subject: "scale", exerciseId: "scale", horizontal: false },
   { id: "thirds", section: "position", filter: "scales", name: "Gamme par tierces", meta: "Sur une position", subject: "scale", exerciseId: "thirds", horizontal: false },
-  { id: "intervals", section: "position", filter: "scales", name: "Gamme par intervalles", meta: "Quartes, sixtes ou octaves · sur une position", subject: "scale", exerciseId: "fourths", intervals: true, horizontal: false },
+  { id: "intervals", section: "position", filter: "intervals", name: "Intervalles", meta: "De la seconde à l’octave · la même forme, de corde en corde", subject: "intervals", horizontal: false },
   { id: "triads", section: "position", filter: "triads", name: "Gamme par triades diatoniques", meta: "Sur une position · 1-3-5 sur chaque degré", subject: "scale", exerciseId: "triads", horizontal: false },
   { id: "sevenths", section: "position", filter: "arps", name: "Gamme par arpèges 7e diatoniques", meta: "Sur une position · 1-3-5-7 sur chaque degré", subject: "scale", exerciseId: "sevenths", horizontal: false },
   { id: "broken-3", section: "position", filter: "scales", name: "Gammes brisées par 3", meta: "123 · 234 · 345, 321 · 432 · 543, 124 · 235… ou ton motif · en triolets", subject: "scale", exerciseId: "broken", pattern: "p3", horizontal: false },
@@ -38,7 +38,7 @@ export const PRESETS: ExercisePreset[] = [
   { id: "pairs", section: "position", filter: "triads", name: "Paires de triades", meta: "IV et V de la tonalité · Up, Down, Alterné", subject: "pairs", horizontal: false },
   { id: "string", section: "strings", filter: "scales", name: "Gamme sur une corde", meta: "Trois notes, puis la main glisse · du sillet à la case 12", subject: "scale", exerciseId: "string", horizontal: true },
   { id: "thirds-h", section: "strings", filter: "scales", name: "Gamme par tierces horizontales", meta: "Sur 2 cordes, le long du manche", subject: "scale", exerciseId: "thirds", horizontal: true },
-  { id: "intervals-h", section: "strings", filter: "scales", name: "Gamme par intervalles horizontale", meta: "Quartes, sixtes ou octaves · sur 2 cordes, le long du manche", subject: "scale", exerciseId: "fourths", intervals: true, horizontal: true },
+  { id: "intervals-h", section: "strings", filter: "intervals", name: "Intervalles horizontaux", meta: "De la seconde à l’octave · sur 2 cordes, case après case", subject: "intervals", horizontal: true },
   { id: "triads-h", section: "strings", filter: "triads", name: "Gamme par triades horizontales", meta: "Sur 2 ou 3 cordes, le long du manche", subject: "scale", exerciseId: "triads", horizontal: true },
   { id: "sevenths-h", section: "strings", filter: "arps", name: "Gamme par arpèges 7e horizontaux", meta: "Sur 2 à 4 cordes, le long du manche", subject: "scale", exerciseId: "sevenths", horizontal: true },
   { id: "arp-h", section: "link", filter: "arps", name: "Enchaînement d’arpèges", meta: "D’un schéma au voisin, vers la caisse ou le sillet", subject: "arp", horizontal: true, arpKind: "shapes" },

@@ -89,29 +89,42 @@ test.describe("S'exercer", () => {
     await page.screenshot({ path: "e2e/test-results/fs14.png" });
   });
 
-  for (const [card, sets] of [["intervals", 0], ["intervals-h", 4]] as const)
-    test(`${card} (FS-11) : quartes au départ, l’intervalle choisi est gardé en revenant`, async ({ page }) => {
+  for (const [card, horizontal] of [["intervals", false], ["intervals-h", true]] as const)
+    test(`${card} (FS-11) : ni tonalité ni gamme, seulement l’intervalle, gardé en revenant`, async ({ page }) => {
       await openCard(page, card);
-      const gap = page.getByTestId("pill-interval").first();
-      await expect(gap).toHaveText("Quartes");
-      await gap.click();
-      await page.getByTestId("interval-sixths").click();
+      const pill = page.getByTestId("pill-interval").first();
+      await expect(pill).toHaveText("Quarte juste");
+      await expect(page.getByTestId("pill-scale")).toHaveCount(0);
+      await expect(page.getByTestId("pill-key")).toHaveCount(0);
+      await pill.click();
+      await expect(page.getByTestId(/^interval-\d+$/)).toHaveCount(12);
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `/tmp/${card}-sheet.png` });
+      await page.getByTestId("interval-9").click();
       await page.keyboard.press("Escape");
-      await expect(gap).toHaveText("Sixtes");
-      if (sets) {
+      await expect(pill).toHaveText("Sixte majeure");
+      if (horizontal) {
         await page.getByTestId("pill-where").first().click();
-        await expect(page.getByTestId(/^hz-strings-\d$/)).toHaveCount(sets);
+        await expect(page.getByTestId(/^hz-strings-\d$/)).toHaveCount(4);
         await page.getByTestId("hz-strings-3").click(); // Sol et Mi aigu
         await page.keyboard.press("Escape");
-        await expect(page.getByTestId("pill-where").first()).toHaveText("Horizontal · G·E");
+      } else {
+        await expect(where(page)).toHaveText("Case 5");
+        await page.getByTestId("fingering-position-arrows-next").click();
+        await expect(where(page)).toHaveText("Case 6");
       }
       await page.waitForTimeout(400);
-      await page.screenshot({ path: `e2e/test-results/fs11-${card}.png` });
+      await page.screenshot({ path: `/tmp/${card}.png` });
+      await play(page).click();
+      await expect(play(page)).toHaveAttribute("aria-label", "Pause");
+      await page.waitForTimeout(3500);
+      await page.setViewportSize({ width: 844, height: 390 });
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: `/tmp/${card}-l.png` });
+      await page.setViewportSize({ width: 390, height: 844 });
       await back(page);
       await openCard(page, card);
-      await expect(gap).toHaveText("Sixtes");
-      await page.getByTestId("open-exercise").first().click();
-      await expect(page.getByTestId("theory-screen")).toBeVisible();
+      await expect(pill).toHaveText("Sixte majeure");
     });
 
   test("arpèges à 4 sons : les flèches changent de schéma", async ({ page }) => {

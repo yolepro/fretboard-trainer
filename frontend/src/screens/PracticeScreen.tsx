@@ -6,6 +6,9 @@ import { MAJOR, PAIR_FORMULA, PAIR_STYLES, pairRoots } from "@/src/music/triadPa
 import { KeyButton, KeySplit, KeyWheel, KeyWheelView, useSheetWheelSize } from "@/src/components/KeyWheel";
 import { RotateHint } from "@/src/components/RotateHint";
 import { useStringsLabel } from "@/src/components/useStringsLabel";
+import { INTERVALS, intervalTitle } from "@/src/ear/intervals";
+import { intervalSpelling, pairAt, type Pair } from "@/src/music/intervals";
+import { noteName as spelledName } from "@/src/music/score";
 import { NeckArrows } from "@/src/components/NeckArrows";
 import { PRESETS } from "@/src/library/exercises";
 import { shortName } from "@/src/music/shortNames";
@@ -16,7 +19,7 @@ import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-na
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CaretLeft, Metronome, Pause, Play, Repeat, Stop } from "phosphor-react-native";
 
-import { Fretboard, fitScale } from "@/src/components/Fretboard";
+import { Fretboard, fitScale, type ChordMark } from "@/src/components/Fretboard";
 import { ScalePicker } from "@/src/components/ScalePicker";
 import { Chip, ChipRow, SectionLabel } from "@/src/components/Chip";
 import { Score, useScore } from "@/src/components/Score";
@@ -29,16 +32,16 @@ import { hasTheory } from "@/src/help/theory";
 import {
   BROKEN_PATTERNS,
   EXTENTS,
-  INTERVAL_IDS,
   MIN_BPM,
   defOf,
-  isInterval,
   maxBpmFor,
   patternName,
   pulseOf,
 } from "@/src/music/exercises";
 import {
   buildDegreeMap,
+  cellKey,
+  degreeKeyFromNum,
   formulaDegrees,
   pcOf,
   TUNING,
@@ -73,7 +76,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
 
   const {
     rootPc, setRootPc, scaleId, setScaleId, formula,
-    position, variants, setPosition, setVariants, exerciseId, intervalId, setIntervalId, startOnRoot, setStartOnRoot,
+    position, variants, setPosition, setVariants, exerciseId, interval, setInterval, intervalFret: fretWanted, setIntervalFret, startOnRoot, setStartOnRoot,
     brokenId, setBrokenId, brokenSize, customs, setCustoms, draft, setDraft, custom, brokenOffsets,
     horizontal, setIdx, setSetIdx, stringCount, setStringCount, extent, setExtent,
     arp, pairs, presetId, pairStyle, setPairStyle,
@@ -116,11 +119,11 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
     () =>
       practicePlan({
         rootPc, formula, subject: s.subject, exerciseId, startOnRoot, brokenOffsets, repeat, position, variants, horizontal, setIdx, stringCount, extent,
-        pairStyle, arpType, arpShape, arpVariant, towardBody, arpKind, withSeventh, fretCount: settings.fretCount,
+        pairStyle, arpType, arpShape, arpVariant, towardBody, arpKind, withSeventh, interval, intervalFret: fretWanted, fretCount: settings.fretCount,
       }),
-    [rootPc, formula, s.subject, exerciseId, startOnRoot, brokenOffsets, repeat, position, variants, horizontal, setIdx, stringCount, extent, pairStyle, arpType, arpShape, arpVariant, towardBody, arpKind, withSeventh, settings.fretCount],
+    [rootPc, formula, s.subject, exerciseId, startOnRoot, brokenOffsets, repeat, position, variants, horizontal, setIdx, stringCount, extent, pairStyle, arpType, arpShape, arpVariant, towardBody, arpKind, withSeventh, interval, fretWanted, settings.fretCount],
   );
-  const { twoStrings, rhythmId, boxes, pos, hasSecond, variant, stringCounts, nStrings, stringSets, setI, arpList, arpV, windowRange } = plan;
+  const { intervals, intervalPairs, intervalFret, intervalFrets, twoStrings, rhythmId, boxes, pos, hasSecond, variant, stringCounts, nStrings, stringSets, setI, arpList, arpV, windowRange } = plan;
   const sequence = plan.sequence;
 
   const degreeMap = useMemo(() => buildDegreeMap(rootPc, shown), [rootPc, shown]);
@@ -143,7 +146,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   // FS-85 — fingers on the neck: every exercise played in ONE position (the scales — up & down, thirds, triads, 7th
   // arpeggios, broken — and the 4-note arpeggios). Not the ones that travel along the neck (horizontal, triads on two
   // strings, triad pairs): no « Doigtés » there.
-  const fingerable = !pairs && !twoStrings && !horizontal;
+  const fingerable = !intervals && !pairs && !twoStrings && !horizontal;
   const showFingers = fingerable && settings.showFingers; // Étiquettes › Doigtés (Réglages, or the display sheet)
   const fingerLabels = useMemo(() => {
     if (!showFingers) return null;
@@ -160,7 +163,9 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   const picks = useMemo(() => (showPicks ? pickSequence(sequence, arp && !horizontal ? pickMode : "alternate") : null), [showPicks, sequence, arp, horizontal, pickMode]);
   const maxBpm = maxBpmFor(rhythmId, slow, brokenOffsets);
   const bpm = clampTempo(bpmPref, MIN_BPM, maxBpm); // the shared tempo, within this exercise's range
-  const { layout } = useScore(sequence, pairs ? "triads" : arp ? "path" : exerciseId, exercise.perBeat, rootPc, scoreFormula, tabOn, slow, bpm, pulseOf(rhythmId, slow, brokenOffsets).half, picks);
+  // Intervalles: no key, each pair is written as its interval reads (F♯–A♯), on the score and on the neck.
+  const spelling = useMemo(() => (intervals ? intervalSpelling(intervalPairs, interval, settings.accidental) : null), [intervals, intervalPairs, interval, settings.accidental]);
+  const { layout } = useScore(sequence, intervals ? "path" : pairs ? "triads" : arp ? "path" : exerciseId, exercise.perBeat, rootPc, scoreFormula, tabOn, slow, bpm, pulseOf(rhythmId, slow, brokenOffsets).half, picks, spelling);
   const rowH = isLandscape
     ? Math.max(
         showScore ? LANDSCAPE_ROW_MIN : 26,
@@ -184,13 +189,34 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   // 1.121: the tempo is the app's (no more a comfortable tempo per exercise, no more lowering it when an exercise is
   // faster): an exercise whose ceiling is lower plays at its ceiling, the shared value stays.
 
-  const intervals = !!PRESETS.find((p) => p.id === presetId)?.intervals; // Gamme par intervalles: the gap has its pill (and its records)
   // The best tempo held, per exercise, key and pace (M5): Accueil and the tempo sheet show it.
-  const recordKey = presetId ? `${presetId}|${rootPc}|${slow ? "s" : "n"}${intervals ? `|${exerciseId}` : ""}` : null;
+  const recordKey = presetId ? `${presetId}|${intervals ? `i${interval}` : rootPc}|${slow ? "s" : "n"}` : null;
   const { beat, playing, stepIdx, pausedAt, active, stopAll, togglePlay, tapNote, onNotePress } = usePracticePlayback({
     sequence, bpm, maxBpm, slow, pulse, countBeats, countOffset, loop, metronome, speedOn, speedStep,
     volume: settings.volume, soundOnTap: settings.soundOnTap, recordKey, setRecords, commitBpm,
   });
+  // Intervalles: only the pair being played is on the neck — the low note is the 1, the other its interval — and, in
+  // outline, the pair to come.
+  const pairMarks = useMemo(() => {
+    if (!intervals || !spelling) return null;
+    const { now, next } = pairAt(intervalPairs, stepIdx ?? pausedAt);
+    const info = INTERVALS.find((i) => i.semi === interval)!;
+    const out = new Map<string, ChordMark>();
+    const put = (p: Pair, kind: "played" | "ghost") => {
+      const at = intervalPairs.indexOf(p) * 2;
+      const low = Math.min(...p.map((n) => n.midi));
+      p.forEach((n, k) => {
+        const root = n.midi === low;
+        const key = cellKey(n.loc!.string, n.loc!.fret);
+        if (out.has(key)) return;
+        const label = settings.labelMode === "degree" ? (root ? "1" : info.label) : spelledName(spelling[at + k], settings.notation);
+        out.set(key, { kind, degree: root ? "root" : interval === 12 ? "root" : degreeKeyFromNum(parseInt(info.label.replace(/\D/g, ""), 10)), label });
+      });
+    };
+    put(now, "played");
+    if (next !== now) put(next, "ghost");
+    return out;
+  }, [intervals, intervalPairs, spelling, interval, stepIdx, pausedAt, settings.labelMode, settings.notation]);
   const nextCells = useMemo(() => groupCells(sequence, groupSize, stepIdx, beat), [groupSize, stepIdx, beat, sequence]);
 
   const selectPosition = useCallback(
@@ -255,10 +281,11 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   const arpOther = ARP_SHAPES[(arpShape + (towardBody ? 1 : ARP_SHAPES.length - 1)) % ARP_SHAPES.length];
   const arpBadge = (horizontal ? `${tr(ARP_SHAPES[arpShape])} → ${tr(arpOther)}` : tr("Schéma {name}", { name: tr(ARP_SHAPES[arpShape]) })) + (arpList.length > 1 ? ` · ${arpV + 1}/${arpList.length}` : "");
   const twoBadge = withSeventh ? tr("2 cordes · avec 7e") : tr("2 cordes · triade");
-  const positionBadge = twoStrings ? twoBadge : arp ? arpBadge : horizontal ? (nStrings === 1 ? stringSetName(stringSets[setI]) : tr("Horizontal · {strings}", { strings: stringSetName(stringSets[setI]) })) : (hasSecond[pos] ? `Pos. ${pos + 1} · ${variant + 1}/2` : `Pos. ${pos + 1}`);
+  const positionBadge = intervals && !horizontal ? tr("Case {n}", { n: intervalFret }) : twoStrings ? twoBadge : arp ? arpBadge : horizontal ? (nStrings === 1 ? stringSetName(stringSets[setI]) : tr("Horizontal · {strings}", { strings: stringSetName(stringSets[setI]) })) : (hasSecond[pos] ? `Pos. ${pos + 1} · ${variant + 1}/2` : `Pos. ${pos + 1}`);
   const scaleExercise = defOf(exerciseId, brokenOffsets);
   const preset = PRESETS.find((p) => p.id === presetId);
   const brokenLabel = brokenOffsets ? `${tr("Gamme brisée")} ${brokenOffsets.map((o) => o + 1).join("")}` : null;
+  const intervalName = interval === 6 ? tr("Triton") : intervalTitle(INTERVALS.find((i) => i.semi === interval)!.id);
   const exerciseTitle = brokenLabel ?? (preset ? tr(preset.name) : pairs
     ? tr("Paires de triades")
     : arp
@@ -267,8 +294,8 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
         : tr("Arpèges 4 sons")
       : tr(scaleExercise.name));
   // Landscape: short labels, so that the whole header fits on one row next to the tab bar.
-  const exerciseShort = brokenLabel ?? (pairs ? tr("Paires") : arp ? (twoStrings ? tr("Triades 2 cordes") : tr("Arpèges")) : tr(scaleExercise.name));
-  const whereShort = twoStrings
+  const exerciseShort = brokenLabel ?? (intervals ? tr("Intervalles") : pairs ? tr("Paires") : arp ? (twoStrings ? tr("Triades 2 cordes") : tr("Arpèges")) : tr(scaleExercise.name));
+  const whereShort = intervals && !horizontal ? positionBadge : twoStrings
     ? withSeventh
       ? tr("2 cordes · 7e")
       : tr("2 cordes")
@@ -352,7 +379,11 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   // What the exercise is: in its sheet, and on the screen behind the « i » of the header.
   const exerciseHint = (
     <>
-        {pairs
+        {intervals
+          ? horizontal
+            ? tr("Le même intervalle sur les mêmes cordes : la main avance d’une case à chaque fois, la forme ne change pas.")
+            : tr("Le même intervalle depuis la même case, de corde en corde : la forme change quand on passe par la corde de Si.")
+          : pairs
           ? tr("Les triades majeures des degrés IV et V de la tonalité ({a} et {b}), à travers les renversements, dans une position de la gamme majeure. Aussi valable en mineur mélodique.", { a: nameOf(pairA), b: nameOf(pairB) })
           : twoStrings
             ? tr("La triade sur Mi-La, Ré-Sol puis Si-Mi : fondamentale sur la corde grave, tierce et quinte sur la suivante.")
@@ -397,7 +428,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   ) : horizontal ? (
     <>
       <SectionLabel>{tr("Cordes")}</SectionLabel>
-      {stringCounts.length > 1 ? (
+      {stringCounts.length > 1 && !intervals ? (
         <ChipRow testID="hz-string-count">
           {stringCounts.map((n) => (
             <Chip
@@ -416,7 +447,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
       <ChipRow testID="hz-strings">{stringChips}</ChipRow>
       <SectionLabel>{tr("Étendue")}</SectionLabel>
       <ChipRow testID="hz-extent">
-        {exerciseId === "string" ? (
+        {exerciseId === "string" || intervals ? (
           <>
             <Chip testID="hz-extent-twelve" label={tr("Jusqu’à la case 12")} selected={extent !== "all"} onPress={() => setExtent("octave")} />
             <Chip testID="hz-extent-all" label={tr("Tout le manche")} selected={extent === "all"} onPress={() => setExtent("all")} />
@@ -429,7 +460,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   ) : null;
   // FS-50: positions and arpeggio shapes change with the arrows on the neck; « Départ » is in the display sheet.
   const startBlock =
-    !pairs && !twoStrings && !horizontal ? (
+    !intervals && !pairs && !twoStrings && !horizontal ? (
       <>
         <SectionLabel>{tr("Départ")}</SectionLabel>
         <ChipRow testID={arp ? "arp-start-selector" : "start-selector"}>
@@ -441,7 +472,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   const hasWhere = !!whereSheet; // 2 cordes (7e), horizontal (cordes, déplacement)
   // The arrows follow the neck, from the nut to the body (the 2/2, an octave up, come after Pos. 5).
   const posSteps = useMemo(() => positionSteps(boxes, hasSecond), [boxes, hasSecond]);
-  const arrows = twoStrings ? null : arp ? "shape" : !horizontal && posSteps.length > 0 ? "position" : null;
+  const arrows = intervals ? (horizontal ? null : "fret") : twoStrings ? null : arp ? "shape" : !horizontal && posSteps.length > 0 ? "position" : null;
   // Arpeggio shapes and their placements (1/2, 2/2), in the order of the neck too: the lowest fret first.
   const shapeSteps = useMemo(() => {
     if (!arp || twoStrings) return [];
@@ -455,9 +486,11 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   // No wrap: at an end there is no arrow (FS-50).
   const posAt = Math.max(0, posSteps.findIndex((st) => st.p === pos && st.v === variant));
   const shapeAt = Math.max(0, shapeSteps.findIndex((st) => st.s === arpShape && st.v === arpV));
-  const hasPrev = arrows === "shape" ? shapeAt > 0 : posAt > 0;
-  const hasNext = arrows === "shape" ? shapeAt < shapeSteps.length - 1 : posAt < posSteps.length - 1;
+  const fretAt = intervalFrets.indexOf(intervalFret);
+  const hasPrev = arrows === "fret" ? fretAt > 0 : arrows === "shape" ? shapeAt > 0 : posAt > 0;
+  const hasNext = arrows === "fret" ? fretAt < intervalFrets.length - 1 : arrows === "shape" ? shapeAt < shapeSteps.length - 1 : posAt < posSteps.length - 1;
   const stepBy = (d: number) => {
+    if (arrows === "fret") return setIntervalFret(intervalFrets[fretAt + d] ?? intervalFret);
     if (arrows === "shape") {
       const st = shapeSteps[shapeAt + d];
       if (!st) return;
@@ -516,18 +549,17 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
     </>
   );
 
-  // Gamme par intervalles (FS-11): the gap, next to the key. On a scale without 7 notes, nothing to choose.
-  const intervalPill = intervals && isInterval(exerciseId) ? <Pill testID="pill-interval" label={tr(defOf(exerciseId).name)} onPress={() => setSheet("interval")} /> : null;
+  // Intervalles (FS-11): the interval takes the place of the key and the scale.
+  const intervalPill = <Pill testID="pill-interval" label={intervalName} accent onPress={() => setSheet("interval")} />;
 
   // ---- The pills: one per setting, each opens only that setting ----
   const pills = (
     <>
-      {pairs ? (
+      {intervals ? intervalPill : pairs ? (
         <Pill testID="pill-key" label={keyLabel} accent onPress={() => setKeyOpen(true)} />
       ) : (
         <Pill testID={arp ? "pill-arp-type" : "pill-scale"} label={keyModeLabel(false)} accent onPress={() => setSheet(arp ? "arpType" : "scale")} />
       )}
-      {intervalPill}
       {hasWhere ? <Pill testID="pill-where" label={positionBadge} onPress={() => setSheet("where")} /> : null}
       {pairs ? <Pill testID="pill-variant" label={tr(PAIR_STYLES.find((p) => p.id === pairStyle)!.name)} onPress={() => setSheet("variant")} /> : null}
       <Pill testID="pill-display" label={tr("Réglages")} icon="sliders" onPress={() => setSheet("display")} />
@@ -596,10 +628,9 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
           {pairs ? <KeyButton rootPc={rootPc} nameOf={nameOf} onChange={setRootPc} /> : null}
           <View style={styles.headerPills}>
             <PillRow inset={false}>
-              {pairs ? null : (
+              {intervals ? intervalPill : pairs ? null : (
                 <Pill testID={arp ? "pill-arp-type" : "pill-scale"} label={keyModeLabel(true)} accent onPress={() => setSheet(arp ? "arpType" : "scale")} />
               )}
-              {intervalPill}
               {hasWhere ? <Pill testID="pill-where" label={whereShort} onPress={() => setSheet("where")} /> : null}
               {pairs ? <Pill testID="pill-variant" label={pairStyle === "alt" ? tr("Alterné") : pairStyle === "up" ? "Up" : "Down"} onPress={() => setSheet("variant")} /> : null}
             </PillRow>
@@ -659,6 +690,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
           coloredLayers={colored}
           windowRange={windowRange}
           nextCells={nextCells}
+          marks={pairMarks}
           labelMode={settings.labelMode}
           showNeutral={false}
           nameOf={nameOf}
@@ -733,11 +765,11 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
         {whereSheet}
       </Sheet>
       <Sheet visible={sheet === "interval"} onClose={closeSheet} title={tr("Intervalle")} testID="interval-sheet">
-        <ChipRow testID="interval-selector">
-          {INTERVAL_IDS.map((id) => (
-            <Chip key={id} testID={`interval-${id}`} label={tr(defOf(id).name)} selected={intervalId === id} onPress={() => setIntervalId(id)} />
+        <View style={styles.intervalGrid} testID="interval-selector">
+          {INTERVALS.map((i) => (
+            <Chip key={i.id} testID={`interval-${i.semi}`} label={i.semi === 6 ? tr("Triton") : intervalTitle(i.id)} selected={interval === i.semi} onPress={() => setInterval(i.semi)} />
           ))}
-        </ChipRow>
+        </View>
       </Sheet>
       <Sheet visible={sheet === "variant"} onClose={closeSheet} title={tr("Variante")} testID="variant-sheet">
         <ChipRow testID="pair-style-selector">{pairStyleChips}</ChipRow>
@@ -759,6 +791,7 @@ const useStyles = makeStyles((c) => ({
   segText: { fontFamily: fonts.display, fontSize: 14, color: c.onSurfaceTertiary },
   segTextActive: { color: c.onBrandPrimary, fontWeight: "700" },
   screen: { flex: 1, backgroundColor: c.surface },
+  intervalGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
   headerLandscape: { gap: spacing.sm, paddingBottom: spacing.xs, minHeight: 48 },
   headerPills: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: spacing.sm },
   // Tempo + play grouped in one pill (landscape header).

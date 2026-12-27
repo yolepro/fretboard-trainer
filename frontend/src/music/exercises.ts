@@ -1,6 +1,6 @@
 import { FRET_COUNT, TUNING, cellKey, pcOf, type BoxWindow, type FretLoc, type Formula, type PathStep } from "@/src/music/theory";
 
-export type ExerciseId = "scale" | "thirds" | "triads" | "sevenths" | "broken" | "fourths" | "sixths" | "octaves" | "string";
+export type ExerciseId = "scale" | "thirds" | "triads" | "sevenths" | "broken" | "string";
 
 export type ExerciseDef = {
   id: ExerciseId;
@@ -18,16 +18,9 @@ export const EXERCISES: ExerciseDef[] = [
   { id: "triads", name: "Triades", offsets: [0, 2, 4], perBeat: 3, description: "1-3-5, 2-4-6, 3-5-7… (arpèges de triades sur chaque degré), en triolets : 3 notes par temps." },
   { id: "sevenths", name: "Triades 7e", offsets: [0, 2, 4, 6], perBeat: 4, description: "1-3-5-7, 2-4-6-8… (arpèges de septième sur chaque degré), en doubles croches : 4 notes par temps." },
   { id: "broken", name: "Gamme brisée", offsets: [0, 1, 2], perBeat: 3, description: "Un motif de quelques notes qui avance d’une note à chaque groupe, en montant, puis le miroir en descendant." },
-  { id: "fourths", name: "Quartes", offsets: [0, 3], perBeat: 2, description: "1-4, 2-5, 3-6… en montant, puis retour en descendant (2 notes par temps)." },
-  { id: "sixths", name: "Sixtes", offsets: [0, 5], perBeat: 2, description: "1-6, 2-7, 3-8… en montant, puis retour en descendant (2 notes par temps)." },
-  { id: "octaves", name: "Octaves", offsets: [0, 7], perBeat: 2, description: "Chaque note, puis la même une octave plus haut, en montant, puis retour en descendant (2 notes par temps)." },
   { id: "string", name: "Gamme sur une corde", offsets: [0, 1, 2], perBeat: 3, description: "Trois notes sans bouger la main, puis elle glisse vers les trois suivantes. On monte depuis le sillet, puis on redescend. La corde à vide n’est pas jouée." },
 ];
 
-/** Gamme par intervalles (FS-11): the gaps to choose from, on the same card. */
-export const INTERVAL_IDS = ["fourths", "sixths", "octaves"] as const;
-export type IntervalId = (typeof INTERVAL_IDS)[number];
-export const isInterval = (id: string): id is IntervalId => (INTERVAL_IDS as readonly string[]).includes(id);
 
 /**
  * Gammes brisées: a motif of 2 to 4 scale degrees (0 = the 1st note of the group), moved up one note per group.
@@ -61,7 +54,7 @@ export function exerciseAllowed(id: ExerciseId, formula: Formula): boolean {
 }
 
 /**
- * What an exercise plays on a scale it doesn't fit (fourths on a pentatonic…): in a position the plain scale; along the
+ * What an exercise plays on a scale it doesn't fit (triads on a pentatonic…): in a position the plain scale; along the
  * neck, where a group needs two strings, the thirds. The exercise asked for comes back with a scale that allows it.
  */
 export function fittingExercise(wanted: ExerciseId, formula: Formula, horizontal: boolean): ExerciseId {
@@ -203,13 +196,9 @@ export function stringCountsFor(id: ExerciseId): number[] {
   return n <= 2 ? [n] : Array.from({ length: n - 1 }, (_, i) => i + 2); // triads: 2, 3 — sevenths: 2, 3, 4
 }
 
-/**
- * Sets of `count` adjacent strings (low string first); by default as many strings as notes per group. The sixths and the
- * octaves skip a string: on neighbouring ones the two notes would be 3 to 7 frets apart.
- */
+/** Sets of `count` adjacent strings (low string first); by default as many strings as notes per group. */
 export function stringSetsFor(id: ExerciseId, count?: number): StringSet[] {
   if (id === "string") return TUNING.map((_, i) => TUNING.length - 1 - i).map((low) => ({ low, strings: [low] }));
-  if (id === "sixths" || id === "octaves") return [5, 4, 3, 2].map((low) => ({ low, strings: [low, low - 2] }));
   const def = EXERCISES.find((e) => e.id === id) ?? EXERCISES[0];
   const k = Math.max(1, Math.min(count ?? def.offsets.length, def.offsets.length));
   const sets: StringSet[] = [];
