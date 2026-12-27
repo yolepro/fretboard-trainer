@@ -12,6 +12,7 @@ import { usesNativeTabs } from "@/src/navigation";
 import { useKeyName, useSettings } from "@/src/settings";
 import { SHARED, okPc, usePref } from "@/src/prefs";
 import { okRecent, requestOpen, type Recent } from "@/src/resume";
+import { bestRecord } from "@/src/records";
 import { liveRecent, tabLabel } from "@/src/recent";
 import { APP_VERSION } from "@/src/version";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
@@ -28,7 +29,7 @@ const FEATURES = [
   },
   {
     title: "S’exercer",
-    text: "Gammes par tierces, triades ou arpèges, sur une position ou le long du manche, arpèges à 4 sons, paires de triades, avec partition, tempo, métronome et boucle.",
+    text: "Gammes par intervalles, triades ou arpèges, sur une position ou le long du manche, arpèges à 4 sons, paires de triades, avec partition, tempo, métronome et boucle.",
   },
   {
     title: "Improviser",
@@ -57,7 +58,7 @@ export default function HomeScreen() {
   const [workKey] = usePref<number>(SHARED, "key", 0, okPc);
   // M5: the best tempo held in S’exercer, in the working key (normal pace, else slow).
   const [records] = usePref<Record<string, number>>(SHARED, "records", {}, (r) => typeof r === "object" && !Array.isArray(r));
-  const recordOf = (r: Recent) => (r.tab === "doigte" ? (records[`${r.id}|${workKey}|n`] ?? records[`${r.id}|${workKey}|s`] ?? null) : null);
+  const recordOf = (r: Recent) => (r.tab === "doigte" ? bestRecord(records, r.id, workKey) : null);
   const resume = (r: Recent) => {
     requestOpen(r);
     router.navigate(`/${r.tab}` as never);

@@ -111,11 +111,11 @@ test.describe("Un mode, un accord", () => {
   });
 });
 
-test("S’exercer, tierces horizontales : l’invitation à tourner le téléphone, qui se ferme", async ({ page }) => {
+test("S’exercer, intervalles à l’horizontale : l’invitation à tourner le téléphone, qui se ferme", async ({ page }) => {
   await openApp(page);
   await page.getByTestId("tab-learn").click();
   await skipTour(page);
-  await page.getByTestId("library-card-thirds-h").click();
+  await page.getByTestId("library-card-intervals-h").click();
   await skipTour(page);
   await expect(page.getByTestId("rotate-hint")).toBeVisible();
   await page.screenshot({ path: "/tmp/shots/exercer-tourner.png" });

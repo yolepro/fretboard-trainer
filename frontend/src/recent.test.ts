@@ -17,6 +17,18 @@ describe("Reprendre — l’onglet Improviser (FS-87)", () => {
     ]);
   });
 
+  test("les anciennes cartes de tierces rouvrent Gamme par intervalles, une seule fois dans la liste", () => {
+    const list = [
+      { tab: "doigte" as const, id: "thirds", name: "Gamme par tierces" },
+      { tab: "doigte" as const, id: "scale-intervals", name: "Gamme par intervalles" },
+      { tab: "doigte" as const, id: "thirds-h", name: "Gamme par tierces horizontales" },
+    ];
+    expect(liveRecent(list)).toEqual([
+      { tab: "doigte", id: "scale-intervals", name: "Gamme par intervalles" },
+      { tab: "doigte", id: "intervals-h", name: "Gamme par intervalles horizontale" },
+    ]);
+  });
+
   test("Explorer et S’exercer gardent leur nom", () => {
     expect(tabLabel("manche")).toBe("Explorer");
     expect(tabLabel("doigte")).toBe("S’exercer");

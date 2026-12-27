@@ -60,8 +60,8 @@ test.describe("S'exercer", () => {
     await expect(play(page)).toHaveAttribute("aria-label", "Jouer");
   });
 
-  test("tierces horizontales : le jeu de cordes choisi est gardé en revenant à l'exercice", async ({ page }) => {
-    await openCard(page, "thirds-h");
+  test("Gamme par intervalles horizontale, en tierces au départ : le jeu de cordes choisi est gardé en revenant à l'exercice", async ({ page }) => {
+    await openCard(page, "intervals-h");
     const before = (await page.getByTestId("pill-where").first().textContent()) ?? "";
     await page.getByTestId("pill-where").first().click();
     await page.getByTestId("hz-strings-2").click();
@@ -69,7 +69,7 @@ test.describe("S'exercer", () => {
     await expect(page.getByTestId("pill-where").first()).not.toHaveText(before);
     const label = (await page.getByTestId("pill-where").first().textContent()) ?? "";
     await back(page);
-    await openCard(page, "thirds-h");
+    await openCard(page, "intervals-h");
     await expect(page.getByTestId("pill-where").first()).toHaveText(label);
   });
 
@@ -122,8 +122,9 @@ test.describe("S'exercer", () => {
       // À l’horizontale, l’intervalle et les cordes se règlent ensemble : un seul bouton, un seul panneau.
       const along = card === "intervals-h";
       const gap = page.getByTestId(along ? "pill-where" : "pill-gap").first();
-      await expect(gap).toHaveText(along ? "Quartes · E·A" : "Quartes");
+      await expect(gap).toHaveText(along ? "Tierces · E·A" : "Tierces");
       await gap.click();
+      await expect(page.getByTestId("gap-selector").getByTestId(/^gap-(?!selector)/)).toHaveCount(7);
       if (along) {
         await expect(page.getByTestId("pill-gap")).toHaveCount(0);
         await page.getByTestId("hz-strings-3").click(); // Sol et Si
@@ -131,7 +132,11 @@ test.describe("S'exercer", () => {
         await expect(page.getByTestId("hz-extent")).toBeVisible();
         await page.waitForTimeout(500);
         await page.screenshot({ path: "/tmp/one-sheet.png" });
-      } else await page.getByTestId("gap-sixths").click();
+      } else {
+        await page.waitForTimeout(500);
+        await page.screenshot({ path: "/tmp/gap-sheet.png" });
+        await page.getByTestId("gap-sixths").click();
+      }
       await page.keyboard.press("Escape");
       const chosen = along ? "Sixtes · G·E" : "Sixtes";
       await expect(gap).toHaveText(chosen);

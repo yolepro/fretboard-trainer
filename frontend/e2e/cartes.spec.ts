@@ -39,10 +39,10 @@ test("Explorer, S’exercer, Improviser, Défis : la carte quittée prend la mê
   const current = await look(page, "explorer-card-strings");
 
   await tab(page, "tab-learn");
-  await page.getByTestId("library-card-thirds").click();
+  await page.getByTestId("library-card-scale-intervals").click();
   await skipTour(page);
   await page.getByTestId("back-to-library").click();
-  expect(await look(page, "library-card-thirds")).toEqual(current);
+  expect(await look(page, "library-card-scale-intervals")).toEqual(current);
 
   await tab(page, "tab-improviser");
   const plain = await look(page, "improviser-family-tonal");

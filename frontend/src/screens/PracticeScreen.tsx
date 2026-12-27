@@ -409,11 +409,11 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
 
   // Gamme par intervalles: the gap; along the neck it is chosen with the strings, in one sheet behind one pill.
   const gapChips = (
-    <ChipRow testID="gap-selector">
+    <View style={styles.intervalGrid} testID="gap-selector">
       {INTERVAL_IDS.map((id) => (
         <Chip key={id} testID={`gap-${id}`} label={tr(defOf(id).name)} selected={gap === id} onPress={() => setGap(id)} />
       ))}
-    </ChipRow>
+    </View>
   );
   const gapWhere = gaps && horizontal ? `${tr(defOf(gap).name)} · ${stringSetName(stringSets[setI])}` : null;
   const whereSheet = twoStrings ? (

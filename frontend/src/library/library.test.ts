@@ -9,8 +9,8 @@ const show = (groups: { section: { id: string }; items: { id: string }[] }[]) =>
 describe("Les 4 sections de S’exercer et d’Explorer", () => {
   it("S’exercer : chaque exercice est rangé selon la façon de parcourir le manche", () => {
     expect(show(groupBySection(PRESETS, null))).toEqual({
-      position: ["scale", "thirds", "intervals", "scale-intervals", "triads", "sevenths", "broken-3", "broken-4", "arp", "pairs"],
-      strings: ["string", "thirds-h", "intervals-h", "triads-h", "sevenths-h"],
+      position: ["scale", "intervals", "scale-intervals", "triads", "sevenths", "broken-3", "broken-4", "arp", "pairs"],
+      strings: ["string", "intervals-h", "triads-h", "sevenths-h"],
       link: ["arp-h", "arp-2"],
       colours: ["modes", "guides", "shells"],
     });
@@ -47,7 +47,7 @@ describe("Les 4 sections de S’exercer et d’Explorer", () => {
 
   it("les identifiants d’avant sont gardés (records, Reprendre, Théorie)", () => {
     expect(PRESETS.map((p) => p.id)).toEqual(expect.arrayContaining(
-      ["arp", "arp-2", "arp-h", "broken-3", "broken-4", "guides", "modes", "pairs", "scale", "sevenths", "sevenths-h", "shells", "thirds", "thirds-h", "triads", "triads-h"],
+      ["arp", "arp-2", "arp-h", "broken-3", "broken-4", "guides", "modes", "pairs", "scale", "sevenths", "sevenths-h", "shells", "triads", "triads-h"],
     ));
   });
 

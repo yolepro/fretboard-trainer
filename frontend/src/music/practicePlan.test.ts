@@ -249,14 +249,27 @@ describe("Intervalles : ni gamme ni tonalité (FS-11)", () => {
   });
 });
 
-describe("Gamme par intervalles : quartes, sixtes, octaves (FS-11)", () => {
+describe("Gamme par intervalles : de la seconde à l’octave (FS-11)", () => {
   const SEVEN = SCALES.filter((s) => s.intervals.length === 7 && !s.special);
-  const GAPS = [["fourths", 3], ["sixths", 5], ["octaves", 7]] as const;
+  const GAPS = [["seconds", 1], ["thirds", 2], ["fourths", 3], ["fifths", 4], ["sixths", 5], ["seventh", 6], ["octaves", 7]] as const;
   const names = (seq: { midi: number }[]) => seq.map((s) => ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"][pcOf(s.midi)]);
 
   test("G majeur en quartes : G–C, A–D, B–E, C–F♯ (maquette)", () => {
     const p = practicePlan(choice({ rootPc: 7, exerciseId: "fourths", startOnRoot: true }));
     expect(names(p.sequence).slice(0, 8)).toEqual(["G", "C", "A", "D", "B", "E", "C", "F#"]);
+  });
+
+  test("les sept intervalles sont proposés dans l’ordre, de la seconde à l’octave", () => {
+    expect([...INTERVAL_IDS]).toEqual(GAPS.map(([id]) => id));
+  });
+
+  test("C majeur depuis la tonique : secondes C–D, tierces C–E, quintes C–G, septièmes C–B", () => {
+    const first = (exerciseId: (typeof INTERVAL_IDS)[number]) => names(practicePlan(choice({ exerciseId, startOnRoot: true })).sequence).slice(0, 4).join(" ");
+    expect([first("seconds"), first("thirds"), first("fifths"), first("seventh")]).toEqual(["C D D E", "C E D F", "C G D A", "C B D C"]);
+  });
+
+  test("le long du manche : secondes, tierces et quintes sur deux cordes voisines, septièmes en sautant une corde", () => {
+    for (const [id, gap] of GAPS) expect(practicePlan(choice({ exerciseId: id, horizontal: true })).stringSets).toHaveLength(gap <= 4 ? 5 : 4);
   });
 
   test("C majeur le long du manche : les quartes sur deux cordes voisines, les sixtes et les octaves en sautant une corde", () => {

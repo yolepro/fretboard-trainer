@@ -5,6 +5,7 @@
  */
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 
+import { mergeThirds, type Records } from "@/src/records";
 import { storage } from "@/src/utils/storage";
 
 const KEY = "exercisePrefs.v1";
@@ -63,6 +64,12 @@ export async function loadPrefs() {
       if (screen === "practice" || screen.startsWith("explorer:")) delete p.scale;
     });
     cache._meta = { ...(cache._meta ?? {}), shared121: 1 };
+    save();
+  }
+  // 1.156: the thirds joined Gamme par intervalles — their best tempos follow, once.
+  if (!cache._meta?.thirds156) {
+    if (cache[SHARED]?.records) cache[SHARED] = { ...cache[SHARED], records: mergeThirds(cache[SHARED].records as Records) };
+    cache._meta = { ...(cache._meta ?? {}), thirds156: 1 };
     save();
   }
   readyFns.forEach((fn) => fn());

@@ -39,7 +39,7 @@ export function usePracticeSettings() {
   const [position, setPosition] = useState(0);
   const [variants, setVariants] = useState<number[]>([]);
   const [exerciseId, setExerciseId] = useState<ExerciseId>("scale");
-  const [gap, setGap] = usePref<IntervalId>("practice", "gap", "fourths", isInterval); // Gamme par intervalles
+  const [gap, setGap] = usePref<IntervalId>("practice", "gap", "thirds", isInterval); // Gamme par intervalles
   // Intervalles: the interval, in half steps, and the fret of the hand.
   const [interval, setInterval] = usePref<number>("practice", "intervalSemis", 5, (n) => Number.isInteger(n) && n >= 1 && n <= 12);
   const [intervalFret, setIntervalFret] = useState(5);
