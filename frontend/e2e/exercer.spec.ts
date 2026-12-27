@@ -89,42 +89,62 @@ test.describe("S'exercer", () => {
     await page.screenshot({ path: "e2e/test-results/fs14.png" });
   });
 
-  for (const [card, horizontal] of [["intervals", false], ["intervals-h", true]] as const)
-    test(`${card} (FS-11) : ni tonalité ni gamme, seulement l’intervalle, gardé en revenant`, async ({ page }) => {
-      await openCard(page, card);
-      const pill = page.getByTestId("pill-interval").first();
-      await expect(pill).toHaveText("Quarte juste");
-      await expect(page.getByTestId("pill-scale")).toHaveCount(0);
-      await expect(page.getByTestId("pill-key")).toHaveCount(0);
-      await pill.click();
-      await expect(page.getByTestId(/^interval-\d+$/)).toHaveCount(12);
-      await page.waitForTimeout(400);
-      await page.screenshot({ path: `/tmp/${card}-sheet.png` });
-      await page.getByTestId("interval-9").click();
-      await page.keyboard.press("Escape");
-      await expect(pill).toHaveText("Sixte majeure");
-      if (horizontal) {
-        await page.getByTestId("pill-where").first().click();
-        await expect(page.getByTestId(/^hz-strings-\d$/)).toHaveCount(4);
-        await page.getByTestId("hz-strings-3").click(); // Sol et Mi aigu
-        await page.keyboard.press("Escape");
-      } else {
-        await expect(where(page)).toHaveText("Case 5");
-        await page.getByTestId("fingering-position-arrows-next").click();
-        await expect(where(page)).toHaveText("Case 6");
-      }
-      await page.waitForTimeout(400);
-      await page.screenshot({ path: `/tmp/${card}.png` });
-      await play(page).click();
-      await expect(play(page)).toHaveAttribute("aria-label", "Pause");
-      await page.waitForTimeout(3500);
-      await page.setViewportSize({ width: 844, height: 390 });
-      await page.waitForTimeout(500);
-      await page.screenshot({ path: `/tmp/${card}-l.png` });
-      await page.setViewportSize({ width: 390, height: 844 });
+  test("Intervalles (FS-11) : ni tonalité ni gamme, seulement l’intervalle et la case", async ({ page }) => {
+    await openCard(page, "intervals");
+    const pill = page.getByTestId("pill-interval").first();
+    await expect(pill).toHaveText("Quarte juste");
+    await expect(page.getByTestId("pill-scale")).toHaveCount(0);
+    await pill.click();
+    await expect(page.getByTestId(/^interval-\d+$/)).toHaveCount(12);
+    await page.getByTestId("interval-9").click();
+    await page.keyboard.press("Escape");
+    await expect(pill).toHaveText("Sixte majeure");
+    await expect(where(page)).toHaveText("Case 5");
+    await page.getByTestId("fingering-position-arrows-next").click();
+    await expect(where(page)).toHaveText("Case 6");
+    await play(page).click();
+    await expect(play(page)).toHaveAttribute("aria-label", "Pause");
+    await back(page);
+    await openCard(page, "intervals");
+    await expect(pill).toHaveText("Sixte majeure");
+  });
+
+  for (const card of ["scale-intervals", "intervals-h"])
+    test(`${card} (FS-11) : trois gammes au choix, D dorien s’ouvre en C majeur et reste D dorien ailleurs`, async ({ page }) => {
+      const scale = page.getByTestId("pill-scale").first();
+      await openCard(page, "scale");
+      await scale.click();
+      await page.getByTestId("picker-item-dorian").click();
+      await expect(scale).toHaveText("C · Dorien");
       await back(page);
       await openCard(page, card);
-      await expect(pill).toHaveText("Sixte majeure");
+      await expect(scale).toHaveText("Bb · Majeure"); // C dorien = B♭ majeur
+      const gap = page.getByTestId("pill-gap").first();
+      await expect(gap).toHaveText("Quartes");
+      await gap.click();
+      await page.getByTestId("gap-sixths").click();
+      await page.keyboard.press("Escape");
+      await expect(gap).toHaveText("Sixtes");
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `/tmp/${card}.png` });
+      await back(page);
+      await openCard(page, "scale");
+      await expect(scale).toHaveText("C · Dorien");
+      await back(page);
+      await openCard(page, card);
+      await expect(gap).toHaveText("Sixtes");
+      await scale.click();
+      await expect(page.getByTestId(/^picker-item-/)).toHaveCount(3);
+      await expect(page.getByTestId("same-notes")).toContainText("C dorien");
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: `/tmp/${card}-sheet.png` });
+      await page.getByTestId("picker-item-harmonic").click();
+      await expect(scale).toHaveText("Bb · Mineure harmonique");
+      await play(page).click();
+      await expect(play(page)).toHaveAttribute("aria-label", "Pause");
+      await page.setViewportSize({ width: 844, height: 390 });
+      await page.waitForTimeout(700);
+      await page.screenshot({ path: `/tmp/${card}-l.png` });
     });
 
   test("arpèges à 4 sons : les flèches changent de schéma", async ({ page }) => {

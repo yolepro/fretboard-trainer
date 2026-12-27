@@ -32,11 +32,14 @@ import { hasTheory } from "@/src/help/theory";
 import {
   BROKEN_PATTERNS,
   EXTENTS,
+  INTERVAL_IDS,
+  INTERVAL_SCALES,
   MIN_BPM,
   defOf,
   maxBpmFor,
   patternName,
   pulseOf,
+  sameNotesAsMajor,
 } from "@/src/music/exercises";
 import {
   buildDegreeMap,
@@ -44,6 +47,7 @@ import {
   degreeKeyFromNum,
   formulaDegrees,
   pcOf,
+  SCALES,
   TUNING,
   type DegreeKey,
 } from "@/src/music/theory";
@@ -76,7 +80,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
 
   const {
     rootPc, setRootPc, scaleId, setScaleId, formula,
-    position, variants, setPosition, setVariants, exerciseId, interval, setInterval, intervalFret: fretWanted, setIntervalFret, startOnRoot, setStartOnRoot,
+    position, variants, setPosition, setVariants, exerciseId, gaps, gap, setGap, interval, setInterval, intervalFret: fretWanted, setIntervalFret, startOnRoot, setStartOnRoot,
     brokenId, setBrokenId, brokenSize, customs, setCustoms, draft, setDraft, custom, brokenOffsets,
     horizontal, setIdx, setSetIdx, stringCount, setStringCount, extent, setExtent,
     arp, pairs, presetId, pairStyle, setPairStyle,
@@ -95,7 +99,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   // Slow pace (default): a group of notes lasts 2 beats instead of 1, the BPM keeps a usual value.
   const [slow, setSlow] = usePref(SHARED, "slow", true); // 1.121: kept, and the same in every exercise
   // One focused sheet per pill ("exercise" = the title), and the key wheel.
-  const [sheet, setSheet] = useState<null | "interval" | "exercise" | "scale" | "arpType" | "where" | "variant" | "display">(null);
+  const [sheet, setSheet] = useState<null | "interval" | "gap" | "exercise" | "scale" | "arpType" | "where" | "variant" | "display">(null);
   const [keyOpen, setKeyOpen] = useState(false);
   const closeSheet = () => setSheet(null);
 
@@ -190,7 +194,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   // faster): an exercise whose ceiling is lower plays at its ceiling, the shared value stays.
 
   // The best tempo held, per exercise, key and pace (M5): Accueil and the tempo sheet show it.
-  const recordKey = presetId ? `${presetId}|${intervals ? `i${interval}` : rootPc}|${slow ? "s" : "n"}` : null;
+  const recordKey = presetId ? `${presetId}|${intervals ? `i${interval}` : rootPc}|${slow ? "s" : "n"}${gaps ? `|${gap}` : ""}` : null;
   const { beat, playing, stepIdx, pausedAt, active, stopAll, togglePlay, tapNote, onNotePress } = usePracticePlayback({
     sequence, bpm, maxBpm, slow, pulse, countBeats, countOffset, loop, metronome, speedOn, speedStep,
     volume: settings.volume, soundOnTap: settings.soundOnTap, recordKey, setRecords, commitBpm,
@@ -281,7 +285,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   const arpOther = ARP_SHAPES[(arpShape + (towardBody ? 1 : ARP_SHAPES.length - 1)) % ARP_SHAPES.length];
   const arpBadge = (horizontal ? `${tr(ARP_SHAPES[arpShape])} → ${tr(arpOther)}` : tr("Schéma {name}", { name: tr(ARP_SHAPES[arpShape]) })) + (arpList.length > 1 ? ` · ${arpV + 1}/${arpList.length}` : "");
   const twoBadge = withSeventh ? tr("2 cordes · avec 7e") : tr("2 cordes · triade");
-  const positionBadge = intervals && !horizontal ? tr("Case {n}", { n: intervalFret }) : twoStrings ? twoBadge : arp ? arpBadge : horizontal ? (nStrings === 1 ? stringSetName(stringSets[setI]) : tr("Horizontal · {strings}", { strings: stringSetName(stringSets[setI]) })) : (hasSecond[pos] ? `Pos. ${pos + 1} · ${variant + 1}/2` : `Pos. ${pos + 1}`);
+  const positionBadge = intervals ? tr("Case {n}", { n: intervalFret }) : twoStrings ? twoBadge : arp ? arpBadge : horizontal ? (nStrings === 1 ? stringSetName(stringSets[setI]) : tr("Horizontal · {strings}", { strings: stringSetName(stringSets[setI]) })) : (hasSecond[pos] ? `Pos. ${pos + 1} · ${variant + 1}/2` : `Pos. ${pos + 1}`);
   const scaleExercise = defOf(exerciseId, brokenOffsets);
   const preset = PRESETS.find((p) => p.id === presetId);
   const brokenLabel = brokenOffsets ? `${tr("Gamme brisée")} ${brokenOffsets.map((o) => o + 1).join("")}` : null;
@@ -295,7 +299,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
       : tr(scaleExercise.name));
   // Landscape: short labels, so that the whole header fits on one row next to the tab bar.
   const exerciseShort = brokenLabel ?? (intervals ? tr("Intervalles") : pairs ? tr("Paires") : arp ? (twoStrings ? tr("Triades 2 cordes") : tr("Arpèges")) : tr(scaleExercise.name));
-  const whereShort = intervals && !horizontal ? positionBadge : twoStrings
+  const whereShort = intervals ? positionBadge : twoStrings
     ? withSeventh
       ? tr("2 cordes · 7e")
       : tr("2 cordes")
@@ -380,9 +384,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   const exerciseHint = (
     <>
         {intervals
-          ? horizontal
-            ? tr("Le même intervalle sur les mêmes cordes : la main avance d’une case à chaque fois, la forme ne change pas.")
-            : tr("Le même intervalle depuis la même case, de corde en corde : la forme change quand on passe par la corde de Si.")
+          ? tr("Le même intervalle depuis la même case, de corde en corde : la forme change quand on passe par la corde de Si.")
           : pairs
           ? tr("Les triades majeures des degrés IV et V de la tonalité ({a} et {b}), à travers les renversements, dans une position de la gamme majeure. Aussi valable en mineur mélodique.", { a: nameOf(pairA), b: nameOf(pairB) })
           : twoStrings
@@ -428,7 +430,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   ) : horizontal ? (
     <>
       <SectionLabel>{tr("Cordes")}</SectionLabel>
-      {stringCounts.length > 1 && !intervals ? (
+      {stringCounts.length > 1 ? (
         <ChipRow testID="hz-string-count">
           {stringCounts.map((n) => (
             <Chip
@@ -447,7 +449,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
       <ChipRow testID="hz-strings">{stringChips}</ChipRow>
       <SectionLabel>{tr("Étendue")}</SectionLabel>
       <ChipRow testID="hz-extent">
-        {exerciseId === "string" || intervals ? (
+        {exerciseId === "string" ? (
           <>
             <Chip testID="hz-extent-twelve" label={tr("Jusqu’à la case 12")} selected={extent !== "all"} onPress={() => setExtent("octave")} />
             <Chip testID="hz-extent-all" label={tr("Tout le manche")} selected={extent === "all"} onPress={() => setExtent("all")} />
@@ -472,7 +474,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   const hasWhere = !!whereSheet; // 2 cordes (7e), horizontal (cordes, déplacement)
   // The arrows follow the neck, from the nut to the body (the 2/2, an octave up, come after Pos. 5).
   const posSteps = useMemo(() => positionSteps(boxes, hasSecond), [boxes, hasSecond]);
-  const arrows = intervals ? (horizontal ? null : "fret") : twoStrings ? null : arp ? "shape" : !horizontal && posSteps.length > 0 ? "position" : null;
+  const arrows = intervals ? "fret" : twoStrings ? null : arp ? "shape" : !horizontal && posSteps.length > 0 ? "position" : null;
   // Arpeggio shapes and their placements (1/2, 2/2), in the order of the neck too: the lowest fret first.
   const shapeSteps = useMemo(() => {
     if (!arp || twoStrings) return [];
@@ -552,6 +554,11 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   // Intervalles (FS-11): the interval takes the place of the key and the scale.
   const intervalPill = <Pill testID="pill-interval" label={intervalName} accent onPress={() => setSheet("interval")} />;
 
+  // Gamme par intervalles: the scale keeps its pill, the gap has its own.
+  const gapPill = gaps ? <Pill testID="pill-gap" label={tr(defOf(gap).name)} onPress={() => setSheet("gap")} /> : null;
+  // Its scales: three; the modes have the same pairs as their major, which the sheet says.
+  const sameNotes = gaps && scaleId === "major" ? sameNotesAsMajor(rootPc).map((m) => `${nameOf(m.rootPc)} ${tr(SCALES.find((x) => x.id === m.scaleId)!.name).toLowerCase()}`).join(", ") : null;
+
   // ---- The pills: one per setting, each opens only that setting ----
   const pills = (
     <>
@@ -560,6 +567,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
       ) : (
         <Pill testID={arp ? "pill-arp-type" : "pill-scale"} label={keyModeLabel(false)} accent onPress={() => setSheet(arp ? "arpType" : "scale")} />
       )}
+      {gapPill}
       {hasWhere ? <Pill testID="pill-where" label={positionBadge} onPress={() => setSheet("where")} /> : null}
       {pairs ? <Pill testID="pill-variant" label={tr(PAIR_STYLES.find((p) => p.id === pairStyle)!.name)} onPress={() => setSheet("variant")} /> : null}
       <Pill testID="pill-display" label={tr("Réglages")} icon="sliders" onPress={() => setSheet("display")} />
@@ -631,6 +639,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
               {intervals ? intervalPill : pairs ? null : (
                 <Pill testID={arp ? "pill-arp-type" : "pill-scale"} label={keyModeLabel(true)} accent onPress={() => setSheet(arp ? "arpType" : "scale")} />
               )}
+              {gapPill}
               {hasWhere ? <Pill testID="pill-where" label={whereShort} onPress={() => setSheet("where")} /> : null}
               {pairs ? <Pill testID="pill-variant" label={pairStyle === "alt" ? tr("Alterné") : pairStyle === "up" ? "Up" : "Down"} onPress={() => setSheet("variant")} /> : null}
             </PillRow>
@@ -742,7 +751,9 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
         scalesOnly
         hideAllPosition
         hideLabels
-        title={tr("Tonalité et mode")}
+        title={gaps ? tr("Tonalité et gamme") : tr("Tonalité et mode")}
+        only={gaps ? INTERVAL_SCALES : undefined}
+        extra={sameNotes ? <Text testID="same-notes" style={styles.hint}>{tr("{major} a les mêmes intervalles que {modes} : seul le départ change.", { major: `${nameOf(rootPc)} ${tr(formula.name).toLowerCase()}`, modes: sameNotes })}</Text> : undefined}
         aside={wheelBlock}
         rootPc={rootPc}
         onRootChange={setRootPc}
@@ -763,6 +774,13 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
       </Sheet>
       <Sheet visible={sheet === "where"} onClose={closeSheet} title={twoStrings ? tr("7e") : arp ? tr("Déplacement") : tr("Cordes")} testID="where-sheet">
         {whereSheet}
+      </Sheet>
+      <Sheet visible={sheet === "gap"} onClose={closeSheet} title={tr("Intervalle")} testID="gap-sheet">
+        <ChipRow testID="gap-selector">
+          {INTERVAL_IDS.map((id) => (
+            <Chip key={id} testID={`gap-${id}`} label={tr(defOf(id).name)} selected={gap === id} onPress={() => setGap(id)} />
+          ))}
+        </ChipRow>
       </Sheet>
       <Sheet visible={sheet === "interval"} onClose={closeSheet} title={tr("Intervalle")} testID="interval-sheet">
         <View style={styles.intervalGrid} testID="interval-selector">

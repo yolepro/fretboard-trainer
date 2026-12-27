@@ -89,33 +89,69 @@ export const PRACTICE: Record<string, TheoryPage> = {
   },
 
   // ---------------------------------------------------------------------------------------------------------------
-  "intervals-h": {
+  "scale-intervals": {
     minutes: 3,
-    title: { fr: "Intervalles horizontaux", en: "Intervals along the neck" },
-    summary: { fr: "Un intervalle, deux cordes, et la main qui avance d’une case : la forme ne change jamais.", en: "One interval, two strings, and the hand moving one fret at a time: the shape never changes." },
-    example: { label: { fr: "Écouter la sixte majeure", en: "Hear the major sixth" }, play: { steps: [[0, 9], [1, 10], [2, 11], [3, 12], [4, 13], [5, 14]], ms: 520 } },
+    title: { fr: "Gamme par intervalles", en: "Scale in intervals" },
+    summary: { fr: "Comme les tierces, avec un écart plus grand : quartes, sixtes ou octaves sur chaque degré.", en: "Like the thirds, with a wider gap: fourths, sixths or octaves on each degree." },
+    example: { label: { fr: "Écouter les quartes", en: "Hear the fourths" }, play: { steps: [[0], [5], [2], [7], [4], [9], [5], [11], [7], [12]], ms: 420 } },
     blocks: [
       { t: "h", text: idea },
-      { t: "p", text: { fr: "Sur deux cordes données, un intervalle n’a **qu’une seule forme**. La main la garde et avance case après case : les notes changent, la couleur reste la même.", en: "On two given strings an interval has **only one shape**. The hand keeps it and moves fret by fret: the notes change, the colour stays the same." } },
+      { t: "p", text: { fr: "Pars de chaque note de la gamme et saute toujours du **même nombre de degrés**. La gamme sonne moins comme une échelle, et davantage comme une phrase.", en: "Start from each note of the scale and always jump by the **same number of degrees**. The scale sounds less like a ladder and more like a phrase." } },
       {
         t: "cards",
         items: [
-          { title: { fr: "Seconde à quinte", en: "Second to fifth" }, big: { fr: "1 → 2", en: "1 → 2" }, sub: { fr: "deux cordes voisines", en: "two neighbouring strings" }, accent: true },
-          { title: { fr: "Sixte à octave", en: "Sixth to octave" }, big: { fr: "1 → 3", en: "1 → 3" }, sub: { fr: "en sautant une corde", en: "skipping a string" } },
+          { title: { fr: "Quartes", en: "Fourths" }, big: { fr: "1–4", en: "1–4" }, sub: { fr: "cordes voisines", en: "neighbouring strings" }, accent: true },
+          { title: { fr: "Sixtes", en: "Sixths" }, big: { fr: "1–6", en: "1–6" }, sub: { fr: "en sautant une corde", en: "skipping a string" } },
+          { title: { fr: "Octaves", en: "Octaves" }, big: { fr: "1–8", en: "1–8" }, sub: { fr: "en sautant une corde", en: "skipping a string" } },
         ],
       },
-      { t: "p", text: { fr: "La page de la carte **Intervalles** donne la forme de chacun, en cases.", en: "The page of the **Intervals** card gives each one’s shape, in frets." } },
+      { t: "p", text: { fr: "**Quartes** : ouvertes, modernes. Toutes justes en majeur, sauf une : du 4 au 7, augmentée (F–B en C). **Sixtes** : la tierce à l’envers, douce et chantante. **Octaves** : la même note deux fois ; idéal pour apprendre où elle se cache.", en: "**Fourths**: open, modern. All perfect in major but one: from 4 to 7, augmented (F–B in C). **Sixths**: the third upside down, sweet and singing. **Octaves**: the same note twice; ideal to learn where it hides." } },
+      { t: "p", text: { fr: "Trois gammes suffisent. Un **mode** a les mêmes paires que sa majeure : D dorien et C majeur, c’est le même exercice, parti d’ailleurs. La **mineure harmonique** et la **mineure mélodique** apportent d’autres formes : trois quartes n’y sont pas justes, dont une de 4 demi-tons, qui sonne comme une tierce majeure (B–E♭ en C mineur).", en: "Three scales are enough. A **mode** has the same pairs as its major: D dorian and C major are the same exercise, started elsewhere. The **harmonic** and **melodic minor** bring other shapes: three fourths are not perfect, one of them 4 half steps wide, sounding like a major third (B–E♭ in C minor)." } },
       { t: "h", text: practise },
       {
         t: "steps",
         items: [
-          { fr: "Joue d’abord les deux notes ensemble. En sautant une corde, étouffe celle du milieu avec le doigt qui tient la grave.", en: "Play both notes together first. When skipping a string, mute the middle one with the finger holding the low note." },
-          { fr: "Puis l’une après l’autre, comme dans l’exercice.", en: "Then one after the other, as in the exercise." },
-          { fr: "Compare deux voisins, tierce mineure puis majeure : une seule case les sépare.", en: "Compare two neighbours, minor then major third: a single fret separates them." },
-          { fr: "Change de cordes : la forme change seulement quand on passe entre Sol et Si.", en: "Change strings: the shape only changes when you cross between G and B." },
+          { fr: "Commence lentement : l’écart fait sauter des cordes, la main droite doit suivre.", en: "Start slowly: the gap skips strings, and the picking hand has to follow." },
+          { fr: "Chante la deuxième note avant de la jouer.", en: "Sing the second note before you play it." },
+          { fr: "Quartes sur deux cordes à la même case : roule le bout du doigt au lieu de le soulever.", en: "Fourths on two strings at the same fret: roll the fingertip instead of lifting it." },
+          { fr: "Passe ensuite à la version horizontale, le long du manche.", en: "Then move on to the horizontal version, along the neck." },
         ],
       },
-      { t: "keep", text: { fr: "Deux cordes, une forme, la main avance d’une case.", en: "Two strings, one shape, the hand moves one fret." } },
+      { t: "keep", text: { fr: "Même saut sur chaque degré. En majeur, toutes les quartes sont justes sauf 4–7.", en: "The same jump on every degree. In major every fourth is perfect except 4–7." } },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------------------------------------------
+  "intervals-h": {
+    minutes: 3,
+    title: { fr: "Intervalles horizontaux", en: "Intervals along the neck" },
+    summary: { fr: "Quartes, sixtes ou octaves sur deux cordes, en glissant le long du manche.", en: "Fourths, sixths or octaves on two strings, sliding along the neck." },
+    example: { label: { fr: "Écouter les sixtes", en: "Hear the sixths" }, play: { steps: [[0, 9], [2, 11], [4, 12], [5, 14], [7, 16], [9, 17], [11, 19], [12, 21]], ms: 520 } },
+    blocks: [
+      { t: "h", text: idea },
+      { t: "p", text: { fr: "Les deux notes gardent les mêmes cordes et la main suit la gamme. Chaque intervalle n’a que deux formes au plus : on les **voit** revenir le long du manche.", en: "The two notes stay on the same strings and the hand follows the scale. Each interval has two shapes at most: you **see** them come back along the neck." } },
+      {
+        t: "cards",
+        items: [
+          { title: { fr: "Quartes", en: "Fourths" }, big: { fr: "1–4", en: "1–4" }, sub: { fr: "cordes voisines", en: "neighbouring strings" }, accent: true },
+          { title: { fr: "Sixtes", en: "Sixths" }, big: { fr: "1–6", en: "1–6" }, sub: { fr: "en sautant une corde", en: "skipping a string" } },
+          { title: { fr: "Octaves", en: "Octaves" }, big: { fr: "1–8", en: "1–8" }, sub: { fr: "en sautant une corde", en: "skipping a string" } },
+        ],
+      },
+      { t: "h", text: neck },
+      { t: "p", text: { fr: "**Quarte juste** : même case, sauf entre sol et si, où la note du haut est **1 case plus loin**.", en: "**Perfect fourth**: same fret, except between G and B, where the top note is **1 fret further**." } },
+      { t: "p", text: { fr: "**Sixte** sur mi-ré et la-sol : majeure 1 case en arrière, mineure 2. Sur ré-si et sol-mi : majeure à la même case, mineure 1 case en arrière.", en: "**Sixth** on E-D and A-G: major 1 fret back, minor 2. On D-B and G-E: major on the same fret, minor 1 fret back." } },
+      { t: "p", text: { fr: "**Octave** : 2 cases plus loin sur mi-ré et la-sol, 3 cases plus loin sur ré-si et sol-mi.", en: "**Octave**: 2 frets further on E-D and A-G, 3 frets further on D-B and G-E." } },
+      { t: "h", text: practise },
+      {
+        t: "steps",
+        items: [
+          { fr: "Joue d’abord les deux notes ensemble ; étouffe la corde du milieu avec le doigt qui tient la grave.", en: "Play both notes together first; mute the middle string with the finger holding the low one." },
+          { fr: "Puis l’une après l’autre, comme dans l’exercice.", en: "Then one after the other, as in the exercise." },
+          { fr: "Les sixtes sur sol et mi aigu sont les plus chantantes : commence par là.", en: "The sixths on G and high E sing the most: start there." },
+        ],
+      },
+      { t: "keep", text: { fr: "Quartes : cordes voisines. Sixtes et octaves : on saute une corde.", en: "Fourths: neighbouring strings. Sixths and octaves: skip a string." } },
     ],
   },
 

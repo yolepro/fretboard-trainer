@@ -21,7 +21,7 @@ import {
   type ExerciseId,
   type Extent,
 } from "./exercises";
-import { acrossStrings, alongStrings, intervalSets, startFrets, type Pair } from "./intervals";
+import { acrossStrings, startFrets, type Pair } from "./intervals";
 import { stringGroups } from "./strings";
 import { boxVariant, cellKey, hasFullSecond, scaleBoxes, type BoxWindow, type Formula, type PathStep } from "./theory";
 import { MAJOR, PAIR_FORMULA, pairSequence, type PairStyle } from "./triadPairs";
@@ -58,7 +58,7 @@ export type PracticeChoice = {
   towardBody: boolean;
   arpKind: "shapes" | "twoStrings";
   withSeventh: boolean;
-  /** Intervalles: the half steps between the two notes, and (on a position) the fret the hand is at. */
+  /** Intervalles: the half steps between the two notes, and the fret the hand is at. */
   interval: number;
   intervalFret: number;
   fretCount: number;
@@ -92,12 +92,12 @@ export function practicePlan(c: PracticeChoice) {
   // Horizontal mode: the chord groups stay on a set of adjacent strings and climb the neck.
   const stringCounts = stringCountsFor(exerciseId);
   const nStrings = c.stringCount !== null && stringCounts.includes(c.stringCount) ? c.stringCount : stringCounts[stringCounts.length - 1];
-  const stringSets = intervals ? intervalSets(c.interval) : stringSetsFor(exerciseId, nStrings);
+  const stringSets = stringSetsFor(exerciseId, nStrings);
   const setI = Math.min(c.setIdx, stringSets.length - 1);
   const frets = intervals ? startFrets(c.interval, c.fretCount) : [];
   const intervalFret = intervals ? Math.max(frets[0], Math.min(frets[frets.length - 1], c.intervalFret)) : 0;
-  const intervalPairs: Pair[] = !intervals ? [] : horizontal ? alongStrings(c.interval, stringSets[setI].strings, c.fretCount, c.extent === "all") : acrossStrings(c.interval, intervalFret);
-  const hGroups = !horizontal || intervals
+  const intervalPairs: Pair[] = intervals ? acrossStrings(c.interval, intervalFret) : [];
+  const hGroups = !horizontal
     ? []
     : exerciseId === "string"
       ? stringGroups(rootPc, formula, stringSets[setI].low, c.fretCount, c.extent)
@@ -107,7 +107,7 @@ export function practicePlan(c: PracticeChoice) {
   const arpV = Math.max(0, Math.min(c.arpVariant, arpList.length - 1));
   const twoStringGroups = twoStrings ? arpTwoStringGroups(c.arpType, rootPc, c.withSeventh) : [];
   const arpNotes: ArpNote[] = twoStrings ? twoStringGroups.flat() : (arpList[arpV] ?? []);
-  const windowRange: BoxWindow = intervals ? { ...routeWindow(intervalPairs), noColumns: horizontal } : arp ? arpWindow(arpNotes, horizontal) : horizontal ? routeWindow(hGroups) : positionWindow;
+  const windowRange: BoxWindow = intervals ? { ...routeWindow(intervalPairs), noColumns: false } : arp ? arpWindow(arpNotes, horizontal) : horizontal ? routeWindow(hGroups) : positionWindow;
 
   const ladder = positionLadder(rootPc, formula, positionWindow);
   const sequence: PathStep[] = intervals

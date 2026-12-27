@@ -1,10 +1,10 @@
 // S'exercer : les réglages d'un exercice. Ils vivent au niveau de l'onglet (pas de l'écran d'exercice), pour rester
 // les mêmes quand on revient à la bibliothèque puis à un exercice (jeu de cordes, schéma d'arpège, motif perso…).
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { PRESETS, type ExercisePreset } from "@/src/library/exercises";
 import type { ArpTypeId } from "@/src/music/arpeggios";
-import { BROKEN_PATTERNS, exerciseAllowed, fittingExercise, type ExerciseId, type Extent } from "@/src/music/exercises";
+import { BROKEN_PATTERNS, exerciseAllowed, fittingExercise, intervalScale, isInterval, type ExerciseId, type Extent, type IntervalId } from "@/src/music/exercises";
 import { brokenMotif, type PracticeSubject } from "@/src/music/practicePlan";
 import { SCALES } from "@/src/music/theory";
 import type { PairStyle } from "@/src/music/triadPairs";
@@ -12,14 +12,35 @@ import { useSharedScale } from "@/src/playPrefs";
 import { SHARED, okPc, usePref } from "@/src/prefs";
 
 export function usePracticeSettings() {
-  const [rootPc, setRootPc] = usePref<number>(SHARED, "key", 0, okPc);
-  const [scaleId, setScaleId] = useSharedScale(); // 1.121: one scale for the whole app
+  const [presetId, setPresetId] = useState<string | null>(null);
+  const preset = PRESETS.find((x) => x.id === presetId);
+  const [keptPc, keepPc] = usePref<number>(SHARED, "key", 0, okPc);
+  const [keptScale, keepScale] = useSharedScale(); // 1.121: one scale for the whole app
+  // Gamme par intervalles: three scales only, D dorian plays as C major. The app keeps D dorian until something is chosen
+  // here — then the key and the scale go together (G from C major is G major, not G dorian).
+  const gaps = !!preset?.gaps;
+  const { rootPc, scaleId } = useMemo(() => (gaps ? intervalScale(keptPc, keptScale) : { rootPc: keptPc, scaleId: keptScale }), [gaps, keptPc, keptScale]);
+  const setRootPc = useCallback(
+    (pc: number) => {
+      keepScale(scaleId);
+      keepPc(pc);
+    },
+    [keepPc, keepScale, scaleId],
+  );
+  const setScaleId = useCallback(
+    (id: string) => {
+      keepPc(rootPc);
+      keepScale(id);
+    },
+    [keepPc, keepScale, rootPc],
+  );
   const formula = useMemo(() => SCALES.find((s) => s.id === scaleId)!, [scaleId]);
 
   const [position, setPosition] = useState(0);
   const [variants, setVariants] = useState<number[]>([]);
   const [exerciseId, setExerciseId] = useState<ExerciseId>("scale");
-  // Intervalles: the interval, in half steps, and the fret of the hand (on a position).
+  const [gap, setGap] = usePref<IntervalId>("practice", "gap", "fourths", isInterval); // Gamme par intervalles
+  // Intervalles: the interval, in half steps, and the fret of the hand.
   const [interval, setInterval] = usePref<number>("practice", "intervalSemis", 5, (n) => Number.isInteger(n) && n >= 1 && n <= 12);
   const [intervalFret, setIntervalFret] = useState(5);
   const [startOnRoot, setStartOnRoot] = useState(false);
@@ -38,7 +59,6 @@ export function usePracticeSettings() {
   // Subject of the exercises: scales (with the exercises above), the 4-note arpeggio shapes, or the triad pairs.
   const [subject, setSubject] = useState<PracticeSubject>("scale");
   const brokenOffsets = useMemo(() => brokenMotif({ subject, exerciseId, brokenId, brokenSize, custom }), [subject, exerciseId, brokenId, brokenSize, custom]);
-  const [presetId, setPresetId] = useState<string | null>(null);
   const arp = subject === "arp";
   const pairs = subject === "pairs";
   const [pairStyle, setPairStyle] = useState<PairStyle>("up");
@@ -52,15 +72,14 @@ export function usePracticeSettings() {
 
   // The card's own exercise, or what replaces it on a scale it doesn't fit (triads on a pentatonic…): it comes back with a
   // scale that allows it, so the screen and the card opened agree again (1.120.1; along the neck too since 1.153).
-  const preset = PRESETS.find((x) => x.id === presetId);
-  const own = preset?.exerciseId;
+  const own = gaps ? gap : preset?.exerciseId;
   useEffect(() => {
     if (subject !== "scale") return;
     const next = fittingExercise(own ?? exerciseId, formula, horizontal);
     if (next !== exerciseId) setExerciseId(next);
   }, [subject, own, exerciseId, formula, horizontal]);
   // Horizontal mode: needs groups of 2+ notes (no single-note scale) and a 7-note or pentatonic scale (no special scale).
-  const horizontalOk = !pairs && (arp || subject === "intervals" || own === "string" || (!formula.special && exerciseId !== "broken")); // broken scales: in a position only
+  const horizontalOk = !pairs && (arp || own === "string" || (!formula.special && exerciseId !== "broken")); // broken scales: in a position only
   useEffect(() => {
     const want = !!preset?.horizontal && horizontalOk; // back along the neck with a scale that allows it
     if (horizontal !== want) setHorizontal(want);
@@ -78,11 +97,11 @@ export function usePracticeSettings() {
     setPresetId(p.id);
     if (p.subject === "modes" || p.subject === "guides" || p.subject === "shells") return;
     setSubject(p.subject);
-    const wanted = p.exerciseId;
+    const wanted = p.gaps ? gap : p.exerciseId;
     if (wanted) setExerciseId(wanted);
     // 1.120.1: a card whose exercise does not fit the scale kept (triads on a half-whole scale…) opens on the major
     // scale of the same key, instead of quietly showing the plain scale.
-    if (wanted && !exerciseAllowed(wanted, formula)) setScaleId("major");
+    if (wanted && !p.gaps && !exerciseAllowed(wanted, formula)) setScaleId("major");
     if (p.pattern) {
       setBrokenId(p.pattern);
       setBrokenSize((BROKEN_PATTERNS.find((b) => b.id === p.pattern)?.offsets.length ?? 3) === 4 ? 4 : 3);
@@ -94,7 +113,7 @@ export function usePracticeSettings() {
 
   return {
     rootPc, setRootPc, scaleId, setScaleId, formula,
-    position, setPosition, variants, setVariants, exerciseId, interval, setInterval, intervalFret, setIntervalFret, startOnRoot, setStartOnRoot,
+    position, setPosition, variants, setVariants, exerciseId, gaps, gap, setGap, interval, setInterval, intervalFret, setIntervalFret, startOnRoot, setStartOnRoot,
     brokenId, setBrokenId, brokenSize, customs, setCustoms, draft, setDraft, custom, brokenOffsets,
     horizontal, setIdx, setSetIdx, stringCount, setStringCount, extent, setExtent,
     subject, arp, pairs, presetId, pairStyle, setPairStyle,

@@ -9,7 +9,7 @@ const show = (groups: { section: { id: string }; items: { id: string }[] }[]) =>
 describe("Les 4 sections de S’exercer et d’Explorer", () => {
   it("S’exercer : chaque exercice est rangé selon la façon de parcourir le manche", () => {
     expect(show(groupBySection(PRESETS, null))).toEqual({
-      position: ["scale", "thirds", "intervals", "triads", "sevenths", "broken-3", "broken-4", "arp", "pairs"],
+      position: ["scale", "thirds", "intervals", "scale-intervals", "triads", "sevenths", "broken-3", "broken-4", "arp", "pairs"],
       strings: ["string", "thirds-h", "intervals-h", "triads-h", "sevenths-h"],
       link: ["arp-h", "arp-2"],
       colours: ["modes", "guides", "shells"],

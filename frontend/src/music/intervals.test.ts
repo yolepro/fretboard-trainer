@@ -1,10 +1,9 @@
-import { alongStrings, acrossStrings, intervalSets, intervalSpelling, pairAt, startFrets } from "./intervals";
+import { acrossStrings, intervalSets, intervalSpelling, pairAt, startFrets } from "./intervals";
 import { noteName, buildScoreModel } from "./score";
 import { SCALES, TUNING } from "./theory";
 
 const SEMIS = Array.from({ length: 12 }, (_, i) => i + 1);
 const at = (pairs: ReturnType<typeof acrossStrings>) => pairs.map((p) => p.map((n) => [n.loc!.string, n.loc!.fret]));
-const cases = (pairs: ReturnType<typeof alongStrings>) => pairs.map((p) => p.map((n) => n.loc!.fret));
 
 describe("Un intervalle, sans gamme ni tonalité (FS-11)", () => {
   test("quarte juste en case 5, de corde en corde : même case, sauf de Sol à Si où la note du haut est une case plus loin", () => {
@@ -15,14 +14,6 @@ describe("Un intervalle, sans gamme ni tonalité (FS-11)", () => {
 
   test("octave en case 5 : la forme du guitariste, deux cordes plus haut, 2 cases plus loin puis 3 quand la corde de Si s’en mêle", () => {
     expect(at(acrossStrings(12, 5)).slice(0, 4)).toEqual([[[5, 5], [3, 7]], [[4, 5], [2, 7]], [[3, 5], [1, 8]], [[2, 5], [0, 8]]]);
-  });
-
-  test("sixte majeure sur Sol et Mi aigu : même case, une case plus loin à chaque fois, puis le retour en miroir", () => {
-    const pairs = cases(alongStrings(9, [2, 0], 22, false));
-    expect(pairs.slice(0, 3)).toEqual([[1, 1], [2, 2], [3, 3]]);
-    expect(pairs[11]).toEqual([12, 12]);
-    expect(pairs).toHaveLength(24);
-    expect(pairs.slice(12)).toEqual([...pairs.slice(0, 12)].reverse());
   });
 
   test("les 12 intervalles : de la seconde à la quinte sur deux cordes voisines, de la sixte à l’octave en sautant une corde", () => {
@@ -37,12 +28,8 @@ describe("Un intervalle, sans gamme ni tonalité (FS-11)", () => {
       for (const n of [20, 22, 24]) {
         const frets = startFrets(semi, n);
         expect(frets.length).toBeGreaterThan(10);
-        const runs = [
-          ...frets.map((f) => acrossStrings(semi, f)),
-          ...intervalSets(semi).flatMap((s) => [alongStrings(semi, s.strings, n, false), alongStrings(semi, s.strings, n, true)]),
-        ];
-        for (const pairs of runs) {
-          expect(pairs.length).toBeGreaterThan(0);
+        for (const pairs of frets.map((f) => acrossStrings(semi, f))) {
+          expect(pairs).toHaveLength(intervalSets(semi).length * 2);
           for (const [a, b] of pairs) {
             expect(Math.abs(a.midi - b.midi)).toBe(semi);
             expect(Math.abs(a.loc!.fret - b.loc!.fret)).toBeLessThanOrEqual(4);
@@ -53,14 +40,6 @@ describe("Un intervalle, sans gamme ni tonalité (FS-11)", () => {
             }
           }
         }
-      }
-  });
-
-  test("jusqu’à la case 12 on s’y arrête ; tout le manche va jusqu’à la dernière case", () => {
-    for (const semi of SEMIS)
-      for (const s of intervalSets(semi)) {
-        expect(Math.max(...cases(alongStrings(semi, s.strings, 22, false)).flat())).toBe(12);
-        expect(Math.max(...cases(alongStrings(semi, s.strings, 22, true)).flat())).toBe(22);
       }
   });
 
@@ -86,10 +65,10 @@ describe("Un intervalle, sans gamme ni tonalité (FS-11)", () => {
   });
 
   test("la partition suit cette écriture et n’a pas d’armure", () => {
-    const pairs = alongStrings(4, [5, 4], 22, false);
+    const pairs = acrossStrings(4, 6);
     const model = buildScoreModel({ steps: pairs.flat(), kind: "path", perBeat: 2, rootPc: 0, formula: SCALES[0], accidental: "sharp", notation: "english", spelling: intervalSpelling(pairs, 4, "sharp") });
     expect(model.keySig.count).toBe(0);
-    // F–A, F♯–A♯, G–B : une tierce = deux degrés d’écart sur la portée
+    // une tierce = deux degrés d’écart sur la portée
     for (let i = 0; i < model.events.length; i += 2) expect(Math.abs(model.events[i + 1].step - model.events[i].step)).toBe(2);
   });
 

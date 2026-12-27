@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.155.0 — S’exercer (FS-11) : Gamme par intervalles revient, sur une position et horizontale, avec quartes, sixtes ou octaves. Trois gammes au choix, majeure, mineure harmonique et mineure mélodique : les modes ont les mêmes intervalles que leur majeure (D dorien s’ouvre en C majeur, et l’appli garde D dorien ailleurs). Intervalles, sur une position, reste ; Intervalles horizontaux est remplacé.
 // 1.154.0 — S’exercer › Intervalles (FS-11) : plus de gamme ni de tonalité, on choisit seulement l’intervalle, de la seconde mineure à l’octave. Sur une position, la même case de corde en corde (les flèches changent de case) ; à l’horizontale, deux cordes et la main qui avance case après case. Le manche montre la paire jouée et la suivante en contour ; les notes sont écrites selon l’intervalle. Nouveau filtre Intervalles.
 // 1.153.0 — S’exercer, trois nouvelles cartes. Gamme sur une corde (FS-14) : trois notes, la main glisse, trois notes, du sillet à la case 12 ou au bout du manche. Gamme par intervalles, sur une position ou horizontale (FS-11) : quartes, sixtes ou octaves au choix. Explorer › Gammes corde par corde : 1 octave, 2 octaves ou tout le manche (FS-108). Le long des cordes, un exercice remplacé par les tierces sur une gamme qui ne lui va pas revient avec une gamme de 7 notes.
 // 1.152.2 — Improviser : les progressions de 3 mesures (II V I, II V I mineur, Backdoor…) montrent leur 4e mesure, celle où le dernier accord tient, et la case s’allume quand elle est jouée (FS-106). Reconnais l’accord et Reconnais l’intervalle : les sons de réponse passent sous la guitare et suivent son niveau dans le Mixage (FS-107). Réglages : plus de rythmique par défaut, elle se choisit dans le panneau du tempo et l’appli la retient (FS-102).
@@ -357,4 +358,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.154.0";
+export const APP_VERSION = "1.155.0";

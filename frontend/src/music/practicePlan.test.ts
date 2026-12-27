@@ -1,4 +1,4 @@
-import { BROKEN_PATTERNS, fittingExercise } from "./exercises";
+import { BROKEN_PATTERNS, exerciseAllowed, fittingExercise, INTERVAL_IDS, INTERVAL_SCALES, intervalScale, sameNotesAsMajor } from "./exercises";
 import { SCALES, TUNING, pcOf } from "./theory";
 import {
   beatStart,
@@ -237,17 +237,68 @@ describe("Le tempo qui monte (entraîneur de vitesse)", () => {
 describe("Intervalles : ni gamme ni tonalité (FS-11)", () => {
   const KEYLESS = (over: Partial<PracticeChoice>) => practicePlan(choice({ subject: "intervals", interval: 9, ...over }));
   test("changer de tonalité ou de gamme ne change rien à l’exercice", () => {
-    for (const horizontal of [false, true]) {
-      const want = KEYLESS({ horizontal }).sequence;
-      expect(want.length).toBeGreaterThan(0);
-      for (const f of SCALES) for (const rootPc of KEYS) expect(KEYLESS({ horizontal, formula: f, rootPc }).sequence).toEqual(want);
-    }
+    const want = KEYLESS({}).sequence;
+    expect(want.length).toBeGreaterThan(0);
+    for (const f of SCALES) for (const rootPc of KEYS) expect(KEYLESS({ formula: f, rootPc }).sequence).toEqual(want);
   });
   test("sur une position : la case choisie, ramenée au manche quand l’intervalle n’y tient pas", () => {
     expect(KEYLESS({ intervalFret: 5 }).sequence[0].loc).toEqual({ string: 5, fret: 5 });
     const p = KEYLESS({ interval: 1, intervalFret: 1 }); // la seconde mineure revient 4 cases en arrière
     expect(p.sequence[0].loc).toEqual({ string: 5, fret: 5 });
     expect(Math.min(...frets(p.sequence))).toBe(1);
+  });
+});
+
+describe("Gamme par intervalles : quartes, sixtes, octaves (FS-11)", () => {
+  const SEVEN = SCALES.filter((s) => s.intervals.length === 7 && !s.special);
+  const GAPS = [["fourths", 3], ["sixths", 5], ["octaves", 7]] as const;
+  const names = (seq: { midi: number }[]) => seq.map((s) => ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"][pcOf(s.midi)]);
+
+  test("G majeur en quartes : G–C, A–D, B–E, C–F♯ (maquette)", () => {
+    const p = practicePlan(choice({ rootPc: 7, exerciseId: "fourths", startOnRoot: true }));
+    expect(names(p.sequence).slice(0, 8)).toEqual(["G", "C", "A", "D", "B", "E", "C", "F#"]);
+  });
+
+  test("C majeur le long du manche : les quartes sur deux cordes voisines, les sixtes et les octaves en sautant une corde", () => {
+    const sets = (id: "fourths" | "sixths" | "octaves") => practicePlan(choice({ exerciseId: id, horizontal: true })).stringSets.map((s) => s.strings);
+    expect(sets("fourths")).toEqual([[5, 4], [4, 3], [3, 2], [2, 1], [1, 0]]);
+    expect(sets("sixths")).toEqual([[5, 3], [4, 2], [3, 1], [2, 0]]);
+    expect(sets("octaves")).toEqual([[5, 3], [4, 2], [3, 1], [2, 0]]);
+  });
+
+  test("C majeur, sixtes sur Sol et Mi aigu : C–A en cases 5 et 5, D–B en 7 et 7, E–C en 9 et 8", () => {
+    const p = practicePlan(choice({ exerciseId: "sixths", horizontal: true, setIdx: 3 }));
+    expect(frets(p.sequence).slice(0, 6)).toEqual([5, 5, 7, 7, 9, 8]);
+  });
+
+  test("toutes les gammes de 7 notes × 12 tonalités × 5 positions : chaque paire a le bon écart, la position a toujours quelque chose à jouer", () => {
+    for (const f of SEVEN)
+      for (const k of KEYS)
+        for (const [id, gap] of GAPS)
+          for (const startOnRoot of [false, true])
+            for (let position = 0; position < 5; position++) {
+              const p = practicePlan(choice({ rootPc: k, formula: f, exerciseId: id, startOnRoot, position }));
+              if (p.sequence.length < 4) throw new Error(`${f.id} ${k} ${id} position ${position + 1} : rien à jouer`);
+              const semis = f.intervals.map((i) => i.semi);
+              const degree = (m: number) => Math.floor((m - k) / 12) * 7 + semis.indexOf(pcOf(m - k));
+              for (let i = 0; i < p.sequence.length; i += 2)
+                if (Math.abs(degree(p.sequence[i + 1].midi) - degree(p.sequence[i].midi)) !== gap) throw new Error(`${f.id} ${k} ${id} : paire ${i / 2}`);
+            }
+  });
+
+  test("le long du manche, toutes les gammes de 7 notes × 12 tonalités × jeux de cordes : les deux notes tiennent sous la main (4 cases d’écart au plus)", () => {
+    for (const f of SEVEN)
+      for (const k of KEYS)
+        for (const [id] of GAPS)
+          for (const extent of ["octave", "two", "all"] as const) {
+            const n = practicePlan(choice({ exerciseId: id, horizontal: true })).stringSets.length;
+            for (let setIdx = 0; setIdx < n; setIdx++) {
+              const seq = practicePlan(choice({ rootPc: k, formula: f, exerciseId: id, horizontal: true, setIdx, extent })).sequence;
+              if (!seq.length) throw new Error(`${f.id} ${k} ${id} jeu ${setIdx} : rien à jouer`);
+              const fr = frets(seq);
+              for (let i = 0; i < fr.length; i += 2) if (Math.abs(fr[i] - fr[i + 1]) > 4) throw new Error(`${f.id} ${k} ${id} jeu ${setIdx} : cases ${fr[i]} et ${fr[i + 1]}`);
+            }
+          }
   });
 });
 
@@ -266,5 +317,35 @@ describe("L’exercice joué quand la gamme ne s’y prête pas", () => {
       expect(p.stringSets.map((s) => s.strings)).toEqual([[5], [4], [3], [2], [1], [0]]);
       expect(new Set(p.sequence.map((s) => s.loc!.string))).toEqual(new Set([5 - setIdx]));
     }
+  });
+});
+
+describe("Gamme par intervalles : trois gammes suffisent", () => {
+  const pcs = (root: number, id: string) => scale(id).intervals.map((i) => pcOf(root + i.semi)).sort((a, b) => a - b);
+
+  test("un mode ou une mineure naturelle ouvre sur sa majeure : D dorien et A mineur naturel donnent C majeur", () => {
+    expect(intervalScale(2, "dorian")).toEqual({ rootPc: 0, scaleId: "major" });
+    expect(intervalScale(9, "minor")).toEqual({ rootPc: 0, scaleId: "major" });
+    expect(intervalScale(9, "pentamin")).toEqual({ rootPc: 0, scaleId: "major" });
+  });
+
+  test("majeure, mineure harmonique et mineure mélodique restent telles quelles", () => {
+    for (const id of INTERVAL_SCALES) for (const k of KEYS) expect(intervalScale(k, id)).toEqual({ rootPc: k, scaleId: id });
+  });
+
+  test("toutes les gammes de 7 notes × 12 tonalités : exactement les mêmes notes qu’avant", () => {
+    for (const f of SCALES.filter((x) => x.intervals.length === 7))
+      for (const k of KEYS) {
+        const to = intervalScale(k, f.id);
+        expect(pcs(to.rootPc, to.scaleId)).toEqual(pcs(k, f.id));
+      }
+  });
+
+  test("toutes les gammes, pentas et spéciales comprises, ouvrent sur une gamme où l’exercice se joue", () => {
+    for (const f of SCALES) for (const k of KEYS) for (const id of INTERVAL_IDS) expect(exerciseAllowed(id, scale(intervalScale(k, f.id).scaleId))).toBe(true);
+  });
+
+  test("les gammes qui ont les mêmes notes que C majeur : D dorien, E phrygien, F lydien, G mixolydien, A mineur naturel, B locrien", () => {
+    expect(sameNotesAsMajor(0).map((x) => [x.rootPc, x.scaleId])).toEqual([[2, "dorian"], [4, "phrygian"], [5, "lydian"], [7, "mixolydian"], [9, "minor"], [11, "locrian"]]);
   });
 });

@@ -46,6 +46,8 @@ type Props = {
   labelExtra?: ReactNode;
   /** Hide the list of scales / chords (a section that only needs the other filters). */
   hideList?: boolean;
+  /** Only these scales, in the list (an exercise where the others bring nothing). */
+  only?: string[];
   /** Hide the "Étiquettes" row (shown elsewhere). */
   hideLabels?: boolean;
 };
@@ -84,12 +86,13 @@ export function ScalePicker({
   labelExtra,
   hideList = false,
   hideLabels = false,
+  only,
   aside,
 }: Props) {
   const styles = useStyles();
   const sym = useChordSym(); // ∆7 / ø or maj7 / m7♭5 (M2)
   const { colors } = useTheme();
-  const groups = groupBy(mode === "scale" ? SCALES : CHORDS);
+  const groups = groupBy(mode === "scale" ? (only ? SCALES.filter((s) => only.includes(s.id)) : SCALES) : CHORDS);
 
   // The selected scale / chord is brought into view when the sheet opens (the list is long: modes, pentatonics…).
   const sheetScroll = useRef<ScrollViewRef>(null);

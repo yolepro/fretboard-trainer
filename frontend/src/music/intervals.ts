@@ -1,7 +1,8 @@
 /**
  * S'exercer › Intervalles (FS-11): one interval — a number of half steps, no key and no scale — and its shapes on the neck.
- * Across the strings: the hand stays at one fret, the interval is played on every set of strings. Along the strings: the
- * same two strings, one fret further each time. A pair always starts on its lower note; the way down is the exact mirror.
+ * The hand
+ * stays at one fret and the interval is played on every set of strings: its shape changes when it crosses to the B string.
+ * A pair starts on its lower note; the way down is the exact mirror.
  */
 import { INTERVALS } from "@/src/ear/intervals";
 import type { StringSet } from "@/src/music/exercises";
@@ -39,14 +40,6 @@ export function startFrets(semi: number, fretCount: number): number[] {
 }
 
 export const acrossStrings = (semi: number, fret: number): Pair[] => thereAndBack(intervalSets(semi).map((s) => pair(semi, s.strings, fret)));
-
-export function alongStrings(semi: number, strings: number[], fretCount: number, wholeNeck: boolean): Pair[] {
-  const gap = fretGap(semi, strings);
-  const last = wholeNeck ? fretCount : 12;
-  const up: Pair[] = [];
-  for (let f = Math.max(1, 1 - gap); Math.max(f, f + gap) <= last; f++) up.push(pair(semi, strings, f));
-  return thereAndBack(up);
-}
 
 /** Each note written as the interval reads (a major third above F♯ is A♯, not B♭), for the score and the neck. */
 export function intervalSpelling(pairs: Pair[], semi: number, pref: "sharp" | "flat"): Spelled[] {
