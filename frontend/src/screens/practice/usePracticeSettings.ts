@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { PRESETS, type ExercisePreset } from "@/src/library/exercises";
 import type { ArpTypeId } from "@/src/music/arpeggios";
-import { BROKEN_PATTERNS, exerciseAllowed, type ExerciseId, type Extent } from "@/src/music/exercises";
+import { BROKEN_PATTERNS, exerciseAllowed, fittingExercise, isInterval, type ExerciseId, type Extent, type IntervalId } from "@/src/music/exercises";
 import { brokenMotif, type PracticeSubject } from "@/src/music/practicePlan";
 import { SCALES } from "@/src/music/theory";
 import type { PairStyle } from "@/src/music/triadPairs";
@@ -19,6 +19,7 @@ export function usePracticeSettings() {
   const [position, setPosition] = useState(0);
   const [variants, setVariants] = useState<number[]>([]);
   const [exerciseId, setExerciseId] = useState<ExerciseId>("scale");
+  const [intervalId, setIntervalId] = usePref<IntervalId>("practice", "interval", "fourths", isInterval); // Gamme par intervalles
   const [startOnRoot, setStartOnRoot] = useState(false);
   // Gammes brisées: two cards (motifs of 3 and of 4 notes); the motif is one of BROKEN_PATTERNS of that size, or
   // « custom », built in the exercise sheet (as many notes as the card's size).
@@ -47,25 +48,21 @@ export function usePracticeSettings() {
   const [arpKind, setArpKind] = useState<"shapes" | "twoStrings">("shapes");
   const [withSeventh, setWithSeventh] = useState(true);
 
-  // Exercises that don't fit the scale (triads on a pentatonic, anything but the scale on special scales).
+  // The card's own exercise, or what replaces it on a scale it doesn't fit (triads on a pentatonic…): it comes back with a
+  // scale that allows it, so the screen and the card opened agree again (1.120.1; along the neck too since 1.153).
+  const preset = PRESETS.find((x) => x.id === presetId);
+  const own = preset?.intervals ? intervalId : preset?.exerciseId;
   useEffect(() => {
-    if (!exerciseAllowed(exerciseId, formula)) setExerciseId("scale");
-  }, [formula, exerciseId]);
-  // 1.120.1: back on a scale that allows it, the card's own exercise comes back (triads, thirds…), so the screen and the
-  // card opened agree again.
-  useEffect(() => {
-    const own = PRESETS.find((x) => x.id === presetId)?.exerciseId;
-    if (own && own !== exerciseId && exerciseId === "scale" && exerciseAllowed(own, formula)) setExerciseId(own);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [formula, presetId]);
+    if (subject !== "scale") return;
+    const next = fittingExercise(own ?? exerciseId, formula, horizontal);
+    if (next !== exerciseId) setExerciseId(next);
+  }, [subject, own, exerciseId, formula, horizontal]);
   // Horizontal mode: needs groups of 2+ notes (no single-note scale) and a 7-note or pentatonic scale (no special scale).
-  const horizontalOk = !pairs && (arp || (!formula.special && exerciseId !== "broken")); // broken scales: in a position only
+  const horizontalOk = !pairs && (arp || own === "string" || (!formula.special && exerciseId !== "broken")); // broken scales: in a position only
   useEffect(() => {
-    if (horizontal && !horizontalOk) setHorizontal(false);
-  }, [horizontal, horizontalOk]);
-  useEffect(() => {
-    if (!arp && horizontal && exerciseId === "scale") setExerciseId("thirds");
-  }, [arp, horizontal, exerciseId]);
+    const want = !!preset?.horizontal && horizontalOk; // back along the neck with a scale that allows it
+    if (horizontal !== want) setHorizontal(want);
+  }, [horizontal, horizontalOk, preset]);
   // Lowest strings by default whenever the exercise (so the group size) changes.
   useEffect(() => {
     setSetIdx(0);
@@ -79,10 +76,11 @@ export function usePracticeSettings() {
     setPresetId(p.id);
     if (p.subject === "modes" || p.subject === "guides" || p.subject === "shells") return;
     setSubject(p.subject);
-    if (p.exerciseId) setExerciseId(p.exerciseId);
+    const wanted = p.intervals ? intervalId : p.exerciseId;
+    if (wanted) setExerciseId(wanted);
     // 1.120.1: a card whose exercise does not fit the scale kept (triads on a half-whole scale…) opens on the major
     // scale of the same key, instead of quietly showing the plain scale.
-    if (p.exerciseId && !exerciseAllowed(p.exerciseId, formula)) setScaleId("major");
+    if (wanted && !exerciseAllowed(wanted, formula)) setScaleId("major");
     if (p.pattern) {
       setBrokenId(p.pattern);
       setBrokenSize((BROKEN_PATTERNS.find((b) => b.id === p.pattern)?.offsets.length ?? 3) === 4 ? 4 : 3);
@@ -94,9 +92,9 @@ export function usePracticeSettings() {
 
   return {
     rootPc, setRootPc, scaleId, setScaleId, formula,
-    position, setPosition, variants, setVariants, exerciseId, setExerciseId, startOnRoot, setStartOnRoot,
+    position, setPosition, variants, setVariants, exerciseId, intervalId, setIntervalId, startOnRoot, setStartOnRoot,
     brokenId, setBrokenId, brokenSize, customs, setCustoms, draft, setDraft, custom, brokenOffsets,
-    horizontal, setHorizontal, horizontalOk, setIdx, setSetIdx, stringCount, setStringCount, extent, setExtent,
+    horizontal, setIdx, setSetIdx, stringCount, setStringCount, extent, setExtent,
     subject, arp, pairs, presetId, pairStyle, setPairStyle,
     arpType, setArpType, arpShape, setArpShape, arpVariant, setArpVariant, towardBody, setTowardBody, arpKind, withSeventh, setWithSeventh,
     applyPreset,

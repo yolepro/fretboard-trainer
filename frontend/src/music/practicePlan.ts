@@ -21,6 +21,7 @@ import {
   type ExerciseId,
   type Extent,
 } from "./exercises";
+import { stringGroups } from "./strings";
 import { boxVariant, cellKey, hasFullSecond, scaleBoxes, type BoxWindow, type Formula, type PathStep } from "./theory";
 import { MAJOR, PAIR_FORMULA, pairSequence, type PairStyle } from "./triadPairs";
 
@@ -88,7 +89,11 @@ export function practicePlan(c: PracticeChoice) {
   const nStrings = c.stringCount !== null && stringCounts.includes(c.stringCount) ? c.stringCount : stringCounts[stringCounts.length - 1];
   const stringSets = stringSetsFor(exerciseId, nStrings);
   const setI = Math.min(c.setIdx, stringSets.length - 1);
-  const hGroups = horizontal ? buildHorizontalGroups(rootPc, formula, exerciseId, stringSets[setI], c.extent === "all" ? -1 : 0, c.extent) : [];
+  const hGroups = !horizontal
+    ? []
+    : exerciseId === "string"
+      ? stringGroups(rootPc, formula, stringSets[setI].low, c.fretCount, c.extent)
+      : buildHorizontalGroups(rootPc, formula, exerciseId, stringSets[setI], c.extent === "all" ? -1 : 0, c.extent);
   // Arpeggios: the shape in one position, or the route from the shape to its neighbour (horizontal).
   const arpList: ArpNote[][] = !arp ? [] : horizontal ? arpRoutes(c.arpType, c.arpShape, rootPc, c.towardBody) : arpShapePlacements(c.arpType, c.arpShape, rootPc);
   const arpV = Math.max(0, Math.min(c.arpVariant, arpList.length - 1));

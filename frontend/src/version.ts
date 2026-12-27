@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.153.0 — S’exercer, trois nouvelles cartes. Gamme sur une corde (FS-14) : trois notes, la main glisse, trois notes, du sillet à la case 12 ou au bout du manche. Gamme par intervalles, sur une position ou horizontale (FS-11) : quartes, sixtes ou octaves au choix. Explorer › Gammes corde par corde : 1 octave, 2 octaves ou tout le manche (FS-108). Le long des cordes, un exercice remplacé par les tierces sur une gamme qui ne lui va pas revient avec une gamme de 7 notes.
 // 1.152.2 — Improviser : les progressions de 3 mesures (II V I, II V I mineur, Backdoor…) montrent leur 4e mesure, celle où le dernier accord tient, et la case s’allume quand elle est jouée (FS-106). Reconnais l’accord et Reconnais l’intervalle : les sons de réponse passent sous la guitare et suivent son niveau dans le Mixage (FS-107). Réglages : plus de rythmique par défaut, elle se choisit dans le panneau du tempo et l’appli la retient (FS-102).
 // 1.152.1 — Improviser : lancer la lecture ne cache plus le manche ; la grille passe en plein écran seulement par son bouton, directement, sans étape intermédiaire (FS-100). Une corde choisie dans « Un mode, un accord » ne réduit plus la gamme des autres progressions : chacun garde son réglage.
 // 1.152.0 — Improviser. En portrait, la lecture passe la grille en plein écran (FS-100) : il ne reste que les accords et les commandes ; Pause, Stop ou les flèches ramènent le manche, et Réglages permet de toujours le garder. Rythmique Jazz (FS-101) : une vraie guitare d’accompagnement, accords à trois notes (tierce, septième, 9 ou 13) et quatre rythmes au choix dans le panneau du tempo : Charleston, quatre temps, syncopé, tenue.
@@ -355,4 +356,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.152.2";
+export const APP_VERSION = "1.153.0";

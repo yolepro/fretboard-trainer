@@ -9,8 +9,8 @@ const show = (groups: { section: { id: string }; items: { id: string }[] }[]) =>
 describe("Les 4 sections de S’exercer et d’Explorer", () => {
   it("S’exercer : chaque exercice est rangé selon la façon de parcourir le manche", () => {
     expect(show(groupBySection(PRESETS, null))).toEqual({
-      position: ["scale", "thirds", "triads", "sevenths", "broken-3", "broken-4", "arp", "pairs"],
-      strings: ["thirds-h", "triads-h", "sevenths-h"],
+      position: ["scale", "thirds", "intervals", "triads", "sevenths", "broken-3", "broken-4", "arp", "pairs"],
+      strings: ["string", "thirds-h", "intervals-h", "triads-h", "sevenths-h"],
       link: ["arp-h", "arp-2"],
       colours: ["modes", "guides", "shells"],
     });
@@ -46,14 +46,18 @@ describe("Les 4 sections de S’exercer et d’Explorer", () => {
   });
 
   it("les identifiants d’avant sont gardés (records, Reprendre, Théorie)", () => {
-    expect(PRESETS.map((p) => p.id).sort()).toEqual(
+    expect(PRESETS.map((p) => p.id)).toEqual(expect.arrayContaining(
       ["arp", "arp-2", "arp-h", "broken-3", "broken-4", "guides", "modes", "pairs", "scale", "sevenths", "sevenths-h", "shells", "thirds", "thirds-h", "triads", "triads-h"],
-    );
+    ));
   });
 
   it("« En position » et « Le long des cordes » ont leur page Théorie", () => {
     expect(SECTIONS.filter((s) => s.theoryId).map((s) => s.id)).toEqual(["position", "strings"]);
     SECTIONS.forEach((s) => s.theoryId && expect(hasTheory(s.theoryId)).toBe(true));
+  });
+
+  it("chaque exercice a sa page Théorie", () => {
+    expect(PRESETS.filter((p) => !hasTheory(p.id)).map((p) => p.id)).toEqual([]);
   });
 
   it("tous les textes affichés existent en anglais", () => {

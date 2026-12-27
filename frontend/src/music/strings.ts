@@ -2,6 +2,7 @@
  * Explorer › Gammes corde par corde (FS-104): a scale on one string, or on two neighbouring ones, along the whole
  * neck — the horizontal view (one fret = a half step), beside the positions of theory.ts.
  */
+import type { Extent } from "@/src/music/exercises";
 import { TUNING, cellKey, pcOf, type BoxWindow, type Formula, type PathStep } from "@/src/music/theory";
 
 export type StringCount = 1 | 2;
@@ -12,31 +13,55 @@ export const STRING_SETS: Record<StringCount, number[][]> = {
 };
 
 /**
- * What « Écouter » plays: from the lowest tonic of the (low) string up to its octave. On two strings the scale is
- * shared as the hand finds it: up to the 4th on the low string, from the 5th on the high one. On a single string the
- * octave may lie beyond the neck: the scale then stops at the last fret.
+ * What « Écouter » plays: from the lowest tonic of the (low) string up to its octave, or two octaves up; « all »: from
+ * the lowest note of the low string to the highest of the high one (FS-108). On two strings each octave is shared as the
+ * hand finds it: up to the 4th on the low string, from the 5th on the high one (under the first tonic: the low string alone) — or on the other string where that place
+ * is off the neck. When neither string has the note, the scale stops: the end of the neck.
  */
-export function stringPath(rootPc: number, formula: Formula, strings: number[], fretCount: number): PathStep[] {
+export function stringPath(rootPc: number, formula: Formula, strings: number[], fretCount: number, extent: Extent = "octave"): PathStep[] {
   const low = strings[0];
   const high = strings[strings.length - 1];
   const tonic = TUNING[low] + pcOf(rootPc - TUNING[low]);
-  const degrees = [...formula.intervals.map((i) => ({ semi: i.semi, num: i.num })), { semi: 12, num: 8 }].sort((a, b) => a.semi - b.semi);
-  return degrees
-    .map(({ semi, num }) => {
-      const string = num <= 4 ? low : high;
-      return { midi: tonic + semi, loc: { string, fret: tonic + semi - TUNING[string] } };
-    })
-    .filter((st) => st.loc.fret <= fretCount);
+  const degrees = [...formula.intervals].sort((a, b) => a.semi - b.semi);
+  const last = extent === "octave" ? 12 : extent === "two" ? 24 : Infinity;
+  const onNeck = (midi: number, string: number) => midi >= TUNING[string] && midi - TUNING[string] <= fretCount;
+  const out: PathStep[] = [];
+  for (let octave = extent === "all" ? -1 : 0; ; octave++) {
+    for (const { semi, num } of degrees) {
+      const up = octave * 12 + semi;
+      if (up > last) return out;
+      const midi = tonic + up;
+      if (midi < TUNING[low]) continue; // under the open string
+      const [first, other] = octave >= 0 && (num >= 5 || up === last) ? [high, low] : [low, high];
+      const string = onNeck(midi, first) ? first : onNeck(midi, other) ? other : null;
+      if (string === null) return out;
+      out.push({ midi, loc: { string, fret: midi - TUNING[string] } });
+    }
+  }
+}
+
+/**
+ * S'exercer › Gamme sur une corde (FS-14): the scale of one string by groups of three notes — a place of the hand, then it
+ * slides. Fretted notes only (the open string has no place under the hand). Up to fret 12 — the group that starts there
+ * is played whole — or as far as the neck allows; then the exact mirror on the way down.
+ */
+export function stringGroups(rootPc: number, formula: Formula, string: number, fretCount: number, extent: Extent): PathStep[][] {
+  const pcs = new Set(formula.intervals.map((i) => pcOf(rootPc + i.semi)));
+  const line: PathStep[] = [];
+  for (let fret = 1; fret <= fretCount; fret++) if (pcs.has(pcOf(TUNING[string] + fret))) line.push({ midi: TUNING[string] + fret, loc: { string, fret } });
+  const up: PathStep[][] = [];
+  for (let i = 0; i + 3 <= line.length && (extent === "all" || line[i].loc!.fret <= 12); i += 3) up.push(line.slice(i, i + 3));
+  return [...up, ...[...up].reverse().map((g) => [...g].reverse())];
 }
 
 /** The notes lit on the neck: every note of the scale on these strings (min–max: the notes played, brought into view). */
-export function stringWindow(rootPc: number, formula: Formula, strings: number[], fretCount: number): BoxWindow {
+export function stringWindow(rootPc: number, formula: Formula, strings: number[], fretCount: number, extent: Extent = "octave"): BoxWindow {
   const pcs = new Set(formula.intervals.map((i) => pcOf(rootPc + i.semi)));
   const cells = new Set<string>();
   strings.forEach((s) => {
     for (let f = 0; f <= fretCount; f++) if (pcs.has(pcOf(TUNING[s] + f))) cells.add(cellKey(s, f));
   });
-  const frets = stringPath(rootPc, formula, strings, fretCount).map((st) => st.loc!.fret);
+  const frets = stringPath(rootPc, formula, strings, fretCount, extent).map((st) => st.loc!.fret);
   return { min: Math.min(...frets), max: Math.max(...frets), cells, noColumns: true };
 }
 

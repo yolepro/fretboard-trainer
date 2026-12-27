@@ -23,7 +23,7 @@ import { playRendered, prerender, renderedPlayback, type RenderSpec } from "@/sr
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { ExerciseHeader } from "@/src/components/ExerciseFrame";
 import { playClick, playNote, preloadClicks, preloadNotes, initAudio } from "@/src/audio/sampler";
-import { positionLadder, windowNotes } from "@/src/music/exercises";
+import { EXTENTS, positionLadder, windowNotes, type Extent } from "@/src/music/exercises";
 import { RotateHint } from "@/src/components/RotateHint";
 import { useStringsLabel } from "@/src/components/useStringsLabel";
 import { STRING_SETS, stringPath, stringWindow, type StringCount } from "@/src/music/strings";
@@ -80,11 +80,12 @@ export function ExplorerScreen({ initialMode, byString = false, onBack }: { init
   const [stepIdx, setStepIdx] = useState<number | null>(null);
   const [stringCount, setStringCount] = usePref<StringCount>("explorer:strings", "count", 1, (n) => n === 1 || n === 2);
   const [stringSet, setStringSet] = usePref<number>("explorer:strings", "set", 4, (n) => Number.isInteger(n) && n >= 0 && n < 6); // the B string
+  const [extent, setExtent] = usePref<Extent>("explorer:strings", "extent", "octave", (x) => EXTENTS.some((e) => e.id === x)); // FS-108
   const stringSets = STRING_SETS[stringCount];
   const setI = Math.min(stringSet, stringSets.length - 1);
   const [startOnRoot, setStartOnRoot] = usePref(`explorer:${initialMode}`, "startOnRoot", true);
   // One focused sheet per pill, and the key wheel.
-  const [sheet, setSheet] = useState<null | "formula" | "display">(null);
+  const [sheet, setSheet] = useState<null | "extent" | "formula" | "display">(null);
   const closeSheet = () => setSheet(null);
   // Listening: eighth notes at this tempo (quarter note), with the same options as the Doigté section.
   const [bpmPref, setBpm] = useSharedTempo(); // 1.121: shared
@@ -141,15 +142,15 @@ export function ExplorerScreen({ initialMode, byString = false, onBack }: { init
   const variant = position !== null && hasSecond[position] ? (variants[position] ?? 0) : 0;
   // Memoized so the Fretboard's scroll effect only fires when the window really changes.
   const windowRange = useMemo(
-    () => (byString ? stringWindow(rootPc, formula, stringSets[setI], settings.fretCount) : position !== null && boxes[position] ? boxVariant(boxes[position], variant) : null),
-    [boxes, position, variant, byString, rootPc, formula, stringSets, setI, settings.fretCount],
+    () => (byString ? stringWindow(rootPc, formula, stringSets[setI], settings.fretCount, extent) : position !== null && boxes[position] ? boxVariant(boxes[position], variant) : null),
+    [boxes, position, variant, byString, rootPc, formula, stringSets, setI, settings.fretCount, extent],
   );
 
   // The notes "Écouter" plays: also what the score under the neck shows.
   // With a scale position selected: every note of the position, from its lowest note (or lowest root) upward.
   // Otherwise: from the root up to the octave.
   const path = useMemo(() => {
-    if (byString) return stringPath(rootPc, formula, stringSets[setI], settings.fretCount);
+    if (byString) return stringPath(rootPc, formula, stringSets[setI], settings.fretCount, extent);
     if (windowRange) {
       // A position is selected: every note of the position, scales (contiguous ladder) and chords (all chord tones).
       let ladder = mode === "scale" ? positionLadder(rootPc, formula, windowRange) : windowNotes(rootPc, formula, windowRange);
@@ -160,7 +161,7 @@ export function ExplorerScreen({ initialMode, byString = false, onBack }: { init
       if (ladder.length) return ladder;
     }
     return playbackPath(rootPc, formula, mode === "scale", windowRange);
-  }, [rootPc, formula, mode, windowRange, startOnRoot, settings.fretCount, byString, stringSets, setI]);
+  }, [rootPc, formula, mode, windowRange, startOnRoot, settings.fretCount, byString, stringSets, setI, extent]);
   useEffect(() => {
     preloadNotes(path.map((st) => st.midi));
   }, [path]);
@@ -409,6 +410,7 @@ export function ExplorerScreen({ initialMode, byString = false, onBack }: { init
     <>
       <Chip testID="strings-1" label={tr("1 corde")} selected={stringCount === 1} onPress={() => setStringCount(1)} />
       <Chip testID="strings-2" label={tr("2 cordes")} selected={stringCount === 2} onPress={() => setStringCount(2)} />
+      <Pill testID="pill-extent" label={tr(EXTENTS.find((e) => e.id === extent)!.name)} onPress={() => setSheet("extent")} />
     </>
   ) : null;
   const displaySheet = (
@@ -569,6 +571,13 @@ export function ExplorerScreen({ initialMode, byString = false, onBack }: { init
         title={tr("Tonalité et mode")}
         aside={<KeyWheelView size={wheelSize} rootPc={rootPc} nameOf={nameOf} onChange={setRootPc} />}
       />
+      <Sheet visible={sheet === "extent"} onClose={closeSheet} title={tr("Étendue")} testID="extent-sheet">
+        <ChipRow testID="strings-extent">
+          {EXTENTS.map((e) => (
+            <Chip key={e.id} testID={`strings-extent-${e.id}`} label={tr(e.name)} selected={extent === e.id} onPress={() => setExtent(e.id)} />
+          ))}
+        </ChipRow>
+      </Sheet>
       <Sheet visible={sheet === "display"} onClose={closeSheet} title={tr("Affichage")} testID="manche-display-sheet">
         {displaySheet}
       </Sheet>

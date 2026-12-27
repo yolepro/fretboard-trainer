@@ -70,6 +70,14 @@ test.describe("Explorer : sections et cordes", () => {
     await expect(where).toHaveText("Cordes de B et E aigu");
     await page.getByTestId("manche-string-arrows-prev").click();
     await expect(where).toHaveText("Cordes de G et B");
+    // FS-108 : 1 octave, 2 octaves ou tout le manche
+    await expect(page.getByTestId("pill-extent")).toHaveText("1 octave");
+    await page.getByTestId("pill-extent").click();
+    await page.getByTestId("strings-extent-all").click();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("pill-extent")).toHaveText("Tout le manche");
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: "e2e/test-results/fs108.png" });
     const play = page.getByTestId("play-formula-button");
     await play.click();
     await expect(play).toHaveAttribute("aria-label", "Stop");
