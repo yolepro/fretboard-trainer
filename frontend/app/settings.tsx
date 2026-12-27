@@ -1,5 +1,5 @@
 import React from "react";
-import { useSharedGroove, useSharedMetronome, useSharedTempo } from "@/src/playPrefs";
+import { useSharedMetronome, useSharedTempo } from "@/src/playPrefs";
 import { Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -97,7 +97,6 @@ export default function SettingsScreen() {
   // 1.121: the playback is the same in every exercise — Réglages shows and changes those shared values.
   const [tempo, setTempo] = useSharedTempo();
   const [metronome, setMetronome] = useSharedMetronome();
-  const [groove, setGroove] = useSharedGroove();
   // Mes résultats: what is recorded per family, and a sheet to erase the chosen families.
   const [summary, setSummary] = React.useState<Record<Family, FamilySummary> | null>(null);
   const [resetOpen, setResetOpen] = React.useState(false);
@@ -319,13 +318,6 @@ export default function SettingsScreen() {
               </View>
             }
           />
-          <View style={styles.sep} />
-          <Row testID="setting-start-groove" icon={MusicNotes} title={tr("Rythmique")} subtitle={tr("La même pour toutes les progressions d’accords")} />
-          <View style={styles.inlineChips}>
-            {(["none", "rock", "jazz"] as const).map((g) => (
-              <Chip key={g} testID={`start-groove-${g}`} label={tr(g === "none" ? "Sans rythmique" : g === "rock" ? "Rock" : "Jazz")} selected={groove.style === g} onPress={() => setGroove({ ...groove, style: g })} />
-            ))}
-          </View>
           <View style={styles.sep} />
           <Row
             testID="setting-start-metronome"

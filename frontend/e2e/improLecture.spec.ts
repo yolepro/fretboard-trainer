@@ -62,3 +62,38 @@ test.describe("Improviser, pendant la lecture", () => {
     await expect(page.getByTestId("impro-tempo-comping").locator("..")).toContainText("Quatre mesures différentes");
   });
 });
+
+test("II V I : quatre mesures sur la grille, et la quatrième s’allume quand le dernier accord tient", async ({ page }) => {
+  await openApp(page);
+  await page.getByTestId("tab-improviser").click();
+  await skipTour(page);
+  await page.getByTestId("improviser-family-cadence").click();
+  await skipTour(page);
+  await page.getByTestId("pill-impro-prog").first().click();
+  await page.getByTestId("impro-prog-251").click();
+  await expect(page.getByTestId("impro-bar-3")).toContainText("%");
+  await expect(page.getByTestId("impro-bar-4")).toHaveCount(0);
+  await page.getByTestId("impro-play").first().click();
+  const lit = (b: number) => page.getByTestId(`impro-bar-${b}`).evaluate((el) => getComputedStyle(el).backgroundColor);
+  const off = await lit(3);
+  await expect.poll(() => lit(2), { timeout: 20_000, intervals: [100] }).not.toBe(off);
+  await expect.poll(() => lit(3), { timeout: 8_000, intervals: [100] }).not.toBe(off);
+  await page.screenshot({ path: "/tmp/shots/251.png" });
+  await expect(page.getByTestId("impro-current")).toContainText("C∆7"); // toujours le I
+});
+
+test("Réglages › Exercices : plus de rythmique par défaut ; celle choisie dans un exercice est retenue", async ({ page }) => {
+  await openApp(page);
+  await openAutumn(page);
+  await page.getByTestId("impro-tempo").first().click();
+  await page.getByTestId("impro-tempo-groove-bossa").click();
+  await page.waitForTimeout(500);
+  await page.reload(); // l'appli rouvre sur la même page
+  await page.getByTestId("improviser-family-cadence").or(page.getByTestId("impro-tempo")).first().waitFor();
+  if (await page.getByTestId("improviser-family-cadence").isVisible()) await page.getByTestId("improviser-family-cadence").click();
+  await expect(page.getByTestId("impro-tempo").first()).toContainText("Bossa");
+  await page.goto("/");
+  await page.getByTestId("home-settings").click();
+  await expect(page.getByTestId("setting-start-metronome")).toBeVisible();
+  await expect(page.getByTestId("setting-start-groove")).toHaveCount(0);
+});

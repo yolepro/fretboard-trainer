@@ -200,7 +200,7 @@ export function IntervalQuiz({ level, count, onPhase, onExit, onResults, bottomP
     setResults(resultsRef.current);
     saveAttempt({ t: Date.now(), s: SECTION, key: `i${q.id}`, label: q.id, ms: Date.now() - askedAt.current, errors: ok ? 0 : 2 });
     clearTimers();
-    playFeedback(ok ? "success" : "error", settings.volume);
+    playFeedback(ok ? "success" : "error", settings.volume, true);
     if (ok) later(next, 1000);
     else {
       // Wrong: the chrono stops, the right interval is played again (notes, then together).

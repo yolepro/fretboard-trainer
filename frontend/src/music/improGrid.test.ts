@@ -1,6 +1,7 @@
 // L'écran Impro en mode expert : la grille comme dans un Real Book (4 mesures par ligne) et sa bande en paysage.
-import { barState, gridBars, gridRows, portraitRowH, repeatBars, stripWindow } from "@/src/music/improGrid";
-import { barsOf, improProgById } from "@/src/music/improProgs";
+import { barAt, barState, evenBars, gridBars, gridRows, portraitRowH, repeatBars, stripWindow } from "@/src/music/improGrid";
+import { grooveSteps } from "@/src/music/improTiming";
+import { barsOf, improFamilyGroups, improProgById } from "@/src/music/improProgs";
 
 describe("La grille, mesure par mesure", () => {
   test("une demi-mesure partage sa case avec l’accord suivant (blues : I7 IV7 | I7 V7 dans les 2 dernières)", () => {
@@ -141,5 +142,44 @@ describe("Le « % » : la mesure qui reprend l’accord de la précédente", () 
   test("un accord de 2 mesures : sa seconde mesure est un « % »", () => {
     const steps = [[0, "", "∆7", "I", 2], [7, "", "7", "V"]] as never;
     expect([...repeatBars(gridBars([2, 1]), steps)]).toEqual([1]);
+  });
+});
+
+describe("Les cadences à nombre impair de mesures (FS-106)", () => {
+  const lensOf = (id: string) => evenBars(barsOf(improProgById(id)));
+
+  test("II V I, II V I mineur et Backdoor : 4 mesures, la dernière est un « % »", () => {
+    const odd = improFamilyGroups("cadence").flatMap((g) => g.items).filter((p) => barsOf(p).reduce((t, l) => t + l, 0) === 3);
+    expect(odd.map((p) => p.id)).toEqual(expect.arrayContaining(["251", "251min", "backdoor"]));
+    for (const p of odd) {
+      const bars = gridBars(lensOf(p.id));
+      expect(bars.map((b) => b.chords)).toEqual([[0], [1], [2], [2]]);
+      expect([...repeatBars(bars, p.steps)]).toContain(3);
+    }
+  });
+
+  test("toutes les progressions : un nombre pair de mesures, sauf un accord tenu ; les paires ne changent pas ; la grille montre ce qui est joué", () => {
+    for (const p of (["cadence", "tonal", "modal", "grid"] as const).flatMap((f) => improFamilyGroups(f).flatMap((g) => g.items))) {
+      const own = barsOf(p);
+      const lens = lensOf(p.id);
+      const total = lens.reduce((t, l) => t + l, 0);
+      if (own.length === 1) expect(lens).toEqual(own);
+      else {
+        expect(total % 2).toBe(0);
+        if (own.reduce((t, l) => t + l, 0) % 2 === 0) expect(lens).toEqual(own);
+        expect(grooveSteps(own.length, lens)).toHaveLength(own.length); // la rythmique n'ajoute plus rien de caché
+      }
+    }
+  });
+
+  test("II V I en 4/4, une mesure par accord : à la 2e mesure du I, c’est la 4e case qui s’allume", () => {
+    const bars = gridBars([1, 1, 2]);
+    expect(barAt(bars, 2, 0, 4)).toBe(2);
+    expect(barAt(bars, 2, 3, 4)).toBe(2);
+    expect(barAt(bars, 2, 4, 4)).toBe(3);
+    expect(barAt(bars, 2, 7, 4)).toBe(3);
+    expect(barAt(bars, 2, 99, 4)).toBe(3); // jamais au-delà de l'accord
+    expect(barAt(bars, 1, 0, 4)).toBe(1);
+    expect(barAt(bars, 2, 8, 8)).toBe(3); // 2 mesures par accord
   });
 });

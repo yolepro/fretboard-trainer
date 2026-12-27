@@ -14,7 +14,7 @@ import { ArrowsIn, ArrowsOut, CaretDown, CaretLeft } from "phosphor-react-native
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { usesNativeTabs } from "@/src/navigation";
 import { heardPosition } from "@/src/audio/loop";
-import { barOfChord, barState, gridBars, gridRows, portraitRowH, repeatBars, stripWindow } from "@/src/music/improGrid";
+import { barAt, barState, evenBars, gridBars, gridRows, portraitRowH, repeatBars, stripWindow } from "@/src/music/improGrid";
 import type { ScrollViewRef } from "@/src/types/refs";
 
 import { useKeepAwakeWhile } from "@/src/keepAwake";
@@ -129,7 +129,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   const chords = useMemo(() => improChords(prog, keyPc), [prog, keyPc]);
   const n = chords.length;
   // Each chord's length in bars of the grid: 1, or ½ in the blues (FS-86). There, no Waltz (a Waltz chosen elsewhere: Jazz).
-  const lens = useMemo(() => barsOf(prog), [prog]);
+  const lens = useMemo(() => evenBars(barsOf(prog)), [prog]); // FS-106: the 4th bar of a II V I is shown
   const grooveOnly = useMemo(() => groovesForBars(lens), [lens]);
   const groove = useMemo(() => {
     const style = grooveForBars(sharedGroove.style, lens);
@@ -434,7 +434,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   const gbars = useMemo(() => gridBars(lens), [lens]);
   const repeats = useMemo(() => repeatBars(gbars, prog.steps, prog.sections), [gbars, prog]); // « % »
   const nBars = gbars.length;
-  const curBar = barOfChord(gbars, curI);
+  const curBar = barAt(gbars, curI, Math.max(0, heards[curI] - left), barsEff * barBeats);
   const [gridFull, setGridFull] = useState(false);
   // FS-100: its button, and nothing else, leaves the grid and the play bar alone on the screen (portrait).
   const focus = gridFull && !landscapeNow && !held;

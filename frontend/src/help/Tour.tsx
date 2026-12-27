@@ -95,7 +95,7 @@ const steps = (): Step[] => [
     title: tr("Tout se règle une fois, dans Réglages"),
     body: [
       tr("Réglages s’ouvre par la roue dentée, en haut de l’Accueil."),
-      tr("Exercices · la tonalité de travail, le tempo et la rythmique de départ, le métronome au départ, le décompte, le sens du médiator, les explications sous le manche."),
+      tr("Exercices · la tonalité de travail, le tempo de départ, le métronome au départ, le décompte, le sens du médiator, les explications sous le manche."),
       tr("Audio · le volume, et le mixage : guitare, accompagnement, métronome."),
       tr("Étiquettes · les noms des notes, les degrés ou les doigtés."),
       tr("Notation · les accords en jazz (C∆7) ou en classique (Cmaj7)."),

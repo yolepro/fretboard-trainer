@@ -24,6 +24,23 @@ export function gridBars(lens: number[]): GridBar[] {
   return out;
 }
 
+/**
+ * The bars as heard (FS-106): the grooves play phrases of an even number of bars, so an odd progression (II V I) holds
+ * its last chord one bar more — and the grid shows it. A single held chord stays as it is.
+ */
+export function evenBars(lens: number[]): number[] {
+  const total = lens.reduce((t, l) => t + l, 0);
+  return lens.length > 1 && Math.round(total) % 2 ? [...lens.slice(0, -1), lens[lens.length - 1] + 1] : lens;
+}
+
+/** The bar heard: `beat` beats into the chord, `barBeats` beats a bar of the grid — a chord of several bars moves on. */
+export function barAt(bars: GridBar[], chord: number, beat: number, barBeats: number): number {
+  const first = barOfChord(bars, chord);
+  let last = first;
+  while (bars[last + 1]?.cont && bars[last + 1].chords[0] === chord) last += 1;
+  return Math.min(last, first + Math.max(0, Math.floor(beat / barBeats)));
+}
+
 /** The bar a chord starts in. */
 export const barOfChord = (bars: GridBar[], chord: number) => Math.max(0, bars.findIndex((b) => b.chords.includes(chord)));
 

@@ -1,3 +1,4 @@
+import { feedbackVolume } from "@/src/audio/feedback";
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 
 import { loadWebBuffer, playWebBuffer, stopWebVoices, webAudioScheduling } from "@/src/audio/webAudio";
@@ -337,8 +338,6 @@ const FEEDBACK = {
   found: require("../../assets/sounds/found.wav"), // challenges: one note found (lighter than “success”)
   tick: require("../../assets/sounds/tick.wav"), // challenges: note found on the guitar (very short, the guitar still rings)
 };
-// The “wrong” sound is kept quieter so a mistake never feels harsh.
-const FEEDBACK_GAIN = { success: 0.55, error: 0.6, found: 0.45, tick: 0.4 };
 export const FEEDBACK_MS = { success: 800, error: 600, found: 160, tick: 70 };
 const feedbackPlayers: Partial<Record<keyof typeof FEEDBACK, AudioPlayer>> = {};
 
@@ -369,9 +368,10 @@ export function preloadFeedback() {
   }
 }
 
-export function playFeedback(kind: keyof typeof FEEDBACK, volume = 1) {
+/** `overGuitar`: right after the app's own guitar (the listening quizzes) — kept under it (FS-107). */
+export function playFeedback(kind: keyof typeof FEEDBACK, volume = 1, overGuitar = false) {
   initAudio();
-  const v = volume * FEEDBACK_GAIN[kind];
+  const v = feedbackVolume(kind, volume, overGuitar ? { overGuitar: mixLevels.guitar } : {});
   if (webAudioScheduling && playWebBuffer(FEEDBACK[kind], Date.now(), v)) return;
   try {
     const p = feedbackPlayer(kind);
