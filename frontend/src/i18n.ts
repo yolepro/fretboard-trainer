@@ -199,6 +199,7 @@ const EN: Record<string, string> = {
   "1 octave": "1 octave",
   "2 octaves": "2 octaves",
   "Tierces": "Thirds",
+  "Intervalle et cordes": "Interval and strings",
   "Sixtes": "Sixths",
   "Octaves": "Octaves",
   "Gamme par intervalles": "Scale in intervals",

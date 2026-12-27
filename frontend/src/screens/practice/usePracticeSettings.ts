@@ -84,10 +84,12 @@ export function usePracticeSettings() {
     const want = !!preset?.horizontal && horizontalOk; // back along the neck with a scale that allows it
     if (horizontal !== want) setHorizontal(want);
   }, [horizontal, horizontalOk, preset]);
-  // Lowest strings by default whenever the exercise (so the group size) changes.
+  // Lowest strings by default whenever the exercise (so the group size) changes; Gamme par intervalles is one exercise:
+  // from fourths to sixths the low string stays.
+  const stringsOf = gaps ? "gaps" : exerciseId;
   useEffect(() => {
     setSetIdx(0);
-  }, [exerciseId]);
+  }, [stringsOf]);
   useEffect(() => {
     setArpVariant(0);
   }, [arpType, rootPc, horizontal, towardBody]);

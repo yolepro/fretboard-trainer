@@ -407,6 +407,15 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
     </>
   );
 
+  // Gamme par intervalles: the gap; along the neck it is chosen with the strings, in one sheet behind one pill.
+  const gapChips = (
+    <ChipRow testID="gap-selector">
+      {INTERVAL_IDS.map((id) => (
+        <Chip key={id} testID={`gap-${id}`} label={tr(defOf(id).name)} selected={gap === id} onPress={() => setGap(id)} />
+      ))}
+    </ChipRow>
+  );
+  const gapWhere = gaps && horizontal ? `${tr(defOf(gap).name)} · ${stringSetName(stringSets[setI])}` : null;
   const whereSheet = twoStrings ? (
     <>
       <Text style={styles.hint}>{tr("La triade sur Mi-La, Ré-Sol puis Si-Mi : fondamentale sur la corde grave, tierce et quinte sur la suivante.")}</Text>
@@ -429,6 +438,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
     ) : null
   ) : horizontal ? (
     <>
+      {gaps ? <><SectionLabel>{tr("Intervalle")}</SectionLabel>{gapChips}</> : null}
       <SectionLabel>{tr("Cordes")}</SectionLabel>
       {stringCounts.length > 1 ? (
         <ChipRow testID="hz-string-count">
@@ -554,8 +564,8 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   // Intervalles (FS-11): the interval takes the place of the key and the scale.
   const intervalPill = <Pill testID="pill-interval" label={intervalName} accent onPress={() => setSheet("interval")} />;
 
-  // Gamme par intervalles: the scale keeps its pill, the gap has its own.
-  const gapPill = gaps ? <Pill testID="pill-gap" label={tr(defOf(gap).name)} onPress={() => setSheet("gap")} /> : null;
+  // Gamme par intervalles: the scale keeps its pill; on a position the gap has its own.
+  const gapPill = gaps && !horizontal ? <Pill testID="pill-gap" label={tr(defOf(gap).name)} onPress={() => setSheet("gap")} /> : null;
   // Its scales: three; the modes have the same pairs as their major, which the sheet says.
   const sameNotes = gaps && scaleId === "major" ? sameNotesAsMajor(rootPc).map((m) => `${nameOf(m.rootPc)} ${tr(SCALES.find((x) => x.id === m.scaleId)!.name).toLowerCase()}`).join(", ") : null;
 
@@ -568,7 +578,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
         <Pill testID={arp ? "pill-arp-type" : "pill-scale"} label={keyModeLabel(false)} accent onPress={() => setSheet(arp ? "arpType" : "scale")} />
       )}
       {gapPill}
-      {hasWhere ? <Pill testID="pill-where" label={positionBadge} onPress={() => setSheet("where")} /> : null}
+      {hasWhere ? <Pill testID="pill-where" label={gapWhere ?? positionBadge} onPress={() => setSheet("where")} /> : null}
       {pairs ? <Pill testID="pill-variant" label={tr(PAIR_STYLES.find((p) => p.id === pairStyle)!.name)} onPress={() => setSheet("variant")} /> : null}
       <Pill testID="pill-display" label={tr("Réglages")} icon="sliders" onPress={() => setSheet("display")} />
     </>
@@ -640,7 +650,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
                 <Pill testID={arp ? "pill-arp-type" : "pill-scale"} label={keyModeLabel(true)} accent onPress={() => setSheet(arp ? "arpType" : "scale")} />
               )}
               {gapPill}
-              {hasWhere ? <Pill testID="pill-where" label={whereShort} onPress={() => setSheet("where")} /> : null}
+              {hasWhere ? <Pill testID="pill-where" label={gapWhere ?? whereShort} onPress={() => setSheet("where")} /> : null}
               {pairs ? <Pill testID="pill-variant" label={pairStyle === "alt" ? tr("Alterné") : pairStyle === "up" ? "Up" : "Down"} onPress={() => setSheet("variant")} /> : null}
             </PillRow>
             {infoContent}
@@ -772,15 +782,11 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
           <ChipRow testID="arp-type-selector">{arpTypeChips}</ChipRow>
         </KeySplit>
       </Sheet>
-      <Sheet visible={sheet === "where"} onClose={closeSheet} title={twoStrings ? tr("7e") : arp ? tr("Déplacement") : tr("Cordes")} testID="where-sheet">
+      <Sheet visible={sheet === "where"} onClose={closeSheet} title={twoStrings ? tr("7e") : arp ? tr("Déplacement") : gapWhere ? tr("Intervalle et cordes") : tr("Cordes")} testID="where-sheet">
         {whereSheet}
       </Sheet>
       <Sheet visible={sheet === "gap"} onClose={closeSheet} title={tr("Intervalle")} testID="gap-sheet">
-        <ChipRow testID="gap-selector">
-          {INTERVAL_IDS.map((id) => (
-            <Chip key={id} testID={`gap-${id}`} label={tr(defOf(id).name)} selected={gap === id} onPress={() => setGap(id)} />
-          ))}
-        </ChipRow>
+        {gapChips}
       </Sheet>
       <Sheet visible={sheet === "interval"} onClose={closeSheet} title={tr("Intervalle")} testID="interval-sheet">
         <View style={styles.intervalGrid} testID="interval-selector">

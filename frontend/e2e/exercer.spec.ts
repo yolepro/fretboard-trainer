@@ -119,12 +119,22 @@ test.describe("S'exercer", () => {
       await back(page);
       await openCard(page, card);
       await expect(scale).toHaveText("Bb · Majeure"); // C dorien = B♭ majeur
-      const gap = page.getByTestId("pill-gap").first();
-      await expect(gap).toHaveText("Quartes");
+      // À l’horizontale, l’intervalle et les cordes se règlent ensemble : un seul bouton, un seul panneau.
+      const along = card === "intervals-h";
+      const gap = page.getByTestId(along ? "pill-where" : "pill-gap").first();
+      await expect(gap).toHaveText(along ? "Quartes · E·A" : "Quartes");
       await gap.click();
-      await page.getByTestId("gap-sixths").click();
+      if (along) {
+        await expect(page.getByTestId("pill-gap")).toHaveCount(0);
+        await page.getByTestId("hz-strings-3").click(); // Sol et Si
+        await page.getByTestId("gap-sixths").click(); // changer d’intervalle garde la corde grave
+        await expect(page.getByTestId("hz-extent")).toBeVisible();
+        await page.waitForTimeout(500);
+        await page.screenshot({ path: "/tmp/one-sheet.png" });
+      } else await page.getByTestId("gap-sixths").click();
       await page.keyboard.press("Escape");
-      await expect(gap).toHaveText("Sixtes");
+      const chosen = along ? "Sixtes · G·E" : "Sixtes";
+      await expect(gap).toHaveText(chosen);
       await page.waitForTimeout(400);
       await page.screenshot({ path: `/tmp/${card}.png` });
       await back(page);
@@ -132,7 +142,7 @@ test.describe("S'exercer", () => {
       await expect(scale).toHaveText("C · Dorien");
       await back(page);
       await openCard(page, card);
-      await expect(gap).toHaveText("Sixtes");
+      await expect(gap).toHaveText(along ? "Sixtes · E·D" : "Sixtes"); // après un autre exercice : cordes graves
       await scale.click();
       await expect(page.getByTestId(/^picker-item-/)).toHaveCount(3);
       await expect(page.getByTestId("same-notes")).toContainText("C dorien");
