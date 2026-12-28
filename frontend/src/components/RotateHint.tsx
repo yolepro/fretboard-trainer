@@ -25,7 +25,7 @@ export function RotateHint() {
   return (
     <View style={styles.box} testID="rotate-hint">
       <DeviceRotate size={20} color={colors.brandText} weight="bold" />
-      <Text style={styles.text}>{tr("Tourne ton téléphone pour voir tout le manche.")}</Text>
+      <Text style={styles.text}>{tr("Tourne l’écran pour voir tout le manche.")}</Text>
       <Pressable
         testID="rotate-hint-close"
         onPress={() => {

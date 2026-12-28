@@ -8,6 +8,7 @@ import { BROKEN_PATTERNS, exerciseAllowed, fittingExercise, intervalScale, isInt
 import { NECK_ROUTES, passageScale } from "@/src/music/passages";
 import { brokenMotif, type PassageMode, type PracticeSubject } from "@/src/music/practicePlan";
 import { SCALES } from "@/src/music/theory";
+import { ZIGZAG_COUNTS } from "@/src/music/zigzag";
 import type { PairStyle } from "@/src/music/triadPairs";
 import { useSharedScale } from "@/src/playPrefs";
 import { SHARED, okPc, usePref } from "@/src/prefs";
@@ -48,6 +49,9 @@ export function usePracticeSettings() {
   // Trouver les passages: the exercise, and the pair of positions (routeKey).
   const [passage, setPassage] = usePref<PassageMode>("practice", "passage", "pair", (m) => m === "pair" || NECK_ROUTES.some((r) => r.id === m));
   const [passageFrom, setPassageFrom] = useState(0);
+  // Gamme en zigzag: the first position (placeKey), and how many positions (0: the whole neck).
+  const [zigzagFrom, setZigzagFrom] = useState(0);
+  const [zigzagCount, setZigzagCount] = usePref<number>("practice", "zigzagCount", 0, (n) => ZIGZAG_COUNTS.includes(n));
   const [startOnRoot, setStartOnRoot] = useState(false);
   // Gammes brisées: two cards (motifs of 3 and of 4 notes); the motif is one of BROKEN_PATTERNS of that size, or
   // « custom », built in the exercise sheet (as many notes as the card's size).
@@ -120,7 +124,7 @@ export function usePracticeSettings() {
 
   return {
     rootPc, setRootPc, scaleId, setScaleId, formula,
-    position, setPosition, variants, setVariants, exerciseId, gaps, gap, setGap, interval, setInterval, intervalFret, setIntervalFret, passage, setPassage, passageFrom, setPassageFrom, startOnRoot, setStartOnRoot,
+    position, setPosition, variants, setVariants, exerciseId, gaps, gap, setGap, interval, setInterval, intervalFret, setIntervalFret, passage, setPassage, passageFrom, setPassageFrom, zigzagFrom, setZigzagFrom, zigzagCount, setZigzagCount, startOnRoot, setStartOnRoot,
     brokenId, setBrokenId, brokenSize, customs, setCustoms, draft, setDraft, custom, brokenOffsets,
     horizontal, setIdx, setSetIdx, stringCount, setStringCount, extent, setExtent,
     subject, arp, pairs, presetId, pairStyle, setPairStyle,

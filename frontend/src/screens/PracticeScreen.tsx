@@ -7,6 +7,7 @@ import { KeyButton, KeySplit, KeyWheel, KeyWheelView, useSheetWheelSize } from "
 import { RotateHint } from "@/src/components/RotateHint";
 import { useStringsLabel } from "@/src/components/useStringsLabel";
 import { INTERVALS, intervalTitle } from "@/src/ear/intervals";
+import { ZIGZAG_COUNTS, zigzagView } from "@/src/music/zigzag";
 import { NECK_ROUTES, lineSlides, passagesUp, sameSlide, squares, type NeckRouteId } from "@/src/music/passages";
 import { intervalSpelling, pairAt, type Pair } from "@/src/music/intervals";
 import { noteName as spelledName } from "@/src/music/score";
@@ -57,7 +58,7 @@ import { useSettings, useFormulaNames, useChordSym } from "@/src/settings";
 import { SHARED, usePref } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
-import { countIn, groupCells, positionSteps, practicePlan, routeKey } from "@/src/music/practicePlan";
+import { countIn, groupCells, positionSteps, practicePlan, placeKey, routeKey } from "@/src/music/practicePlan";
 import { usePracticePlayback } from "@/src/screens/practice/usePracticePlayback";
 import type { PracticeSettings } from "@/src/screens/practice/usePracticeSettings";
 import { FINGER_LEGEND, fingerLabel, pickSequence, pickSlides, placedNotes, scaleFingering, type PickMode } from "@/src/music/fingering";
@@ -81,7 +82,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
 
   const {
     rootPc, setRootPc, scaleId, setScaleId, formula,
-    position, variants, setPosition, setVariants, exerciseId, gaps, gap, setGap, interval, setInterval, intervalFret: fretWanted, setIntervalFret, passage, setPassage, passageFrom, setPassageFrom, startOnRoot, setStartOnRoot,
+    position, variants, setPosition, setVariants, exerciseId, gaps, gap, setGap, interval, setInterval, intervalFret: fretWanted, setIntervalFret, passage, setPassage, passageFrom, setPassageFrom, zigzagFrom, setZigzagFrom, zigzagCount, setZigzagCount, startOnRoot, setStartOnRoot,
     brokenId, setBrokenId, brokenSize, customs, setCustoms, draft, setDraft, custom, brokenOffsets,
     horizontal, setIdx, setSetIdx, stringCount, setStringCount, extent, setExtent,
     arp, pairs, presetId, pairStyle, setPairStyle,
@@ -108,8 +109,8 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   const isLandscape = width > height;
   // Phones in portrait: the menu button is a round icon, the play button has no label.
   const usableW = width - insets.left - insets.right - 8;
-  // Portrait, Trouver les passages: a little tighter, for the position and the note its slide reaches to fit together.
-  const fretScale = isLandscape ? fitScale(usableW, 16) : s.subject === "passages" ? Math.min(1, usableW / 460) : 1;
+  // Portrait, Relier les positions: a little tighter, for the position and the note its slide reaches to fit together.
+  const fretScale = isLandscape ? fitScale(usableW, 16) : s.subject === "passages" ? Math.min(1, usableW / 460) : s.subject === "zigzag" ? Math.min(1, usableW / 520) : 1;
   // Landscape: the tab bar sits at the top right, over the header (no bottom bar).
   const tabBarH = usesNativeTabs || width > height ? 0 : 49 + insets.bottom;
 
@@ -125,11 +126,11 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
     () =>
       practicePlan({
         rootPc, formula, subject: s.subject, exerciseId, startOnRoot, brokenOffsets, repeat, position, variants, horizontal, setIdx, stringCount, extent,
-        pairStyle, arpType, arpShape, arpVariant, towardBody, arpKind, withSeventh, interval, intervalFret: fretWanted, passage, passageFrom, fretCount: settings.fretCount,
+        pairStyle, arpType, arpShape, arpVariant, towardBody, arpKind, withSeventh, interval, intervalFret: fretWanted, passage, passageFrom, zigzagFrom, zigzagCount, fretCount: settings.fretCount,
       }),
-    [rootPc, formula, s.subject, exerciseId, startOnRoot, brokenOffsets, repeat, position, variants, horizontal, setIdx, stringCount, extent, pairStyle, arpType, arpShape, arpVariant, towardBody, arpKind, withSeventh, interval, fretWanted, passage, passageFrom, settings.fretCount],
+    [rootPc, formula, s.subject, exerciseId, startOnRoot, brokenOffsets, repeat, position, variants, horizontal, setIdx, stringCount, extent, pairStyle, arpType, arpShape, arpVariant, towardBody, arpKind, withSeventh, interval, fretWanted, passage, passageFrom, zigzagFrom, zigzagCount, settings.fretCount],
   );
-  const { passages, line, routes, routeAt, intervals, intervalPairs, intervalFret, intervalFrets, twoStrings, rhythmId, boxes, pos, hasSecond, variant, stringCounts, nStrings, stringSets, setI, arpList, arpV } = plan;
+  const { passages, zigzag, starts, startAt, line, routes, routeAt, intervals, intervalPairs, intervalFret, intervalFrets, twoStrings, rhythmId, boxes, pos, hasSecond, variant, stringCounts, nStrings, stringSets, setI, arpList, arpV } = plan;
   const sequence = plan.sequence;
 
   const degreeMap = useMemo(() => buildDegreeMap(rootPc, shown), [rootPc, shown]);
@@ -152,7 +153,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   // FS-85 — fingers on the neck: every exercise played in ONE position (the scales — up & down, thirds, triads, 7th
   // arpeggios, broken — and the 4-note arpeggios). Not the ones that travel along the neck (horizontal, triads on two
   // strings, triad pairs): no « Doigtés » there.
-  const fingerable = !passages && !intervals && !pairs && !twoStrings && !horizontal;
+  const fingerable = !line && !intervals && !pairs && !twoStrings && !horizontal;
   const showFingers = fingerable && settings.showFingers; // Étiquettes › Doigtés (Réglages, or the display sheet)
   const fingerLabels = useMemo(() => {
     if (!showFingers) return null;
@@ -171,7 +172,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   const bpm = clampTempo(bpmPref, MIN_BPM, maxBpm); // the shared tempo, within this exercise's range
   // Intervalles: no key, each pair is written as its interval reads (F♯–A♯), on the score and on the neck.
   const spelling = useMemo(() => (intervals ? intervalSpelling(intervalPairs, interval, settings.accidental) : null), [intervals, intervalPairs, interval, settings.accidental]);
-  const { layout } = useScore(sequence, passages || intervals ? "path" : pairs ? "triads" : arp ? "path" : exerciseId, exercise.perBeat, rootPc, scoreFormula, tabOn, slow, bpm, pulseOf(rhythmId, slow, brokenOffsets).half, picks, spelling, line?.slides ?? null);
+  const { layout } = useScore(sequence, line || intervals ? "path" : pairs ? "triads" : arp ? "path" : exerciseId, exercise.perBeat, rootPc, scoreFormula, tabOn, slow, bpm, pulseOf(rhythmId, slow, brokenOffsets).half, picks, spelling, line?.slides ?? null);
   const rowH = isLandscape
     ? Math.max(
         showScore ? LANDSCAPE_ROW_MIN : 26,
@@ -196,7 +197,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   // faster): an exercise whose ceiling is lower plays at its ceiling, the shared value stays.
 
   // The best tempo held, per exercise, key and pace (M5): Accueil and the tempo sheet show it.
-  const recordKey = presetId ? `${presetId}|${intervals ? `i${interval}` : rootPc}|${slow ? "s" : "n"}${gaps ? `|${gap}` : passages ? `|${passage}` : ""}` : null;
+  const recordKey = presetId ? `${presetId}|${intervals ? `i${interval}` : rootPc}|${slow ? "s" : "n"}${gaps ? `|${gap}` : passages ? `|${passage}` : zigzag ? `|${zigzagCount}` : ""}` : null;
   const { beat, playing, stepIdx, pausedAt, active, stopAll, togglePlay, tapNote, onNotePress } = usePracticePlayback({
     sequence, bpm, maxBpm, slow, pulse, countBeats, countOffset, loop, metronome, speedOn, speedStep,
     volume: settings.volume, soundOnTap: settings.soundOnTap, recordKey, setRecords, commitBpm,
@@ -225,10 +226,16 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   }, [intervals, intervalPairs, spelling, interval, stepIdx, pausedAt, settings.labelMode, settings.notation]);
   // Trouver les passages (FS-114): the position the hand is in is lit, with its squares and its slides to the next one;
   // up the whole neck, the whole way is lit at once.
+  // Gamme en zigzag (FS-113): the position played, and the arrow along the E string to the next one.
+  const zig = useMemo(() => (zigzag && line ? zigzagView(line, stepIdx ?? pausedAt ?? 0) : null), [zigzag, line, stepIdx, pausedAt]);
+  const zigBox = zig?.box ?? null;
+  const zigGo = zig?.crossing ?? null;
+  const zigKey = zigGo?.i ?? -1;
   const boxAt = line ? line.at[stepIdx ?? pausedAt ?? 0] : 0;
   const goingBack = !!line && (stepIdx ?? pausedAt ?? 0) >= line.turn; // the whole neck: the way down has its own slides
   const windowRange = useMemo(() => {
     if (!line) return plan.windowRange;
+    if (zig) return { min: Math.min(zig.box.min, zigGo?.to ?? zig.box.min), max: zig.box.max, cells: zig.cells, reach: zigGo ? zigGo.to : undefined };
     const cells = new Set<string>();
     if (passage !== "pair") {
       (goingBack ? line.steps.slice(line.turn - 1) : line.steps.slice(0, line.turn)).forEach((st) => cells.add(cellKey(st.loc!.string, st.loc!.fret)));
@@ -242,9 +249,11 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
     const next = lineSlides(line).find((x) => (boxAt === 0 ? x.to > x.from : x.to < x.from))!;
     cells.add(cellKey(next.string, next.to));
     return { min: box.min, max: box.max, cells, reach: next.to };
-  }, [line, plan.windowRange, passage, boxAt, goingBack]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the zigzag view changes with its position and its arrow, not at each note
+  }, [line, plan.windowRange, passage, boxAt, goingBack, zigBox, zigKey]);
   const drawing = useMemo(() => {
     if (!line) return null;
+    if (zigzag) return { squares: [], slides: zigGo ? [{ string: zigGo.string, from: zigGo.from, to: zigGo.to, strong: true }] : [] };
     const played = lineSlides(line);
     if (passage !== "pair") {
       const used = new Set(line.steps.map((st) => cellKey(st.loc!.string, st.loc!.fret)));
@@ -255,7 +264,8 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
     }
     const slides = boxAt === 0 ? passagesUp(line.boxes[0], line.boxes[1]) : played.filter((x) => x.to < x.from);
     return { squares: squares(rootPc, line.boxes[boxAt]), slides: slides.map((x) => ({ ...x, strong: played.some((y) => sameSlide(x, y)) })) };
-  }, [line, passage, boxAt, rootPc, goingBack]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- same
+  }, [line, passage, boxAt, rootPc, goingBack, zigzag, zigKey]);
   const nextCells = useMemo(() => groupCells(sequence, groupSize, stepIdx, beat), [groupSize, stepIdx, beat, sequence]);
 
   const selectPosition = useCallback(
@@ -321,7 +331,8 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   const arpBadge = (horizontal ? `${tr(ARP_SHAPES[arpShape])} → ${tr(arpOther)}` : tr("Schéma {name}", { name: tr(ARP_SHAPES[arpShape]) })) + (arpList.length > 1 ? ` · ${arpV + 1}/${arpList.length}` : "");
   const twoBadge = withSeventh ? tr("2 cordes · avec 7e") : tr("2 cordes · triade");
   const pairBadge = passages && routes.length ? `Pos. ${routes[routeAt].from.pos + 1} → ${routes[routeAt].to.pos + 1}` : "";
-  const positionBadge = passages ? pairBadge : intervals ? tr("Case {n}", { n: intervalFret }) : twoStrings ? twoBadge : arp ? arpBadge : horizontal ? (nStrings === 1 ? stringSetName(stringSets[setI]) : tr("Horizontal · {strings}", { strings: stringSetName(stringSets[setI]) })) : (hasSecond[pos] ? `Pos. ${pos + 1} · ${variant + 1}/2` : `Pos. ${pos + 1}`);
+  const zigBadge = zig ? (stepIdx ?? pausedAt) !== null ? `Pos. ${zig.box.pos + 1} ${zig.up ? "↑" : "↓"}` : tr("Départ pos. {n}", { n: zig.box.pos + 1 }) : "";
+  const positionBadge = zigzag ? zigBadge : passages ? pairBadge : intervals ? tr("Case {n}", { n: intervalFret }) : twoStrings ? twoBadge : arp ? arpBadge : horizontal ? (nStrings === 1 ? stringSetName(stringSets[setI]) : tr("Horizontal · {strings}", { strings: stringSetName(stringSets[setI]) })) : (hasSecond[pos] ? `Pos. ${pos + 1} · ${variant + 1}/2` : `Pos. ${pos + 1}`);
   const scaleExercise = defOf(exerciseId, brokenOffsets);
   const preset = PRESETS.find((p) => p.id === presetId);
   const brokenLabel = brokenOffsets ? `${tr("Gamme brisée")} ${brokenOffsets.map((o) => o + 1).join("")}` : null;
@@ -334,7 +345,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
         : tr("Arpèges 4 sons")
       : tr(scaleExercise.name));
   // Landscape: short labels, so that the whole header fits on one row next to the tab bar.
-  const exerciseShort = brokenLabel ?? (passages ? tr("Passages") : intervals ? tr("Intervalles") : pairs ? tr("Paires") : arp ? (twoStrings ? tr("Triades 2 cordes") : tr("Arpèges")) : tr(scaleExercise.name));
+  const exerciseShort = brokenLabel ?? (zigzag ? tr("Zigzag") : passages ? tr("Passages") : intervals ? tr("Intervalles") : pairs ? tr("Paires") : arp ? (twoStrings ? tr("Triades 2 cordes") : tr("Arpèges")) : tr(scaleExercise.name));
   const whereShort = intervals ? positionBadge : twoStrings
     ? withSeventh
       ? tr("2 cordes · 7e")
@@ -346,7 +357,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
       : horizontal
         ? stringSetName(stringSets[setI])
         : (hasSecond[pos] ? `Pos. ${pos + 1} · ${variant + 1}/2` : `Pos. ${pos + 1}`);
-  const modeLabel = passages ? tr("Relier les positions") : !pairs ? (horizontal ? tr("Horizontal") : tr("Sur une position")) : null;
+  const modeLabel = line ? tr("Relier les positions") : !pairs ? (horizontal ? tr("Horizontal") : tr("Sur une position")) : null;
   const keyLabel = `${nameOf(rootPc)}${arp ? arpSymbol : ""}`;
   // FS-42: one button for the key and the colour (scale or arpeggio type); the pairs exercises only have a key.
   // Arpeggios: the chord symbol says it all (G∆7, not « G∆7 · Majeur 7 »).
@@ -419,7 +430,9 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   // What the exercise is: in its sheet, and on the screen behind the « i » of the header.
   const exerciseHint = (
     <>
-        {passages
+        {zigzag
+          ? tr("Monte une position, continue sur la corde de Mi aigu jusqu’à la suivante et redescends-la ; sur le Mi grave, continue jusqu’à celle d’après et remonte.")
+          : passages
           ? passage === "pair"
             ? tr("Monte la position ; au 5, glisse sur le 6 dans la position suivante et monte jusqu’au bout. En redescendant, glisse du 7 au 6 et finis où tu as commencé.")
             : tr("Deux cordes, un glissé, deux cordes, un glissé : le même geste te fait remonter tout le manche, puis redescendre jusqu’à la première note.")
@@ -457,7 +470,14 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   );
   const gapWhere = gaps && horizontal ? `${tr(defOf(gap).name)} · ${stringSetName(stringSets[setI])}` : null;
   const slideName = (id: NeckRouteId) => id.replace("-", " → ");
-  const whereSheet = passages ? (
+  const zigzagLabel = (n: number) => (n ? tr("{n} positions", { n }) : tr("Tout le manche"));
+  const whereSheet = zigzag ? (
+    <View style={styles.intervalGrid} testID="zigzag-selector">
+      {ZIGZAG_COUNTS.map((n) => (
+        <Chip key={n} testID={`zigzag-${n || "all"}`} label={zigzagLabel(n)} selected={zigzagCount === n} onPress={() => setZigzagCount(n)} />
+      ))}
+    </View>
+  ) : passages ? (
     <>
       <SectionLabel>{tr("Exercice")}</SectionLabel>
       <View style={styles.intervalGrid} testID="passage-selector">
@@ -523,7 +543,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   ) : null;
   // FS-50: positions and arpeggio shapes change with the arrows on the neck; « Départ » is in the display sheet.
   const startBlock =
-    !passages && !intervals && !pairs && !twoStrings && !horizontal ? (
+    !line && !intervals && !pairs && !twoStrings && !horizontal ? (
       <>
         <SectionLabel>{tr("Départ")}</SectionLabel>
         <ChipRow testID={arp ? "arp-start-selector" : "start-selector"}>
@@ -535,7 +555,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   const hasWhere = !!whereSheet; // 2 cordes (7e), horizontal (cordes, déplacement)
   // The arrows follow the neck, from the nut to the body (the 2/2, an octave up, come after Pos. 5).
   const posSteps = useMemo(() => positionSteps(boxes, hasSecond), [boxes, hasSecond]);
-  const arrows = passages ? (passage === "pair" && routes.length > 1 ? "route" : null) : intervals ? "fret" : twoStrings ? null : arp ? "shape" : !horizontal && posSteps.length > 0 ? "position" : null;
+  const arrows = zigzag ? "start" : passages ? (passage === "pair" && routes.length > 1 ? "route" : null) : intervals ? "fret" : twoStrings ? null : arp ? "shape" : !horizontal && posSteps.length > 0 ? "position" : null;
   // Arpeggio shapes and their placements (1/2, 2/2), in the order of the neck too: the lowest fret first.
   const shapeSteps = useMemo(() => {
     if (!arp || twoStrings) return [];
@@ -550,9 +570,10 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   const posAt = Math.max(0, posSteps.findIndex((st) => st.p === pos && st.v === variant));
   const shapeAt = Math.max(0, shapeSteps.findIndex((st) => st.s === arpShape && st.v === arpV));
   const fretAt = intervalFrets.indexOf(intervalFret);
-  const hasPrev = arrows === "route" ? routeAt > 0 : arrows === "fret" ? fretAt > 0 : arrows === "shape" ? shapeAt > 0 : posAt > 0;
-  const hasNext = arrows === "route" ? routeAt < routes.length - 1 : arrows === "fret" ? fretAt < intervalFrets.length - 1 : arrows === "shape" ? shapeAt < shapeSteps.length - 1 : posAt < posSteps.length - 1;
+  const hasPrev = arrows === "start" ? startAt > 0 : arrows === "route" ? routeAt > 0 : arrows === "fret" ? fretAt > 0 : arrows === "shape" ? shapeAt > 0 : posAt > 0;
+  const hasNext = arrows === "start" ? startAt < starts.length - 1 : arrows === "route" ? routeAt < routes.length - 1 : arrows === "fret" ? fretAt < intervalFrets.length - 1 : arrows === "shape" ? shapeAt < shapeSteps.length - 1 : posAt < posSteps.length - 1;
   const stepBy = (d: number) => {
+    if (arrows === "start") return setZigzagFrom(placeKey(starts, Math.max(0, Math.min(starts.length - 1, startAt + d))));
     if (arrows === "route") return setPassageFrom(routeKey(routes, Math.max(0, Math.min(routes.length - 1, routeAt + d))));
     if (arrows === "fret") return setIntervalFret(intervalFrets[fretAt + d] ?? intervalFret);
     if (arrows === "shape") {
@@ -621,7 +642,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   // Its scales: three; the modes have the same pairs as their major, which the sheet says.
   const sameNotes = (gaps || passages) && scaleId === "major" ? sameNotesAsMajor(rootPc).map((m) => `${nameOf(m.rootPc)} ${tr(SCALES.find((x) => x.id === m.scaleId)!.name).toLowerCase()}`).join(", ") : null;
 
-  const passageLabel = passages ? (passage === "pair" ? tr("Aller-retour") : `${tr("Tout le manche")} · ${slideName(passage)}`) : null;
+  const passageLabel = zigzag ? zigzagLabel(zigzagCount) : passages ? (passage === "pair" ? tr("Aller-retour") : `${tr("Tout le manche")} · ${slideName(passage)}`) : null;
 
   // ---- The pills: one per setting, each opens only that setting ----
   const pills = (
@@ -680,6 +701,8 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
     </View>
   );
 
+
+  const score = showScore ? <Score layout={layout} activeIndex={stepIdx} onNotePress={tapNote} testID="fingering-score" /> : null;
 
   return (
     <InfoScope>
@@ -772,31 +795,39 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
           labels={fingerLabels}
           onNotePress={onNotePress}
         />
-        {arrows ? <NeckArrows label={positionBadge} onPrev={() => stepBy(-1)} onNext={() => stepBy(1)} hasPrev={hasPrev} hasNext={hasNext} testID="fingering-position-arrows" tour /> : null}
+        {arrows ? <NeckArrows label={positionBadge} onPrev={() => stepBy(-1)} onNext={() => stepBy(1)} hasPrev={hasPrev} hasNext={hasNext} testID="fingering-position-arrows" tour low={zigzag} /> : null}
       </View>
 
-      {horizontal || passages ? <RotateHint /> : null}
-      {showScore ? <Score layout={layout} activeIndex={stepIdx} onNotePress={tapNote} testID="fingering-score" /> : null}
-      {/* Behind the « i »: what the exercise is, and (FS-85) what the numbers on the neck and the strokes on the score mean. */}
-      {/* They give way to the play bar: the zone shrinks and scrolls when the screen is full. */}
-      {!isLandscape && infoShown ? (
-        <ScrollView style={styles.infoZone} showsVerticalScrollIndicator={false}>
-          <InfoNote style={styles.legend} testID="exercise-hint">
-            {exerciseHint}
-          </InfoNote>
-          {showFingers || (showPicks && showScore) ? (
-            <InfoNote style={styles.legend} testID="fingers-legend">
-              {[showFingers ? tr(FINGER_LEGEND) : null, showPicks && showScore ? tr("médiator : ⊓ aller · V retour") : null].filter(Boolean).join("  —  ")}
-            </InfoNote>
+      {isLandscape ? (
+        score
+      ) : (
+        // The middle gives way to the play bar: on a small screen it shrinks and scrolls, the bar stays above the menu.
+        <ScrollView style={styles.middle} showsVerticalScrollIndicator={false} testID="practice-middle">
+          {horizontal || line ? <RotateHint /> : null}
+          {score}
+          {/* Behind the « i »: what the exercise is, and (FS-85) what the numbers on the neck and the strokes on the score mean. */}
+          {infoShown ? (
+            <>
+              <InfoNote style={styles.legend} testID="exercise-hint">
+                {exerciseHint}
+              </InfoNote>
+              {showFingers || (showPicks && showScore) ? (
+                <InfoNote style={styles.legend} testID="fingers-legend">
+                  {[showFingers ? tr(FINGER_LEGEND) : null, showPicks && showScore ? tr("médiator : ⊓ aller · V retour") : null].filter(Boolean).join("  —  ")}
+                </InfoNote>
+              ) : null}
+            </>
           ) : null}
         </ScrollView>
-      ) : null}
+      )}
 
       {!isLandscape ? (
         <View collapsable={false} style={[styles.bottom, { paddingBottom: bottomChrome + spacing.sm }]}>
-          <View style={styles.bottomRow} testID="fingering-info">
-            {infoContent}
-          </View>
+          {infoContent ? (
+            <View style={styles.bottomRow} testID="fingering-info">
+              {infoContent}
+            </View>
+          ) : null}
           {playbackBar}
         </View>
       ) : null}
@@ -837,7 +868,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
           <ChipRow testID="arp-type-selector">{arpTypeChips}</ChipRow>
         </KeySplit>
       </Sheet>
-      <Sheet visible={sheet === "where"} onClose={closeSheet} title={passages ? tr("Trouver les passages") : twoStrings ? tr("7e") : arp ? tr("Déplacement") : gapWhere ? tr("Intervalle et cordes") : tr("Cordes")} testID="where-sheet">
+      <Sheet visible={sheet === "where"} onClose={closeSheet} title={zigzag ? tr("Étendue") : passages ? tr("Trouver les passages") : twoStrings ? tr("7e") : arp ? tr("Déplacement") : gapWhere ? tr("Intervalle et cordes") : tr("Cordes")} testID="where-sheet">
         {whereSheet}
       </Sheet>
       <Sheet visible={sheet === "gap"} onClose={closeSheet} title={tr("Intervalle")} testID="gap-sheet">
@@ -943,7 +974,7 @@ const useStyles = makeStyles((c) => ({
   divider: { width: 1, height: 24, backgroundColor: c.borderStrong, marginHorizontal: spacing.xs },
   theoryI: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: c.onSurfaceTertiary, alignItems: "center", justifyContent: "center", marginLeft: 6, flexShrink: 0 },
   theoryIText: { fontFamily: fonts.display, fontSize: 12, fontWeight: "700", color: c.onSurfaceTertiary, lineHeight: 14 },
-  infoZone: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
+  middle: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
   legend: { fontFamily: fonts.text, fontSize: 11, color: c.onSurfaceTertiary, textAlign: "center", paddingHorizontal: spacing.lg, marginTop: 2 },
   hint: { fontFamily: fonts.text, fontSize: 13, color: c.onSurfaceTertiary, paddingHorizontal: spacing.lg, marginTop: spacing.xs },
   motifRow: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: spacing.lg, marginTop: spacing.sm },

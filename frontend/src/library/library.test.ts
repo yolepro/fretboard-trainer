@@ -11,7 +11,7 @@ describe("Les 4 sections de S’exercer et d’Explorer", () => {
     expect(show(groupBySection(PRESETS, null))).toEqual({
       position: ["scale", "intervals", "scale-intervals", "triads", "sevenths", "broken-3", "broken-4", "arp", "pairs"],
       strings: ["string", "intervals-h", "triads-h", "sevenths-h"],
-      link: ["passages", "arp-h", "arp-2"],
+      link: ["zigzag", "passages", "arp-h", "arp-2"],
       colours: ["modes", "guides", "shells"],
     });
   });

@@ -12,7 +12,7 @@ describe("L’invitation à tourner le téléphone", () => {
   test("en portrait sur un téléphone ; ni en paysage, ni sur une tablette", async () => {
     size(390, 844);
     const { rerender } = await render(<RotateHint />);
-    expect(screen.getByText("Tourne ton téléphone pour voir tout le manche.")).toBeTruthy();
+    expect(screen.getByText("Tourne l’écran pour voir tout le manche.")).toBeTruthy();
     size(844, 390);
     await rerender(<RotateHint />);
     expect(screen.queryByTestId("rotate-hint")).toBeNull();
