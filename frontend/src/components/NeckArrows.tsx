@@ -19,6 +19,7 @@ export function NeckArrows({
   hasPrev = true,
   hasNext = true,
   tour = false,
+  low = false,
 }: {
   label: string;
   onPrev: () => void;
@@ -31,13 +32,15 @@ export function NeckArrows({
   hasNext?: boolean;
   /** The guided tour lights up these arrows (one screen at a time marks them). */
   tour?: boolean;
+  /** The badge over the fret numbers instead of the high E string (where Gamme en zigzag changes position). */
+  low?: boolean;
 }) {
   const { colors } = useTheme();
   const styles = useStyles();
   return (
     <View style={styles.layer} pointerEvents="box-none" testID={testID}>
       {all?.on ? null : (
-        <View style={styles.badgeRow} pointerEvents="none">
+        <View style={low ? styles.badgeLow : styles.badgeRow} pointerEvents="none">
           <Text style={styles.badge} testID={`${testID}-label`}>
             {label}
           </Text>
@@ -77,6 +80,7 @@ const SIZE = 38;
 const useStyles = makeStyles((c) => ({
   layer: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, justifyContent: "center" },
   badgeRow: { position: "absolute", top: 2, left: 0, right: 0, alignItems: "center" },
+  badgeLow: { position: "absolute", bottom: 1, left: 0, right: 0, alignItems: "center" },
   badge: {
     fontFamily: fonts.text,
     fontSize: 11,

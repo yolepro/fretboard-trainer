@@ -162,6 +162,38 @@ test.describe("S'exercer", () => {
       await page.screenshot({ path: `/tmp/${card}-l.png` });
     });
 
+  test("Gamme en zigzag (FS-113) : le départ, l’étendue, et la position jouée qui suit la main", async ({ page }) => {
+    test.slow(); // on attend le changement de position
+    await openCard(page, "zigzag");
+    const pill = page.getByTestId("pill-where").first();
+    await expect(pill).toHaveText("Tout le manche");
+    await expect(where(page)).toHaveText("Départ pos. 1");
+    await page.getByTestId("fingering-position-arrows-next").click();
+    await expect(where(page)).toHaveText("Départ pos. 2");
+    await page.getByTestId("fingering-position-arrows-prev").click();
+    await pill.click();
+    await page.getByTestId("zigzag-2").click();
+    await page.keyboard.press("Escape");
+    await expect(pill).toHaveText("2 positions");
+    await page.waitForTimeout(400);
+    // En portrait : la position 1 de C (cases 7 à 10) et l’arrivée sur le Mi aigu, case 13, sont à l’écran.
+    for (const cell of ["note-s5-f7", "note-s0-f13"]) await expect(page.getByTestId(cell)).toBeInViewport({ ratio: 0.9 });
+    await page.screenshot({ path: "/tmp/z1.png" });
+    await play(page).click();
+    await expect(where(page)).toHaveText("Pos. 1 ↑");
+    await expect(where(page)).toHaveText("Pos. 2 ↓", { timeout: 30000 });
+    await page.screenshot({ path: "/tmp/z2.png" });
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: "/tmp/z3.png" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(where(page)).toHaveText("Pos. 1 ↓", { timeout: 30000 });
+    await page.getByTestId("fingering-stop").first().click();
+    await expect(where(page)).toHaveText("Départ pos. 1");
+    await page.getByTestId("open-exercise").first().click();
+    await expect(page.getByText("On change de position sur une corde de Mi", { exact: false })).toBeAttached();
+  });
+
   test("Trouver les passages (FS-114) : aller-retour entre deux positions, tout le manche, et la Théorie des 5 positions", async ({ page }) => {
     test.slow(); // on attend le retour de la montée
     await openCard(page, "passages");

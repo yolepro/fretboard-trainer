@@ -22,10 +22,10 @@ export function passageScale(rootPc: number, scaleId: string): number {
   return intervalScale(rootPc, scaleId).rootPc;
 }
 
-/** Every position that fits whole on the neck, from the nut to the body: each one is followed by the next. */
-export function linkedPositions(rootPc: number, fretCount: number): LinkedPosition[] {
+/** Every position (of the major scale, or of `formula`) that fits whole on the neck, from the nut to the body: each one is followed by the next. */
+export function linkedPositions(rootPc: number, fretCount: number, formula: Formula = MAJOR as Formula): LinkedPosition[] {
   const out: LinkedPosition[] = [];
-  scaleBoxes(rootPc, MAJOR as Formula, true).forEach((b, pos) => {
+  scaleBoxes(rootPc, formula, true).forEach((b, pos) => {
     const cells = [...b.cells!].map((k) => k.split(":").map(Number));
     for (const lift of [-12, 0, 12]) {
       const rows = TUNING.map((_, s) => cells.filter(([st]) => st === s).map(([, f]) => f + lift).sort((x, y) => x - y));
@@ -97,7 +97,7 @@ export function pairRoutes(rootPc: number, fretCount: number): PairRoute[] {
 }
 
 /** In a loop the last note, the same as the first, is not played: the next pass brings it. */
-const looped = (line: PassageLine): PassageLine => ({ ...line, steps: line.steps.slice(0, -1), at: line.at.slice(0, -1) });
+export const looped = (line: PassageLine): PassageLine => ({ ...line, steps: line.steps.slice(0, -1), at: line.at.slice(0, -1) });
 
 /**
  * Exercise 1: up the first position to the 5, slide to the 6, up to the end of the second; back down to the 7, slide to

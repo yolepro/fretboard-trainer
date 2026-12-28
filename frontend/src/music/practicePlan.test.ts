@@ -7,7 +7,7 @@ import {
   groupCells,
   nextPassTempo,
   positionSteps,
-  practicePlan, routeKey,
+  practicePlan, placeKey, routeKey,
   tapTarget,
   type PracticeChoice,
 } from "./practicePlan";
@@ -42,6 +42,8 @@ function choice(over: Partial<PracticeChoice> = {}): PracticeChoice {
     intervalFret: 5,
     passage: "pair",
     passageFrom: 0,
+    zigzagFrom: 0,
+    zigzagCount: 0,
     fretCount: 22,
     ...over,
   };
@@ -382,5 +384,26 @@ describe("Trouver les passages : la paire de positions choisie (FS-114)", () => 
   test("tout le manche : les notes de la route ; rien à jouer là où elle ne tient pas", () => {
     expect(plan({ rootPc: 8, passage: "4-5", repeat: true }).sequence).toHaveLength(40);
     expect(plan({ rootPc: 6, passage: "4-5", fretCount: 20 }).sequence).toEqual([]);
+  });
+});
+
+describe("Gamme en zigzag : le départ choisi (FS-113)", () => {
+  const plan = (over: Partial<PracticeChoice>) => practicePlan(choice({ subject: "zigzag", ...over }));
+  test("au départ : la position 1, dans toutes les tonalités", () => {
+    for (const rootPc of KEYS) {
+      const p = plan({ rootPc });
+      expect(p.line!.boxes[0].pos).toBe(0);
+      expect(p.sequence).toBe(p.line!.steps);
+    }
+  });
+  test("chaque départ proposé par les flèches se retrouve par son numéro, sur toutes les gammes", () => {
+    for (const formula of SCALES)
+      for (const rootPc of KEYS) {
+        const { starts } = plan({ rootPc, formula });
+        starts.forEach((_, i) => expect(plan({ rootPc, formula, zigzagFrom: placeKey(starts, i) }).startAt).toBe(i));
+      }
+  });
+  test("une position qui n’existe pas dans la gamme choisie ouvre sur un départ qui se joue", () => {
+    for (const formula of SCALES) for (const rootPc of KEYS) for (let from = 0; from < 15; from++) expect(plan({ rootPc, formula, zigzagFrom: from }).sequence.length).toBeGreaterThan(20);
   });
 });

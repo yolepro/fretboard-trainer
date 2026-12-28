@@ -131,6 +131,40 @@ export const PRACTICE: Record<string, TheoryPage> = {
   },
 
   // ---------------------------------------------------------------------------------------------------------------
+  zigzag: {
+    minutes: 3,
+    title: { fr: "Gamme en zigzag", en: "Zigzag scale" },
+    summary: { fr: "Monter une position, redescendre la suivante, remonter celle d’après : la gamme avance sur le manche sans jamais s’arrêter.", en: "Up one position, down the next, up the one after: the scale moves along the neck and never stops." },
+    example: { label: { fr: "Écouter deux positions", en: "Hear two positions" }, play: { steps: [-1, 0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24, 26, 28, 29, 28, 26, 24, 23, 21, 19, 17, 16, 14, 12, 11, 9, 7, 5, 4, 2].map((n) => [n]), ms: 260 } },
+    blocks: [
+      { t: "h", text: idea },
+      { t: "p", text: { fr: "Travaillées une par une, les positions restent des **îlots** : on monte, on redescend, on s’arrête. Ici, chaque position mène à la suivante, et on change toujours au même endroit : sur une **corde de Mi**.", en: "Practised one by one, positions stay **islands**: up, down, stop. Here each position leads to the next, and you always change at the same place: on an **E string**." } },
+      { t: "p", text: { fr: "Une position sur deux se joue en montant, l’autre en descendant. Tu apprends donc à y **entrer par le haut**, ce qu’on travaille rarement.", en: "Every other position is played going up, the others coming down. So you learn to **enter from the top**, which is rarely practised." } },
+      { t: "h", text: neck },
+      {
+        t: "steps",
+        items: [
+          { fr: "Monte la première position, du Mi grave au Mi aigu.", en: "Climb the first position, from the low E to the high E." },
+          { fr: "Reste sur le **Mi aigu** et continue la gamme jusqu’à la dernière note de la position suivante.", en: "Stay on the **high E** and carry on the scale up to the last note of the next position." },
+          { fr: "Redescends toute cette position jusqu’au Mi grave.", en: "Come all the way down that position to the low E." },
+          { fr: "Reste sur le **Mi grave**, continue jusqu’à la position d’après, et remonte.", en: "Stay on the **low E**, carry on to the position after, and climb again." },
+          { fr: "En haut du manche, reviens par le même chemin.", en: "At the top of the neck, come back the same way." },
+        ],
+      },
+      { t: "p", text: { fr: "En G majeur, de la position 1 à la 2 : le Mi aigu passe des cases 2, 3, 5 aux cases 7 et 8. De la 2 à la 3, le Mi grave passe de la case 5 aux cases 7, 8 et 10.", en: "In G major, from position 1 to 2: the high E goes from frets 2, 3, 5 to frets 7 and 8. From 2 to 3, the low E goes from fret 5 to frets 7, 8 and 10." } },
+      { t: "h", text: practise },
+      {
+        t: "steps",
+        items: [
+          { fr: "Commence par **2 positions**, en boucle, à un tempo où le changement ne s’entend pas.", en: "Start with **2 positions**, looped, at a tempo where the change cannot be heard." },
+          { fr: "Passe à 3 positions, puis à tout le manche.", en: "Move on to 3 positions, then to the whole neck." },
+          { fr: "Change le départ avec les flèches : chaque position doit se jouer dans les deux sens.", en: "Change the start with the arrows: every position should be played both ways." },
+          { fr: "Avant de bouger, **regarde la case d’arrivée**, pas ta main.", en: "Before you move, **look at the fret you are going to**, not at your hand." },
+        ],
+      },
+      { t: "keep", text: { fr: "On change de position sur une corde de Mi : l’aigu en haut, le grave en bas.", en: "Change position on an E string: the high one at the top, the low one at the bottom." } },
+    ],
+  },
   passages: {
     minutes: 4,
     title: { fr: "Trouver les passages", en: "Finding the ways across" },
