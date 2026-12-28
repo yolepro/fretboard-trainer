@@ -1,0 +1,63 @@
+# Publie une branche d'évolution (fs-…) dans Expo Go, sans le Mac : canal Expo Go du nom de la branche.
+# La version stable (canal « main ») et le canal « harmonisation » ne changent pas.
+# Il faut une fois pour toutes un jeton Expo dans Settings › Secrets and variables › Actions, nommé EXPO_TOKEN
+# (créé sur expo.dev › Account settings › Access tokens). Sans jeton, rien n'est publié et la tâche le dit.
+name: Publier dans Expo Go
+
+on:
+  push:
+    branches: ["fs-**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: expo-go-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      CHANNEL: ${{ github.ref_name }}
+    steps:
+      - name: Jeton Expo
+        id: jeton
+        working-directory: .
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::warning::EXPO_TOKEN absent : rien n'est publié. Ajoute-le dans Settings › Secrets and variables › Actions, puis relance."
+            echo "ok=non" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=oui" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v5
+        if: steps.jeton.outputs.ok == 'oui'
+      - uses: actions/setup-node@v5
+        if: steps.jeton.outputs.ok == 'oui'
+        with:
+          node-version: 22
+      - name: Installer les dépendances
+        if: steps.jeton.outputs.ok == 'oui'
+        run: corepack enable && yarn install --frozen-lockfile
+      - name: Publier
+        if: steps.jeton.outputs.ok == 'oui'
+        run: |
+          VERSION="$(node -p "require('./app.json').expo.version")"
+          npx --yes eas-cli@latest update \
+            --channel "$CHANNEL" \
+            --platform ios \
+            --environment production \
+            --message "v$VERSION ($CHANNEL, ${GITHUB_SHA::7})" \
+            --non-interactive
+          PROJECT="$(node -p "require('./app.json').expo.extra.eas.projectId")"
+          {
+            echo "### v$VERSION publiée dans Expo Go"
+            echo "Adresse à ouvrir sur l'iPhone : \`exp://u.expo.dev/$PROJECT?channel-name=$CHANNEL\`"
+          } >> "$GITHUB_STEP_SUMMARY"

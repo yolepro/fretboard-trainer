@@ -1,0 +1,87 @@
+// Explorer : le bouton de tonalité des fiches (les degrés, les shell voicings).
+import { expect, test } from "@playwright/test";
+
+import { openApp, skipTour } from "./helpers";
+
+test.describe("Explorer", () => {
+  test.beforeEach(async ({ page }) => {
+    await openApp(page);
+    await skipTour(page);
+    await page.getByTestId("tab-explore").click();
+    await expect(page.getByTestId("explorer-library")).toBeVisible();
+  });
+
+  test("Les degrés de la gamme : le bouton de tonalité dit « C », pas « C majeur »", async ({ page }) => {
+    await page.getByTestId("explorer-card-degrees").click();
+    await expect(page.getByTestId("pill-key").first()).toHaveText("C");
+  });
+
+  test("Shell voicings en paysage : le bouton de tonalité suit le titre, à gauche, comme les autres fiches", async ({ page }) => {
+    await page.getByTestId("explorer-card-shells").click();
+    await page.setViewportSize({ width: 844, height: 390 });
+    const title = (await page.getByTestId("shells-theory").boundingBox())!;
+    const key = (await page.getByTestId("pill-key").first().boundingBox())!;
+    expect(key.x - (title.x + title.width)).toBeLessThan(40);
+  });
+  for (const card of ["degrees", "cadences"]) {
+    test(`${card} en paysage : le bouton de tonalité est à gauche, près du titre`, async ({ page }) => {
+      await page.getByTestId(`explorer-card-${card}`).click();
+      await page.setViewportSize({ width: 844, height: 390 });
+      const key = (await page.getByTestId("pill-key").first().boundingBox())!;
+      expect(key.x).toBeLessThan(844 / 2);
+    });
+  }
+});
+
+// FS-104 : les cartes rangées par façon de parcourir le manche, et la gamme corde par corde.
+test.describe("Explorer : sections et cordes", () => {
+  test.beforeEach(async ({ page }) => {
+    await openApp(page);
+    await skipTour(page);
+    await page.getByTestId("tab-explore").click();
+    await expect(page.getByTestId("explorer-library")).toBeVisible();
+  });
+
+  test("4 sections puis Bientôt ; le filtre Arpèges ne garde que « Relier les positions »", async ({ page }) => {
+    for (const s of ["position", "strings", "link", "colours", "soon"]) await expect(page.getByTestId(`section-${s}`)).toHaveCount(1);
+    await page.getByTestId("explorer-filter-arps").click();
+    await expect(page.getByTestId("section-link")).toBeVisible();
+    await expect(page.getByTestId("section-position")).toHaveCount(0);
+  });
+
+  test("« Le long des cordes » ouvre sa page Théorie", async ({ page }) => {
+    await page.getByTestId("section-strings-theory").click();
+    await expect(page.getByTestId("theory-screen")).toContainText("Jouer le long des cordes");
+    // FS-103 : le tableau des 7 modes ; toucher un mode le joue sans quitter la page.
+    await expect(page.getByTestId("mode-table")).toContainText("Mixolydien");
+    await page.getByTestId("mode-row-dorian").click();
+    await expect(page.getByTestId("mode-table")).toBeVisible();
+  });
+
+  test("Gammes corde par corde : les flèches changent de corde, puis deux cordes, puis la lecture", async ({ page }) => {
+    await page.getByTestId("explorer-card-strings").click();
+    const where = page.getByTestId("manche-string-arrows-label");
+    await expect(where).toHaveText("Corde de B");
+    await expect(page.getByTestId("rotate-hint")).toBeVisible(); // le long du manche : mieux en paysage
+    await page.getByTestId("manche-string-arrows-next").click();
+    await expect(where).toHaveText("Corde de E aigu");
+    await expect(page.getByTestId("manche-string-arrows-next")).toHaveCount(0);
+    await page.getByTestId("strings-2").click();
+    await expect(where).toHaveText("Cordes de B et E aigu");
+    await page.getByTestId("manche-string-arrows-prev").click();
+    await expect(where).toHaveText("Cordes de G et B");
+    // FS-108 : 1 octave, 2 octaves ou tout le manche
+    await expect(page.getByTestId("pill-extent")).toHaveText("1 octave");
+    await page.getByTestId("pill-extent").click();
+    await page.getByTestId("strings-extent-all").click();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("pill-extent")).toHaveText("Tout le manche");
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: "e2e/test-results/fs108.png" });
+    const play = page.getByTestId("play-formula-button");
+    await play.click();
+    await expect(play).toHaveAttribute("aria-label", "Stop");
+    await page.getByTestId("explorer-back").click();
+    await expect(page.getByTestId("explorer-library")).toBeVisible();
+  });
+});

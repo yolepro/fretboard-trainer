@@ -4,7 +4,7 @@
 import type { GuideChord } from "@/src/music/guides";
 import { TUNING, pcOf } from "@/src/music/theory";
 
-export type ShellQuality = "∆7" | "m7" | "7" | "ø";
+export type ShellQuality = "∆7" | "m7" | "7" | "ø" | "6" | "m6" | "°7";
 export const SHELL_QUALITIES: { id: ShellQuality; name: string }[] = [
   { id: "∆7", name: "Majeur 7" },
   { id: "m7", name: "Mineur 7" },
@@ -24,12 +24,18 @@ const TEMPLATES: Record<Bass, Record<ShellQuality, [number, number][]>> = {
     m7: [[5, 0], [3, 10], [2, 3]],
     "7": [[5, 0], [3, 10], [2, 4]],
     ø: [[5, 0], [3, 10], [2, 3], [1, 6]],
+    "6": [[5, 0], [3, 9], [2, 4]],
+    m6: [[5, 0], [3, 9], [2, 3]],
+    "°7": [[5, 0], [3, 9], [2, 3], [1, 6]],
   },
   5: {
     "∆7": [[4, 0], [3, 4], [2, 11]],
     m7: [[4, 0], [3, 3], [2, 10]],
     "7": [[4, 0], [3, 4], [2, 10]],
     ø: [[4, 0], [3, 6], [2, 10], [1, 3]],
+    "6": [[4, 0], [3, 4], [2, 9]],
+    m6: [[4, 0], [3, 3], [2, 9]],
+    "°7": [[4, 0], [3, 6], [2, 9], [1, 3]],
   },
 };
 const LABEL: Record<number, string> = { 0: "1", 3: "♭3", 4: "3", 6: "♭5", 10: "♭7", 11: "7" };
@@ -66,7 +72,9 @@ export function shellAt(quality: ShellQuality, bass: Bass, rootFret: number, roo
       ok = false; // below the nut (B♭m7 with its root at fret 1 on the A): this shape is played an octave higher
       fret = rootFret;
     }
-    return { string, fret, midi: TUNING[string] + fret, label: LABEL[semi], role: ROLE[semi] };
+    // The interval 9: the 6th (6, m6), the ♭♭7 (°7) — in the 7th's place, a guide tone.
+    const label = semi === 9 ? (quality === "°7" ? "♭♭7" : "6") : LABEL[semi];
+    return { string, fret, midi: TUNING[string] + fret, label, role: semi === 9 ? "seventh" : ROLE[semi] };
   });
   const used = notes.map((n) => n.string);
   const frets = notes.map((n) => n.fret);

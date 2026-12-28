@@ -60,8 +60,8 @@ test.describe("S'exercer", () => {
     await expect(play(page)).toHaveAttribute("aria-label", "Jouer");
   });
 
-  test("tierces horizontales : le jeu de cordes choisi est gardé en revenant à l'exercice", async ({ page }) => {
-    await openCard(page, "thirds-h");
+  test("Gamme par intervalles horizontale, en tierces au départ : le jeu de cordes choisi est gardé en revenant à l'exercice", async ({ page }) => {
+    await openCard(page, "intervals-h");
     const before = (await page.getByTestId("pill-where").first().textContent()) ?? "";
     await page.getByTestId("pill-where").first().click();
     await page.getByTestId("hz-strings-2").click();
@@ -69,8 +69,159 @@ test.describe("S'exercer", () => {
     await expect(page.getByTestId("pill-where").first()).not.toHaveText(before);
     const label = (await page.getByTestId("pill-where").first().textContent()) ?? "";
     await back(page);
-    await openCard(page, "thirds-h");
+    await openCard(page, "intervals-h");
     await expect(page.getByTestId("pill-where").first()).toHaveText(label);
+  });
+
+  test("Gamme sur une corde (FS-14) : une corde au choix, jusqu’à la case 12 ou tout le manche, et la lecture part", async ({ page }) => {
+    await openCard(page, "string");
+    const pill = page.getByTestId("pill-where").first();
+    await expect(pill).toHaveText("Corde de E grave");
+    await pill.click();
+    await page.getByTestId("hz-strings-3").click();
+    await expect(page.getByTestId("hz-extent-twelve")).toBeVisible();
+    await page.screenshot({ path: "e2e/test-results/fs14-sheet.png" });
+    await page.getByTestId("hz-extent-all").click();
+    await page.keyboard.press("Escape");
+    await expect(pill).toHaveText("Corde de G");
+    await play(page).click();
+    await expect(play(page)).toHaveAttribute("aria-label", "Pause");
+    await page.screenshot({ path: "e2e/test-results/fs14.png" });
+  });
+
+  test("Intervalles (FS-11) : ni tonalité ni gamme, seulement l’intervalle et la case", async ({ page }) => {
+    await openCard(page, "intervals");
+    const pill = page.getByTestId("pill-interval").first();
+    await expect(pill).toHaveText("Quarte juste");
+    await expect(page.getByTestId("pill-scale")).toHaveCount(0);
+    await pill.click();
+    await expect(page.getByTestId(/^interval-\d+$/)).toHaveCount(12);
+    await page.getByTestId("interval-9").click();
+    await page.keyboard.press("Escape");
+    await expect(pill).toHaveText("Sixte majeure");
+    await expect(where(page)).toHaveText("Case 5");
+    await page.getByTestId("fingering-position-arrows-next").click();
+    await expect(where(page)).toHaveText("Case 6");
+    await play(page).click();
+    await expect(play(page)).toHaveAttribute("aria-label", "Pause");
+    await back(page);
+    await openCard(page, "intervals");
+    await expect(pill).toHaveText("Sixte majeure");
+  });
+
+  for (const card of ["scale-intervals", "intervals-h"])
+    test(`${card} (FS-11) : trois gammes au choix, D dorien s’ouvre en C majeur et reste D dorien ailleurs`, async ({ page }) => {
+      const scale = page.getByTestId("pill-scale").first();
+      await openCard(page, "scale");
+      await scale.click();
+      await page.getByTestId("picker-item-dorian").click();
+      await expect(scale).toHaveText("C · Dorien");
+      await back(page);
+      await openCard(page, card);
+      await expect(scale).toHaveText("Bb · Majeure"); // C dorien = B♭ majeur
+      // À l’horizontale, l’intervalle et les cordes se règlent ensemble : un seul bouton, un seul panneau.
+      const along = card === "intervals-h";
+      const gap = page.getByTestId(along ? "pill-where" : "pill-gap").first();
+      await expect(gap).toHaveText(along ? "Tierces · E·A" : "Tierces");
+      await gap.click();
+      await expect(page.getByTestId("gap-selector").getByTestId(/^gap-(?!selector)/)).toHaveCount(7);
+      if (along) {
+        await expect(page.getByTestId("pill-gap")).toHaveCount(0);
+        await page.getByTestId("hz-strings-3").click(); // Sol et Si
+        await page.getByTestId("gap-sixths").click(); // changer d’intervalle garde la corde grave
+        await expect(page.getByTestId("hz-extent")).toBeVisible();
+        await page.waitForTimeout(500);
+        await page.screenshot({ path: "/tmp/one-sheet.png" });
+      } else {
+        await page.waitForTimeout(500);
+        await page.screenshot({ path: "/tmp/gap-sheet.png" });
+        await page.getByTestId("gap-sixths").click();
+      }
+      await page.keyboard.press("Escape");
+      const chosen = along ? "Sixtes · G·E" : "Sixtes";
+      await expect(gap).toHaveText(chosen);
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `/tmp/${card}.png` });
+      await back(page);
+      await openCard(page, "scale");
+      await expect(scale).toHaveText("C · Dorien");
+      await back(page);
+      await openCard(page, card);
+      await expect(gap).toHaveText(along ? "Sixtes · E·D" : "Sixtes"); // après un autre exercice : cordes graves
+      await scale.click();
+      await expect(page.getByTestId(/^picker-item-/)).toHaveCount(3);
+      await expect(page.getByTestId("same-notes")).toContainText("C dorien");
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: `/tmp/${card}-sheet.png` });
+      await page.getByTestId("picker-item-harmonic").click();
+      await expect(scale).toHaveText("Bb · Mineure harmonique");
+      await play(page).click();
+      await expect(play(page)).toHaveAttribute("aria-label", "Pause");
+      await page.setViewportSize({ width: 844, height: 390 });
+      await page.waitForTimeout(700);
+      await page.screenshot({ path: `/tmp/${card}-l.png` });
+    });
+
+  test("Trouver les passages (FS-114) : aller-retour entre deux positions, tout le manche, et la Théorie des 5 positions", async ({ page }) => {
+    test.slow(); // on attend le retour de la montée
+    await openCard(page, "passages");
+    const pill = page.getByTestId("pill-where").first();
+    await expect(pill).toHaveText("Aller-retour");
+    await expect(page.getByTestId("passage-overlay")).toBeVisible();
+    const first = (await where(page).textContent()) ?? "";
+    expect(first).toMatch(/^Pos\. \d → \d$/);
+    await page.getByTestId("fingering-position-arrows-prev").click();
+    await expect(where(page)).not.toHaveText(first);
+    await page.getByTestId("fingering-position-arrows-next").click();
+    await expect(where(page)).toHaveText(first);
+    await page.waitForTimeout(400);
+    // En portrait, toute la position et la note où le glissé arrive sont à l’écran (C, positions 1 et 2 : cases 7 à 12).
+    for (const cell of ["note-s5-f7", "note-s4-f12"]) await expect(page.getByTestId(cell)).toBeInViewport({ ratio: 0.9 });
+    await page.screenshot({ path: "/tmp/p1.png" });
+    await play(page).click();
+    await expect(play(page)).toHaveAttribute("aria-label", "Pause");
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForTimeout(6000);
+    await page.screenshot({ path: "/tmp/p2.png" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByTestId("fingering-stop").first().click();
+    // Tout le manche
+    await pill.click();
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: "/tmp/p3.png" });
+    await page.getByTestId("passage-4-5").click();
+    await page.keyboard.press("Escape");
+    await expect(pill).toHaveText("Tout le manche · 4 → 5");
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: "/tmp/p4.png" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await play(page).click();
+    await expect(play(page)).toHaveAttribute("aria-label", "Pause");
+    // Le retour : au bout de la montée, le manche reste sur les notes aiguës et les flèches changent de sens.
+    await page.waitForTimeout(22 * 750 + 3500);
+    await page.screenshot({ path: "/tmp/p7.png" });
+    await expect(page.getByTestId("note-s0-f12")).toBeInViewport();
+    await back(page);
+    await openCard(page, "passages");
+    await expect(pill).toHaveText("Tout le manche · 4 → 5");
+    // La gamme : majeure seulement, avec le rappel des modes
+    await page.getByTestId("pill-scale").first().click();
+    await expect(page.getByTestId(/^picker-item-/)).toHaveCount(1);
+    await expect(page.getByTestId("same-notes")).toContainText("D dorien");
+    await page.keyboard.press("Escape");
+    await page.getByTestId("open-exercise").first().click();
+    for (let n = 1; n <= 5; n++) await expect(page.getByTestId(`passage-diagram-${n}`)).toBeAttached();
+    await expect(page.getByTestId("passage-diagram-1")).toContainText("Position 1 → 2");
+    await page.getByTestId("passage-way-back").click();
+    await expect(page.getByTestId("passage-diagram-1")).toContainText("Position 2 → 1");
+    await expect(page.getByTestId("passage-diagram-5")).toContainText("Position 1 → 5");
+    await page.getByTestId("passage-diagram-1").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: "/tmp/p5.png" });
+    await page.getByTestId("passage-diagram-5").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: "/tmp/p6.png" });
   });
 
   test("arpèges à 4 sons : les flèches changent de schéma", async ({ page }) => {
@@ -88,4 +239,33 @@ test.describe("S'exercer", () => {
     await page.getByTestId("tab-learn").click();
     await expect(page.getByTestId("exercise-library")).toBeVisible();
   });
+  test("Gammes brisées par 3 : le titre ouvre la Théorie comme ailleurs ; la forme se choisit dans Réglages", async ({ page }) => {
+    await openCard(page, "broken-3");
+    await page.getByTestId("open-exercise").first().click();
+    await expect(page.getByTestId("theory-screen")).toBeVisible();
+    await page.getByTestId("theory-close").click();
+    await page.getByTestId("pill-display").first().click();
+    await expect(page.getByTestId("display-sheet").getByText("Réglages").first()).toBeVisible();
+    await page.getByTestId("broken-p3d").first().click();
+    await expect(page.getByTestId("fingering-title").first()).toContainText("321");
+  });
+  for (const [card, ex] of [["modes", "modes"], ["guides", "guides"], ["shells", "shells"]] as const) {
+    test(`${card} : les réglages s’ouvrent par le bouton rond à curseurs, sans libellé, comme dans les gammes`, async ({ page }) => {
+      await page.getByTestId(`library-card-${card}`).click();
+      await skipTour(page);
+      const btn = page.getByTestId(`pill-${ex}-settings`).first();
+      await expect(btn).toHaveText("");
+      await btn.click();
+      await expect(page.getByTestId(`${ex}-settings`).getByText("Réglages", { exact: true }).first()).toBeVisible();
+    });
+  }
+  for (const card of ["modes", "guides", "shells"]) {
+    test(`${card} en paysage : le bouton de tonalité est à gauche, près du titre`, async ({ page }) => {
+      await page.getByTestId(`library-card-${card}`).click();
+      await skipTour(page);
+      await page.setViewportSize({ width: 844, height: 390 });
+      // La rotation redessine l'écran : on attend que le bouton soit en place avant de le mesurer.
+      await expect.poll(async () => (await page.getByTestId("pill-key").first().boundingBox())?.x ?? 844).toBeLessThan(844 / 2);
+    });
+  }
 });

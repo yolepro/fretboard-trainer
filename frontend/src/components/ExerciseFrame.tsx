@@ -19,6 +19,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CaretLeft, Metronome, Pause, Play, Repeat, SlidersHorizontal, Stop } from "phosphor-react-native";
 
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
+import type { CompingId } from "@/src/audio/comping";
 import { type GrooveValue } from "@/src/components/GroovePicker";
 import type { GrooveChoice } from "@/src/audio/groove";
 import { PillRow } from "@/src/components/Pill";
@@ -130,10 +131,12 @@ export function ExerciseHeader({ title, landTitle, onTitle, onBack, backLabel, l
 // ---------------------------------------------------------------------------------------------------------------
 
 export type TransportProps = {
+  /** How the jazz guitar comps (Improviser, FS-101). */
+  comping?: { value: CompingId; onChange: (id: CompingId) => void };
   tempo: number;
   onTempo: (n: number) => void;
   loop: boolean;
-  onLoop: (v: boolean) => void;
+  onLoop?: (v: boolean) => void;
   metronome: boolean;
   onMetronome: (v: boolean) => void;
   count: number | null;
@@ -156,14 +159,16 @@ export type TransportProps = {
  * FS-65: the loop and the metronome, two buttons always in view before the tempo (the play bars of every exercise,
  * Harmonie). Their sheet no longer repeats them.
  */
-export function LoopMetronome({ testID, loop, onLoop, metronome, onMetronome }: { testID: string; loop: boolean; onLoop: (v: boolean) => void; metronome: boolean; onMetronome: (v: boolean) => void }) {
+export function LoopMetronome({ testID, loop, onLoop, metronome, onMetronome }: { testID: string; loop: boolean; onLoop?: (v: boolean) => void; metronome: boolean; onMetronome: (v: boolean) => void }) {
   const styles = useStyles();
   const { colors } = useTheme();
   return (
     <>
-      <Pressable ref={tourRef("loop")} testID={`${testID}-loop`} onPress={() => onLoop(!loop)} style={[styles.smallBtn, loop && styles.smallBtnOn]} accessibilityLabel={tr("Boucle")} accessibilityState={{ selected: loop }}>
-        <Repeat size={18} color={loop ? colors.brandText : colors.onSurfaceTertiary} weight="bold" />
-      </Pressable>
+      {onLoop ? (
+        <Pressable ref={tourRef("loop")} testID={`${testID}-loop`} onPress={() => onLoop(!loop)} style={[styles.smallBtn, loop && styles.smallBtnOn]} accessibilityLabel={tr("Boucle")} accessibilityState={{ selected: loop }}>
+          <Repeat size={18} color={loop ? colors.brandText : colors.onSurfaceTertiary} weight="bold" />
+        </Pressable>
+      ) : null}
       <Pressable testID={`${testID}-metronome`} onPress={() => onMetronome(!metronome)} style={[styles.smallBtn, metronome && styles.smallBtnOn]} accessibilityLabel={tr("Métronome")} accessibilityState={{ selected: metronome }}>
         <Metronome size={18} color={metronome ? colors.brandText : colors.onSurfaceTertiary} weight="bold" />
       </Pressable>
@@ -191,6 +196,7 @@ export function PlayBar({ landscape, ...t }: TransportProps & { landscape: boole
         count={t.count}
         sub={t.sub}
         groove={t.groove && t.onGroove ? { value: t.groove, onChange: t.onGroove, noneName: t.noneName, only: t.grooveOnly } : undefined}
+        comping={t.comping}
       />
       {/* 1.125: no Rythmique button — the rhythm is chosen in the tempo's panel; the tempo takes the room. */}
     </>
@@ -227,6 +233,7 @@ export function PlayBar({ landscape, ...t }: TransportProps & { landscape: boole
           count={t.count}
           sub={t.preparing || !t.groove ? t.sub : undefined}
           groove={t.groove && t.onGroove ? { value: t.groove, onChange: t.onGroove, noneName: t.noneName, only: t.grooveOnly } : undefined}
+        comping={t.comping}
         />
         {play}
       </View>
@@ -283,7 +290,10 @@ export function ExerciseFrame({ theoryId, landTitle, testID, title, onBack, back
         {/* 1.117: the pills come up into the header, between the title and the play bar (the menu is a hamburger now). */}
         {header(
           <>
-            <PillRow inset={false} testID="pills-land">{pills}</PillRow>
+            {/* The pills follow the title, on the left; the play bar stays at the right end. */}
+            <View style={styles.pillsLand}>
+              <PillRow inset={false} testID="pills-land">{pills}</PillRow>
+            </View>
             {transport ? <PlayBar landscape {...transport} /> : null}
           </>,
         )}
@@ -336,6 +346,7 @@ const useStyles = makeStyles((c) => ({
   theoryI: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: c.onSurfaceTertiary, alignItems: "center", justifyContent: "center" },
   theoryIText: { fontFamily: fonts.display, fontSize: 12, fontWeight: "700", color: c.onSurfaceTertiary, lineHeight: 14 },
   titleLand: { fontSize: 16, flexShrink: 0, maxWidth: 200 }, // its own width (no flex: 1 — on iOS it beat flexShrink 0); a long title gives a `landTitle`
+  pillsLand: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center" },
   rightLand: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: spacing.sm },
   content: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.lg, gap: spacing.sm },
   body: { flex: 1, flexDirection: "row", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.xs },

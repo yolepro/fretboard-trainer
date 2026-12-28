@@ -1,6 +1,6 @@
 // “Challenges” (S’exercer): find notes on the neck. One round = one zone to fill (a position, or the whole neck).
 import { SCALES, TUNING, buildDegreeMap, pcOf, scaleBoxes, type Formula } from "@/src/music/theory";
-import { cadenceById, cadenceChords, chordLabel, chordNum, positionCells, type Chord, type ChordStyle } from "@/src/music/cadences";
+import { progressionById, progressionChords, chordLabel, chordNum, positionCells, type Chord, type ChordStyle } from "@/src/music/progressions";
 
 export type ChallengeKind = "degree" | "scale" | "chord";
 export type Order = "free" | "up";
@@ -22,7 +22,7 @@ export type ChallengeOptions = {
   naturalKeys: boolean; // random keys only on natural notes (C D E F G A B, no ♯/♭ tonic)
   input: InputMode;
   // chord kind (Trouve l’accord de la tonalité)
-  cadences: string[]; // cadence ids (src/music/cadences.ts)
+  cadences: string[]; // cadence ids (src/music/progressions.ts)
   chordStyle: ChordStyle; // simple = root in the bass · triads / four = the chord in a position
   cadenceOrder: "order" | "mix"; // the chords one after the other, or drawn at random
 };
@@ -79,8 +79,8 @@ export type RoundSetting = { rootPc: number; position: number; scaleId: string; 
 export function chordPool(o: ChallengeOptions, rootPc: number): { chord: Chord; cadence: string }[] {
   const ids = o.cadences.length ? o.cadences : DEFAULT_CHALLENGE.cadences;
   return ids.flatMap((id) => {
-    const c = cadenceById(id);
-    return cadenceChords(c, rootPc, o.chordStyle === "four" ? "four" : "triads").map((chord) => ({ chord, cadence: c.name }));
+    const c = progressionById(id);
+    return progressionChords(c, rootPc, o.chordStyle === "four" ? "four" : "triads").map((chord) => ({ chord, cadence: c.name }));
   });
 }
 

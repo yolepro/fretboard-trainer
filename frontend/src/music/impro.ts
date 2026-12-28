@@ -1,5 +1,5 @@
 /**
- * S’exercer › Harmonie jazz › Impro sur une cadence (FS-43): the scale to improvise with over each chord of a
+ * Improviser › a family › its progression (FS-43, FS-87): the scale to improvise with over each chord of a
  * progression, the chord's target notes, and what changes at the next chord.
  *
  * Two ways to choose the scale:
@@ -10,7 +10,7 @@
  * - gamme parente: one scale for the whole progression (the major key, the minor key — harmonic when a dominant is
  *   borrowed —, the blues scale for the blues). A target outside it (the 3rd of a borrowed dominant) is still shown.
  */
-import type { Cadence } from "@/src/music/cadences";
+import type { Progression } from "@/src/music/progressions";
 import { guideChords, type GuideChord } from "@/src/music/guides";
 import { TUNING, boxVariant, cellKey, pcOf, scaleBoxes, type BoxWindow, type DegreeKey, type Formula } from "@/src/music/theory";
 
@@ -32,7 +32,9 @@ const MODES: ScaleDef[] = [
   { name: "Locrien", steps: [0, 1, 3, 5, 6, 8, 10] },
 ];
 const PHRYGIAN_DOMINANT: ScaleDef = { name: "Mixolydien ♭9 ♭13", steps: [0, 1, 4, 5, 7, 8, 10] };
-const BY_QUALITY: Record<string, ScaleDef> = { "7": MODES[4], m7: MODES[1], "∆7": MODES[0], ø: MODES[6] };
+// The diminished chord's scale: tone / half tone, 8 notes — the chord's 4, and one a tone above each.
+const DIMINISHED: ScaleDef = { name: "Diminuée ton / demi-ton", steps: [0, 2, 3, 5, 6, 8, 9, 11] };
+const BY_QUALITY: Record<string, ScaleDef> = { "7": MODES[4], m7: MODES[1], "∆7": MODES[0], ø: MODES[6], "6": MODES[0], m6: MODES[1], "°7": DIMINISHED };
 const MAJOR_STEPS = MODES[0].steps;
 const HARMONIC_MINOR = [0, 2, 3, 5, 7, 8, 11];
 const NATURAL_MINOR = MODES[5].steps;
@@ -44,21 +46,26 @@ export type ImproChord = GuideChord & {
   scale: ImproScale; // its chord-scale
   parent: ImproScale; // the progression's one scale
   penta: ImproScale; // its pentatonic: minor on a minor chord, major otherwise
+  colour?: { pc: number; label: string }; // modal progressions: the characteristic note of its mode (♯4 in Lydian)
 };
 
 /** The scale shown over a chord in a mode. */
 export const scaleIn = (c: ImproChord, mode: ImproScaleMode): ImproScale => (mode === "chord" ? c.scale : mode === "penta" ? c.penta : c.parent);
 /** The modes a progression offers: a modal one, its mode (« Dorien ») and the pentatonics; the others, by chord or one parent scale. */
-export const modesFor = (prog: Cadence): ImproScaleMode[] => (prog.modal ? ["chord", "penta"] : ["chord", "parent"]);
+export const modesFor = (prog: Progression): ImproScaleMode[] => (prog.modal ? ["chord", "penta"] : ["chord", "parent"]);
 const PENTA_MINOR = [0, 3, 5, 7, 10];
 const PENTA_MAJOR = [0, 2, 4, 7, 9];
 
-const QUAL_STEPS: Record<string, number[]> = { "7": [0, 4, 7, 10], m7: [0, 3, 7, 10], "∆7": [0, 4, 7, 11], ø: [0, 3, 6, 10] };
+/** The characteristic degrees the modes use (`modal.color`), in semitones above the mode's tonic. */
+const COLOUR_SEMIS: Record<string, number> = { "♭2": 1, "♯4": 6, "♭5": 6, "♭6": 8, "6": 9, "♭7": 10, "7": 11 };
+
+const QUAL_STEPS: Record<string, number[]> = { "7": [0, 4, 7, 10], m7: [0, 3, 7, 10], "∆7": [0, 4, 7, 11], ø: [0, 3, 6, 10], "6": [0, 4, 7, 9], m6: [0, 3, 7, 9], "°7": [0, 3, 6, 9] };
+const flatFive = (q: string) => q === "ø" || q === "°7";
 const chordPcs = (c: GuideChord) => (QUAL_STEPS[c.quality] ?? [0, 4, 7, 10]).map((s) => pcOf(c.root + s));
-const isMinor = (c: GuideChord) => c.quality === "m7" || c.quality === "m";
+const isMinor = (c: GuideChord) => c.quality === "m7" || c.quality === "m" || c.quality === "m6";
 
 /** The parent scale of a progression in a key (`keyPc`: the major tonic, as in the cadences). */
-export function parentScale(prog: Cadence, keyPc: number): ImproScale {
+export function parentScale(prog: Progression, keyPc: number): ImproScale {
   if (prog.modal) {
     // Not offered (modesFor): the mode of the first chord.
     const m = prog.modal.scales[0];
@@ -85,17 +92,19 @@ export function chordScale(c: GuideChord, next: GuideChord | null, keyPc: number
   return { name: def.name, root: c.root, pcs: def.steps.map((s) => pcOf(c.root + s)) };
 }
 
-export function improChords(prog: Cadence, keyPc: number): ImproChord[] {
+export function improChords(prog: Progression, keyPc: number): ImproChord[] {
   const chords = guideChords(prog, keyPc);
   const parent = parentScale(prog, keyPc);
   return chords.map((c, i) => {
     // A modal vamp: the mode and the pentatonic its data gives for this chord (cadences.ts).
     const of = (m: { name: string; root: number; steps: number[] }): ImproScale => ({ name: m.name, root: pcOf(keyPc + m.root), pcs: m.steps.map((s) => pcOf(keyPc + m.root + s)) });
     const scale = prog.modal ? of(prog.modal.scales[i]) : chordScale(c, chords[(i + 1) % chords.length], keyPc);
-    const minor = isMinor(c) || c.quality === "ø";
+    const minor = isMinor(c) || flatFive(c.quality);
+    const colour = prog.modal ? { pc: pcOf(scale.root + COLOUR_SEMIS[prog.modal.color]), label: prog.modal.color } : undefined;
     return {
       ...c,
-      fifth: pcOf(c.root + (c.quality === "ø" ? 6 : 7)),
+      colour,
+      fifth: pcOf(c.root + (flatFive(c.quality) ? 6 : 7)),
       scale,
       parent,
       penta: prog.modal ? of(prog.modal.pentas[i]) : { name: minor ? "Penta mineure" : "Penta majeure", root: c.root, pcs: (minor ? PENTA_MINOR : PENTA_MAJOR).map((s) => pcOf(c.root + s)) },
@@ -131,8 +140,8 @@ export function degreeOver(c: ImproChord, pc: number): string {
   if (i === 0) return "1";
   if (pc === c.third) return c.thirdLabel;
   if (pc === c.seventh) return c.seventhLabel;
-  if (pc === c.fifth) return c.quality === "ø" ? "♭5" : "5";
-  const minor = c.quality === "m7" || c.quality === "ø";
+  if (pc === c.fifth) return flatFive(c.quality) ? "♭5" : "5";
+  const minor = c.quality === "m7" || c.quality === "m6" || flatFive(c.quality);
   const T: Record<number, string> = { 1: "♭9", 2: "9", 3: minor ? "♭3" : "♯9", 4: "3", 5: "11", 6: "♯11", 7: "5", 8: "♭13", 9: "13", 10: "♭7", 11: "7" };
   return T[i];
 }
@@ -169,6 +178,7 @@ export type ImproCell = {
   leaving: boolean; // in the current scale, not in the next one: it is going
   avoid: boolean; // a note to avoid over the current chord (« par accord » only)
   tonic: boolean; // the starting note of the scale shown (the mode's, or the parent scale's)
+  colour: boolean; // the mode's characteristic note (modal progressions), when the scale shown holds it
 };
 
 /**
@@ -193,7 +203,11 @@ export function scalePositions(sc: ImproScale, fretCount: number): BoxWindow[] {
   scaleBoxes(sc.root, formula, !penta).forEach((b) => {
     const own: BoxWindow = b.cells ? { min: b.min, max: b.max, cells: b.cells } : { min: b.min, max: b.max };
     // A pentatonic box an octave up: shifted here (boxVariant cuts it at the end of the neck, as if it were whole).
-    [own, shift(own, 12), shift(own, 24), ...(b.cells ? [boxVariant(b, 1)] : [])].forEach((x) => {
+    // The second variant of a box. The diminished scale's (8 notes): kept only whole — cut by the end of the neck it
+    // lacks notes (frets 19–22), and the whole box a fret lower is the one to play.
+    const variant = b.cells ? boxVariant(b, 1) : null;
+    const whole = variant && (semis.length < 8 || (variant.cells && variant.cells.size >= b.cells!.size)) ? [variant] : [];
+    [own, shift(own, 12), shift(own, 24), ...whole].forEach((x) => {
       const c: BoxWindow = x.cells ? { min: x.min, max: x.max, cells: x.cells } : { min: x.min, max: x.max };
       if (fits(c) && !out.some((o) => o.min === c.min && o.max === c.max)) out.push(c);
     });
@@ -229,7 +243,7 @@ const inFrame = (b: BoxWindow, string: number, fret: number) => (b.cells ? b.cel
 export function improCells(
   cur: ImproChord,
   next: ImproChord | null,
-  o: { mode: ImproScaleMode; targets: ImproTargets; lo: number; hi: number; wholeNeck?: boolean; curFrame?: BoxWindow; nextFrame?: BoxWindow },
+  o: { mode: ImproScaleMode; targets: ImproTargets; lo: number; hi: number; wholeNeck?: boolean; curFrame?: BoxWindow; nextFrame?: BoxWindow; strings?: number[] },
 ): ImproCell[] {
   const scaleOf = (c: ImproChord) => new Set(scaleIn(c, o.mode).pcs);
   const curScale = scaleOf(cur);
@@ -238,8 +252,11 @@ export function improCells(
   const nextT = next ? targetsIn(next, o.targets, o.mode) : null;
   const avoid = o.mode === "chord" ? avoidNotes(cur, cur.scale.pcs) : new Set<number>();
   const tonicPc = scaleIn(cur, o.mode).root;
+  // The mode's own note is the one to bring out: never shown as one to avoid (the ♭2 of Phrygian, the ♭6 of Aeolian).
+  const colourPc = cur.colour && curScale.has(cur.colour.pc) ? cur.colour.pc : null;
   const out: ImproCell[] = [];
-  for (let s = 0; s < 6; s++)
+  for (let s = 0; s < 6; s++) {
+    if (o.strings && !o.strings.includes(s)) continue; // « Cordes jouées » (FS-103): the others stay empty
     for (let f = Math.max(0, o.lo); f <= o.hi; f++) {
       const midi = TUNING[s] + f;
       const pc = pcOf(midi);
@@ -251,8 +268,9 @@ export function improCells(
       // In a position: each chord's notes in its own frame (the next chord's notes, coming, in the next one's).
       if (o.curFrame && inScale && !inFrame(o.curFrame, s, f)) continue;
       if (o.nextFrame && incoming && !inFrame(o.nextFrame, s, f)) continue;
-      out.push({ string: s, fret: f, midi, pc, role, nextRole: nextT?.get(pc) ?? null, inScale, incoming, leaving: !!next && inScale && role === null && !inNext, avoid: avoid.has(pc), tonic: inScale && pc === tonicPc });
+      out.push({ string: s, fret: f, midi, pc, role, nextRole: nextT?.get(pc) ?? null, inScale, incoming, leaving: !!next && inScale && role === null && !inNext, avoid: avoid.has(pc) && pc !== colourPc, tonic: inScale && pc === tonicPc, colour: pc === colourPc });
     }
+  }
   // G and B are a major third apart: a note outside the major key's positions can fall twice in the frame — on G at
   // its top fret and on B at its bottom fret (E♭ over Cm7, frets 4–8). The one on B is outside the position's shape.
   // Only within one position (1.124.2): over the whole neck nearly every note of B is also on G four frets higher,

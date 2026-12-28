@@ -1,11 +1,21 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { SCALE_LEAD_MS, anticFor, anticipating as isAnticipating, beatsLeftFromGroove, chordAt, chordBeats, chordTiming, grooveSteps, progressWidth } from "@/src/music/improTiming";
-import { IMPRO_GROUPS, barsOf, grooveForBars, groovesForBars, improProgById } from "@/src/music/improProgs";
+import { SCALE_LEAD_MS, anticFor, anticipating as isAnticipating, beatsLeftFromGroove, chordAt, chordBeats, chordTiming, grooveSteps } from "@/src/music/improTiming";
+import { barsOf, grooveForBars, groovesForBars, homeKey, improFamilyGroups, improProgById, improProgIn, improProgKey, isOneMode, oneModeGroups } from "@/src/music/improProgs";
+import { STRING_SETS, stringView, type StringCount } from "@/src/music/strings";
+import { useStringsLabel } from "@/src/components/useStringsLabel";
+import { FAMILIES, progressionKeyLabel, type Family, type Progression } from "@/src/music/progressions";
 import { usePause } from "@/src/components/usePause";
 import { TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
 import { clampTempo, useSharedGroove, useSharedLoop, useSharedMetronome, useSharedTempo } from "@/src/playPrefs";
-import { useLandRowH } from "@/src/components/landEdges";
-import { Pressable, Text, View, useWindowDimensions } from "react-native";
+import { landEdges, useLandRowH } from "@/src/components/landEdges";
+import { Animated, Easing, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ArrowsIn, ArrowsOut, CaretDown, CaretLeft } from "phosphor-react-native";
+import { StudioBackground } from "@/src/components/StudioBackground";
+import { usesNativeTabs } from "@/src/navigation";
+import { heardPosition } from "@/src/audio/loop";
+import { barAt, barState, evenBars, gridBars, gridRows, portraitRowH, repeatBars, stripWindow } from "@/src/music/improGrid";
+import type { ScrollViewRef } from "@/src/types/refs";
 
 import { useKeepAwakeWhile } from "@/src/keepAwake";
 import { Chip, ChipRow, SectionLabel } from "@/src/components/Chip";
@@ -14,12 +24,18 @@ import { KeyWheel } from "@/src/components/KeyWheel";
 import { NeckArrows } from "@/src/components/NeckArrows";
 import { Pill } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
-import { ExerciseFrame } from "@/src/components/ExerciseFrame";
+import { PlayBar, SheetButton } from "@/src/components/ExerciseFrame";
 import { playNote } from "@/src/audio/sampler";
-import { RATE as PAD_RATE, playPads, synthPads, type PadPlayback } from "@/src/audio/pad";
+import { RATE as PAD_RATE, preparePads, synthPads, type PadPlayback } from "@/src/audio/pad";
+import { COMPINGS, compVoicings, compingHits, compingOf, type CompingId } from "@/src/audio/comping";
 import { useGroove } from "@/src/audio/groove";
+import { handOver, type BarGrid } from "@/src/audio/handover";
+import { IDEA_H, IdeaButton, IdeaCard } from "@/src/components/IdeaCard";
+import { ideaById, ideasFor, nextIdea, type IdeaContext } from "@/src/music/ideas";
+import { RotateHint } from "@/src/components/RotateHint";
 import { addMetronome, withCountIn } from "@/src/audio/backing";
-import { grooveLabel } from "@/src/components/GroovePicker";
+import { grooveLabel, type GrooveValue } from "@/src/components/GroovePicker";
+import { isSong, okTweaks, songSettings, tweakSong, SONG_DEFAULTS, type SongTweaks } from "@/src/music/songs";
 import { resumeWebAudio } from "@/src/audio/webAudio";
 import { guideChords, twoStringVoicings } from "@/src/music/guides";
 import {
@@ -29,11 +45,8 @@ import {
   improCells,
   improFrames,
   improChords,
-  scaleChange,
-  avoidNotes,
   modesFor,
   scaleIn,
-  targetsIn,
   type ImproChord,
   type ImproScaleMode,
   type ImproTargets,
@@ -47,23 +60,40 @@ import { tr } from "@/src/i18n";
 const MAJOR = SCALES.find((f) => f.id === "major")!;
 const NO_DEGREES = new Map();
 const NO_LAYERS = new Set<DegreeKey>();
-const ROLE_COLOR: Record<string, "degreeRoot" | "degree3rd" | "degree5th" | "degree7th"> = { root: "degreeRoot", third: "degree3rd", fifth: "degree5th", seventh: "degree7th" };
 
 /**
- * S’exercer › Harmonie jazz › Impro sur une cadence (FS-43): the chords of a progression in a loop (groove or pad), the
+ * Improviser › a family › its progression (FS-43, FS-87): the chords of a progression in a loop (groove or pad), the
  * scale in one position on the neck, the targets of the chord heard in colour; a few beats before the change, the next
  * chord's targets ringed in amber, the notes that come in (dashed) and the ones that go (faded).
  */
-export function ImproScreen({ onBack }: { onBack: () => void }) {
+/** `family` (FS-87): the Improviser family it was opened from — its progressions only, its own choice kept. */
+export function ImproScreen({ family, onBack }: { family: Family; onBack: () => void }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const { settings } = useSettings();
   const sym = useChordSym();
 
-  const [keyPc, setKeyPc] = usePref<number>(SHARED, "key", 0, okPc);
-  const nameOf = useKeyNames(keyPc);
+  const [sharedKey, setSharedKey] = usePref<number>(SHARED, "key", 0, okPc);
   const [keyOpen, setKeyOpen] = useState(false);
-  const [progId, setProgId] = usePref("impro", "prog", "251");
+  const [legacyProg] = usePref("impro", "prog", "251"); // before FS-87: one choice for all
+  const [progId, setProgId] = usePref("impro", improProgKey(family), legacyProg);
+  const prog = improProgIn(family, progId);
+  // FS-96: a song (Grilles) has its own key, tempo and rhythm, and keeps what is changed in it; the others share them.
+  const [songTweaks, setSongTweaks] = usePref<Record<string, SongTweaks>>("impro", "songs", {}, (m) => !!m && typeof m === "object" && Object.values(m).every(okTweaks));
+  const song = isSong(prog.id) ? songSettings(prog.id, songTweaks[prog.id] ?? {}) : null;
+  const tweak = (change: SongTweaks) => setSongTweaks({ ...songTweaks, [prog.id]: tweakSong(prog.id, songTweaks[prog.id] ?? {}, change) });
+  const keyPc = song ? song.key : sharedKey;
+  const setKeyPc = (k: number) => (song ? tweak({ key: k }) : setSharedKey(k));
+  // « Un mode, un accord » (FS-103): the chord held, the 7 modes on the same tonic; the neck and the names follow the
+  // major key that has the mode's notes (C dorian: B♭).
+  const held = isOneMode(prog.id);
+  const [sharedLoop, setLoop] = useSharedLoop(); // 1.121: shared
+  const loop = sharedLoop || held; // a held chord goes on until it is stopped
+  const loopNow = useRef(loop); // the loop switched on while it plays: known at the end of the pass
+  loopNow.current = loop;
+  const homePc = homeKey(prog, keyPc);
+  const nameOf = useKeyNames(homePc);
+  const famName = FAMILIES.find((f) => f.id === family)!.name;
   const win = useWindowDimensions();
   const landscapeNow = win.width > win.height;
   const [modePref, setMode] = usePref<ImproScaleMode>("impro", "scale", "chord", oneOf<ImproScaleMode>(["chord", "parent", "penta"]));
@@ -80,19 +110,26 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   const paused = pz.paused;
   const [passage, setPassage] = useState(true); // paused: the next chord shown with this one (the way across)
   useKeepAwakeWhile(playing);
-  const [loop, setLoop] = useSharedLoop(); // 1.121: shared
-  const [sharedGroove, setGroove] = useSharedGroove();
-  const [tempoPref, setTempo] = useSharedTempo(); // 1.121: shared
-  const tempo = clampTempo(tempoPref, TEMPO_MIN, TEMPO_MAX);
+  const [appGroove, setAppGroove] = useSharedGroove();
+  const [tempoPref, setSharedTempo] = useSharedTempo(); // 1.121: shared
+  const tempo = clampTempo(song ? song.tempo : tempoPref, TEMPO_MIN, TEMPO_MAX);
+  const setTempo = (bpm: number) => (song ? tweak({ tempo: bpm }) : setSharedTempo(bpm));
+  // A song: its rhythm (the guitar on or off stays the app's choice).
+  const sharedGroove = useMemo(() => (song ? { ...appGroove, style: song.groove } : appGroove), [appGroove, song?.groove]); // eslint-disable-line react-hooks/exhaustive-deps
+  const setGroove = (v: GrooveValue) => {
+    if (!song) return setAppGroove(v);
+    if (v.guitar !== appGroove.guitar) setAppGroove({ ...appGroove, guitar: v.guitar });
+    tweak({ groove: v.style });
+  };
   const [metronome, setMetronome] = useSharedMetronome();
+  const [comping, setComping] = usePref<CompingId>("impro", "comping", "charleston", oneOf<CompingId>(COMPINGS.map((c) => c.id))); // FS-101: the jazz guitar
   const [count, setCount] = useState<number | null>(null);
   const [posStep, setPosStep] = useState<number | null>(null);
 
-  const prog = improProgById(progId);
   const chords = useMemo(() => improChords(prog, keyPc), [prog, keyPc]);
   const n = chords.length;
   // Each chord's length in bars of the grid: 1, or ½ in the blues (FS-86). There, no Waltz (a Waltz chosen elsewhere: Jazz).
-  const lens = useMemo(() => barsOf(prog), [prog]);
+  const lens = useMemo(() => evenBars(barsOf(prog)), [prog]); // FS-106: the 4th bar of a II V I is shown
   const grooveOnly = useMemo(() => groovesForBars(lens), [lens]);
   const groove = useMemo(() => {
     const style = grooveForBars(sharedGroove.style, lens);
@@ -107,7 +144,7 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   const chordName = (c: ImproChord) => `${nameOf(c.root)}${sym(c.quality)}`;
 
   // The position: the major key's (as in Les notes guides), the same for every chord — the hand stays put.
-  const majorBoxes = useMemo(() => scaleBoxes(keyPc, MAJOR, true), [keyPc, settings.fretCount]);
+  const majorBoxes = useMemo(() => scaleBoxes(homePc, MAJOR, true), [homePc, settings.fretCount]);
   const posSteps = useMemo(() => {
     const out: { p: number; v: number; two: boolean; box: BoxWindow }[] = [];
     majorBoxes.forEach((b, p) => {
@@ -132,12 +169,22 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
     });
     return best;
   }, [posSteps, chords]);
-  useEffect(() => setPosStep(null), [keyPc, progId]);
+  useEffect(() => setPosStep(null), [keyPc, prog.id]);
   const pIdx = Math.max(0, Math.min(posStep ?? lowEIdx, posSteps.length - 1));
   const step = posSteps[pIdx];
   // Landscape: « Tout le manche » shows the scale and the targets over the whole neck (as in Les gammes).
   const [allNeck, setAllNeck] = usePref<boolean>("impro", "allNeck", false, (v) => typeof v === "boolean");
-  const whole = allNeck && landscapeNow;
+  // « Cordes jouées » (FS-103): all of them in a position, or one or two along the whole neck — the arrows then change string.
+  // Two choices kept apart: one string over « Un mode, un accord » must not hide the scale of every other progression.
+  const heldStrings = usePref<0 | StringCount>("impro", "strings", 0, oneOf<0 | StringCount>([0, 1, 2]));
+  const progStrings = usePref<0 | StringCount>("impro", "stringsProg", 0, oneOf<0 | StringCount>([0, 1, 2]));
+  const [stringCount, setStringCount] = held ? heldStrings : progStrings;
+  const [stringSet, setStringSet] = usePref<number>("impro", "stringSet", 4, (v) => Number.isInteger(v) && v >= 0 && v < 6); // the B string
+  const stringSets = stringCount ? STRING_SETS[stringCount] : null;
+  const setI = stringSets ? Math.min(stringSet, stringSets.length - 1) : 0;
+  const strings = stringSets?.[setI];
+  const stringsLabel = useStringsLabel();
+  const whole = !!strings || (allNeck && landscapeNow);
   // Each chord in the position of its own scale nearest to the key's (1.133); the neck's window holds them all.
   const pos = useMemo(
     () => (step ? improFrames(chords, mode, step.box, settings.fretCount) : null),
@@ -145,13 +192,18 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   );
   const lo = whole ? 0 : pos ? pos.all.min : 0;
   const hi = whole ? settings.fretCount : pos ? pos.all.max : 4;
-  const windowRange = useMemo<BoxWindow | null>(() => (whole ? null : { min: lo, max: hi }), [whole, lo, hi]);
+  const windowRange = useMemo<BoxWindow | null>(
+    () => (strings ? stringView(chords[0].root, strings, settings.fretCount) : whole ? null : { min: lo, max: hi }),
+    [strings, chords[0].root, settings.fretCount, whole, lo, hi], // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
   // The anticipation: the last `antic` beats of the chord, while it plays (not at the very end without loop).
-  const beatsPer = bars * 4;
+  // A grid is played as written, a held chord never changes: « Mesures par accord » is for the others.
+  const barsEff = family === "grid" ? 1 : held ? 4 : bars;
+  const beatsPer = barsEff * 4;
   // The beats of a chord as heard (a waltz: bars of 3) and the anticipation: improTiming.ts (tested).
-  const { barBeats, anticBeats: anticChoice } = chordTiming(bars, groove.style, antic);
-  const heards = useMemo(() => chordBeats(lens, bars, barBeats), [lens, bars, barBeats]); // each chord's beats as heard
+  const { barBeats, anticBeats: anticChoice } = chordTiming(barsEff, groove.style, antic);
+  const heards = useMemo(() => chordBeats(lens, barsEff, barBeats), [lens, barsEff, barBeats]); // each chord's beats as heard
   const curI = Math.min(at, n - 1);
   const anticBeats = anticFor(anticChoice, heards[curI], lens[curI]); // a half-bar chord: announced 1 beat before
   // Paused, the screen stays as it was (the anticipation included); « Passage » shows the next chord with this one.
@@ -167,30 +219,44 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
         lo,
         hi,
         wholeNeck: whole,
+        strings,
         curFrame: whole || !pos ? undefined : pos.frames[Math.min(at, n - 1)],
         nextFrame: whole || !pos || !shownNext ? undefined : pos.frames[nextIdx],
       }),
-    [cur, shownNext, mode, targets, lo, hi, whole, pos, at, n, nextIdx],
+    [cur, shownNext, mode, targets, lo, hi, whole, strings, pos, at, n, nextIdx],
   );
   const marks = useMemo(() => {
     const m = new Map<string, ChordMark>();
     cells.forEach((c) => {
       const over = c.incoming && shownNext ? shownNext : cur;
-      const label = show === "note" ? nameOf(c.pc) : degreeOver(over, c.pc);
+      // The mode's note under its own name (♯4, not ♯11) over the mode's tonic chord.
+      const ownName = c.colour && !c.role && !c.incoming && cur.root === cur.scale.root;
+      const label = show === "note" ? nameOf(c.pc) : ownName ? cur.colour!.label : degreeOver(over, c.pc);
       const k = cellKey(c.string, c.fret);
-      if (c.role) m.set(k, { kind: "played", degree: c.role, label, next: !!c.nextRole, tonic: c.tonic });
-      else if (c.inScale) m.set(k, { kind: "scale", degree: "root", label, next: !!c.nextRole, fade: c.leaving, avoid: c.avoid, tonic: c.tonic });
+      if (c.role) m.set(k, { kind: "played", degree: c.role, label, next: !!c.nextRole, tonic: c.tonic, colour: c.colour });
+      else if (c.inScale) m.set(k, { kind: "scale", degree: "root", label, next: !!c.nextRole, fade: c.leaving, avoid: c.avoid, tonic: c.tonic, colour: c.colour });
       else m.set(k, { kind: "incoming", degree: c.nextRole ?? "root", label, next: !!c.nextRole });
     });
     return m;
   }, [cells, cur, shownNext, show, nameOf]);
 
   // ---------- sound: groove (Rock / Jazz, the guitar on the 3rd and the 7th) or pad (bass + 3rd + 7th) ----------
-  const guide = useMemo(() => guideChords(prog, keyPc), [prog, keyPc]);
   const maxFret = Math.min(settings.fretCount, 17);
-  const comps = useMemo(() => twoStringVoicings(guide, 7, maxFret), [guide, maxFret]);
+  const voicesOf = (p: Progression) => {
+    const guide = guideChords(p, keyPc);
+    return { guide, comps: twoStringVoicings(guide, 7, maxFret), jazz: compVoicings(improChords(p, keyPc), maxFret) };
+  };
+  const voices = useMemo(() => voicesOf(prog), [prog, keyPc, maxFret]); // eslint-disable-line react-hooks/exhaustive-deps
   const pad = useRef<PadPlayback | null>(null);
+  const bar = useRef<BarGrid>({ preMs: 0, barMs: 1 }); // the bars of the pad heard
   const poll = useRef<ReturnType<typeof setInterval> | null>(null);
+  // « Un mode, un accord »: another mode picked while it plays waits for the end of the bar — the rhythm goes on.
+  const [pending, setPendingId] = useState<string | null>(null);
+  const pendingRef = useRef<string | null>(null);
+  const setPending = (id: string | null) => {
+    pendingRef.current = id;
+    setPendingId(id);
+  };
   const token = useRef(0);
   const [preparing, setPreparing] = useState(false);
   const g = useGroove();
@@ -205,6 +271,8 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
     setPlaying(false);
     setCount(null);
     setLeft(99);
+    if (pendingRef.current) setProgId(pendingRef.current); // stopped before the change: the mode picked is the one shown
+    setPending(null);
   };
   useEffect(
     () => () => {
@@ -214,52 +282,69 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
     },
     [],
   );
+  const tookOver = useRef(false); // the mode has just changed on the bar line: its sound plays already
   useEffect(() => {
+    if (tookOver.current) return void (tookOver.current = false);
     stop();
     pz.clear();
-  }, [keyPc, progId, bars, tempo, groove, metronome]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => setAt(0), [progId]);
+  }, [keyPc, prog.id, barsEff, tempo, groove, metronome, comping]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => setAt(0), [prog.id]);
 
-  const startPad = async (from: number, first = true, noCount = false) => {
+  /** `onTakeOver`: it takes over from the pad heard at the end of its bar (called then). */
+  const startPad = async (from: number, first = true, noCount = false, { guide, comps, jazz } = voices, onTakeOver?: () => void) => {
     const my = ++token.current;
     const beatMs = 60000 / tempo;
-    const padBeats = lens.slice(from).map((l) => l * beatsPer); // the pad is in 4/4
-    const part = guide.slice(from);
-    const voices = comps.slice(from);
-    const durationMs = padBeats.reduce((t, b) => t + b, 0) * beatMs;
-    setPreparing(true);
+    const old = onTakeOver ? pad.current : null;
+    if (!old) setPreparing(true);
     await new Promise((r) => setTimeout(r, 30));
     if (my !== token.current) return;
-    const pads = synthPads(
-      part.map((ch, i) => ({ bass: 36 + ch.root, notes: voices[i].map((x) => x.midi), ms: padBeats[i] * beatMs })),
-      settings.volume * 1.3,
-    );
-    if (metronome) addMetronome(pads, PAD_RATE, beatMs, settings.volume);
-    const { mix, preMs } = first && !noCount ? withCountIn(pads, PAD_RATE, beatMs, settings.countIn, settings.volume) : { mix: pads, preMs: 0 };
-    // The count-in heard once, then the passes chained with no gap (playPads' intro).
-    const nativeLoop = loop && from === 0;
-    const p = await playPads(
+    // The pads of the chords from `f` to the end.
+    const padsFrom = (f: number) => {
+      const padBeats = lens.slice(f).map((l) => l * beatsPer); // the pad is in 4/4
+      const comp = comps.slice(f);
+      const pads = synthPads(
+        guide.slice(f).map((ch, i) => ({ bass: 36 + ch.root, notes: comp[i].map((x) => x.midi), ms: padBeats[i] * beatMs })),
+        settings.volume * 1.3,
+      );
+      if (metronome) addMetronome(pads, PAD_RATE, beatMs, settings.volume);
+      return pads;
+    };
+    const { mix: firstMix, preMs } = first && !noCount ? withCountIn(padsFrom(from), PAD_RATE, beatMs, settings.countIn, settings.volume) : { mix: padsFrom(from), preMs: 0 };
+    // FS-97: the count-in — and a start in the middle of the grid — heard once, then the whole grid loops with no gap.
+    const whole = loop && from > 0 ? padsFrom(0) : null;
+    let mix = firstMix;
+    if (whole) {
+      mix = new Float32Array(firstMix.length + whole.length);
+      mix.set(firstMix);
+      mix.set(whole, firstMix.length);
+    }
+    const introMs = whole ? (firstMix.length / PAD_RATE) * 1000 : preMs;
+    const ready = await preparePads(
       mix,
-      nativeLoop,
+      loop,
       () => {
         if (my !== token.current) return;
-        if (!loop) return stop();
-        startPad(0, false);
+        if (!loop) return loopNow.current ? startNow.current(0, true) : stop();
+        startPad(0, false, false, { guide, comps, jazz }); // only when the phone could not load the loop's second player
       },
       PAD_RATE,
-      nativeLoop ? preMs : 0,
+      loop ? introMs : 0,
     );
-    if (my !== token.current) {
-      p?.stop();
-      return;
-    }
+    const delay = ready && old ? await handOver(old, bar.current, ready.leadMs, () => my === token.current) : 0;
+    if (my !== token.current || delay === null) return ready?.cancel();
+    const p = ready?.begin(delay);
     setPreparing(false);
     if (!p) return stop();
-    pad.current?.stop();
+    if (old) {
+      old.stop(delay, 350); // a crossfade
+      setCount(null);
+    } else pad.current?.stop();
     pad.current = p;
+    bar.current = { preMs, barMs: 4 * beatMs };
+    onTakeOver?.();
     if (poll.current) clearInterval(poll.current);
     poll.current = setInterval(() => {
-      const raw = nativeLoop && !preMs ? p.positionMs() % durationMs : p.positionMs(); // after an intro, it is counted once
+      const raw = p.positionMs(); // the intro counted once, then the time in the loop
       if (raw < preMs) {
         setCount((Math.floor(raw / beatMs) % 4) + 1);
         return;
@@ -267,7 +352,8 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
       if (preMs) setCount(null);
       // The chord about to be heard: its scale is shown just before the change (SCALE_LEAD_MS).
       const all = lens.map((l) => l * beatsPer);
-      const { i, beat: into } = chordAt((raw - preMs) / beatMs, all, from, SCALE_LEAD_MS / beatMs, loop);
+      const h = heardPosition(raw, { preMs, introMs, beatMs, partFrom: from });
+      const { i, beat: into } = chordAt(h.beat, all, h.from, SCALE_LEAD_MS / beatMs, loop);
       setAt(i);
       setLeft(all[i] - into);
     }, 100);
@@ -279,30 +365,47 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
       setLeft(keep);
       return;
     }
-    const resume = pz.resume();
+    start(Math.min(at, n - 1), pz.resume());
+  };
+  /**
+   * The sound from chord `from`; `resume`: at once, without the count-in. `to`: another mode (one chord too) that takes
+   * over at the end of the bar heard; the screen follows then.
+   */
+  const start = (from: number, resume: boolean, to?: Progression) => {
+    const { guide, comps, jazz } = to ? voicesOf(to) : voices;
+    const onTakeOver = to
+      ? () => {
+          tookOver.current = to.id !== prog.id;
+          setPending(null);
+          setProgId(to.id);
+        }
+      : undefined;
     resumeWebAudio();
     setPlaying(true);
     if (groove.style !== "none") {
       const steps = grooveSteps(n, lens); // an even number of bars for the groove's phrases
-      const from = Math.min(at, n - 1);
+      const swing = groove.style === "jazz"; // FS-101: the jazz guitar has its own voicings and rhythms
+      const hits = swing ? compingHits(comping, steps.map((i) => lens[i] * beatsPer)) : null;
       g.start(
-        steps.map((i) => {
+        steps.map((i, k) => {
           const c = guide[i];
-          return { root: c.root, tones: [pcOf(c.third - c.root), c.quality === "ø" ? 6 : 7, pcOf(c.seventh - c.root)], beats: lens[i] * beatsPer, comp: comps[i].map((x) => x.midi) };
+          return { root: c.root, tones: [pcOf(c.third - c.root), c.quality === "ø" || c.quality === "°7" ? 6 : 7, pcOf(c.seventh - c.root)], beats: lens[i] * beatsPer, comp: swing ? jazz[i] : comps[i].map((x) => x.midi), hits: hits?.[k] };
         }),
         from,
-        { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume, metronome, countIn: resume ? 0 : settings.countIn, leadMs: SCALE_LEAD_MS },
+        { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume, metronome, countIn: resume ? 0 : settings.countIn, leadMs: SCALE_LEAD_MS, onTakeOver, guitarLevel: swing ? compingOf(comping).level : undefined },
         (k, b) => {
           setAt(steps[k]);
           setLeft(beatsLeftFromGroove(k, b, steps, n, heards));
         },
-        () => setPlaying(false),
+        () => (loopNow.current ? startNow.current(0, true) : setPlaying(false)),
         setCount,
       );
       return;
     }
-    startPad(Math.min(at, n - 1), true, resume);
+    startPad(from, true, resume, { guide, comps, jazz }, onTakeOver);
   };
+  const startNow = useRef(start); // the current one, for the end of a pass started earlier
+  startNow.current = start;
   // A chord picked in the timeline: shown alone (its scale), Play starts from it. The way to the next chord
   // (« Passage ») is only for a real pause.
   const pick = (i: number) => {
@@ -318,115 +421,56 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
   // ---------- pieces ----------
   const scaleOf = (c: ImproChord) => scaleIn(c, mode);
   // A modal vamp: the mode it is in (« A éolien »); otherwise the key (and its relative minor).
-  const keyLabel = prog.modal
-    ? `${nameOf(pcOf(keyPc + prog.modal.tonic))} ${tr(prog.modal.name).toLowerCase()}`
-    : prog.minor
-      ? tr("{k} · en {m}", { k: nameOf(keyPc), m: `${nameOf(pcOf(keyPc + 9))}m` })
-      : nameOf(keyPc);
+  const keyLabel = progressionKeyLabel(prog, keyPc, nameOf, tr);
   const keyPill = <Pill testID="pill-key" label={keyLabel} accent onPress={() => setKeyOpen(true)} />;
   const progPill = <Pill testID="pill-impro-prog" label={tr(prog.name)} onPress={() => setSheet("prog")} />;
   const modeLabel = (m: ImproScaleMode) => (m === "penta" ? tr("Penta") : m === "parent" ? tr("Gamme parente") : prog.modal ? tr(prog.modal.name) : tr("Par accord"));
-  const settingsLabel = [targets === "arp" ? tr("Arpège") : tr("Notes guides"), tr("{n} mes.", { n: bars })].join(" · ");
-  const settingsPill = <Pill testID="pill-impro-settings" label={settingsLabel} onPress={() => setSheet("settings")} />;
-  const targetText = (c: ImproChord) => {
-    const t = targetsIn(c, targets, mode);
-    if (!t.size) return <Text style={styles.small}>{tr("aucune dans la penta")}</Text>;
-    return [...t.entries()].map(([pc, role]) => (
-      <Text key={pc} style={{ color: colors[ROLE_COLOR[role]] }}>
-        {nameOf(pc)} <Text style={styles.small}>({degreeOver(c, pc)})</Text>
-        {"  "}
-      </Text>
-    ));
+  // Its settings (targets, bars…): the round sliders button of the scale exercises, no label — the pills keep their room (FS-87).
+  const settingsPill = <SheetButton onPress={() => setSheet("settings")} testID="pill-impro-settings" />;
+  const scaleName = (c: ImproChord) => `${nameOf(scaleOf(c).root)} ${tr(scaleOf(c).name)}`;
+
+  // ---------- expert mode (FS-87 → grids): full screen, the neck and the grid, nothing else ----------
+  const insets = useSafeAreaInsets();
+  const gbars = useMemo(() => gridBars(lens), [lens]);
+  const repeats = useMemo(() => repeatBars(gbars, prog.steps, prog.sections), [gbars, prog]); // « % »
+  const nBars = gbars.length;
+  const curBar = barAt(gbars, curI, Math.max(0, heards[curI] - left), barsEff * barBeats);
+  const [gridFull, setGridFull] = useState(false);
+  // FS-100: its button, and nothing else, leaves the grid and the play bar alone on the screen (portrait).
+  const focus = gridFull && !landscapeNow && !held;
+  // « Une idée » (FS-103): a playing instruction, kept until another one is asked for or it is closed.
+  const ideaCtx: IdeaContext = { strings: stringCount, modal: !!prog.modal && mode === "chord" };
+  const [ideas, setIdeas] = useState<string[]>([]);
+  const [ideaOn, setIdeaOn] = useState(false);
+  const idea = ideaOn ? ideaById(ideas[ideas.length - 1]) : undefined;
+  const ideaShown = idea && ideasFor(ideaCtx).includes(idea) ? idea : undefined; // one that no longer fits (strings changed) goes
+  const drawIdea = () => {
+    setIdeas(nextIdea(ideaCtx, ideas));
+    setIdeaOn(true);
   };
-  const avoid = [...avoidNotes(cur, cur.scale.pcs)];
-  // The block under the neck (above it, nothing: the neck gets the room): the scale tabs — switched while it plays —,
-  // the chord now with its targets (and the notes to avoid), then what comes next. The legend is in the Théorie page.
-  const change = n > 1 ? scaleChange(cur, next, mode) : { gone: [], come: [] };
-  const curTargets = targetsIn(cur, targets, mode);
-  const nextTargets = [...targetsIn(next, targets, mode).keys()];
-  const passages = [...curTargets.keys()].map((from) => {
-    let to = from;
-    let d = 99;
-    nextTargets.forEach((pc) => {
-      const dd = Math.min(pcOf(pc - from), pcOf(from - pc));
-      if (dd < d) {
-        d = dd;
-        to = pc;
-      }
-    });
-    return { from, to, d };
-  }).filter((x) => x.d < 99);
-  const block = (
-    <View style={[styles.explain, anticipating && styles.explainOn]} testID="impro-block">
-      <View style={styles.tabs} testID="impro-scale">
-        {modes.map((m) => (
-          <Pressable key={m} testID={`impro-scale-${m}`} onPress={() => setMode(m)} style={[styles.tab, mode === m && styles.tabOn]} accessibilityState={{ selected: mode === m }}>
-            <Text style={[styles.tabText, mode === m && styles.tabTextOn]} numberOfLines={1}>
-              {modeLabel(m)}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-      <Text style={styles.explainLine} testID="impro-current">
-        <Text style={styles.strong}>{chordName(cur)}</Text> · {nameOf(scaleOf(cur).root)} {tr(scaleOf(cur).name)}
-      </Text>
-      <Text style={styles.explainLine}>
-        <Text style={styles.small}>{tr("Cibles")} : </Text>
-        {targetText(cur)}
-      </Text>
-      {mode === "chord" ? (
-        // Always there in « Par accord » (« aucune » when none): the block does not jump from chord to chord.
-        <Text style={styles.explainLine}>
-          <Text style={styles.small}>{tr("À éviter")} : </Text>
-          {avoid.length ? <Text style={styles.avoid}>{avoid.map((pc) => `${nameOf(pc)} (${degreeOver(cur, pc)})`).join("  ")}</Text> : <Text style={styles.small}>{tr("aucune")}</Text>}
-        </Text>
-      ) : null}
-      {paused && n > 1 ? (
-        <Pressable testID="impro-passage" onPress={() => setPassage(!passage)} style={[styles.passageBtn, passage && styles.passageBtnOn]} accessibilityState={{ selected: passage }}>
-          <Text style={[styles.tabText, passage && styles.tabTextOn]}>{tr("Passage vers {c}", { c: chordName(next) })}</Text>
-        </Pressable>
-      ) : null}
-      {passageOn ? (
-        // Each target of this chord and the nearest target of the next: the way across, a half step or a step.
-        <Text style={styles.explainLine} testID="impro-passage-lines">
-          <Text style={styles.small}>{tr("Passages")} : </Text>
-          {passages.map(({ from, to, d }) => (
-            <Text key={from}>
-              <Text style={{ color: colors[ROLE_COLOR[curTargets.get(from)!]] }}>{nameOf(from)}</Text>
-              {d === 0 ? " = " : " → "}
-              <Text style={{ color: colors.nextText }}>{nameOf(to)}</Text>
-              <Text style={styles.small}> ({d === 0 ? tr("reste") : d === 1 ? tr("½ ton") : d === 2 ? tr("1 ton") : tr("{n} demi-tons", { n: d })})</Text>
-              {"   "}
-            </Text>
-          ))}
-        </Text>
-      ) : null}
-      {n > 1 ? (
-        <>
-          <View style={styles.sep} />
-          <Text style={styles.explainLine} testID="impro-next">
-            <Text style={[styles.tag, anticipating && { color: colors.nextText }]}>{tr("Ensuite")} : </Text>
-            <Text style={styles.strong}>{chordName(next)}</Text> · {nameOf(scaleOf(next).root)} {tr(scaleOf(next).name)}
-          </Text>
-          <Text style={styles.explainLine}>
-            <Text style={styles.small}>{tr("Cibles")} : </Text>
-            {targetText(next)}
-          </Text>
-          <Text style={styles.explainLine}>
-            {change.gone.length || change.come.length
-              ? tr("La gamme change : {a} → {b}", { a: change.gone.map(nameOf).join(", "), b: change.come.map(nameOf).join(", ") })
-              : tr("Mêmes notes : seules les cibles changent.")}
-          </Text>
-        </>
-      ) : null}
-    </View>
-  );
-  const landRowH = useLandRowH(); // landscape: the neck takes the height left (1.116.4)
-  const fretboard = (scale: number, rowH: number) => (
-    <View>
+  const ideaCard = (compact: boolean) => (ideaShown ? <IdeaCard text={ideaShown.text} compact={compact} onAnother={drawIdea} onClose={() => setIdeaOn(false)} /> : null);
+  const landRowH = useLandRowH(STRIP_H + spacing.sm + 16 + (ideaShown ? IDEA_H + spacing.xs : 0)); // the strip of bars under the neck
+  const gridRef = useRef<ScrollViewRef>(null);
+  const rowH = (focus ? BAR_H_BIG : BAR_H) + 4;
+  // Landscape: the strip slides one bar to the left at each change — the eye follows the movement (a picked chord too).
+  const slide = useRef(new Animated.Value(0)).current;
+  const shownBar = useRef(curBar);
+  useEffect(() => {
+    if (shownBar.current === curBar) return;
+    shownBar.current = curBar;
+    slide.setValue(STRIP_W + 4);
+    Animated.timing(slide, { toValue: 0, duration: 280, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [curBar, slide]);
+  useEffect(() => {
+    // The line heard stays in view: one line above it shown.
+    gridRef.current?.scrollTo({ y: Math.max(0, (Math.floor(curBar / 4) - 1) * rowH), animated: true });
+  }, [curBar, rowH]);
+
+  const fretboard = (scale: number, rh: number) => (
+    <View testID="impro-neck">
       <Fretboard
         fretScale={scale}
-        rowH={rowH}
+        rowH={rh}
         degreeMap={NO_DEGREES}
         visibleLayers={NO_LAYERS}
         labelMode="degree"
@@ -436,7 +480,16 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
         windowRange={windowRange}
         marks={marks}
       />
-      {step ? (
+      {stringSets && strings ? (
+        <NeckArrows
+          label={stringsLabel(strings)}
+          onPrev={() => setStringSet(setI - 1)}
+          onNext={() => setStringSet(setI + 1)}
+          hasPrev={setI > 0}
+          hasNext={setI < stringSets.length - 1}
+          testID="impro-string-arrows"
+        />
+      ) : step ? (
         <NeckArrows
           all={landscapeNow ? { on: allNeck, onToggle: () => setAllNeck(!allNeck) } : undefined}
           label={step.two ? `Pos. ${step.p + 1} · ${step.v + 1}/2` : `Pos. ${step.p + 1}`}
@@ -449,47 +502,144 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
       ) : null}
     </View>
   );
-  const chip = (c: ImproChord, i: number, w: number | undefined, compact: boolean) => {
-    const on = i === at;
-    const soon = anticipating && i === nextIdx;
+  /** One bar of the grid: its chord (two in a half-bar change, « % » when it goes on); a chord picked: Play starts there. */
+  const barCell = (b: number, big: boolean, width?: number) => {
+    const bar = gbars[b];
+    const st = barState(b, curBar, nBars, loop);
+    const sec = prog.sections?.find(([, at]) => at === b)?.[0];
     return (
-      <Pressable
-        key={i}
-        testID={`impro-step-${i}`}
-        onPress={() => pick(i)}
-        style={({ pressed }) => [compact ? styles.stepRow : styles.step, w !== undefined ? { width: w } : { flex: 1 }, on && styles.stepOn, soon && styles.stepSoon, pressed && styles.pressed]}
+      <View
+        key={b}
+        testID={`impro-bar-${b}`}
+        style={[styles.bar, big && styles.barBig, width !== undefined && { width, flex: 0 }, st === "cur" && styles.barCur, st === "next" && styles.barNext, st === "next" && anticipating && styles.barNextOn]}
       >
-        <Text style={styles.stepChord} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-          {chordName(c)}
-        </Text>
-        <Text style={styles.stepNotes} numberOfLines={1}>
-          {tr(scaleOf(c).name)}
-        </Text>
-        {compact ? null : (
-          <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: progressWidth(i, at, on, left, heards[i]) as `${number}%` }]} />
-          </View>
-        )}
-      </Pressable>
+        {width !== undefined && sec ? <Text style={[styles.stripSec, st === "cur" && styles.onCur]}>{sec}</Text> : null}
+        {bar.chords.map((ci, k) => {
+          const heard = st === "cur" && (bar.chords.length === 1 || ci === curI);
+          return (
+            <Pressable
+              key={ci}
+              testID={bar.cont ? undefined : `impro-step-${ci}`}
+              onPress={() => pick(ci)}
+              style={({ pressed }) => [styles.barChord, k > 0 && (st === "cur" ? styles.barSplitCur : styles.barSplit), pressed && styles.pressed]}
+            >
+              <Text
+                style={[styles.barText, big && bar.chords.length === 1 && styles.barTextBig, st === "cur" && (heard ? styles.onCur : styles.onCurDim), st === "next" && styles.barTextNext, st === "past" && styles.barTextPast]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.6}
+              >
+                {repeats.has(b) && width === undefined ? "%" : chordName(chords[ci])}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
     );
   };
-  const timeline = (avail: number, column: boolean) => {
-    if (grooveOnly) {
-      // A grid whose chords change mid-bar (the blues, FS-86): bars of the same width, 4 a line (2 in the side column);
-      // a half-bar chord takes half a bar.
-      const per = column ? 2 : 4;
-      const w = Math.floor((avail - (per - 1) * 4) / per);
-      return <View style={styles.timeline}>{chords.map((c, i) => chip(c, i, Math.floor(lens[i] * (w + 4) - 4), column))}</View>;
-    }
-    const per = column ? (n > 6 ? 3 : 1) : Math.min(n, 6);
-    const w = Math.floor((avail - (per - 1) * 4) / per);
-    return <View style={styles.timeline}>{chords.map((c, i) => chip(c, i, n > 6 || column ? w : undefined, column))}</View>;
+  const grid = (big: boolean) => (
+    <ScrollView ref={gridRef} testID="impro-grid" style={styles.grid} contentContainerStyle={styles.gridBody} showsVerticalScrollIndicator={false}>
+      {gridRows(nBars, 4, prog.sections).map((r, k) => (
+        <View key={k} style={styles.gridRow}>
+          <Text testID={r.sec ? `impro-sec-${r.sec}` : undefined} style={[styles.sec, big && styles.secBig]}>
+            {r.sec ?? ""}
+          </Text>
+          {r.bars.map((b) => barCell(b, big))}
+          {Array.from({ length: 4 - r.bars.length }, (_, i) => (
+            <View key={`e${i}`} style={styles.barEmpty} />
+          ))}
+        </View>
+      ))}
+    </ScrollView>
+  );
+  // A held chord has no grid: the 7 modes in its place, one touch away — the tonic stays, the notes change.
+  const pickMode = (id: string) => {
+    if (id === (pending ?? prog.id)) return;
+    if (!playing) return setProgId(id);
+    setPending(id);
+    start(0, true, improProgById(id));
   };
+  const modeChips = (g: ReturnType<typeof oneModeGroups>[number]) =>
+    g.items.map((p) => <Chip key={p.id} testID={`impro-mode-${p.id}`} label={tr(p.name)} selected={p.id === prog.id} next={p.id === pending} onPress={() => pickMode(p.id)} />);
+  const modePicker = (
+    <View testID="impro-modes" style={styles.modes}>
+      {oneModeGroups().map((g) => (
+        <View key={g.kind}>
+          <SectionLabel>{tr(g.kind === "major" ? "Majeurs" : "Mineurs")}</SectionLabel>
+          <View style={styles.modeRow}>{modeChips(g)}</View>
+        </View>
+      ))}
+      {ideaShown ? null : (
+        <View style={styles.ideaRow}>
+          <IdeaButton onPress={drawIdea} />
+        </View>
+      )}
+      <Text style={styles.hint}>{pending ? tr("{m} à la prochaine mesure", { m: tr(improProgById(pending).name) }) : tr("La tonique ne change pas : écoute la note qui bouge.")}</Text>
+    </View>
+  );
+  // The chord heard, big, its scale; what comes next (amber while it is announced).
+  const nowLine = (compact: boolean) => (
+    <View style={[styles.now, compact && styles.nowCompact]}>
+      <Text testID="impro-current" style={styles.nowLine} numberOfLines={1}>
+        <Text style={[styles.nowChord, compact && styles.nowChordSmall]}>{chordName(cur)}</Text>
+        <Text style={styles.nowScale}>{"  "}{scaleName(cur)}</Text>
+        {cur.colour && scaleOf(cur).pcs.includes(cur.colour.pc) ? (
+          <Text testID="impro-colour" style={styles.nowColour}>
+            {"  "}
+            {cur.colour.label} · {nameOf(cur.colour.pc)}
+          </Text>
+        ) : null}
+      </Text>
+      {n > 1 ? (
+        <Text testID="impro-next" style={[styles.nowNext, anticipating && styles.nowNextOn]} numberOfLines={1}>
+          {tr("puis")} <Text style={styles.nowNextChord}>{chordName(next)}</Text>
+        </Text>
+      ) : null}
+    </View>
+  );
+  const transport = {
+    tempo,
+    onTempo: setTempo,
+    loop,
+    onLoop: held ? undefined : setLoop,
+    metronome,
+    onMetronome: setMetronome,
+    count,
+    preparing: !!(preparing || g.preparing),
+    sub: preparing || g.preparing ? tr("Préparation…") : groove.style !== "none" ? grooveLabel(groove) : tr("Basse + 3ce et 7e"),
+    groove,
+    onGroove: setGroove,
+    comping: { value: comping, onChange: setComping },
+    grooveOnly,
+    noneName: "Nappe",
+    playing,
+    onPlay: play,
+    pause: { paused, onStop: pz.stopAll },
+    testID: "impro",
+  };
+  const header = (land: boolean) => (
+    <View style={[styles.header, { paddingTop: insets.top + (land ? spacing.xs : spacing.sm) }]}>
+      <Pressable testID="impro-back" onPress={onBack} style={({ pressed }) => [styles.back, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={tr("Improviser")} hitSlop={6}>
+        <CaretLeft size={18} color={colors.onSurface} weight="bold" />
+      </Pressable>
+      {land ? nowLine(true) : null}
+      <Pressable testID="pill-impro-prog" onPress={() => setSheet("prog")} style={({ pressed }) => [styles.titleBtn, land && styles.titleBtnLand, pressed && styles.pressed]} accessibilityRole="button">
+        <Text style={[styles.title, land && styles.titleLand]} numberOfLines={1}>
+          {tr(prog.name)}
+        </Text>
+        <CaretDown size={14} color={colors.onSurfaceTertiary} weight="bold" />
+      </Pressable>
+      {keyPill}
+      {land ? <IdeaButton round on={!!ideaShown} onPress={ideaShown ? () => setIdeaOn(false) : drawIdea} /> : null}
+      {settingsPill}
+      {land ? <PlayBar landscape {...transport} /> : null}
+    </View>
+  );
   const sheets = (
     <>
       <KeyWheel visible={keyOpen} rootPc={keyPc} nameOf={nameOf} onClose={() => setKeyOpen(false)} onChange={setKeyPc} />
-      <Sheet visible={sheet === "prog"} onClose={() => setSheet(null)} title={tr("Progression d’accords")} testID="impro-prog-sheet">
-        {IMPRO_GROUPS.map((grp) => (
+      <Sheet visible={sheet === "prog"} onClose={() => setSheet(null)} title={tr(famName)} testID="impro-prog-sheet">
+        {improFamilyGroups(family).map((grp) => (
           <View key={grp.id}>
             <SectionLabel>{tr(grp.name)}</SectionLabel>
             <ChipRow>
@@ -498,9 +648,10 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
                   key={c.id}
                   testID={`impro-prog-${c.id}`}
                   label={tr(c.name)}
-                  selected={progId === c.id}
+                  selected={prog.id === c.id}
                   onPress={() => {
-                    setProgId(c.id);
+                    if (held && isOneMode(c.id)) pickMode(c.id);
+                    else setProgId(c.id);
                     setSheet(null);
                   }}
                 />
@@ -508,114 +659,196 @@ export function ImproScreen({ onBack }: { onBack: () => void }) {
             </ChipRow>
           </View>
         ))}
-        <Text style={styles.hint}>{chords.map(chordName).join(" – ")}</Text>
       </Sheet>
-      <Sheet visible={sheet === "settings"} onClose={() => setSheet(null)} title={tr("Réglages de l’exercice")} testID="impro-settings">
+      <Sheet visible={sheet === "settings"} onClose={() => setSheet(null)} title={tr("Réglages")} testID="impro-settings">
+        {/* The scale shown (it was a row of tabs under the neck): switched while it plays. */}
+        <SectionLabel>{tr("Gamme")}</SectionLabel>
+        <ChipRow testID="impro-scale">
+          {modes.map((m) => (
+            <Chip key={m} testID={`impro-scale-${m}`} label={modeLabel(m)} selected={mode === m} onPress={() => setMode(m)} />
+          ))}
+        </ChipRow>
+        <SectionLabel>{tr("Cordes jouées")}</SectionLabel>
+        <ChipRow testID="impro-strings">
+          <Chip testID="impro-strings-0" label={tr("Toutes")} selected={stringCount === 0} onPress={() => setStringCount(0)} />
+          <Chip testID="impro-strings-2" label={tr("2 cordes")} selected={stringCount === 2} onPress={() => setStringCount(2)} />
+          <Chip testID="impro-strings-1" label={tr("1 corde")} selected={stringCount === 1} onPress={() => setStringCount(1)} />
+        </ChipRow>
         <SectionLabel>{tr("Notes cibles")}</SectionLabel>
         <ChipRow testID="impro-targets">
           <Chip testID="impro-targets-arp" label={tr("Arpège 1 – 3 – 5 – 7")} selected={targets === "arp"} onPress={() => setTargets("arp")} />
           <Chip testID="impro-targets-guides" label={tr("Notes guides 3 – 7")} selected={targets === "guides"} onPress={() => setTargets("guides")} />
         </ChipRow>
-        <SectionLabel>{tr("Anticipation du changement")}</SectionLabel>
-        <ChipRow testID="impro-antic">
-          {ANTICIPATIONS.map((a) => (
-            <Chip key={a} testID={`impro-antic-${a}`} label={a === 0 ? tr("Non") : a === 4 ? tr("1 mesure") : tr("{n} temps", { n: a })} selected={antic === a} onPress={() => setAntic(a)} />
-          ))}
-        </ChipRow>
-        <SectionLabel>{tr("Mesures par accord")}</SectionLabel>
-        <ChipRow testID="impro-bars">
-          {IMPRO_BARS.map((b) => (
-            <Chip key={b} testID={`impro-bars-${b}`} label={String(b)} selected={bars === b} onPress={() => setBars(b)} />
-          ))}
-        </ChipRow>
+        {held ? null : (
+          <>
+            <SectionLabel>{tr("Anticipation du changement")}</SectionLabel>
+            <ChipRow testID="impro-antic">
+              {ANTICIPATIONS.map((a) => (
+                <Chip key={a} testID={`impro-antic-${a}`} label={a === 0 ? tr("Non") : a === 4 ? tr("1 mesure") : tr("{n} temps", { n: a })} selected={antic === a} onPress={() => setAntic(a)} />
+              ))}
+            </ChipRow>
+          </>
+        )}
+        {song ? (
+          // FS-96: the song's own settings — what was changed in it is kept; this button brings back the record's ones.
+          <>
+            <SectionLabel>{tr("Ce morceau")}</SectionLabel>
+            <Text style={styles.songLine} testID="impro-song-defaults">
+              {tr("D’origine : {k} · ♩ {t} · {g}", { k: progressionKeyLabel(prog, SONG_DEFAULTS[prog.id].key, nameOf, tr), t: SONG_DEFAULTS[prog.id].tempo, g: grooveLabel({ style: SONG_DEFAULTS[prog.id].groove, guitar: true }) })}
+            </Text>
+            <ChipRow>
+              <Chip
+                testID="impro-song-reset"
+                label={song.custom ? tr("Revenir aux réglages du morceau") : tr("Réglages du morceau")}
+                selected={!song.custom}
+                onPress={() => setSongTweaks({ ...songTweaks, [prog.id]: {} })}
+              />
+            </ChipRow>
+          </>
+        ) : null}
+        {family === "grid" || held ? null : (
+          // A grid is played as written: one bar is one bar.
+          <>
+            <SectionLabel>{tr("Mesures par accord")}</SectionLabel>
+            <ChipRow testID="impro-bars">
+              {IMPRO_BARS.map((b) => (
+                <Chip key={b} testID={`impro-bars-${b}`} label={String(b)} selected={bars === b} onPress={() => setBars(b)} />
+              ))}
+            </ChipRow>
+          </>
+        )}
       </Sheet>
     </>
   );
+
+  if (landscapeNow) {
+    const { availW, bodyMargin } = landEdges(win.width, insets);
+    const per = Math.max(4, Math.floor((availW - STRIP_CUR_W + STRIP_W) / (STRIP_W + 4)));
+    return (
+      <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="impro-screen">
+        <StudioBackground />
+        {header(true)}
+        <View style={[styles.landBody, { paddingBottom: insets.bottom + spacing.xs, ...bodyMargin }]}>
+          {fretboard(fitScale(availW, whole ? Math.min(15, settings.fretCount) : 12), landRowH)}
+          {held ? (
+            <ChipRow testID="impro-modes">{oneModeGroups().flatMap(modeChips)}</ChipRow>
+          ) : (
+            <View testID="impro-strip" style={styles.strip}>
+              {/* One bar more on the left, out of view: it is the one that slides away. */}
+              <Animated.View style={[styles.stripRow, { marginLeft: -(STRIP_W + 4), transform: [{ translateX: slide }] }]}>
+                {(() => {
+                  const win2 = stripWindow(nBars, curBar, 2, per, loop);
+                  // The hidden one: the bar before the strip (an empty cell at the very start, or when the strip holds the whole grid).
+                  const prev = nBars > per ? (loop ? (win2[0] - 1 + nBars) % nBars : win2[0] - 1) : -1;
+                  return [
+                    prev >= 0 ? barCell(prev, false, STRIP_W) : <View key="pad" style={{ width: STRIP_W }} />,
+                    ...win2.map((b) => barCell(b, false, b === curBar ? STRIP_CUR_W : STRIP_W)),
+                  ];
+                })()}
+              </Animated.View>
+            </View>
+          )}
+          {ideaCard(true)}
+        </View>
+        {sheets}
+      </View>
+    );
+  }
   return (
-    <ExerciseFrame
-      testID="impro"
-      theoryId="impro"
-      title={tr("Impro sur une cadence")}
-      landTitle={tr("Impro")}
-      onBack={onBack}
-      backLabel={tr("S’exercer")}
-      transport={{
-        tempo,
-        onTempo: setTempo,
-        loop,
-        onLoop: setLoop,
-        metronome,
-        onMetronome: setMetronome,
-        count,
-        preparing: !!(preparing || g.preparing),
-        sub: preparing || g.preparing ? tr("Préparation…") : groove.style !== "none" ? grooveLabel(groove) : tr("Basse + 3ce et 7e"),
-        groove,
-        onGroove: setGroove,
-        grooveOnly,
-        noneName: "Nappe",
-        playing,
-        onPlay: play,
-        pause: { paused, onStop: pz.stopAll },
-        testID: "impro",
-      }}
-      pills={
+    <View style={styles.screen} testID="impro-screen">
+      <StudioBackground />
+      {focus ? <View style={{ height: insets.top + spacing.sm }} /> : header(false)}
+      {focus ? null : nowLine(false)}
+      {focus ? null : fretboard(1, portraitRowH(win.height, insets.top + insets.bottom, Math.ceil(nBars / 4)))}
+      {strings ? <RotateHint /> : null}
+      {held ? (
+        <ScrollView style={styles.grid} showsVerticalScrollIndicator={false}>
+          {modePicker}
+        </ScrollView>
+      ) : (
         <>
-          {keyPill}
-          {progPill}
-          {settingsPill}
-        </>
-      }
-      portrait={(contentW) => (
-        <>
-          {timeline(contentW, false)}
-          <View style={styles.bleed}>{fretboard(1, 30)}</View>
-          {block}
+          <View style={styles.gridHead}>
+            <Text style={[styles.gridTitle, focus && styles.gridTitleFocus]} numberOfLines={1}>{focus ? `${tr(prog.name)} · ${keyLabel}` : tr("Grille · {n} mesures", { n: nBars })}</Text>
+            {ideaShown || focus ? null : <IdeaButton onPress={drawIdea} />}
+            <Pressable
+              testID="impro-grid-full"
+              onPress={() => setGridFull(!gridFull)}
+              style={({ pressed }) => [styles.fullBtn, pressed && styles.pressed]}
+              accessibilityRole="button"
+              accessibilityLabel={focus ? tr("Revenir au manche") : tr("Grille en plein écran")}
+              hitSlop={6}
+            >
+              {focus ? <ArrowsIn size={16} color={colors.onSurface} weight="bold" /> : <ArrowsOut size={16} color={colors.onSurface} weight="bold" />}
+            </Pressable>
+          </View>
+          {grid(focus)}
         </>
       )}
-      landscape={(leftW, sideW) => ({
-        left: (
-          <>
-            {fretboard(fitScale(leftW, whole ? Math.min(15, settings.fretCount) : 12), landRowH) /* whole neck: 16 frets in view (0–15), the rest by sliding the neck (1.124) */}
-          </>
-        ),
-        side: (
-          <>
-            {timeline(sideW, true)}
-            {block}
-          </>
-        ),
-      })}
-      sheets={sheets}
-    />
+      {ideaCard(false)}
+      <View style={{ paddingBottom: usesNativeTabs ? 0 : insets.bottom }}>
+        <PlayBar landscape={false} {...transport} />
+      </View>
+      {sheets}
+    </View>
   );
 }
 
+const BAR_H = 40;
+const BAR_H_BIG = 68;
+const STRIP_H = 46;
+const STRIP_W = 66;
+const STRIP_CUR_W = 96;
+
 const useStyles = makeStyles((c) => ({
-  bleed: { marginHorizontal: -spacing.lg },
-  timeline: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
-  step: { minWidth: 0, height: 58, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 2 },
-  stepRow: { height: 34, borderRadius: radius.sm, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 6, gap: 4 },
-  stepOn: { borderColor: c.brandPrimary, borderWidth: 2, backgroundColor: c.amberTint },
-  stepSoon: { borderColor: c.next, borderWidth: 2, borderStyle: "dashed" },
-  stepChord: { flexShrink: 1, fontFamily: fonts.text, fontSize: 12, fontWeight: "700", color: c.onSurface },
-  stepNotes: { flexShrink: 1, fontFamily: fonts.text, fontSize: 10, fontWeight: "600", color: c.onSurfaceTertiary },
-  progressTrack: { width: "70%", height: 3, borderRadius: 2, backgroundColor: c.surfaceTertiary, overflow: "hidden" },
-  progressFill: { height: 3, backgroundColor: c.brandPrimary },
-  tabs: { flexDirection: "row", gap: 4, padding: 3, borderRadius: radius.md, backgroundColor: c.surfaceTertiary, marginBottom: 2 },
-  tab: { flex: 1, paddingVertical: 6, paddingHorizontal: 8, borderRadius: radius.sm, alignItems: "center" },
-  tabOn: { backgroundColor: c.tabOn },
-  tabText: { fontFamily: fonts.text, fontSize: 13, fontWeight: "700", color: c.onSurfaceSecondary },
-  tabTextOn: { color: c.onTabOn },
-  passageBtn: { alignSelf: "flex-start", paddingVertical: 5, paddingHorizontal: 10, borderRadius: radius.pill, borderWidth: 1, borderColor: c.border },
-  passageBtnOn: { backgroundColor: c.tabOn, borderColor: c.tabOn },
-  sep: { height: 1, backgroundColor: c.border, marginVertical: 2 },
-  small: { fontSize: 11, fontWeight: "500", color: c.onSurfaceTertiary },
-  strong: { fontWeight: "700", color: c.onSurface },
-  explain: { gap: 4, padding: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary },
-  explainOn: { borderColor: c.next },
-  explainLine: { fontFamily: fonts.text, fontSize: 13, lineHeight: 19, color: c.onSurfaceSecondary },
-  tag: { fontWeight: "700", color: c.onSurfaceTertiary },
+  screen: { flex: 1, backgroundColor: c.surface },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.xs },
+  back: { width: 36, height: 36, borderRadius: radius.sm, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center" },
+  titleBtn: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 4 },
+  titleBtnLand: { flexGrow: 0, flexShrink: 1, flexBasis: "auto", maxWidth: 180 },
+  title: { flexShrink: 1, fontFamily: fonts.display, fontSize: 16, fontWeight: "700", color: c.onSurface },
+  titleLand: { fontSize: 14, color: c.onSurfaceSecondary },
+  now: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xs, flexDirection: "row", alignItems: "baseline", gap: spacing.sm },
+  nowCompact: { flex: 1, minWidth: 0, paddingHorizontal: 0, paddingBottom: 0 },
+  nowLine: { flex: 1, minWidth: 0 },
+  nowChord: { fontFamily: fonts.display, fontSize: 28, fontWeight: "700", color: c.brandText },
+  nowChordSmall: { fontSize: 22 },
+  nowScale: { fontFamily: fonts.text, fontSize: 13, fontWeight: "500", color: c.onSurfaceSecondary },
+  nowColour: { fontFamily: fonts.text, fontSize: 13, fontWeight: "700", color: c.violet },
+  nowNext: { fontFamily: fonts.text, fontSize: 13, color: c.onSurfaceTertiary },
+  nowNextOn: { color: c.nextText },
+  nowNextChord: { fontWeight: "700" },
+  gridHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: 4 },
+  gridTitle: { flex: 1, fontFamily: fonts.text, fontSize: 11, fontWeight: "700", letterSpacing: 0.8, textTransform: "uppercase", color: c.onSurfaceTertiary },
+  gridTitleFocus: { fontSize: 14, letterSpacing: 0, textTransform: "none", color: c.onSurfaceSecondary },
+  fullBtn: { width: 32, height: 32, borderRadius: radius.sm, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center" },
+  grid: { flex: 1 },
+  gridBody: { paddingHorizontal: spacing.sm, paddingBottom: spacing.sm, gap: 4 },
+  gridRow: { flexDirection: "row", gap: 4, alignItems: "stretch" },
+  sec: { width: 16, paddingTop: 10, fontFamily: fonts.text, fontSize: 11, fontWeight: "800", color: c.brandText },
+  secBig: { width: 18, paddingTop: 22, fontSize: 13 },
+  bar: { flex: 1, minWidth: 0, height: BAR_H, borderRadius: radius.sm, backgroundColor: c.surfaceSecondary, flexDirection: "row", alignItems: "center", paddingHorizontal: 2 },
+  barBig: { height: BAR_H_BIG },
+  barEmpty: { flex: 1 },
+  barCur: { backgroundColor: c.brandPrimary },
+  barNext: { borderWidth: 1.5, borderStyle: "dashed", borderColor: c.border },
+  barNextOn: { borderColor: c.next, borderWidth: 2 },
+  barChord: { flex: 1, minWidth: 0, alignSelf: "stretch", alignItems: "center", justifyContent: "center", paddingHorizontal: 2 },
+  barSplit: { borderLeftWidth: 1, borderLeftColor: c.border },
+  barSplitCur: { borderLeftWidth: 1, borderLeftColor: c.onBrandPrimary },
+  barText: { fontFamily: fonts.text, fontSize: 15, fontWeight: "700", color: c.onSurface },
+  barTextBig: { fontSize: 20 },
+  barTextNext: { color: c.nextText },
+  barTextPast: { color: c.onSurfaceTertiary },
+  onCur: { color: c.onBrandPrimary },
+  onCurDim: { color: c.onBrandPrimary, opacity: 0.55 },
+  landBody: { flex: 1, paddingHorizontal: spacing.lg, gap: spacing.xs, justifyContent: "space-between" },
+  strip: { height: STRIP_H, overflow: "hidden" },
+  stripRow: { flexDirection: "row", gap: 4, height: STRIP_H },
+  stripSec: { position: "absolute", top: 1, left: 4, fontFamily: fonts.text, fontSize: 9, fontWeight: "800", color: c.brandText },
+  modes: { gap: spacing.sm, paddingTop: spacing.sm, paddingBottom: spacing.md },
+  modeRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, paddingHorizontal: spacing.lg },
+  ideaRow: { flexDirection: "row", paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
   hint: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary, lineHeight: 17, paddingHorizontal: spacing.lg },
-  avoid: { color: c.avoidText },
+  songLine: { fontFamily: fonts.text, fontSize: 13, color: c.onSurfaceSecondary, paddingHorizontal: spacing.lg, paddingBottom: spacing.xs },
   pressed: { opacity: 0.85 },
 }));

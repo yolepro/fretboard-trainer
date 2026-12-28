@@ -221,7 +221,7 @@ export function ChordQuiz({ level, count, onPhase, onExit, onResults, bottomPad,
     setResults(resultsRef.current);
     saveAttempt({ t: Date.now(), s: SECTION, key: `c${q.chord.id}`, label: q.chord.name, ms: Date.now() - askedAt.current, errors: ok ? 0 : 2 });
     clearTimers();
-    playFeedback(ok ? "success" : "error", settings.volume);
+    playFeedback(ok ? "success" : "error", settings.volume, true);
     if (ok) {
       later(stopChordNotes, 450); // let the chord fade before the next one
       later(next, 900);

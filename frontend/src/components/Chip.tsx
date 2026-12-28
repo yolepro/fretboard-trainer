@@ -11,12 +11,14 @@ type ChipProps = {
   testID: string;
   dotColor?: string;
   dim?: boolean;
+  /** Chosen, on its way (a change that waits for the end of the bar): dashed, in the colour of what comes next. */
+  next?: boolean;
   /** Small rounded tag inside the chip (e.g. "1/2"). "accent" is drawn in a second, warmer color. */
   badge?: string;
   badgeTone?: "primary" | "accent";
 };
 
-export function Chip({ label, selected, onPress, testID, dotColor, dim, badge, badgeTone = "primary" }: ChipProps) {
+export function Chip({ label, selected, onPress, testID, dotColor, dim, next, badge, badgeTone = "primary" }: ChipProps) {
   const styles = useStyles();
   return (
     <Pressable
@@ -26,6 +28,7 @@ export function Chip({ label, selected, onPress, testID, dotColor, dim, badge, b
         styles.chip,
         selected && styles.chipSelected,
         dim && styles.dim,
+        next && styles.chipNext,
         pressed && styles.pressed,
       ]}
     >
@@ -74,6 +77,7 @@ const useStyles = makeStyles((c) => ({
     backgroundColor: c.surfaceTertiary,
   },
   chipSelected: { backgroundColor: c.brandTertiary, borderColor: c.brandPrimary },
+  chipNext: { borderStyle: "dashed", borderColor: c.next },
   dim: { opacity: 0.4 },
   pressed: { transform: [{ scale: 0.96 }] },
   dot: { width: 10, height: 10, borderRadius: 5 },

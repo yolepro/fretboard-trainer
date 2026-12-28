@@ -1,6 +1,6 @@
 // Explorer › Harmonie › Les degrés de la gamme: the 7 four-note chords of a major key, their function (tonic,
 // subdominant, dominant) and why chords of the same function can replace each other. Edit the texts here.
-import { QUALITIES, chordLabel, type Chord, type ChordVoicing, type ChordNote } from "@/src/music/cadences";
+import { QUALITIES, chordLabel, type Chord, type ChordVoicing, type ChordNote } from "@/src/music/progressions";
 import { TUNING, pcOf } from "@/src/music/theory";
 import type { ThemeColors } from "@/src/theme";
 
@@ -41,7 +41,7 @@ const DEGREES: { roman: string; semi: number; quality: string; fn: Fn }[] = [
   { roman: "VIIø", semi: 11, quality: "ø", fn: "D" },
 ];
 /** How a quality is written after the chord name. */
-export const SYMBOL: Record<string, string> = { "∆7": "Δ", m7: "m7", "7": "7", ø: "ø" };
+export const SYMBOL: Record<string, string> = { "∆7": "Δ", m7: "m7", "7": "7", ø: "ø", "6": "6", m6: "m6", "°7": "°7" };
 
 export type DegreeChord = Chord & { fn: Fn; deg: number };
 export const degreeChords = (keyPc: number): DegreeChord[] =>

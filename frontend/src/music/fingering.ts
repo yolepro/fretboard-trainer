@@ -74,6 +74,12 @@ export function scaleFingering(notes: Note[]): Map<string, Finger> {
 /** Alternate picking along the notes: "down" on the first. */
 export const pickStrokes = (count: number): ("down" | "up")[] => Array.from({ length: count }, (_, i) => (i % 2 === 0 ? "down" : "up"));
 
+/** Alternate picking where some notes are reached by a slide: no stroke on them, the next note goes on alternating. */
+export function pickSlides(count: number, slides: number[]): ("down" | "up" | null)[] {
+  let n = 0;
+  return Array.from({ length: count }, (_, i) => (slides.includes(i) ? null : n++ % 2 === 0 ? "down" : "up"));
+}
+
 export type PickMode = "alternate" | "sweep" | "economy";
 type Picked = { midi: number; loc?: { string: number } | null };
 /**

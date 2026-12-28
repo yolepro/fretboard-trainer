@@ -214,9 +214,8 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
           landscape
           testID="shells"
           right={
-            <>
-              {keyPill}
-            </>
+            // The key follows the title, on the left, like the other pages (the play bar is in the side column).
+            <View style={styles.keyLand}>{keyPill}</View>
           }
         />
         <View style={[styles.body, { paddingBottom: insets.bottom + spacing.sm, ...bodyMargin }]}>
@@ -267,6 +266,7 @@ export function ShellFormsScreen({ onBack }: { onBack: () => void }) {
 
 const useStyles = makeStyles((c) => ({
   screen: { flex: 1, backgroundColor: c.surface },
+  keyLand: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "flex-start" },
   content: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.lg, gap: spacing.md },
   body: { flex: 1, flexDirection: "row", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
   bleed: { marginHorizontal: -spacing.lg },

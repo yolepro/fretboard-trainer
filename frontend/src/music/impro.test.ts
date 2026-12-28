@@ -1,5 +1,6 @@
 import { GUIDE_PROGS, guideProgById } from "@/src/music/guides";
 import { improCells, improChords, improFrames, modesFor, scaleIn, type ImproChord, type ImproScaleMode } from "@/src/music/impro";
+import { improFamilyGroups } from "@/src/music/improProgs";
 import { SCALES, TUNING, boxVariant, cellKey, hasFullSecond, pcOf, scaleBoxes, type BoxWindow } from "@/src/music/theory";
 
 const FRETS = 22; // the app's default neck
@@ -75,7 +76,9 @@ describe("Impro — chaque accord dans la position de sa propre gamme (1.133)", 
   test("toutes tonalités, progressions et positions : la forme de l'accord est complète, sans note en trop", () => {
     const problems: string[] = [];
     let cases = 0;
-    for (const prog of GUIDE_PROGS)
+    // The catalogue, and the grids Impro plays its own way (the blues in half bars, the standards).
+    const grids = improFamilyGroups("grid").flatMap((g) => g.items).filter((p) => p.id !== "blues");
+    for (const prog of [...GUIDE_PROGS, ...grids])
       for (let key = 0; key < 12; key++) {
         const chords = improChords(prog, key);
         for (const pos of keyPositions(key))
@@ -96,19 +99,20 @@ describe("Impro — chaque accord dans la position de sa propre gamme (1.133)", 
             });
           }
       }
-    expect(cases).toBe(14820); // 13 000 + les positions ouvertes (1.134)
+    expect(cases).toBe(59052); // 13 000 + les positions ouvertes (1.134) + les 7 cadences courtes (1.139) + Anatole et Christophe (1.141) + les grilles d’Impro : blues jazz, Blue Bossa (1.142) + Autumn Leaves, Satin Doll, All of Me, blues mineur (1.143)
     expect(problems).toEqual([]);
   });
 
-  test("la main ne glisse jamais de plus de 2 cases, et le cadre affiché fait au plus 6 cases", () => {
-    for (const prog of GUIDE_PROGS)
+  test("la main ne glisse jamais de plus de 2 cases (les grilles aussi), et le cadre d’une progression courte fait au plus 6 cases", () => {
+    const grids = improFamilyGroups("grid").flatMap((g) => g.items).filter((p) => p.id !== "blues");
+    for (const prog of [...GUIDE_PROGS, ...grids])
       for (let key = 0; key < 12; key++) {
         const chords = improChords(prog, key);
         for (const pos of keyPositions(key))
           for (const mode of modesFor(prog)) {
             const { frames, all } = improFrames(chords, mode, pos.box, FRETS);
             frames.forEach((f) => expect(Math.abs(f.min - pos.box.min)).toBeLessThanOrEqual(2));
-            expect(all.max - all.min + 1).toBeLessThanOrEqual(6);
+            if (!grids.includes(prog)) expect(all.max - all.min + 1).toBeLessThanOrEqual(6); // a 32-bar grid: 7
           }
       }
   });

@@ -2,7 +2,7 @@
  * The settings of the challenges' own games (Trouve la gamme, Perso…): one pill per setting, one sheet per pill.
  * Shared by the challenge's setup page and the Défis library card (the « Trouve la gamme » card opens with them).
  */
-import { CADENCES, cadenceById } from "@/src/music/cadences";
+import { PROGRESSION_GROUPS, progressionById } from "@/src/music/progressions";
 import type { OptionSheetDef, Pill } from "@/src/components/GameCard";
 import { DEGREE_SCALES, SCALE_CHOICES, labelOfNum, prettyLabel, scaleOf, type ChallengeKind, type ChallengeOptions } from "@/src/challenge/rounds";
 import type { ChallengeSetting } from "@/src/challenge/games";
@@ -115,7 +115,7 @@ export function customSheet(
         title: tr("Progressions d’accords"),
         hint: tr("Les accords sont tirés des progressions d’accords choisies."),
         multi: true,
-        options: CADENCES.flatMap((grp) => grp.items.map((c) => ({ id: c.id, label: `${tr(c.name)} · ${c.roman}`, selected: o.cadences.includes(c.id) }))),
+        options: PROGRESSION_GROUPS.flatMap((grp) => grp.items.map((c) => ({ id: c.id, label: `${tr(c.name)} · ${c.roman}`, selected: o.cadences.includes(c.id) }))),
         onPick: (id) => {
           const has = o.cadences.includes(id);
           if (has && o.cadences.length === 1) return;
@@ -173,7 +173,7 @@ export function customPill(kind: ChallengeKind, o: ChallengeOptions, id: Challen
     case "order":
       return { id, onPress: open, label: o.order === "up" ? tr("Du grave à l’aigu") : tr("Ordre libre") };
     case "cadences":
-      return { id, onPress: open, label: o.cadences.length === 1 ? tr(cadenceById(o.cadences[0]).name) : tr("{n} progressions", { n: o.cadences.length }) };
+      return { id, onPress: open, label: o.cadences.length === 1 ? tr(progressionById(o.cadences[0]).name) : tr("{n} progressions", { n: o.cadences.length }) };
     case "cadenceOrder":
       return { id, onPress: open, label: o.cadenceOrder === "order" ? tr("Dans l’ordre") : tr("Mélangés") };
   }

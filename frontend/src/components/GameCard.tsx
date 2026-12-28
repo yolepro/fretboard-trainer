@@ -6,6 +6,7 @@ import { Chip } from "@/src/components/Chip";
 import { Sheet } from "@/src/components/Sheet";
 import { KeyWheelView, useSheetWheelSize } from "@/src/components/KeyWheel";
 import { Unfold } from "@/src/components/Unfold";
+import { currentCard } from "@/src/components/currentCard";
 import { tr } from "@/src/i18n";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 
@@ -248,7 +249,7 @@ const useStyles = makeStyles((c) => ({
   disabled: { opacity: 0.55 },
   disabledTag: { fontFamily: fonts.text, fontSize: 10, fontWeight: "600", letterSpacing: 0.4, color: c.onSurfaceTertiary, borderWidth: 1, borderColor: c.borderStrong, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 3, overflow: "hidden" },
   card: { borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.panel },
-  cardOn: { borderColor: c.brandPrimary, backgroundColor: c.brandTertiary },
+  cardOn: currentCard(c),
   head: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 56, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   badges: { flexDirection: "row", alignItems: "center", gap: 4, minWidth: 60 },
   headText: { flex: 1, minWidth: 0, gap: 2 },

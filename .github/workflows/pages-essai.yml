@@ -1,0 +1,63 @@
+# Publie une branche d'évolution (fs-…) sur GitHub Pages, à côté du site stable :
+#   https://yolepro.github.io/fretboard-trainer/         la version de main, inchangée
+#   https://yolepro.github.io/fretboard-trainer/essai/   la branche
+# Pages ne sert qu'un seul site : les deux versions sont reconstruites ensemble. Le prochain push sur main
+# (pages.yml) republie le site sans l'essai.
+# L'environnement « github-pages » n'accepte que main par défaut : Settings › Environments › github-pages ›
+# Deployment branches and tags › ajouter « fs-* ».
+name: Déployer un essai web
+
+on:
+  push:
+    branches: ["fs-**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          path: stable
+      - uses: actions/checkout@v5
+        with:
+          path: essai
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Construire les deux versions
+        run: |
+          corepack enable
+          (cd stable/frontend && yarn install --frozen-lockfile && node ../../essai/frontend/scripts/web-base.js /fretboard-trainer && yarn expo export --platform web)
+          (cd essai/frontend && yarn install --frozen-lockfile && node scripts/web-base.js /fretboard-trainer/essai && yarn expo export --platform web && node scripts/web-install.js dist/index.html)
+      # Pages n'a qu'une page 404 : recharger une page de l'essai ramène à l'essai, sinon à la version stable.
+      - name: Assembler le site
+        run: |
+          mv stable/frontend/dist site
+          mv essai/frontend/dist site/essai
+          touch site/.nojekyll
+          sed 's#<head>#<head><script>if(location.pathname.startsWith("/fretboard-trainer/essai/"))location.replace("/fretboard-trainer/essai/")</script>#' site/index.html > site/404.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}essai/
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

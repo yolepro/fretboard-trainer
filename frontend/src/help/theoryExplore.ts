@@ -350,8 +350,15 @@ export const EXPLORE: Record<string, TheoryPage> = {
       {
         t: "p",
         text: {
-          fr: "Une **progression** (ou **cadence**) se note en degrés : **I – IV – V – I**, **I – V – vi – IV**, **ii – V – I**… Le degré dit la fonction de l’accord ; la tonalité dit seulement sur quelle note on la joue.",
-          en: "A **progression** (or **cadence**) is written in degrees: **I – IV – V – I**, **I – V – vi – IV**, **ii – V – I**… The degree gives the chord’s function; the key only says which note to play it on.",
+          fr: "Une **progression d’accords** est une suite d’accords, notée en degrés : **I – IV – V – I**, **I – V – vi – IV**, **ii – V – I**… Le degré dit la fonction de l’accord ; la tonalité dit seulement sur quelle note on la joue.",
+          en: "A **chord progression** is a sequence of chords, written in degrees: **I – IV – V – I**, **I – V – vi – IV**, **ii – V – I**… The degree gives the chord’s function; the key only says which note to play it on.",
+        },
+      },
+      {
+        t: "p",
+        text: {
+          fr: "Une **cadence** est la fin d’une phrase : 2 à 4 accords qui ramènent à la tonique (**parfaite** V7 – I, **plagale** IV – I), la laissent ouverte (**demi-cadence**, sur V) ou l’évitent (**rompue**, V7 – vi). Une **grille** est la forme entière d’un morceau, mesure par mesure (le blues 12 mesures) ; un **vamp**, deux accords en boucle qui installent un mode.",
+          en: "A **cadence** is the end of a phrase: 2 to 4 chords that bring it home to the tonic (**perfect** V7 – I, **plagal** IV – I), leave it open (**half cadence**, on V) or avoid it (**deceptive**, V7 – vi). A **form** is a whole tune, bar by bar (the 12-bar blues); a **vamp**, two chords in a loop that set a mode.",
         },
       },
       { t: "diatonic", kind: "triads" },

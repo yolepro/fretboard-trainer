@@ -1,5 +1,6 @@
-// Progressions (Explorer › Accords › Progressions, Défis › Trouve l’accord de la tonalité): the chord progressions, the chords of a
-// cadence in a key, and how they are played on the neck. Edit CADENCES to add or rename a cadence.
+// Progressions (Explorer › Progressions d’accords, Improviser, Notes guides, Shell voicings, Défis): the chord progressions
+// and cadences, the chords of a progression in a key, and how they are played on the neck. Edit PROGRESSION_GROUPS to add
+// or rename one; an id is stored in the settings: never change it.
 import { SCALES, TUNING, pcOf, scaleBoxes } from "@/src/music/theory";
 
 /** Chord qualities: intervals from the root. */
@@ -11,6 +12,9 @@ export const QUALITIES: Record<string, number[]> = {
   m7: [0, 3, 7, 10],
   "∆7": [0, 4, 7, 11],
   ø: [0, 3, 6, 10],
+  "6": [0, 4, 7, 9], // the 6th in place of the 7th: tonic chords (C6, Gm6) — FS-93
+  m6: [0, 3, 7, 9],
+  "°7": [0, 3, 6, 9], // the diminished 7th (♭♭7): passing chords
 };
 const DEGREE_LABEL: Record<number, string> = { 0: "1", 3: "b3", 4: "3", 6: "b5", 7: "5", 10: "b7", 11: "7" };
 const DEGREE_NUM: Record<number, number> = { 0: 1, 3: 3, 4: 3, 6: 5, 7: 5, 10: 7, 11: 7 };
@@ -23,11 +27,22 @@ export type Step = [number, string, string, string] | [number, string, string, s
 /**
  * A modal vamp (Impro): the mode to play and its pentatonic, per chord (`root`: semitones above the MAJOR tonic, as the
  * steps; `steps`: the scale's intervals). `tonic`, `name`: the mode of the whole vamp, for the key pill (« A éolien »);
- * `color`: its characteristic degree, the note to bring out.
+ * `color`: its characteristic degree, the note to bring out. `parent`: the major key with the same notes, in semitones
+ * above the tonic, when it is not the key itself (« Un mode, un accord »: C dorian has the notes of B♭ major).
  */
 export type ModalScale = { name: string; root: number; steps: number[] };
-export type Modal = { tonic: number; name: string; color: string; scales: ModalScale[]; pentas: ModalScale[] };
-export type Cadence = { id: string; name: string; roman: string; meta: string; minor?: boolean; modal?: Modal; steps: Step[] };
+export type Modal = { tonic: number; name: string; color: string; scales: ModalScale[]; pentas: ModalScale[]; parent?: number };
+export type Progression = {
+  id: string;
+  name: string;
+  roman: string;
+  meta: string;
+  minor?: boolean;
+  jazz?: boolean;
+  modal?: Modal;
+  steps: Step[];
+  sections?: [string, number][]; // a grid's sections: [name, first bar] (A, B…), shown at the head of their line
+};
 
 const DORIAN = [0, 2, 3, 5, 7, 9, 10];
 const AEOLIAN = [0, 2, 3, 5, 7, 8, 10];
@@ -45,12 +60,63 @@ const oneMode = (n: number, tonic: number, name: string, color: string, steps: n
   scales: Array.from({ length: n }, () => sc(name, tonic, steps)),
   pentas: Array.from({ length: n }, () => penta),
 });
-export type CadenceGroup = { id: string; name: string; items: Cadence[] };
 
-export const CADENCES: CadenceGroup[] = [
+/**
+ * FS-87 — the words. A progression (« progression d’accords »): any chord sequence, written in degrees. A cadence: the
+ * end of a phrase, 2 to 4 chords that bring it back to the tonic (or avoid it on purpose). A grid (« grille »): the whole
+ * form of a tune, bar by bar. A vamp: two chords in a loop that set a mode.
+ */
+export type Family = "cadence" | "tonal" | "modal" | "grid";
+export const FAMILIES: { id: Family; name: string; what: string }[] = [
+  { id: "cadence", name: "Sur une cadence", what: "2 ou 3 accords : la tension et sa résolution." },
+  { id: "tonal", name: "Progressions tonales", what: "Une tonalité, une suite d’accords en boucle." },
+  { id: "modal", name: "Progressions modales", what: "Un ou deux accords qui installent un mode." },
+  { id: "grid", name: "Grilles", what: "La forme entière d’un morceau." },
+];
+export type ProgressionGroup = { id: string; name: string; family: Family; items: Progression[] };
+
+export const PROGRESSION_GROUPS: ProgressionGroup[] = [
+  {
+    id: "conclude",
+    name: "Cadences qui concluent",
+    family: "cadence",
+    items: [
+      { id: "perfect", name: "Cadence parfaite", roman: "V7 – I", meta: "La plus forte : le triton de V7 se résout sur la tonique", steps: [[7, "", "7", "V7"], [0, "", "∆7", "I"]] },
+      { id: "plagal", name: "Cadence plagale", roman: "IV – I", meta: "« Amen » : la fin douce des hymnes", steps: [[5, "", "∆7", "IV"], [0, "", "∆7", "I"]] },
+      { id: "plagalmin", name: "Cadence plagale mineure", roman: "iv – I", meta: "Le iv emprunté au mineur, avant le I majeur", steps: [[5, "m", "m7", "iv"], [0, "", "∆7", "I"]] },
+      { id: "251", name: "II–V–I", roman: "ii – V – I", jazz: true, meta: "La cadence du jazz", steps: [[2, "m", "m7", "ii"], [7, "", "7", "V"], [0, "", "∆7", "I"]] },
+      { id: "251min", name: "II–V–I mineur", roman: "iiø – V – i", jazz: true, meta: "Les standards en mineur", minor: true, steps: [[11, "°", "ø", "iiø"], [4, "", "7", "V"], [9, "m", "m7", "i"]] },
+    ],
+  },
+  {
+    id: "suspend",
+    name: "Cadence suspendue",
+    family: "cadence",
+    items: [{ id: "half", name: "Demi-cadence", roman: "I – V", meta: "La phrase s’arrête sur V : elle reste ouverte", steps: [[0, "", "∆7", "I"], [7, "", "7", "V"]] }],
+  },
+  {
+    id: "surprise",
+    name: "Cadences qui surprennent",
+    family: "cadence",
+    items: [
+      { id: "deceptive", name: "Cadence rompue", roman: "V7 – vi", meta: "Ou évitée : on attend I, vient vi", steps: [[7, "", "7", "V7"], [9, "m", "m7", "vi"]] },
+      { id: "picardy", name: "Tierce picarde", roman: "i – iv – V7 – I", meta: "Un passage en mineur qui finit en majeur", minor: true, steps: [[9, "m", "m7", "i"], [2, "m", "m7", "iv"], [4, "", "7", "V7"], [9, "", "∆7", "I"]] },
+      { id: "backdoor", name: "Cadence backdoor", roman: "iv – ♭VII7 – I", meta: "La résolution « par la porte de derrière » du jazz", jazz: true, steps: [[5, "m", "m7", "iv"], [10, "", "7", "♭VII7"], [0, "", "∆7", "I"]] },
+    ],
+  },
+  {
+    id: "manouche",
+    name: "Jazz manouche",
+    family: "cadence",
+    items: [
+      { id: "anatole", name: "Cadence Anatole", roman: "VI7 – II7 – V7 – I", meta: "Une chaîne de dominantes qui retombe sur la tonique", jazz: true, steps: [[9, "", "7", "VI7"], [2, "", "7", "II7"], [7, "", "7", "V7"], [0, "", "∆7", "I"]] },
+      { id: "christophe", name: "Cadence Christophe", roman: "I – IV – iv – I", meta: "Le IV qui passe en mineur avant de revenir (All of Me, Django’s Tiger)", jazz: true, steps: [[0, "", "∆7", "I"], [5, "", "∆7", "IV"], [5, "m", "m7", "iv"], [0, "", "∆7", "I"]] },
+    ],
+  },
   {
     id: "pop",
     name: "Pop & rock",
+    family: "tonal",
     items: [
       { id: "rock", name: "Les bases du rock", roman: "I – IV – V – I", meta: "Toutes les chansons à 3 accords", steps: [[0, "", "∆7", "I"], [5, "", "∆7", "IV"], [7, "", "7", "V"], [0, "", "∆7", "I"]] },
       { id: "pop4", name: "Pop 4 accords", roman: "I – V – vi – IV", meta: "Let It Be, la pop d’aujourd’hui", steps: [[0, "", "∆7", "I"], [7, "", "7", "V"], [9, "m", "m7", "vi"], [5, "", "∆7", "IV"]] },
@@ -61,24 +127,25 @@ export const CADENCES: CadenceGroup[] = [
   {
     id: "jazz",
     name: "Jazz",
+    family: "tonal",
     items: [
-      { id: "251", name: "II–V–I", roman: "ii – V – I", meta: "La cadence du jazz", steps: [[2, "m", "m7", "ii"], [7, "", "7", "V"], [0, "", "∆7", "I"]] },
-      { id: "turn", name: "Turnaround", roman: "I – vi – ii – V", meta: "La fin de grille qui relance le morceau", steps: [[0, "", "∆7", "I"], [9, "m", "m7", "vi"], [2, "m", "m7", "ii"], [7, "", "7", "V"]] },
-      { id: "cycle", name: "Cycle des quintes", roman: "iii – vi – ii – V – I", meta: "Autumn Leaves, Fly Me to the Moon", steps: [[4, "m", "m7", "iii"], [9, "m", "m7", "vi"], [2, "m", "m7", "ii"], [7, "", "7", "V"], [0, "", "∆7", "I"]] },
+      { id: "turn", name: "Turnaround", roman: "I – vi – ii – V", jazz: true, meta: "La fin de grille qui relance le morceau", steps: [[0, "", "∆7", "I"], [9, "m", "m7", "vi"], [2, "m", "m7", "ii"], [7, "", "7", "V"]] },
+      { id: "cycle", name: "Cycle des quintes", roman: "iii – vi – ii – V – I", jazz: true, meta: "Autumn Leaves, Fly Me to the Moon", steps: [[4, "m", "m7", "iii"], [9, "m", "m7", "vi"], [2, "m", "m7", "ii"], [7, "", "7", "V"], [0, "", "∆7", "I"]] },
     ],
   },
   {
     id: "minor",
     name: "Mineur",
+    family: "tonal",
     items: [
       { id: "andalusian", name: "Cadence andalouse", roman: "i – ♭VII – ♭VI – V", meta: "Flamenco, Hit the Road Jack", minor: true, steps: [[9, "m", "m7", "i"], [7, "", "7", "♭VII"], [5, "", "∆7", "♭VI"], [4, "", "7", "V"]] },
       { id: "natmin", name: "Mineur naturel", roman: "i – iv – v – i", meta: "Rock et folk en mineur", minor: true, steps: [[9, "m", "m7", "i"], [2, "m", "m7", "iv"], [4, "m", "m7", "v"], [9, "m", "m7", "i"]] },
-      { id: "251min", name: "II–V–I mineur", roman: "iiø – V – i", meta: "Les standards en mineur", minor: true, steps: [[11, "°", "ø", "iiø"], [4, "", "7", "V"], [9, "m", "m7", "i"]] },
     ],
   },
   {
     id: "modal",
-    name: "Modal",
+    name: "Vamps modaux",
+    family: "modal",
     items: [
       {
         id: "dorian-i-iii",
@@ -137,13 +204,14 @@ export const CADENCES: CadenceGroup[] = [
   {
     id: "blues",
     name: "Blues",
+    family: "grid",
     items: [
       { id: "blues", name: "Blues 12 mesures", roman: "I7 – IV7 – V7", meta: "La grille de blues", steps: [[0, "7", "7", "I7"], [5, "7", "7", "IV7"], [0, "7", "7", "I7"], [7, "7", "7", "V7"], [5, "7", "7", "IV7"], [0, "7", "7", "I7"]] },
     ],
   },
 ];
-export const ALL_CADENCES = CADENCES.flatMap((g) => g.items);
-export const cadenceById = (id: string) => ALL_CADENCES.find((c) => c.id === id) ?? ALL_CADENCES[0];
+export const ALL_PROGRESSIONS = PROGRESSION_GROUPS.flatMap((g) => g.items);
+export const progressionById = (id: string) => ALL_PROGRESSIONS.find((c) => c.id === id) ?? ALL_PROGRESSIONS[0];
 
 /** How a cadence is played: simple shapes (root in the bass), triads in a position, 4-note chords in a position. */
 export type ChordStyle = "simple" | "triads" | "four";
@@ -154,15 +222,22 @@ export const CHORD_STYLES: { id: ChordStyle; name: string; meta: string }[] = [
 ];
 
 export type Chord = { root: number; quality: string; roman: string; pcs: number[] };
-export function cadenceChords(c: Cadence, keyPc: number, style: ChordStyle): Chord[] {
+export function progressionChords(c: Progression, keyPc: number, style: ChordStyle): Chord[] {
   return c.steps.map(([semi, tri, four, roman]) => {
     const root = pcOf(keyPc + semi);
     const quality = style === "four" ? four : tri;
     return { root, quality, roman, pcs: QUALITIES[quality].map((i) => pcOf(root + i)) };
   });
 }
-export const chordLabel = (ch: Chord, pc: number) => DEGREE_LABEL[pcOf(pc - ch.root)] ?? "?";
-export const chordNum = (ch: Chord, pc: number) => DEGREE_NUM[pcOf(pc - ch.root)] ?? 1;
+// The interval 9: the 6th of a 6 or m6 chord, the diminished 7th (♭♭7) of a °7.
+export const chordLabel = (ch: Chord, pc: number) => {
+  const i = pcOf(pc - ch.root);
+  return i === 9 ? (ch.quality === "°7" ? "bb7" : "6") : (DEGREE_LABEL[i] ?? "?");
+};
+export const chordNum = (ch: Chord, pc: number) => {
+  const i = pcOf(pc - ch.root);
+  return i === 9 ? (ch.quality === "°7" ? 7 : 6) : (DEGREE_NUM[i] ?? 1);
+};
 
 /** A note on the neck: Fretboard strings (0 = high e). */
 export type ChordNote = { string: number; fret: number; label: string };
@@ -313,4 +388,20 @@ export function progressionVoicings(chords: Chord[], style: ChordStyle, keyPc: n
   if (!best) return chords.map((ch) => voicingOf(ch, "triads", keyPc, position)); // nothing fits: the triads
   const muted = [0, 1, 2, 3, 4, 5].filter((s) => !best!.strings.includes(s));
   return best.seq.map((notes) => ({ notes, muted, min: pos.min, max: pos.max }));
+}
+
+/**
+ * The key button of a progression (Explorer, Notes guides, Shell voicings, Improviser): the tonic alone for a major
+ * one (« C », never « C majeur »), the key and its relative minor for a minor one (« C · en Am »), the mode played
+ * for a modal vamp (« A dorien »). `t` translates (tr), `nameOf` names a pitch class.
+ */
+export function progressionKeyLabel(
+  p: Progression,
+  keyPc: number,
+  nameOf: (pc: number) => string,
+  t: (s: string, v?: Record<string, string | number>) => string,
+): string {
+  if (p.modal) return `${nameOf((keyPc + p.modal.tonic) % 12)} ${t(p.modal.name).toLowerCase()}`;
+  if (p.minor) return t("{k} · en {m}", { k: nameOf(keyPc), m: `${nameOf((keyPc + 9) % 12)}m` });
+  return nameOf(keyPc);
 }

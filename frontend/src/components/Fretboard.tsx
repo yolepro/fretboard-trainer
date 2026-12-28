@@ -14,6 +14,7 @@ import {
   type DegreeKey,
   type IntervalDef,
 } from "@/src/music/theory";
+import { PassageOverlay, type PassageDrawing } from "@/src/components/PassageOverlay";
 import { MARKER_SIZE, fretboardPalette } from "@/src/fretboardStyles";
 import { useSettings } from "@/src/settings";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
@@ -59,6 +60,7 @@ export type ChordMark = {
   fade?: boolean; // a note about to leave the scale (Impro)
   avoid?: boolean; // a note to avoid over the chord (Impro: a half step above a chord tone)
   tonic?: boolean; // the starting note of the scale shown, ringed in white (Impro)
+  colour?: boolean; // the mode's characteristic note: violet — filled in the scale, a ring round a chord tone (Impro)
 };
 
 type Props = {
@@ -85,6 +87,8 @@ type Props = {
   labels?: Map<string, string> | null;
   /** Chord shapes: the index finger lying across strings `from`–`to` (0 = high e) at `fret`. */
   barre?: { fret: number; from: number; to: number } | null;
+  /** Trouver les passages: the squares and the slides, under the notes. */
+  passages?: PassageDrawing | null;
 };
 
 type ColumnProps = {
@@ -151,14 +155,14 @@ const NoteColumn = memo(function NoteColumn({
               <View style={big}>
               <TonicWrap on={!!m?.tonic} color={colors.onSurface}>
               {m && meta && m.kind === "played" ? (
-                <View style={[styles.node, { backgroundColor: colors[meta.color], width: node, height: node, borderRadius: node / 2 }, m.ring && styles.movedNode, m.next && styles.nextNode, activeString === s && styles.activeNode]}>
+                <View style={[styles.node, { backgroundColor: colors[meta.color], width: node, height: node, borderRadius: node / 2 }, m.ring && styles.movedNode, m.colour && styles.colourRing, m.next && styles.nextNode, activeString === s && styles.activeNode]}>
                   <Text style={[styles.nodeText, { color: colors[meta.on] }]} numberOfLines={1}>
                     {m.label}
                   </Text>
                 </View>
               ) : m && m.kind === "scale" ? (
-                <View style={[styles.neutral, m.avoid && styles.avoidNode, m.next && styles.nextScale, m.fade && styles.faded, activeString === s && styles.activeNode]}>
-                  <Text style={[styles.neutralText, m.avoid && styles.avoidText]} numberOfLines={1}>
+                <View style={[styles.neutral, m.avoid && styles.avoidNode, m.colour && [styles.colourNode, { width: node, height: node, borderRadius: node / 2 }], m.next && styles.nextScale, m.fade && styles.faded, activeString === s && styles.activeNode]}>
+                  <Text style={[styles.neutralText, m.avoid && styles.avoidText, m.colour && styles.colourText]} numberOfLines={1}>
                     {m.label}
                   </Text>
                 </View>
@@ -252,6 +256,7 @@ function FretboardImpl({
   marks = null,
   labels = null,
   barre = null,
+  passages = null,
 }: Props) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -325,7 +330,7 @@ function FretboardImpl({
     let start = 0;
     for (let f = 0; f < windowRange.min; f++) start += widths[f];
     let end = start;
-    for (let f = windowRange.min; f <= windowRange.max; f++) end += widths[f];
+    for (let f = windowRange.min; f <= Math.max(windowRange.max, windowRange.reach ?? 0); f++) end += widths[f];
     const vw = viewW.current;
     const x0 = scrollX.current;
     if (noColumns) {
@@ -336,14 +341,16 @@ function FretboardImpl({
       return;
     }
     if (vw > 0 && start >= x0 && end <= x0 + vw) return;
-    scrollRef.current?.scrollTo({ x: Math.max(0, start - widths[0]), animated: vw > 0 });
+    // A little of the neck before the zone, unless the zone needs the room to show its last fret.
+    const before = vw > 0 ? Math.max(0, Math.min(widths[0], vw - (end - start))) : widths[0];
+    scrollRef.current?.scrollTo({ x: Math.max(0, start - before), animated: vw > 0 });
   };
   const focusRef = useRef(focusWindow);
   focusRef.current = focusWindow;
   useEffect(() => {
     focusWindow();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [windowRange, widths, noColumns]);
+  }, [windowRange?.min, windowRange?.max, windowRange?.reach, widths, noColumns]); // the zone, not its notes: a new set of notes in the same place does not move the neck
 
   // Horizontal routes span the neck: follow the note being played when it leaves the screen.
   const activeFret = noColumns && activeMidi ? activeMidi.fret : -1;
@@ -433,6 +440,19 @@ function FretboardImpl({
                 borderWidth: 1,
                 borderColor: colors.ghostBorder,
               }}
+            />
+          ) : null}
+
+          {passages ? (
+            <PassageOverlay
+              {...passages}
+              width={totalW}
+              rowH={rowH}
+              left={(f) => widths.slice(0, f).reduce((a, b) => a + b, 0)}
+              fretW={(f) => widths[f] ?? 0}
+              half={nodeW / 2}
+              squareColor={colors.next}
+              slideColor={colors.violet}
             />
           ) : null}
 
@@ -529,6 +549,9 @@ const useStyles = makeStyles((c) => ({
     backgroundColor: c.degreeNeutral,
     opacity: 0.75,
   },
+  colourRing: { borderWidth: 3, borderColor: c.violet },
+  colourNode: { backgroundColor: c.violet, opacity: 1 },
+  colourText: { fontSize: 10, fontWeight: "700", color: c.surface },
   avoidNode: { borderWidth: 1.5, borderColor: c.avoid, backgroundColor: c.avoidTint },
   avoidText: { color: c.avoidText },
   nextScale: { borderWidth: 2, borderColor: c.next, opacity: 1 },

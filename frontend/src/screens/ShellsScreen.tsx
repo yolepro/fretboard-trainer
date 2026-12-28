@@ -11,11 +11,12 @@ import { Fretboard, fitScale, type ChordMark } from "@/src/components/Fretboard"
 import { KeyWheel } from "@/src/components/KeyWheel";
 import { Pill } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
-import { ExerciseFrame } from "@/src/components/ExerciseFrame";
+import { ExerciseFrame, SheetButton } from "@/src/components/ExerciseFrame";
 import { initAudio, playChordNotes, playClick, playNote, preloadClicks, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
+import { heardPosition, loopTick, type LoopState } from "@/src/audio/loop";
 import { resumeWebAudio, webAudioScheduling } from "@/src/audio/webAudio";
 import { startCountIn } from "@/src/audio/countIn";
-import { CADENCES } from "@/src/music/cadences";
+import { PROGRESSION_GROUPS, progressionKeyLabel } from "@/src/music/progressions";
 import { guideChords, guideProgById, moveTag, movesOf, type GuideChord } from "@/src/music/guides";
 import { BASSES, RHYTHMS, progressionShells, rhythmPlan, twelveKeys, type Bass, type ShellRhythm } from "@/src/music/shells";
 import { renderSwing } from "@/src/audio/backing";
@@ -188,40 +189,48 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
     const beat = 60000 / tempo;
     const barMs = 4 * beat;
     const plan = rhythmPlan(n, rhythmEff, bars, true);
-    let startAt = 0;
-    const startOf = chords.slice(from).map((_, k) => {
-      const s = startAt;
-      startAt += plan[from + k].beats;
-      return s;
-    });
-    const part = chords.slice(from).map((c, k) => ({
-      root: c.root,
-      tones: [pcOf(c.third - c.root), c.quality === "ø" ? 6 : 7, pcOf(c.seventh - c.root)],
-      beats: plan[from + k].beats,
-      // Jazz: the shells' own rhythm (Réglages), swung; the other grooves: their pattern's.
-      hits: backing === "jazz" ? swingHits(plan[from + k].hits, tempo) : grooveHits(backing === "none" ? "jazz" : backing, plan[from + k].beats, tempo, startOf[k]),
-      comp: groove.guitar ? shells[from + k].notes.map((x) => x.midi).sort((a, b) => a - b) : null,
-    }));
-    const startsBeat: number[] = [];
-    let total = 0;
-    part.forEach((c) => {
-      startsBeat.push(total);
-      total += c.beats;
-    });
+    // The chords from `f` to the end, for the backing; and where each starts (beats).
+    const partFrom = (f: number) => {
+      let startAt = 0;
+      const startOf = chords.slice(f).map((_, k) => {
+        const st = startAt;
+        startAt += plan[f + k].beats;
+        return st;
+      });
+      return chords.slice(f).map((c, k) => ({
+        root: c.root,
+        tones: [pcOf(c.third - c.root), c.quality === "ø" || c.quality === "°7" ? 6 : 7, pcOf(c.seventh - c.root)],
+        beats: plan[f + k].beats,
+        // Jazz: the shells' own rhythm (Réglages), swung; the other grooves: their pattern's.
+        hits: backing === "jazz" ? swingHits(plan[f + k].hits, tempo) : grooveHits(backing === "none" ? "jazz" : backing, plan[f + k].beats, tempo, startOf[k]),
+        comp: groove.guitar ? shells[f + k].notes.map((x) => x.midi).sort((a, b) => a - b) : null,
+      }));
+    };
+    const beatsAll = chords.map((_, i) => plan[i].beats);
     setPreparing(true);
     await new Promise((r) => setTimeout(r, 30));
     if (my !== token.current) return;
-    // The count-in (Réglages › Exercices), mixed into the sound: first pass only — the loop then starts on the chords.
-    const r = renderSwing({ style: backing === "none" ? "jazz" : backing, chords: part, tempo, metronome, volume: settings.volume, countIn: first ? settings.countIn : 0 });
+    // The count-in (Réglages › Exercices), mixed into the sound: first pass only.
+    const style = backing === "none" ? "jazz" : backing;
+    const r = renderSwing({ style, chords: partFrom(from), tempo, metronome, volume: settings.volume, countIn: first ? settings.countIn : 0 });
+    // FS-97: looping, the count-in — and a start in the middle — heard once, then the whole progression loops with
+    // no gap; the guitar played note by note (web) is scheduled a pass ahead. Before, each pass was mixed again.
+    const whole = loop && from > 0 ? renderSwing({ style, chords: partFrom(0), tempo, metronome, volume: settings.volume, countIn: 0 }) : null;
     const pre = r.countInMs;
-    // The count-in heard once, then the passes chained with no gap (playPads' intro); the live guitar (web): each pass restarted.
-    const nativeLoop = loop && from === 0 && (r.guitarMixed || !groove.guitar);
-    const durationMs = Math.ceil(total / 4) * barMs;
-    const p = await playPads(r.mix, nativeLoop, () => {
+    const msOf = (x: { mix: Float32Array; rate: number }) => (x.mix.length / x.rate) * 1000;
+    let mix = r.mix;
+    if (whole) {
+      mix = new Float32Array(r.mix.length + whole.mix.length);
+      mix.set(r.mix);
+      mix.set(whole.mix, r.mix.length);
+    }
+    const introMs = whole ? msOf(r) : pre;
+    const loopMs = whole ? msOf(whole) : msOf(r) - pre;
+    const p = await playPads(mix, loop, () => {
       if (my !== token.current) return;
       if (!loopRef.current) return pz.stopAll(); // the end: the next Play starts from the first chord
-      runSwing(0, false);
-    }, r.rate, nativeLoop ? pre : 0);
+      runSwing(0, false); // only when the phone could not load the loop's second player
+    }, r.rate, loop ? introMs : 0);
     if (my !== token.current) {
       p?.stop();
       return;
@@ -230,22 +239,28 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
     if (!p) return stop();
     pad.current?.stop();
     pad.current = p;
-    if (!r.guitarMixed && groove.guitar) {
-      // Web: the guitar live, on the same grid (each pass is restarted by the backing's end).
-      playChordNotes(r.live, settings.volume * 0.85);
-    }
+    const live = !r.guitarMixed && groove.guitar;
+    const loopNotes = live ? (whole ? whole.live : r.live.map((x) => ({ ...x, at: x.at - pre })).filter((x) => x.at >= 0)) : [];
+    if (live) playChordNotes(whole ? [...r.live, ...whole.live.map((x) => ({ ...x, at: x.at + introMs }))] : r.live, settings.volume * 0.85);
+    let loopState: LoopState = { pass: 0, last: 0, scheduled: 0 };
     if (poll.current) clearInterval(poll.current);
     poll.current = setInterval(() => {
       const pos = p.positionMs();
+      if (live && loop) {
+        const t = loopTick(loopState, pos, introMs, loopMs, 1500);
+        loopState = t.state;
+        if (t.scheduleIn !== undefined) playChordNotes(loopNotes.map((x) => ({ ...x, at: x.at + t.scheduleIn! })), settings.volume * 0.85, true);
+      }
       if (pos < pre) {
         setCount((Math.floor(pos / beat) % 4) + 1);
         return;
       }
       if (pre) setCount(null);
-      const b = (nativeLoop && !pre ? pos % durationMs : pos - pre) / beat;
-      let k = 0;
-      while (k + 1 < startsBeat.length && startsBeat[k + 1] <= b) k++;
-      setAt(from + k);
+      const h = heardPosition(pos, { preMs: pre, introMs, beatMs: beat, partFrom: from });
+      let k = h.from;
+      let st = 0;
+      while (k + 1 < n && st + beatsAll[k] <= h.beat) st += beatsAll[k++];
+      setAt(k);
     }, 100);
   };
 
@@ -301,7 +316,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
   // ---------- pieces ----------
   const roleName = (r: "third" | "seventh") => (r === "third" ? tr("3ce") : tr("7e"));
   const rhythmMeta = RHYTHMS.find((r) => r.id === rhythmEff)!;
-  const keyLabel = prog.minor ? tr("{k} · en {m}", { k: nameOf(keyPc), m: `${nameOf(pcOf(keyPc + 9))}m` }) : nameOf(keyPc);
+  const keyLabel = progressionKeyLabel(prog, keyPc, nameOf, tr); // « C », « C · en Am », « A dorien »
   // The 12 keys: the key is the one of the II–V–I being played (no key to choose).
   const keyPill = twelve ? (
     <Pill testID="pill-key" label={tr("Tonalité {n}/12 : {k}", { n: Math.floor(i0 / group) + 1, k: nameOf(keyOfChord(i0)) })} accent onPress={() => setSheet("prog")} />
@@ -309,7 +324,8 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
     <Pill testID="pill-key" label={keyLabel} accent onPress={() => setKeyOpen(true)} />
   );
   const progPill = <Pill testID="pill-shells-prog" label={twelve ? tr(TWELVE_NAME) : tr(prog.name)} onPress={() => setSheet("prog")} />;
-  const settingsPill = <Pill testID="pill-shells-settings" label={doubled ? tr(rhythmMeta.name) : `${tr(rhythmMeta.name)} · ${tr("{n} mes.", { n: bars })}`} onPress={() => setSheet("settings")} />;
+  // Its settings: the round sliders button of the scale exercises, no label (as in Improviser).
+  const settingsPill = <SheetButton onPress={() => setSheet("settings")} testID="pill-shells-settings" />;
   const current = (
     <View style={styles.curRow}>
       <Text style={styles.curChord} numberOfLines={1}>
@@ -359,7 +375,7 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
     <>
       <KeyWheel visible={keyOpen} rootPc={keyPc} nameOf={nameOf} onClose={() => setKeyOpen(false)} onChange={setKeyPc} />
       <Sheet visible={sheet === "prog"} onClose={() => setSheet(null)} title={tr("Progression d’accords")} testID="shells-prog-sheet">
-        {CADENCES.map((g) => (
+        {PROGRESSION_GROUPS.map((g) => (
           <View key={g.id}>
             <SectionLabel>{tr(g.name)}</SectionLabel>
             <ChipRow>
@@ -373,13 +389,13 @@ export function ShellsScreen({ onBack }: { onBack: () => void }) {
         <ChipRow>
           <Chip testID="shells-prog-twelve" label={tr(TWELVE_NAME)} selected={twelve} onPress={() => { setProgId(TWELVE); setSheet(null); }} />
         </ChipRow>
-        <Text style={styles.hint}>
-          {twelve
-            ? tr("Cycle des quartes : C, F, B♭, E♭, A♭, D♭, G♭, B, E, A, D, G. Deux schémas qui alternent, sans grand déplacement : II sur Mi, V sur La, I sur Mi 2 cases plus bas, puis l’inverse.")
-            : chords.map(nameOfChord).join(" – ")}
-        </Text>
+        {twelve ? (
+          <Text style={styles.hint}>
+            {tr("Cycle des quartes : C, F, B♭, E♭, A♭, D♭, G♭, B, E, A, D, G. Deux schémas qui alternent, sans grand déplacement : II sur Mi, V sur La, I sur Mi 2 cases plus bas, puis l’inverse.")}
+          </Text>
+        ) : null}
       </Sheet>
-      <Sheet visible={sheet === "settings"} onClose={() => setSheet(null)} title={tr("Réglages de l’exercice")} testID="shells-settings">
+      <Sheet visible={sheet === "settings"} onClose={() => setSheet(null)} title={tr("Réglages")} testID="shells-settings">
         <SectionLabel>{tr("Rythme")}</SectionLabel>
         <ChipRow testID="shells-rhythm">
           {RHYTHMS.filter((r) => r.id !== "doubled" || doubledOk).map((r) => (

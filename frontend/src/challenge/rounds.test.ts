@@ -1,6 +1,6 @@
 // Défis › Trouve sur le manche : ce que chaque manche demande.
 import { DEFAULT_CHALLENGE, buildRound, chordPool, mistakesAllowed, nextSetting, scaleOf, type ChallengeOptions } from "@/src/challenge/rounds";
-import { ALL_CADENCES } from "@/src/music/cadences";
+import { ALL_PROGRESSIONS } from "@/src/music/progressions";
 import { pcOf, scaleBoxes } from "@/src/music/theory";
 
 const KEYS = [...Array(12).keys()];
@@ -53,7 +53,7 @@ describe("Trouve l'accord de la tonalité", () => {
   test("les cibles sont des notes de l'accord dans la position ; il faut en trouver une par degré de l'accord", () => {
     for (const k of KEYS)
       for (const style of ["triads", "four"] as const)
-        for (const id of ALL_CADENCES.map((c) => c.id)) {
+        for (const id of ALL_PROGRESSIONS.map((c) => c.id)) {
           const o = opts({ chordStyle: style, cadences: [id] });
           chordPool(o, k).forEach((_, step) => {
             const r = buildRound("chord", o, { rootPc: k, position: 1, scaleId: "major", degrees: [], chordStep: step });

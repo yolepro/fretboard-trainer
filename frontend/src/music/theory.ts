@@ -181,6 +181,8 @@ export type BoxWindow = {
   second?: BoxWindow;
   /** Don't tint the fret columns (min–max): only the exact cells are lit (horizontal exercises). */
   noColumns?: boolean;
+  /** Last fret to keep in view, past `max` (the note a slide reaches). */
+  reach?: number;
 };
 
 export const cellKey = (string: number, fret: number) => `${string}:${fret}`;

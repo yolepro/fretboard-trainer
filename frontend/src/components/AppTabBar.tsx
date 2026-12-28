@@ -107,7 +107,7 @@ export function AppTabBar({ state, descriptors, navigation }: BottomTabBarProps 
               ? items.map((it) => (
                   <Pressable
                     key={it.key}
-                    ref={it.name === "settings" ? tourRef("tab-settings") : undefined}
+                    ref={it.name === "index" ? tourRef("tab-home") : undefined}
                     testID={it.testID}
                     onPress={() => {
                       setOpen(false);
@@ -123,7 +123,7 @@ export function AppTabBar({ state, descriptors, navigation }: BottomTabBarProps 
                 ))
               : null}
             <Pressable
-              ref={open ? undefined : tourRef("tab-settings")}
+              ref={open ? undefined : tourRef("tab-home")}
               testID="tab-menu"
               onPress={() => setOpen(!open)}
               accessibilityRole="button"
@@ -146,7 +146,7 @@ export function AppTabBar({ state, descriptors, navigation }: BottomTabBarProps 
       {items.map((it) => (
         <Pressable
           key={it.key}
-          ref={it.name === "settings" ? tourRef("tab-settings") : undefined}
+          ref={it.name === "index" ? tourRef("tab-home") : undefined}
           testID={it.testID}
           onPress={it.onPress}
           accessibilityRole="tab"

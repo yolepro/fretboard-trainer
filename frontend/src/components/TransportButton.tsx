@@ -18,6 +18,7 @@ import { tourRef } from "@/src/help/tourTargets";
 import { tr } from "@/src/i18n";
 import { useSettings } from "@/src/settings";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
+import { COMPINGS, compingOf, type CompingId } from "@/src/audio/comping";
 import type { ViewRef } from "@/src/types/refs";
 
 type Props = {
@@ -27,7 +28,8 @@ type Props = {
   max: number;
   onBpm: (bpm: number) => void;
   loop: boolean;
-  onLoop: (v: boolean) => void;
+  /** Left out: the screen always loops (a held chord), no button. */
+  onLoop?: (v: boolean) => void;
   metronome: boolean;
   onMetronome: (v: boolean) => void;
   /** Count-in in progress: its beat replaces the tempo. */
@@ -36,6 +38,8 @@ type Props = {
   pace?: { slow: boolean; onChange: (slow: boolean) => void; perBeat: number };
   /** The screens that play a rhythm. */
   groove?: { value: GrooveValue; onChange: (g: GrooveValue) => void; noneName?: string; only?: GrooveChoice[] };
+  /** Jazz, with the guitar: how it comps (Improviser, FS-101). */
+  comping?: { value: CompingId; onChange: (id: CompingId) => void };
   /** The speed trainer (S’exercer). */
   speed?: { on: boolean; onToggle: (v: boolean) => void; step: number; onStep: (n: number) => void };
   /** Under the tempo instead of the rhythm (« Préparation… »). */
@@ -192,7 +196,7 @@ export function TransportButton(p: Props) {
 
               {/* Loop, metronome, pace: tiles */}
               <View style={styles.tiles}>
-                {tile(`${p.testID}-loop`, tr("Boucle"), p.loop, () => p.onLoop(!p.loop), <Repeat size={22} color={p.loop ? on : off} weight="bold" />)}
+                {p.onLoop ? tile(`${p.testID}-loop`, tr("Boucle"), p.loop, () => p.onLoop!(!p.loop), <Repeat size={22} color={p.loop ? on : off} weight="bold" />) : null}
                 {tile(`${p.testID}-metronome`, tr("Métronome"), p.metronome, () => p.onMetronome(!p.metronome), <Metronome size={22} color={p.metronome ? on : off} weight="bold" />)}
                 {p.pace && paceKinds ? (
                   <Pressable
@@ -256,6 +260,17 @@ export function TransportButton(p: Props) {
                       );
                     })}
                   </View>
+                  {p.comping && p.groove.value.style === "jazz" && p.groove.value.guitar ? (
+                    <View style={styles.comping}>
+                      <Text style={styles.label}>{tr("Guitare d’accompagnement")}</Text>
+                      <View style={styles.compingRow} testID={`${p.testID}-comping`}>
+                        {COMPINGS.map((c) => (
+                          <Chip key={c.id} testID={`${p.testID}-comping-${c.id}`} label={tr(c.name)} selected={p.comping!.value === c.id} onPress={() => p.comping!.onChange(c.id)} />
+                        ))}
+                      </View>
+                      <Text style={styles.hint}>{tr(compingOf(p.comping.value).hint)}</Text>
+                    </View>
+                  ) : null}
                 </View>
               ) : null}
 
@@ -289,6 +304,8 @@ export function TransportButton(p: Props) {
 }
 
 const useStyles = makeStyles((c) => ({
+  comping: { gap: spacing.sm, marginTop: spacing.sm },
+  compingRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   button: { flexDirection: "row", alignItems: "center", gap: 8, height: 44, paddingLeft: 10, paddingRight: 10, borderRadius: 22, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.surfaceSecondary, flexShrink: 0 },
   buttonCount: { borderColor: c.brandPrimary },
   icons: { gap: 3 },

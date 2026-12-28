@@ -6,6 +6,7 @@
  * Blocks marked « generated » are drawn by TheoryScreen from the working key (their notes are never written here).
  */
 import { EXPLORE } from "@/src/help/theoryExplore";
+import { APPROACH } from "@/src/help/theoryApproach";
 import { PRACTICE } from "@/src/help/theoryPractice";
 
 export type L = { fr: string; en: string };
@@ -22,6 +23,9 @@ export type Block =
   | { t: "guides" } // generated: the 3rd and the 7th of II–V–I
   | { t: "diatonic"; kind: "triads" | "sevenths" } // generated: the 7 chords of the key, I to vii
   | { t: "modes" } // generated: the 7 modes on the tonic, brightest to darkest, with the note each one changes
+  | { t: "modeTable" } // generated: the 7 modes on 12 half steps, major then minor, what changes in amber; a row plays
+  | { t: "passages" } // generated: the 5 positions with their squares and their slides to the next one
+  | { t: "link"; text: L; url: string }
   | { t: "steps"; items: L[] }
   | { t: "keep"; text: L }; // « À retenir »
 
@@ -43,6 +47,7 @@ const up = MAJOR.map((s) => [s]);
 export const THEORY: Record<string, TheoryPage> = {
   ...PRACTICE,
   ...EXPLORE,
+  ...APPROACH,
   // ---------------------------------------------------------------------------------------------------------------
   scale: {
     minutes: 3,
@@ -105,83 +110,10 @@ export const THEORY: Record<string, TheoryPage> = {
   },
 
   // ---------------------------------------------------------------------------------------------------------------
-  thirds: {
-    minutes: 3,
-    title: { fr: "Gamme par tierces", en: "Scale in thirds" },
-    summary: {
-      fr: "Jouer la gamme en sautant une note sur deux. C’est la brique des accords, des arpèges et de beaucoup de mélodies.",
-      en: "Playing the scale skipping every other note. It is the building block of chords, arpeggios and many melodies.",
-    },
-    example: {
-      label: { fr: "Écouter les tierces", en: "Hear the thirds" },
-      play: { steps: [[0], [4], [2], [5], [4], [7], [5], [9], [7], [11], [9], [12], [11], [14], [12]], ms: 360 },
-    },
-    blocks: [
-      { t: "h", text: { fr: "Le principe", en: "The idea" } },
-      {
-        t: "p",
-        text: {
-          fr: "Une **tierce**, c’est l’écart entre une note et celle qui vient deux crans plus loin dans la gamme : on saute le 2e degré pour arriver sur le 3e. On joue chaque note suivie de sa tierce, puis on avance d’un cran.",
-          en: "A **third** is the distance from a note to the one two steps further in the scale: skip the 2nd degree to land on the 3rd. Play each note followed by its third, then move one step on.",
-        },
-      },
-      { t: "scale", marks: [{ i: 0, role: "root" }, { i: 1, role: "dim" }, { i: 2, role: "third" }], caption: { fr: "1 → 3 : on saute le 2", en: "1 → 3: skip the 2" } },
-      { t: "h", text: { fr: "Majeure ou mineure", en: "Major or minor" } },
-      {
-        t: "p",
-        text: {
-          fr: "Toutes les tierces n’ont pas la même taille. On compte les demi-tons — une case = un demi-ton.",
-          en: "Not all thirds are the same size. Count the half steps — one fret = one half step.",
-        },
-      },
-      {
-        t: "cards",
-        items: [
-          { title: { fr: "Tierce majeure", en: "Major third" }, big: { fr: "4 cases", en: "4 frets" }, sub: { fr: "2 tons · son clair", en: "2 whole steps · bright" }, accent: true },
-          { title: { fr: "Tierce mineure", en: "Minor third" }, big: { fr: "3 cases", en: "3 frets" }, sub: { fr: "1 ton ½ · plus sombre", en: "1½ steps · darker" } },
-        ],
-      },
-      { t: "thirds" },
-      {
-        t: "small",
-        text: {
-          fr: "Dans une gamme majeure : 3 tierces majeures (sur I, IV, V), 4 mineures. Ce sont elles qui rendent l’accord de chaque degré majeur ou mineur.",
-          en: "In a major scale: 3 major thirds (on I, IV, V), 4 minor. They make the chord on each degree major or minor.",
-        },
-      },
-      { t: "h", text: { fr: "Sur le manche", en: "On the neck" } },
-      {
-        t: "p",
-        text: {
-          fr: "Tierce majeure : 4 cases plus loin sur la même corde, ou **1 case en arrière sur la corde du dessus**. Tierce mineure : 3 cases, ou 2 cases en arrière. Entre sol et si, la corde du dessus se décale d’une case : majeure à la même case, mineure 1 case en arrière.",
-          en: "Major third: 4 frets up on the same string, or **1 fret back on the next higher string**. Minor third: 3 frets, or 2 frets back. Between G and B the next string shifts by one fret: major on the same fret, minor 1 fret back.",
-        },
-      },
-      { t: "h", text: { fr: "Comment t’exercer", en: "How to practise" } },
-      {
-        t: "steps",
-        items: [
-          { fr: "Commence lentement (60) : deux notes par temps.", en: "Start slowly (60): two notes per beat." },
-          { fr: "Dis les degrés : 1-3, 2-4, 3-5…", en: "Say the degrees: 1-3, 2-4, 3-5…" },
-          { fr: "Un doigt par case : la main ne bouge pas.", en: "One finger per fret: the hand stays put." },
-          { fr: "Propre deux fois de suite ? Monte le tempo d’un cran (+4), puis une autre position.", en: "Clean twice in a row? Raise the tempo a notch (+4), then another position." },
-        ],
-      },
-      {
-        t: "keep",
-        text: {
-          fr: "Tierce = une note sautée. Majeure 4 cases, mineure 3. Deux tierces empilées font une triade : c’est l’exercice suivant.",
-          en: "Third = one note skipped. Major 4 frets, minor 3. Two stacked thirds make a triad: that is the next exercise.",
-        },
-      },
-    ],
-  },
-
-  // ---------------------------------------------------------------------------------------------------------------
   impro: {
     minutes: 5,
     tag: { fr: "jazz", en: "jazz" },
-    title: { fr: "Impro sur une cadence", en: "Improvising over a progression" },
+    title: { fr: "Improviser sur une progression", en: "Improvising over a progression" },
     summary: {
       fr: "Improviser, ce n’est pas jouer « la bonne gamme » : c’est faire entendre chaque accord. On vise ses notes, et on prépare le suivant.",
       en: "Improvising is not playing « the right scale »: it is making each chord heard. Aim for its notes, and prepare the next one.",
@@ -247,13 +179,32 @@ export const THEORY: Record<string, TheoryPage> = {
           en: "In the **Modal** group you stay a long time on one or two chords: play **the mode** — Dorian, Aeolian, Mixolydian, Lydian, Phrygian — bringing out **its characteristic note** (6, ♭6, ♭7, ♯4, ♭2). The **matching pentatonic** is simpler: 5 notes, none to avoid; only the chord tones it holds are targets. In Lydian, the major pentatonic of the II (D over C∆7) gives the ♯4.",
         },
       },
+      {
+        t: "p",
+        text: {
+          fr: "**Un mode, un accord** va plus loin : l’accord est tenu, la tonique ne bouge pas, et tu passes d’un mode à l’autre sans arrêter la musique. Compare C ionien et C lydien : une seule note change, et toute la couleur avec elle.",
+          en: "**One mode, one chord** goes further: the chord is held, the tonic stays, and you move from mode to mode without stopping the music. Compare C Ionian and C Lydian: a single note changes, and the whole colour with it.",
+        },
+      },
+      { t: "h", text: { fr: "Sur une ou deux cordes", en: "On one or two strings" } },
+      {
+        t: "p",
+        text: {
+          fr: "Dans Réglages, **Cordes jouées** ne garde qu’une corde, ou deux voisines, sur toute la longueur du manche. Plus de doigté à réciter : tu joues des distances et des phrases. Commence sur un mode et un accord, puis essaie sur une progression. L’idée vient de Mick Goodrick.",
+          en: "In Settings, **Strings played** keeps a single string, or two neighbouring ones, along the whole neck. No fingering to recite: you play distances and phrases. Start with one mode and one chord, then try it over a progression. The idea comes from Mick Goodrick.",
+        },
+      },
       { t: "h", text: { fr: "Sur l’écran", en: "On the screen" } },
       {
         t: "steps",
         items: [
-          { fr: "Les onglets sous le manche changent de gamme (par accord, gamme parente, mode ou penta) sans arrêter la lecture.", en: "The tabs under the neck change the scale (by chord, parent scale, mode or pentatonic) without stopping the playback." },
+          { fr: "Dans Réglages, change de gamme (par accord, gamme parente, mode ou penta) sans arrêter la lecture.", en: "In Settings, change the scale (by chord, parent scale, mode or pentatonic) without stopping the playback." },
           { fr: "Les cibles en couleur ; les autres notes de la gamme en gris, avec leur nom sur l’accord (9, 11, 13…).", en: "Targets in colour; the scale’s other notes in grey, with their name over the chord (9, 11, 13…)." },
           { fr: "Cerclée de blanc : la note de départ de la gamme (du mode, de la penta ou de la gamme parente).", en: "Ringed in white: the scale’s starting note (of the mode, the pentatonic or the parent scale)." },
+          { fr: "En violet, dans les progressions modales : la note de caractère du mode (♯4 en lydien, 6 en dorien…). Un cercle violet quand elle est déjà dans l’accord (la ♭7 du mixolydien).", en: "In violet, in modal progressions: the mode’s colour note (♯4 in Lydian, 6 in Dorian…). A violet ring when it is already in the chord (the ♭7 of Mixolydian)." },
+          { fr: "En portrait, le bouton d’agrandissement met la grille en plein écran : il ne reste que les accords et les commandes. Touche-le de nouveau pour retrouver le manche.", en: "In portrait, the enlarge button puts the grid full screen: only the chords and the controls remain. Tap it again to bring the neck back." },
+          { fr: "Avec la rythmique Jazz, touche le tempo pour choisir ce que joue la guitare : Charleston, quatre temps, syncopé ou tenue. Elle joue la tierce, la septième et une couleur (9 ou 13) : la fondamentale est à la basse.", en: "With the Jazz groove, tap the tempo to choose what the guitar plays: Charleston, four to the bar, syncopated or held. It plays the 3rd, the 7th and a colour (9 or 13): the bass has the root." },
+          { fr: "**Une idée** (l’ampoule) propose une façon de jouer : garde-la le temps d’y trouver quelque chose, ou demandes-en une autre. Rien n’est noté.", en: "**An idea** (the bulb) suggests a way to play: keep it until you find something in it, or ask for another. Nothing is scored." },
           { fr: "En rouge : les notes à éviter en appui, un demi-ton au-dessus d’une note de l’accord.", en: "In red: notes to avoid landing on, a half step above a chord tone." },
           { fr: "Avant le changement : les cibles suivantes cerclées en orange, les notes qui arrivent en pointillés, celles qui partent estompées.", en: "Before the change: the next targets ringed in orange, incoming notes dotted, leaving ones faded." },
           { fr: "Pause : l’écran reste tel quel. « Passage vers… » montre l’accord suivant avec celui-ci, et pour chaque cible la plus proche de l’accord suivant (reste, ½ ton, 1 ton) : le chemin d’un accord à l’autre.", en: "Pause: the screen stays as it is. “Way to…” shows the next chord with this one, and for each target the nearest one of the next chord (stays, ½ step, 1 step): the way from one chord to the other." },

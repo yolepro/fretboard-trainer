@@ -1,6 +1,6 @@
 // S’exercer › Arpèges › Les notes guides (FS-13, mockups 53 to 55): only the 3rd and the 7th of each chord of a chord
 // progression. From one chord to the next, each voice stays or slides by a half step: the voice leading.
-import { ALL_CADENCES, QUALITIES, type Cadence } from "@/src/music/cadences";
+import { ALL_PROGRESSIONS, QUALITIES, type Progression } from "@/src/music/progressions";
 import { TUNING, cellKey, pcOf } from "@/src/music/theory";
 
 export type GuideChord = {
@@ -26,19 +26,21 @@ export const GUIDE_BARS = [1, 2, 4];
 const BLUES_12 = [0, 5, 0, 0, 5, 5, 0, 0, 7, 5, 0, 7];
 
 /** The progressions of Explorer (with the 12 bars of the blues written out). */
-export function guideProgression(c: Cadence): Cadence {
+export function guideProgression(c: Progression): Progression {
   if (c.id !== "blues") return c;
   return { ...c, steps: BLUES_12.map((s) => [s, "7", "7", s === 0 ? "I7" : s === 5 ? "IV7" : "V7"]) };
 }
-export const GUIDE_PROGS = ALL_CADENCES.map(guideProgression);
+export const GUIDE_PROGS = ALL_PROGRESSIONS.map(guideProgression);
 export const guideProgById = (id: string) => GUIDE_PROGS.find((c) => c.id === id) ?? GUIDE_PROGS.find((c) => c.id === "251")!;
 
 const LABEL: Record<number, string> = { 3: "♭3", 4: "3", 10: "♭7", 11: "7" };
-export function guideChords(c: Cadence, keyPc: number): GuideChord[] {
+// The guide tone that takes the 7th's place: the 6th of a 6 / m6 chord, the ♭♭7 of a °7.
+const label7 = (quality: string, iv: number) => (iv === 9 ? (quality === "°7" ? "♭♭7" : "6") : LABEL[iv]);
+export function guideChords(c: Progression, keyPc: number): GuideChord[] {
   return c.steps.map(([semi, , four, roman]) => {
     const root = pcOf(keyPc + semi);
     const q = QUALITIES[four];
-    return { root, quality: four, roman, third: pcOf(root + q[1]), seventh: pcOf(root + q[3]), thirdLabel: LABEL[q[1]], seventhLabel: LABEL[q[3]] };
+    return { root, quality: four, roman, third: pcOf(root + q[1]), seventh: pcOf(root + q[3]), thirdLabel: LABEL[q[1]], seventhLabel: label7(four, q[3]) };
   });
 }
 

@@ -12,14 +12,14 @@ import { KeyWheel } from "@/src/components/KeyWheel";
 import { NeckArrows } from "@/src/components/NeckArrows";
 import { Pill } from "@/src/components/Pill";
 import { Sheet } from "@/src/components/Sheet";
-import { ExerciseFrame, InfoNote } from "@/src/components/ExerciseFrame";
+import { ExerciseFrame, SheetButton, InfoNote } from "@/src/components/ExerciseFrame";
 import { playNote } from "@/src/audio/sampler";
 import { RATE as PAD_RATE, playPads, synthPads, type PadPlayback } from "@/src/audio/pad";
 import { useGroove } from "@/src/audio/groove";
 import { addMetronome, withCountIn } from "@/src/audio/backing";
 import { grooveLabel } from "@/src/components/GroovePicker";
 import { resumeWebAudio } from "@/src/audio/webAudio";
-import { CADENCES } from "@/src/music/cadences";
+import { PROGRESSION_GROUPS, progressionKeyLabel } from "@/src/music/progressions";
 import {
   GUIDE_BARS,
   VOICES,
@@ -268,7 +268,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
       g.start(
         steps.map((i) => {
           const c = chords[i];
-          return { root: c.root, tones: [pcOf(c.third - c.root), c.quality === "ø" ? 6 : 7, pcOf(c.seventh - c.root)], beats: bars * 4, comp: pairs[i].map((x) => x.midi) };
+          return { root: c.root, tones: [pcOf(c.third - c.root), c.quality === "ø" || c.quality === "°7" ? 6 : 7, pcOf(c.seventh - c.root)], beats: bars * 4, comp: pairs[i].map((x) => x.midi) };
         }),
         from,
         { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume, metronome, countIn: resume ? 0 : settings.countIn },
@@ -294,10 +294,11 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
   // ---------- pieces ----------
   const roleName = (r: "third" | "seventh") => (r === "third" ? tr("3ce") : tr("7e"));
   const voiceMeta = VOICES.find((v) => v.id === voice)!;
-  const keyLabel = prog.minor ? tr("{k} · en {m}", { k: nameOf(keyPc), m: `${nameOf(pcOf(keyPc + 9))}m` }) : nameOf(keyPc);
+  const keyLabel = progressionKeyLabel(prog, keyPc, nameOf, tr); // « C », « C · en Am », « A dorien »
   const keyPill = <Pill testID="pill-key" label={keyLabel} accent onPress={() => setKeyOpen(true)} />;
   const progPill = <Pill testID="pill-guides-prog" label={tr(prog.name)} onPress={() => setSheet("prog")} />;
-  const settingsPill = <Pill testID="pill-guides-settings" label={`${tr(voiceMeta.name)} · ${tr("{n} mes.", { n: bars })}`} onPress={() => setSheet("settings")} />;
+  // Its settings: the round sliders button of the scale exercises, no label (as in Improviser).
+  const settingsPill = <SheetButton onPress={() => setSheet("settings")} testID="pill-guides-settings" />;
 
   const current = (
     <View style={styles.curRow}>
@@ -398,7 +399,7 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
     <>
       <KeyWheel visible={keyOpen} rootPc={keyPc} nameOf={nameOf} onClose={() => setKeyOpen(false)} onChange={setKeyPc} />
       <Sheet visible={sheet === "prog"} onClose={() => setSheet(null)} title={tr("Progression d’accords")} testID="guides-prog-sheet">
-        {CADENCES.map((g) => (
+        {PROGRESSION_GROUPS.map((g) => (
           <View key={g.id}>
             <SectionLabel>{tr(g.name)}</SectionLabel>
             <ChipRow>
@@ -408,9 +409,8 @@ export function GuidesScreen({ onBack }: { onBack: () => void }) {
             </ChipRow>
           </View>
         ))}
-        <Text style={styles.hint}>{chords.map(nameOfChord).join(" – ")}</Text>
       </Sheet>
-      <Sheet visible={sheet === "settings"} onClose={() => setSheet(null)} title={tr("Réglages de l’exercice")} testID="guides-settings">
+      <Sheet visible={sheet === "settings"} onClose={() => setSheet(null)} title={tr("Réglages")} testID="guides-settings">
         <SectionLabel>{tr("Voix")}</SectionLabel>
         <ChipRow testID="guides-voice">
           {VOICES.map((v) => (
