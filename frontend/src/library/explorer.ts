@@ -10,7 +10,7 @@ export const EXPLORER_FILTERS: { id: ExplorerFilter; label: string }[] = [
 ];
 
 /** What a card opens (`byString`: the scales, one or two strings at a time). */
-export type ExplorerView = { explore: "scale" | "chord"; byString?: boolean } | { shape: "open" | "barre" | "power" | "caged" } | { lesson: "degrees" } | { cadence: true } | { shells: true };
+export type ExplorerView = { explore: "scale" | "chord"; byString?: boolean } | { shape: "open" | "barre" | "power" | "caged" } | { lesson: "degrees" } | { cadence: true } | { shells: true } | { triads: true };
 export type ExplorerItem = { id: string; section: SectionId; filter: ExplorerFilter; name: string; meta: string; open?: ExplorerView; soon?: boolean; isNew?: boolean };
 
 export const EXPLORER_ITEMS: ExplorerItem[] = [
@@ -24,6 +24,6 @@ export const EXPLORER_ITEMS: ExplorerItem[] = [
   { id: "chords", section: "link", filter: "arps", name: "Les arpèges", meta: "Triades, sus, septièmes, 6, 9, 11, 13 · partition et écoute", open: { explore: "chord" } },
   { id: "degrees", section: "colours", filter: "harmony", name: "Les degrés de la gamme", meta: "IΔ, IIm7, IIIm7, IVΔ, V7, VIm7, VIIø · tonique, sous-dominante, dominante, relatifs", open: { lesson: "degrees" } },
   { id: "cadences", section: "colours", filter: "chords", name: "Progressions d’accords", meta: "Les bases du rock, Pop 4 accords, II–V–I… · accords simples ou dans la position", open: { cadence: true } },
-  { id: "three", section: "strings", filter: "chords", name: "Accords à 3 sons", meta: "Triades sur 3 cordes · 3 renversements", soon: true },
+  { id: "three", section: "strings", filter: "chords", name: "Accords à 3 sons", meta: "Majeur, mineur, diminué, augmenté · 1 3 5, ce que fait chaque degré · 3 renversements sur 3 cordes", open: { triads: true }, isNew: true },
   { id: "four", section: "strings", filter: "chords", name: "Accords à 4 sons", meta: "Septièmes en Drop 2 et Drop 3 · 4 renversements", soon: true },
 ];

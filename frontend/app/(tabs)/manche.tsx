@@ -9,6 +9,7 @@ import { currentCard } from "@/src/components/currentCard";
 import { SectionHeader } from "@/src/components/SectionHeader";
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { useRevealOnOpen } from "@/src/components/useRevealOnOpen";
+import { ChordTonesScreen } from "@/src/screens/ChordTonesScreen";
 import { ExplorerScreen } from "@/src/screens/ExplorerScreen";
 import { ChordShapeScreen } from "@/src/screens/ChordShapeScreen";
 import { HarmonyScreen } from "@/src/screens/HarmonyScreen";
@@ -52,6 +53,7 @@ export default function ExplorerTab() {
   if (view && "lesson" in view) return <HarmonyScreen onBack={back} />;
   if (view && "cadence" in view) return <ProgressionScreen onBack={back} />;
   if (view && "shells" in view) return <ShellFormsScreen onBack={back} />;
+  if (view && "triads" in view) return <ChordTonesScreen onBack={back} />;
 
   const groups = groupBySection(EXPLORER_ITEMS, filter); // the cards not yet open: « Bientôt », at the end (E12)
   const bottom = usesNativeTabs || landscape ? insets.bottom : 0;

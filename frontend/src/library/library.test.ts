@@ -20,10 +20,10 @@ describe("Les 4 sections de S’exercer et d’Explorer", () => {
     const groups = groupBySection(EXPLORER_ITEMS, null);
     expect(show(groups)).toEqual({
       position: ["open", "barre", "power", "shells", "scales"],
-      strings: ["strings"],
+      strings: ["strings", "three"],
       link: ["caged", "chords"],
       colours: ["degrees", "cadences"],
-      soon: ["three", "four"],
+      soon: ["four"],
     });
     expect(groups[groups.length - 1].section.id).toBe("soon");
   });

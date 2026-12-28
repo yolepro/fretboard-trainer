@@ -85,3 +85,47 @@ test.describe("Explorer : sections et cordes", () => {
     await expect(page.getByTestId("explorer-library")).toBeVisible();
   });
 });
+
+// FS-6 : un accord vu comme une recette ; toucher un degré ne bouge qu’une note.
+test("Accords à 3 sons : la tierce fait passer de majeur à mineur, la quinte à diminué ; flèches, cordes, notes et Théorie", async ({ page }) => {
+  await openApp(page);
+  await page.getByTestId("tab-explore").click();
+  await page.getByTestId("explorer-card-three").click();
+  await skipTour(page);
+  const name = page.getByTestId("three-chord-name");
+  const says = page.getByTestId("three-says");
+  const label = page.getByTestId("three-arrows-label");
+  await expect(name).toHaveText("C");
+  await expect(label).toHaveText(/^1 en bas · 1\//);
+  await page.waitForTimeout(400);
+  await page.getByTestId("three-degree-1").click();
+  await expect(says).toContainText("il ne bouge pas");
+  const x = async () => Math.round((await page.getByTestId("three-screen").getByTestId("note-s2-f5").boundingBox())!.x);
+  const hand = await x();
+  await page.getByTestId("three-degree-3").click();
+  await expect(name).toHaveText("Cm");
+  await expect(says).toContainText("devient mineur");
+  await expect(page.getByTestId("three-compare")).toHaveText("C → Cm");
+  await page.getByTestId("three-degree-5").click();
+  await expect(says).toContainText("devient diminué");
+  await page.waitForTimeout(700);
+  expect(await x()).toBe(hand); // le manche reste en place : seule la note a bougé
+  await expect(page.getByTestId("three-score")).toContainText("♭"); // la tierce mineure s’écrit E♭, pas D♯
+  await expect(page.getByTestId("three-score")).not.toContainText("♯");
+  await page.getByTestId("three-degree-3").click();
+  await expect(says).toContainText("remets-la");
+  await page.getByTestId("three-degree-5").click();
+  await expect(name).toHaveText("Cm");
+  await page.getByTestId("three-arrows-next").click();
+  await expect(label).toHaveText(/^♭3 en bas · 2\//);
+  await expect(says).toContainText("1er renversement");
+  await page.getByTestId("pill-strings").click();
+  await page.getByTestId("three-strings-3").click();
+  await expect(page.getByTestId("pill-strings")).toHaveText("E·A·D");
+  await expect(label).toHaveText(/^♭3 en bas/); // le renversement est gardé
+  await page.getByTestId("pill-show").click();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.waitForTimeout(500);
+  await page.getByTestId("three-theory").click();
+  await expect(page.getByTestId("theory-screen")).toContainText("Quatre recettes");
+});

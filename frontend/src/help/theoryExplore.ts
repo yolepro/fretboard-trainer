@@ -302,6 +302,51 @@ export const EXPLORE: Record<string, TheoryPage> = {
   },
 
   // ---------------------------------------------------------------------------------------------------------------
+  three: {
+    minutes: 4,
+    title: { fr: "Accords à 3 sons", en: "3-note chords" },
+    summary: { fr: "Un accord est une recette de degrés. Change un seul degré d’une case, et l’accord change de nom.", en: "A chord is a recipe of degrees. Change a single degree by one fret, and the chord changes its name." },
+    example: { label: { fr: "Majeur, mineur, diminué", en: "Major, minor, diminished" }, play: { steps: [[0, 4, 7], [0, 3, 7], [0, 3, 6]], ms: 1200 } },
+    blocks: [
+      { t: "h", text: idea },
+      { t: "p", text: { fr: "Prends une note sur deux dans la gamme majeure, en partant de la tonique : **1, 3, 5**. Ces trois notes forment l’accord majeur.", en: "Take every other note of the major scale, starting from the tonic: **1, 3, 5**. These three notes make the major chord." } },
+      { t: "scale", marks: [{ i: 0, role: "root" }, { i: 2, role: "third" }, { i: 4, role: "fifth" }], caption: { fr: "1, 3 et 5 dans la gamme majeure", en: "1, 3 and 5 in the major scale" } },
+      { t: "p", text: { fr: "Un degré, c’est une **distance** depuis la tonique : la tierce est **4 cases** plus haut, la quinte **7 cases** plus haut, sur une même corde. Cette distance ne dépend pas de la tonalité.", en: "A degree is a **distance** from the tonic: the third is **4 frets** higher, the fifth **7 frets** higher, on one string. That distance does not depend on the key." } },
+      { t: "h", text: { fr: "Le rôle de chaque degré", en: "What each degree does" } },
+      {
+        t: "cards",
+        items: [
+          { title: { fr: "Le 1, la tonique", en: "The 1, the tonic" }, big: { fr: "le nom", en: "the name" }, sub: { fr: "le C de Cm, C° ou C aug", en: "the C of Cm, C° or C aug" }, accent: true },
+          { title: { fr: "Le 3, la tierce", en: "The 3, the third" }, big: { fr: "la couleur", en: "the colour" }, sub: { fr: "3 : majeur, clair · ♭3 : mineur, sombre", en: "3: major, bright · ♭3: minor, dark" } },
+          { title: { fr: "Le 5, la quinte", en: "The 5, the fifth" }, big: { fr: "la stabilité", en: "the stability" }, sub: { fr: "5 : stable · ♭5 : tendu · ♯5 : suspendu", en: "5: stable · ♭5: tense · ♯5: floating" } },
+        ],
+      },
+      { t: "h", text: { fr: "Quatre recettes", en: "Four recipes" } },
+      {
+        t: "cards",
+        items: [
+          { title: { fr: "Majeur", en: "Major" }, big: { fr: "1 3 5", en: "1 3 5" }, sub: { fr: "0, 4, 7 cases", en: "0, 4, 7 frets" }, accent: true },
+          { title: { fr: "Mineur", en: "Minor" }, big: { fr: "1 ♭3 5", en: "1 ♭3 5" }, sub: { fr: "0, 3, 7 cases", en: "0, 3, 7 frets" } },
+          { title: { fr: "Diminué", en: "Diminished" }, big: { fr: "1 ♭3 ♭5", en: "1 ♭3 ♭5" }, sub: { fr: "0, 3, 6 cases", en: "0, 3, 6 frets" } },
+          { title: { fr: "Augmenté", en: "Augmented" }, big: { fr: "1 3 ♯5", en: "1 3 ♯5" }, sub: { fr: "0, 4, 8 cases", en: "0, 4, 8 frets" } },
+        ],
+      },
+      { t: "h", text: { fr: "Les renversements", en: "The inversions" } },
+      { t: "p", text: { fr: "Les trois notes peuvent changer d’ordre : **1 3 5**, **3 5 1** ou **5 1 3**, du grave à l’aigu. Le nom de l’accord reste le même, seule la note du bas change. Sur trois cordes voisines, cela donne trois formes qui se suivent le long du manche.", en: "The three notes can change order: **1 3 5**, **3 5 1** or **5 1 3**, from low to high. The chord keeps its name, only the bottom note changes. On three neighbouring strings that makes three shapes, one after the other along the neck." } },
+      { t: "h", text: screen },
+      {
+        t: "steps",
+        items: [
+          { fr: "Touche le **3** : une seule note recule d’une case, l’accord devient mineur.", en: "Touch the **3**: one note moves back a fret, the chord becomes minor." },
+          { fr: "Touche le **5** : le mineur devient diminué. Compare avec le bouton qui montre l’avant et l’après.", en: "Touch the **5**: minor becomes diminished. Compare with the button that shows before and after." },
+          { fr: "Avec les flèches, passe par les trois renversements et cherche où est le **1** dans chaque forme.", en: "With the arrows, go through the three inversions and find the **1** in each shape." },
+          { fr: "Change de cordes, puis de tonalité : les distances restent les mêmes.", en: "Change strings, then key: the distances stay the same." },
+        ],
+      },
+      { t: "keep", text: { fr: "Le 1 donne le nom, le 3 dit majeur ou mineur, le 5 dit stable ou tendu. Une case change tout.", en: "The 1 gives the name, the 3 says major or minor, the 5 says stable or tense. One fret changes everything." } },
+    ],
+  },
+
   "shell-forms": {
     minutes: 3,
     tag: { fr: "jazz", en: "jazz" },
