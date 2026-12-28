@@ -14,7 +14,6 @@ import { ExplorerScreen } from "@/src/screens/ExplorerScreen";
 import { ChordShapeScreen } from "@/src/screens/ChordShapeScreen";
 import { HarmonyScreen } from "@/src/screens/HarmonyScreen";
 import { ProgressionScreen } from "@/src/screens/ProgressionScreen";
-import { ShellFormsScreen } from "@/src/screens/ShellFormsScreen";
 import { usesNativeTabs } from "@/src/navigation";
 import { useSettings } from "@/src/settings";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
@@ -52,7 +51,6 @@ export default function ExplorerTab() {
   if (view && "shape" in view) return <ChordShapeScreen key={view.shape} kind={view.shape} onBack={back} />;
   if (view && "lesson" in view) return <HarmonyScreen onBack={back} />;
   if (view && "cadence" in view) return <ProgressionScreen onBack={back} />;
-  if (view && "shells" in view) return <ShellFormsScreen onBack={back} />;
   if (view && "sounds" in view) return <ChordTonesScreen key={view.sounds} kind={view.sounds} onBack={back} />;
 
   const groups = groupBySection(EXPLORER_ITEMS, filter); // the cards not yet open: « Bientôt », at the end (E12)

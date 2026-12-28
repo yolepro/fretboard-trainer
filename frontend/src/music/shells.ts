@@ -1,6 +1,6 @@
 // Shell voicings (FS-53): the skeleton of a 7th chord — the root in the bass, the 3rd and the 7th (no 5th; the ø keeps
 // its ♭5, without which it is no longer half-diminished). Two shapes per quality: root on the low E, root on the A.
-// Explorer › Accords › Shell voicings shows the shapes; S'exercer › Shell voicings plays a progression with them.
+// S'exercer › Shell voicings plays a progression with them.
 import type { GuideChord } from "@/src/music/guides";
 import { TUNING, pcOf } from "@/src/music/theory";
 

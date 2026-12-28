@@ -6,7 +6,7 @@ import { Play, Stop } from "phosphor-react-native";
 import { chordOnce } from "@/src/audio/chordPlay";
 import { initAudio, playChordNotes, playNote, preloadNotes, stopChordNotes } from "@/src/audio/sampler";
 import { resumeWebAudio } from "@/src/audio/webAudio";
-import { Chip } from "@/src/components/Chip";
+import { Chip, ChipRow } from "@/src/components/Chip";
 import { ChordScore, fitCount, windowOf } from "@/src/components/ChordScore";
 import { ExerciseHeader, InfoScope } from "@/src/components/ExerciseFrame";
 import { Fretboard, fitScale, type ChordMark } from "@/src/components/Fretboard";
@@ -20,7 +20,7 @@ import { useTheory } from "@/src/help/useTheory";
 import { tr } from "@/src/i18n";
 import { useKeepAwakeWhile } from "@/src/keepAwake";
 import type { Voicing } from "@/src/music/chordShapes";
-import { SEVENTHS, SEVENTH_SETS, TRIADS, TRIAD_SETS, changeDegree, chordPlaces, nearestPlace, semiOf, toneLabel, tonesOf, type Tone, type ToneChord, type TonePlace } from "@/src/music/chordTones";
+import { SEVENTHS, SEVENTH_SETS, TRIADS, TRIAD_SETS, changeDegree, changedTones, chordPlaces, nearestPlace, semiOf, toneLabel, tonesOf, type Tone, type ToneChord, type TonePlace } from "@/src/music/chordTones";
 import { CHORDS, DEGREE_META, TUNING, cellKey, pcOf, type BoxWindow, type DegreeKey, type IntervalDef } from "@/src/music/theory";
 import { formulaAccidental } from "@/src/music/score";
 import { usesNativeTabs } from "@/src/navigation";
@@ -98,8 +98,8 @@ export function ChordTonesScreen({ kind, onBack }: { kind: "three" | "four"; onB
   const [chord, setChord] = useState<ToneChord>(family[0]);
   // Opens on the first shape with the tonic at the bottom, the easiest to read.
   const [at, setAt] = useState(() => Math.max(0, chordPlaces(rootPc, family[0], family, sets[set], settings.fretCount).findIndex((p) => p.bass === 1)));
-  const [before, setBefore] = useState<{ chord: ToneChord; tone: Tone } | null>(null); // the chord left by the last change
-  const [says, setSays] = useState(START);
+  const [before, setBefore] = useState<{ chord: ToneChord; tones: Tone[] } | null>(null); // the chord left by the last change
+  const [says, setSays] = useState(() => tr(START));
   const [sheet, setSheet] = useState<"strings" | null>(null);
   const [keyOpen, setKeyOpen] = useState(false);
 
@@ -147,28 +147,36 @@ export function ChordTonesScreen({ kind, onBack }: { kind: "three" | "four"; onB
   };
 
   // ---------- choices ----------
+  /** The chord becomes `next` where the hand is, and the sentence says what moved. */
+  const become = (next: ToneChord) => {
+    const tones = changedTones(chord, next);
+    if (tones.length) {
+      const known = CHANGES[`${chord.id}>${next.id}`];
+      setBefore({ chord, tones });
+      setChord(next);
+      setSays(known ? tr(known) : tr("{n} notes bougent : {list}.", { n: tones.length, list: tones.map((d) => `${toneLabel(d, chord)} → ${toneLabel(d, next)}`).join(", ") }));
+    }
+    hear([chordPlaces(rootPc, next, family, sets[set], settings.fretCount)[idx]]);
+  };
   const touch = (d: Tone) => {
     const next = changeDegree(family, chord, d);
     if (!next) {
-      setSays(d === 1 ? TONIC_STAYS : (STUCK[`${chord.id}${d}`] ?? TONIC_STAYS));
+      setSays(tr(d === 1 ? TONIC_STAYS : (STUCK[`${chord.id}${d}`] ?? TONIC_STAYS)));
       return;
     }
-    setBefore({ chord, tone: d });
-    setChord(next);
-    setSays(CHANGES[`${chord.id}>${next.id}`]);
-    hear([chordPlaces(rootPc, next, family, sets[set], settings.fretCount)[idx]]);
+    become(next);
   };
   const goTo = (i: number) => {
     setAt(i);
     setBefore(null);
-    setSays(BASS[places[i].bass]);
+    setSays(tr(BASS[places[i].bass]));
     hear([places[i]]);
   };
   const move = (key: number, strings: number) => {
     stop();
     setAt(nearestPlace(chordPlaces(key, chord, family, sets[strings], settings.fretCount), place));
     setBefore(null);
-    setSays(START);
+    setSays(tr(START));
     setRootPc(key);
     setSet(strings);
   };
@@ -177,8 +185,8 @@ export function ChordTonesScreen({ kind, onBack }: { kind: "three" | "four"; onB
   const neck = useMemo(() => {
     const marks = new Map<string, ChordMark>();
     // Where the note was before the degree was touched: a ring.
-    if (old && before) old.notes.forEach((n) => n.tone === before.tone && marks.set(cellKey(n.string, n.fret), { kind: "ghost", degree: KEY_OF[n.tone], label: "" }));
-    place.notes.forEach((n) => marks.set(cellKey(n.string, n.fret), { kind: "played", degree: KEY_OF[n.tone], label: show === "notes" ? nameOf(pcOf(n.midi)) : toneLabel(n.tone, chord), ring: before?.tone === n.tone }));
+    if (old && before) old.notes.forEach((n) => before.tones.includes(n.tone) && marks.set(cellKey(n.string, n.fret), { kind: "ghost", degree: KEY_OF[n.tone], label: "" }));
+    place.notes.forEach((n) => marks.set(cellKey(n.string, n.fret), { kind: "played", degree: KEY_OF[n.tone], label: show === "notes" ? nameOf(pcOf(n.midi)) : toneLabel(n.tone, chord), ring: before?.tones.includes(n.tone) }));
     const window: BoxWindow = { ...place.zone, cells: new Set(place.notes.map((n) => cellKey(n.string, n.fret))) };
     return { marks, window };
   }, [place, old, before, show, nameOf, chord]);
@@ -211,6 +219,14 @@ export function ChordTonesScreen({ kind, onBack }: { kind: "three" | "four"; onB
       <Text style={styles.muted}>{tr(chord.name)}</Text>
     </View>
   );
+  // The types, one touch away: the chord changes without moving the hand.
+  const types = (
+    <ChipRow testID={`${kind}-types`}>
+      {family.map((c) => (
+        <Chip key={c.id} testID={`${kind}-type-${c.id}`} label={kind === "three" ? tr(c.name) : sym(c.symbol)} selected={c.id === chord.id} onPress={() => become(c)} />
+      ))}
+    </ChipRow>
+  );
   // The recipe: one button per degree, with its distance from the tonic and its note.
   const degrees = (
     <View style={styles.degrees} testID={`${kind}-degrees`}>
@@ -239,7 +255,7 @@ export function ChordTonesScreen({ kind, onBack }: { kind: "three" | "four"; onB
   );
   const sentence = (
     <View style={styles.says} accessibilityLiveRegion="polite">
-      <Text style={styles.saysText} testID={`${kind}-says`}>{tr(says)}</Text>
+      <Text style={styles.saysText} testID={`${kind}-says`}>{says}</Text>
       {before && old ? (
         <Pressable testID={`${kind}-compare`} onPress={() => hear([old, place])} style={({ pressed }) => [styles.compare, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={tr("Écouter avant puis après")}>
           <Text style={styles.compareText} numberOfLines={1}>{`${chordName(before.chord)} → ${chordName(chord)}`}</Text>
@@ -311,6 +327,7 @@ export function ChordTonesScreen({ kind, onBack }: { kind: "three" | "four"; onB
           <View style={[styles.body, { paddingBottom: insets.bottom + spacing.sm, ...bodyMargin }]}>
             <ScrollView style={{ width: leftW, flexGrow: 0 }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
               {fretboard(fitScale(leftW, 15), 26)}
+              <View style={styles.bleed}>{types}</View>
               {sentence}
             </ScrollView>
             <ScrollView style={{ width: sideW }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
@@ -336,6 +353,7 @@ export function ChordTonesScreen({ kind, onBack }: { kind: "three" | "four"; onB
         <PillRow testID={`${kind}-pills`}>{pills}</PillRow>
         <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           {title}
+          <View style={styles.bleed}>{types}</View>
           {degrees}
           {sentence}
           <View style={styles.bleed}>{fretboard(1, 34)}</View>

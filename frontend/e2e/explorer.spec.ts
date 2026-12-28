@@ -16,10 +16,10 @@ test.describe("Explorer", () => {
     await expect(page.getByTestId("pill-key").first()).toHaveText("C");
   });
 
-  test("Shell voicings en paysage : le bouton de tonalité suit le titre, à gauche, comme les autres fiches", async ({ page }) => {
-    await page.getByTestId("explorer-card-shells").click();
+  test("Accords à 4 sons en paysage : le bouton de tonalité suit le titre, à gauche, comme les autres fiches", async ({ page }) => {
+    await page.getByTestId("explorer-card-four").click();
     await page.setViewportSize({ width: 844, height: 390 });
-    const title = (await page.getByTestId("shells-theory").boundingBox())!;
+    const title = (await page.getByTestId("four-theory").boundingBox())!;
     const key = (await page.getByTestId("pill-key").first().boundingBox())!;
     expect(key.x - (title.x + title.width)).toBeLessThan(40);
   });
@@ -99,6 +99,11 @@ test("Accords à 3 sons : la tierce fait passer de majeur à mineur, la quinte �
   await expect(name).toHaveText("C");
   await expect(label).toHaveText(/^1 en bas · 1\//);
   await page.waitForTimeout(400);
+  await page.getByTestId("three-type-aug").click();
+  await expect(name).toHaveText("C+");
+  await expect(says).toContainText("devient augmenté");
+  await page.getByTestId("three-type-maj").click();
+  await expect(name).toHaveText("C");
   await page.getByTestId("three-degree-1").click();
   await expect(says).toContainText("il ne bouge pas");
   const x = async () => Math.round((await page.getByTestId("three-screen").getByTestId("note-s2-f5").boundingBox())!.x);
@@ -150,6 +155,15 @@ test("Accords à 4 sons : de ∆7 à °7 une note à la fois, renversements, Dro
     await expect(name).toHaveText(chord);
   }
   await expect(page.getByTestId("four-compare")).toHaveText("Cø → C°7");
+  // Les boutons rapides : le type directement, à la même place, et ce qui a changé.
+  await page.getByTestId("four-type-dom7").click();
+  await expect(name).toHaveText("C7");
+  await expect(says).toHaveText("3 notes bougent : ♭3 → 3, ♭5 → 5, ♭♭7 → ♭7.");
+  await expect(label).toHaveText(/^1 en bas/);
+  await page.waitForTimeout(500);
+  await page.getByTestId("four-type-m7").click();
+  await expect(says).toContainText("La tierce descend d’une case");
+  await page.getByTestId("four-type-dim7").click();
   await page.waitForTimeout(500);
   await page.getByTestId("four-arrows-next").click();
   await expect(says).toContainText("renversement");

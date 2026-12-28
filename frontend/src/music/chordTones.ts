@@ -90,6 +90,9 @@ export function changeDegree(list: ToneChord[], from: ToneChord, d: Tone): ToneC
   return same.length > 1 ? same[(same.indexOf(from) + 1) % same.length] : null;
 }
 
+/** The degrees that differ between two chords of a family. */
+export const changedTones = (from: ToneChord, to: ToneChord): Tone[] => tonesOf(from).filter((d) => semiOf(from, d) !== semiOf(to, d));
+
 /** Another key or other strings: the same inversion, as close as possible to where the hand was. */
 export function nearestPlace(list: TonePlace[], from: TonePlace): number {
   const at = (p: TonePlace) => p.notes.reduce((s, n) => s + n.fret, 0) / p.notes.length;

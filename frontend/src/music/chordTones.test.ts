@@ -1,5 +1,5 @@
 // Explorer › Accords à 3 sons (FS-6) : les triades sur 3 cordes voisines, et un accord vu comme une recette de degrés.
-import { SEVENTHS, TRIAD_SETS, TRIADS, SEVENTH_SETS, changeDegree, chordPlaces, nearestPlace, toneLabel, type Tone, type ToneChord } from "./chordTones";
+import { SEVENTHS, TRIAD_SETS, TRIADS, SEVENTH_SETS, changeDegree, changedTones, chordPlaces, nearestPlace, toneLabel, type Tone, type ToneChord } from "./chordTones";
 import { CHORDS, TUNING, pcOf } from "./theory";
 
 const KEYS = Array.from({ length: 12 }, (_, i) => i);
@@ -180,5 +180,31 @@ describe("Accords à 4 sons : toucher un degré", () => {
     const semis = (b: number) => open.map((f, i) => pcOf(TUNING[3 - i] + f - (i === 2 ? b : 0) - 2)).sort((x, y) => x - y);
     expect(semis(1)).toEqual([0, 4, 7, 11]);
     expect(semis(2)).toEqual([0, 4, 7, 10]);
+  });
+});
+
+describe("Boutons rapides : choisir directement le type de l’accord", () => {
+  test("ce qui change est dit degré par degré : de ∆7 à ø, la 3, la 5 et la 7 ; de majeur à mineur, la 3", () => {
+    expect(changedTones(seventh("maj7"), seventh("m7b5"))).toEqual([3, 5, 7]);
+    expect(changedTones(triad("maj"), triad("min"))).toEqual([3]);
+    expect(changedTones(triad("aug"), triad("dim"))).toEqual([3, 5]);
+    expect(changedTones(triad("maj"), triad("maj"))).toEqual([]);
+  });
+
+  test("d’un type à n’importe quel autre, la tonique et la main restent en place, chaque note reste sur sa corde", () => {
+    for (const [family, sets] of [[TRIADS, TRIAD_SETS], [SEVENTHS, SEVENTH_SETS]] as const)
+      for (const root of KEYS)
+        for (const set of sets)
+          for (const from of family)
+            for (const to of family) {
+              const [a, b] = [chordPlaces(root, from, family, set, 22), chordPlaces(root, to, family, set, 22)];
+              const tones = changedTones(from, to);
+              a.forEach((p, i) =>
+                p.notes.forEach((x, k) => {
+                  const y = b[i].notes[k];
+                  if (x.string !== y.string || x.tone !== y.tone || (x.fret !== y.fret) !== tones.includes(x.tone)) throw new Error(`${from.id} → ${to.id}, ${root}, ${set.id}`);
+                }),
+              );
+            }
   });
 });

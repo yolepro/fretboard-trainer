@@ -19,7 +19,7 @@ describe("Les 4 sections de S’exercer et d’Explorer", () => {
   it("Explorer : les cartes par section ; les accords à 3 et 4 sons avant les degrés de la gamme", () => {
     const groups = groupBySection(EXPLORER_ITEMS, null);
     expect(show(groups)).toEqual({
-      position: ["open", "barre", "power", "shells", "scales"],
+      position: ["open", "barre", "power", "scales"],
       strings: ["strings"],
       link: ["caged", "chords"],
       colours: ["three", "four", "degrees", "cadences"],

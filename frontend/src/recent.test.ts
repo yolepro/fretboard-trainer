@@ -33,4 +33,11 @@ describe("Reprendre — l’onglet Improviser (FS-87)", () => {
     expect(tabLabel("manche")).toBe("Explorer");
     expect(tabLabel("doigte")).toBe("S’exercer");
   });
+
+  it("Explorer › Shell voicings n’existe plus (1.162) : « Reprendre » ouvre Accords à 4 sons, une seule fois ; l’exercice du même nom reste", () => {
+    const four = { tab: "manche" as const, id: "four", name: "Accords à 4 sons" };
+    expect(liveRecent([{ tab: "manche", id: "shells", name: "Shell voicings" }, four])).toEqual([four]);
+    const exercise = { tab: "doigte" as const, id: "shells", name: "Shell voicings" };
+    expect(liveRecent([exercise])).toEqual([exercise]);
+  });
 });

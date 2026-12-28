@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.162.0 — Explorer › Accords à 3 sons et à 4 sons : une rangée de boutons rapides pour choisir directement le type (majeur, mineur… ou ∆7, 7, m7…), sans déplacer la main ; une phrase dit quelles notes ont bougé. La carte Shell voicings quitte Explorer : la Théorie des accords à 3 sons en dit l’essentiel, et l’exercice S’exercer › Shell voicings reste.
 // 1.161.0 — Explorer › Couleurs et accords, nouvelle carte Accords à 4 sons (FS-7) : ∆7, 7, m7, m∆7, ø, °7 en Drop 2 (3 groupes de 4 cordes) et Drop 3 (2 groupes), 4 renversements ; touche la tierce, la quinte ou la septième, une seule note bouge. Page Théorie : d’où vient la septième, pourquoi « drop ». La carte Accords à 3 sons rejoint aussi Couleurs et accords.
 // 1.160.0 — Explorer › Le long des cordes, nouvelle carte Accords à 3 sons (FS-6) : majeur, mineur, diminué, augmenté sur 3 cordes voisines. Les degrés sont des boutons : touche la tierce ou la quinte, une seule note bouge d’une case, une phrase dit ce que l’accord devient et on peut comparer avant et après. Les flèches passent par les 3 renversements. Page Théorie : ce que fait chaque degré. Réglages en anglais : « Basse, nappe » et « Batterie » sont traduits.
 // 1.159.1 — S’exercer, en portrait : la barre du métronome et du tempo ne passe plus sous le menu sur les cartes qui invitent à tourner l’écran (Gamme en zigzag, Trouver les passages, Gamme sur une corde…). Le conseil tient sur une ligne et la place vide au-dessus de la barre est rendue ; sur un petit téléphone, la partition défile et la barre reste entière.
@@ -366,4 +367,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.161.0";
+export const APP_VERSION = "1.162.0";

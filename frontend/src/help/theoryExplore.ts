@@ -333,6 +333,8 @@ export const EXPLORE: Record<string, TheoryPage> = {
       },
       { t: "h", text: { fr: "Les renversements", en: "The inversions" } },
       { t: "p", text: { fr: "Les trois notes peuvent changer d’ordre : **1 3 5**, **3 5 1** ou **5 1 3**, du grave à l’aigu. Le nom de l’accord reste le même, seule la note du bas change. Sur trois cordes voisines, cela donne trois formes qui se suivent le long du manche.", en: "The three notes can change order: **1 3 5**, **3 5 1** or **5 1 3**, from low to high. The chord keeps its name, only the bottom note changes. On three neighbouring strings that makes three shapes, one after the other along the neck." } },
+      { t: "h", text: { fr: "Trois notes, mais pas une triade", en: "Three notes, but not a triad" } },
+      { t: "p", text: { fr: "En jazz, tu croiseras le **shell voicing** : trois notes aussi, mais **1, 3 et 7**. C’est un accord de septième dont on enlève la quinte ; il garde la couleur et laisse de la place aux autres. Pour t’y exercer : S’exercer › Shell voicings.", en: "In jazz you will meet the **shell voicing**: three notes too, but **1, 3 and 7**. It is a seventh chord without its fifth; it keeps the colour and leaves room for the others. To practise it: Practice › Shell voicings." } },
       { t: "h", text: screen },
       {
         t: "steps",
@@ -390,39 +392,6 @@ export const EXPLORE: Record<string, TheoryPage> = {
         ],
       },
       { t: "keep", text: { fr: "La septième est juste sous la tonique : 1 case pour ∆7, 2 cases pour 7 et m7. Un drop garde les mêmes notes et les rend jouables.", en: "The seventh sits just below the tonic: 1 fret for ∆7, 2 frets for 7 and m7. A drop keeps the same notes and makes them playable." } },
-    ],
-  },
-
-  "shell-forms": {
-    minutes: 3,
-    tag: { fr: "jazz", en: "jazz" },
-    title: { fr: "Shell voicings", en: "Shell voicings" },
-    summary: {
-      fr: "Les accords de jazz réduits à 3 notes — fondamentale, tierce, septième — et leurs 2 formes, sur Mi ou sur La.",
-      en: "Jazz chords reduced to 3 notes — root, third, seventh — and their 2 shapes, on E or on A.",
-    },
-    example: { label: { fr: "∆7 sur Mi, puis sur La", en: "∆7 on E, then on A" }, play: { steps: [[0, 11, 16], [0, 4, 11]], ms: 1100 } },
-    blocks: [
-      { t: "h", text: idea },
-      {
-        t: "p",
-        text: {
-          fr: "On garde ce qui dit l’accord : la **fondamentale** à la basse, la **tierce** (majeur ou mineur) et la **septième** (sa couleur). On enlève la quinte, qui n’apporte rien. Trois notes, quatre couleurs : **∆7, m7, 7, ø**.",
-          en: "Keep what says the chord: the **root** in the bass, the **third** (major or minor) and the **seventh** (its colour). Drop the fifth, which adds nothing. Three notes, four colours: **∆7, m7, 7, ø**.",
-        },
-      },
-      {
-        t: "cards",
-        items: [
-          { title: { fr: "Basse sur Mi", en: "Root on E" }, big: { fr: "1 – 7 – 3", en: "1 – 7 – 3" }, sub: { fr: "la 7e sous la 3ce", en: "the 7th below the 3rd" }, accent: true },
-          { title: { fr: "Basse sur La", en: "Root on A" }, big: { fr: "1 – 3 – 7", en: "1 – 3 – 7" }, sub: { fr: "la 3ce sous la 7e", en: "the 3rd below the 7th" } },
-        ],
-      },
-      { t: "h", text: neck },
-      { t: "p", text: { fr: "D’une couleur à l’autre, **un seul doigt bouge** : la tierce descend d’une case pour passer au mineur, la septième pour passer à 7 ou m7. Pour le ø, la quinte (♭5) reste nécessaire : elle s’ajoute.", en: "From one colour to the next, **one finger moves**: the third drops a fret for minor, the seventh for 7 or m7. For ø the fifth (♭5) is still needed: it is added." } },
-      { t: "h", text: screen },
-      { t: "steps", items: [{ fr: "Choisis la couleur et la corde de basse.", en: "Choose the colour and the bass string." }, { fr: "Écoute, puis change de couleur et repère le doigt qui bouge.", en: "Listen, then change colour and spot the finger that moves." }] },
-      { t: "keep", text: { fr: "1, 3, 7. Sur Mi : 1-7-3 ; sur La : 1-3-7. Un doigt change la couleur.", en: "1, 3, 7. On E: 1-7-3; on A: 1-3-7. One finger changes the colour." } },
     ],
   },
 
