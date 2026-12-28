@@ -1368,7 +1368,7 @@ const EN: Record<string, string> = {
   "Un mode, un accord": "One mode, one chord",
   "Toutes": "All",
   "{m} à la prochaine mesure": "{m} at the next bar",
-  "Tourne ton téléphone pour voir tout le manche.": "Turn your phone to see the whole neck.",
+  "Tourne l’écran pour voir tout le manche.": "Turn your phone to see the whole neck.",
   "Masquer ce conseil": "Hide this tip",
   "Guitare d’accompagnement": "Comping guitar",
   "Quatre temps": "Four to the bar",

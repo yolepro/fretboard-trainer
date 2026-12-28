@@ -702,6 +702,8 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   );
 
 
+  const score = showScore ? <Score layout={layout} activeIndex={stepIdx} onNotePress={tapNote} testID="fingering-score" /> : null;
+
   return (
     <InfoScope>
     <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="fingering-screen">
@@ -796,28 +798,36 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
         {arrows ? <NeckArrows label={positionBadge} onPrev={() => stepBy(-1)} onNext={() => stepBy(1)} hasPrev={hasPrev} hasNext={hasNext} testID="fingering-position-arrows" tour low={zigzag} /> : null}
       </View>
 
-      {horizontal || line ? <RotateHint /> : null}
-      {showScore ? <Score layout={layout} activeIndex={stepIdx} onNotePress={tapNote} testID="fingering-score" /> : null}
-      {/* Behind the « i »: what the exercise is, and (FS-85) what the numbers on the neck and the strokes on the score mean. */}
-      {/* They give way to the play bar: the zone shrinks and scrolls when the screen is full. */}
-      {!isLandscape && infoShown ? (
-        <ScrollView style={styles.infoZone} showsVerticalScrollIndicator={false}>
-          <InfoNote style={styles.legend} testID="exercise-hint">
-            {exerciseHint}
-          </InfoNote>
-          {showFingers || (showPicks && showScore) ? (
-            <InfoNote style={styles.legend} testID="fingers-legend">
-              {[showFingers ? tr(FINGER_LEGEND) : null, showPicks && showScore ? tr("médiator : ⊓ aller · V retour") : null].filter(Boolean).join("  —  ")}
-            </InfoNote>
+      {isLandscape ? (
+        score
+      ) : (
+        // The middle gives way to the play bar: on a small screen it shrinks and scrolls, the bar stays above the menu.
+        <ScrollView style={styles.middle} showsVerticalScrollIndicator={false} testID="practice-middle">
+          {horizontal || line ? <RotateHint /> : null}
+          {score}
+          {/* Behind the « i »: what the exercise is, and (FS-85) what the numbers on the neck and the strokes on the score mean. */}
+          {infoShown ? (
+            <>
+              <InfoNote style={styles.legend} testID="exercise-hint">
+                {exerciseHint}
+              </InfoNote>
+              {showFingers || (showPicks && showScore) ? (
+                <InfoNote style={styles.legend} testID="fingers-legend">
+                  {[showFingers ? tr(FINGER_LEGEND) : null, showPicks && showScore ? tr("médiator : ⊓ aller · V retour") : null].filter(Boolean).join("  —  ")}
+                </InfoNote>
+              ) : null}
+            </>
           ) : null}
         </ScrollView>
-      ) : null}
+      )}
 
       {!isLandscape ? (
         <View collapsable={false} style={[styles.bottom, { paddingBottom: bottomChrome + spacing.sm }]}>
-          <View style={styles.bottomRow} testID="fingering-info">
-            {infoContent}
-          </View>
+          {infoContent ? (
+            <View style={styles.bottomRow} testID="fingering-info">
+              {infoContent}
+            </View>
+          ) : null}
           {playbackBar}
         </View>
       ) : null}
@@ -964,7 +974,7 @@ const useStyles = makeStyles((c) => ({
   divider: { width: 1, height: 24, backgroundColor: c.borderStrong, marginHorizontal: spacing.xs },
   theoryI: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: c.onSurfaceTertiary, alignItems: "center", justifyContent: "center", marginLeft: 6, flexShrink: 0 },
   theoryIText: { fontFamily: fonts.display, fontSize: 12, fontWeight: "700", color: c.onSurfaceTertiary, lineHeight: 14 },
-  infoZone: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
+  middle: { flexGrow: 0, flexShrink: 1, minHeight: 0 },
   legend: { fontFamily: fonts.text, fontSize: 11, color: c.onSurfaceTertiary, textAlign: "center", paddingHorizontal: spacing.lg, marginTop: 2 },
   hint: { fontFamily: fonts.text, fontSize: 13, color: c.onSurfaceTertiary, paddingHorizontal: spacing.lg, marginTop: spacing.xs },
   motifRow: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: spacing.lg, marginTop: spacing.sm },
