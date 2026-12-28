@@ -42,8 +42,9 @@ test.describe("Explorer : sections et cordes", () => {
     await expect(page.getByTestId("explorer-library")).toBeVisible();
   });
 
-  test("4 sections puis Bientôt ; le filtre Arpèges ne garde que « Relier les positions »", async ({ page }) => {
-    for (const s of ["position", "strings", "link", "colours", "soon"]) await expect(page.getByTestId(`section-${s}`)).toHaveCount(1);
+  test("4 sections, plus rien dans Bientôt ; le filtre Arpèges ne garde que « Relier les positions »", async ({ page }) => {
+    for (const s of ["position", "strings", "link", "colours"]) await expect(page.getByTestId(`section-${s}`)).toHaveCount(1);
+    await expect(page.getByTestId("section-soon")).toHaveCount(0);
     await page.getByTestId("explorer-filter-arps").click();
     await expect(page.getByTestId("section-link")).toBeVisible();
     await expect(page.getByTestId("section-position")).toHaveCount(0);
@@ -128,4 +129,37 @@ test("Accords à 3 sons : la tierce fait passer de majeur à mineur, la quinte �
   await page.waitForTimeout(500);
   await page.getByTestId("three-theory").click();
   await expect(page.getByTestId("theory-screen")).toContainText("Quatre recettes");
+});
+
+// FS-7 : la septième s’ajoute ; Drop 2 et Drop 3.
+test("Accords à 4 sons : de ∆7 à °7 une note à la fois, renversements, Drop 3 et Théorie", async ({ page }) => {
+  await openApp(page);
+  await page.getByTestId("tab-explore").click();
+  await page.getByTestId("explorer-card-four").click();
+  await skipTour(page);
+  const name = page.getByTestId("four-chord-name");
+  const says = page.getByTestId("four-says");
+  const label = page.getByTestId("four-arrows-label");
+  await expect(name).toHaveText("C∆7");
+  await expect(page.getByTestId("pill-strings")).toHaveText("Drop 2 · D·G·B·E");
+  await expect(label).toHaveText(/^1 en bas/); // on commence avec la tonique à la basse
+  await page.getByTestId("four-degree-5").click();
+  await expect(says).toContainText("Baisse d’abord la septième");
+  for (const [d, chord] of [[7, "C7"], [3, "Cm7"], [5, "Cø"], [7, "C°7"]] as const) {
+    await page.getByTestId(`four-degree-${d}`).click();
+    await expect(name).toHaveText(chord);
+  }
+  await expect(page.getByTestId("four-compare")).toHaveText("Cø → C°7");
+  await page.waitForTimeout(500);
+  await page.getByTestId("four-arrows-next").click();
+  await expect(says).toContainText("renversement");
+  await expect(label).toHaveText(/^♭3 en bas/);
+  await page.getByTestId("pill-strings").click();
+  await page.waitForTimeout(500);
+  await page.getByTestId("four-strings-4").click();
+  await expect(page.getByTestId("pill-strings")).toHaveText("Drop 3 · E·D·G·B");
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.waitForTimeout(500);
+  await page.getByTestId("four-theory").click();
+  await expect(page.getByTestId("theory-screen")).toContainText("Pourquoi « drop »");
 });

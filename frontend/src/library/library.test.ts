@@ -16,16 +16,14 @@ describe("Les 4 sections de S’exercer et d’Explorer", () => {
     });
   });
 
-  it("Explorer : les cartes ouvertes par section, les autres dans « Bientôt », à la fin", () => {
+  it("Explorer : les cartes par section ; les accords à 3 et 4 sons avant les degrés de la gamme", () => {
     const groups = groupBySection(EXPLORER_ITEMS, null);
     expect(show(groups)).toEqual({
       position: ["open", "barre", "power", "shells", "scales"],
-      strings: ["strings", "three"],
+      strings: ["strings"],
       link: ["caged", "chords"],
-      colours: ["degrees", "cadences"],
-      soon: ["four"],
+      colours: ["three", "four", "degrees", "cadences"],
     });
-    expect(groups[groups.length - 1].section.id).toBe("soon");
   });
 
   it("aucune carte perdue ni en double, avec ou sans filtre", () => {

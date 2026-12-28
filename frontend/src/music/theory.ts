@@ -123,6 +123,7 @@ export type ChordSymbols = "jazz" | "classic";
 const SYMBOL_FORMS: [RegExp, string, string][] = [
   [/^(maj9|∆9|Δ9)/, "∆9", "maj9"],
   [/^(maj7|∆7|Δ7|∆|Δ)/, "∆7", "maj7"],
+  [/^(m∆7|mMaj7|m\(maj7\))/, "m∆7", "m(maj7)"],
   [/^(m7b5|m7♭5|ø7|Ø7|ø|Ø)/, "ø", "m7♭5"],
   [/^(dim7|°7)/, "°7", "dim7"],
   [/^(dim|°)/, "°", "dim"],

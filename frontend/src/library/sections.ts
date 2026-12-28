@@ -46,7 +46,7 @@ export const SECTIONS: Section[] = [
   {
     id: "colours",
     title: "Couleurs et accords",
-    lead: { exercises: "Entendre un mode, conduire les voix d’une progression.", explorer: "Comment les accords d’une tonalité s’enchaînent." },
+    lead: { exercises: "Entendre un mode, conduire les voix d’une progression.", explorer: "Comment un accord est construit, et comment les accords s’enchaînent." },
     drawing: "M10 6V27M26 6V27M42 6V27M10 13L26 13M26 20L42 20",
   },
   // The cards not yet open leave their section for this last group (E12): no dead card among the others.

@@ -20,7 +20,7 @@ import { useTheory } from "@/src/help/useTheory";
 import { tr } from "@/src/i18n";
 import { useKeepAwakeWhile } from "@/src/keepAwake";
 import type { Voicing } from "@/src/music/chordShapes";
-import { STRING_TRIOS, TONES, TRIADS, changeDegree, nearestPlace, toneLabel, triadPlaces, type Tone, type ToneChord, type TonePlace } from "@/src/music/chordTones";
+import { SEVENTHS, SEVENTH_SETS, TRIADS, TRIAD_SETS, changeDegree, chordPlaces, nearestPlace, semiOf, toneLabel, tonesOf, type Tone, type ToneChord, type TonePlace } from "@/src/music/chordTones";
 import { CHORDS, DEGREE_META, TUNING, cellKey, pcOf, type BoxWindow, type DegreeKey, type IntervalDef } from "@/src/music/theory";
 import { formulaAccidental } from "@/src/music/score";
 import { usesNativeTabs } from "@/src/navigation";
@@ -30,8 +30,8 @@ import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 
 const NO_DEGREES = new Map<number, IntervalDef>();
 const NO_LAYERS = new Set<DegreeKey>();
-const KEY_OF: Record<Tone, DegreeKey> = { 1: "root", 3: "third", 5: "fifth" };
-const NAMES: Record<Tone, string> = { 1: "Tonique", 3: "Tierce", 5: "Quinte" };
+const KEY_OF: Record<Tone, DegreeKey> = { 1: "root", 3: "third", 5: "fifth", 7: "seventh" };
+const NAMES: Record<Tone, string> = { 1: "Tonique", 3: "Tierce", 5: "Quinte", 7: "Septième" };
 /** What the change says, by « from>to ». */
 const CHANGES: Record<string, string> = {
   "maj>min": "La tierce descend d’une case : l’accord devient mineur, plus sombre.",
@@ -40,19 +40,49 @@ const CHANGES: Record<string, string> = {
   "aug>maj": "La quinte redescend d’une case : l’accord redevient majeur, stable.",
   "min>dim": "La quinte descend d’une case : l’accord devient diminué, tendu.",
   "dim>min": "La quinte remonte d’une case : l’accord redevient mineur, stable.",
+  "maj7>dom7": "La septième descend d’une case : l’accord devient 7, il demande une suite.",
+  "dom7>maj7": "La septième monte d’une case : l’accord devient ∆7, doux et posé.",
+  "dom7>m7": "La tierce descend d’une case : l’accord devient mineur 7, plus sombre.",
+  "m7>dom7": "La tierce monte d’une case : l’accord devient 7, il demande une suite.",
+  "maj7>mM7": "La tierce descend d’une case : mineur avec une septième majeure, mystérieux.",
+  "mM7>maj7": "La tierce monte d’une case : l’accord redevient ∆7, doux et posé.",
+  "m7>mM7": "La septième monte d’une case : mineur avec une septième majeure, mystérieux.",
+  "mM7>m7": "La septième descend d’une case : l’accord devient mineur 7, plus doux.",
+  "m7>m7b5": "La quinte descend d’une case : l’accord devient demi-diminué, instable.",
+  "m7b5>m7": "La quinte remonte d’une case : l’accord redevient mineur 7, plus stable.",
+  "m7b5>dim7": "La septième descend encore d’une case : l’accord devient diminué 7, très tendu.",
+  "dim7>m7b5": "La septième remonte d’une case : l’accord redevient demi-diminué.",
 };
 const BASS: Record<Tone, string> = {
   1: "Le 1 est en bas : c’est l’état fondamental.",
   3: "La tierce est en bas : 1er renversement. Les notes changent d’ordre, l’accord garde son nom.",
   5: "La quinte est en bas : 2e renversement. Les notes changent d’ordre, l’accord garde son nom.",
+  7: "La septième est en bas : 3e renversement. Les notes changent d’ordre, l’accord garde son nom.",
 };
+/** Why a degree does not move, by « chord id + degree ». */
+const TONIC_STAYS = "Le 1 donne son nom à l’accord : il ne bouge pas.";
+const FLAT_FIFTH = "La quinte est diminuée : remets-la à sa place avant de changer la tierce.";
+const STUCK: Record<string, string> = {
+  dim3: FLAT_FIFTH,
+  aug3: "La quinte est augmentée : remets-la à sa place avant de changer la tierce.",
+  m7b53: FLAT_FIFTH,
+  dim73: FLAT_FIFTH,
+  dim75: "La septième est abaissée deux fois : remonte-la avant de changer la quinte.",
+  maj75: "Baisse d’abord la septième, puis la tierce : la quinte pourra alors descendre.",
+  dom75: "Baisse d’abord la tierce : la quinte pourra alors descendre.",
+  mM75: "Baisse d’abord la septième : la quinte pourra alors descendre.",
+};
+const TITLES = { three: "Accords à 3 sons", four: "Accords à 4 sons" };
 const START = "Touche un degré : une seule note bouge, et l’accord change de nom.";
 
 /**
- * Explorer › Accords à 3 sons (FS-6): the triads on three neighbouring strings. The degrees are buttons: touching the 3
- * or the 5 moves that note by one fret and a sentence says what the chord becomes; the arrows go through the inversions.
+ * Explorer › Accords à 3 sons (FS-6), à 4 sons (FS-7): the triads on three neighbouring strings, the sevenths in Drop 2
+ * and Drop 3 on four strings. The degrees are buttons: touching the 3, the 5 or the 7 moves that note by one fret and a sentence says what the chord becomes; the arrows go through the inversions.
  */
-export function ChordTonesScreen({ onBack }: { onBack: () => void }) {
+export function ChordTonesScreen({ kind, onBack }: { kind: "three" | "four"; onBack: () => void }) {
+  const family = kind === "three" ? TRIADS : SEVENTHS;
+  const sets = kind === "three" ? TRIAD_SETS : SEVENTH_SETS;
+  const prefs = kind === "three" ? "threeSounds" : "fourSounds";
   const insets = useSafeAreaInsets();
   const styles = useStyles();
   const { colors } = useTheme();
@@ -60,26 +90,29 @@ export function ChordTonesScreen({ onBack }: { onBack: () => void }) {
   const sym = useChordSym();
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
-  const theory = useTheory("three");
+  const theory = useTheory(kind);
 
   const [rootPc, setRootPc] = usePref<number>(SHARED, "key", 0, okPc);
-  const [trio, setTrio] = usePref<number>("threeSounds", "trio", 0, (n) => n in STRING_TRIOS);
-  const [show, setShow] = usePref<"degrees" | "notes">("threeSounds", "show", "degrees", (v) => v === "degrees" || v === "notes");
-  const [chord, setChord] = useState<ToneChord>(TRIADS[0]);
-  const [at, setAt] = useState(0);
+  const [set, setSet] = usePref<number>(prefs, "set", 0, (n) => n in sets);
+  const [show, setShow] = usePref<"degrees" | "notes">(prefs, "show", "degrees", (v) => v === "degrees" || v === "notes");
+  const [chord, setChord] = useState<ToneChord>(family[0]);
+  // Opens on the first shape with the tonic at the bottom, the easiest to read.
+  const [at, setAt] = useState(() => Math.max(0, chordPlaces(rootPc, family[0], family, sets[set], settings.fretCount).findIndex((p) => p.bass === 1)));
   const [before, setBefore] = useState<{ chord: ToneChord; tone: Tone } | null>(null); // the chord left by the last change
   const [says, setSays] = useState(START);
   const [sheet, setSheet] = useState<"strings" | null>(null);
   const [keyOpen, setKeyOpen] = useState(false);
 
-  const formula = CHORDS.find((c) => c.id === chord.id)!;
+  const formula = CHORDS.find((c) => c.id === chord.id) ?? CHORDS.find((c) => c.id === "m7")!; // m∆7 is spelled as m7
   const nameOf = useFormulaNames(rootPc, formula);
   const chordName = (c: ToneChord) => `${nameOf(rootPc)}${sym(c.symbol)}`;
-  const places = useMemo(() => triadPlaces(rootPc, chord, trio, settings.fretCount), [rootPc, chord, trio, settings.fretCount]);
+  const places = useMemo(() => chordPlaces(rootPc, chord, family, sets[set], settings.fretCount), [rootPc, chord, family, sets, set, settings.fretCount]);
   const idx = Math.min(at, places.length - 1);
   const place = places[idx];
-  const old = before ? triadPlaces(rootPc, before.chord, trio, settings.fretCount)[idx] : null;
-  const stringsName = (t: number) => STRING_TRIOS[t].map((s) => nameOf(pcOf(TUNING[s]))).join("·");
+  const old = before ? chordPlaces(rootPc, before.chord, family, sets[set], settings.fretCount)[idx] : null;
+  const stringsName = (t: number) => sets[t].strings.map((s) => nameOf(pcOf(TUNING[s]))).join("·");
+
+  const dropName = (t: number) => (sets[t].kind === "close" ? "" : sets[t].kind === "drop2" ? "Drop 2 · " : "Drop 3 · ");
 
   // ---------- sound ----------
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -115,15 +148,15 @@ export function ChordTonesScreen({ onBack }: { onBack: () => void }) {
 
   // ---------- choices ----------
   const touch = (d: Tone) => {
-    const next = changeDegree(TRIADS, chord, d);
+    const next = changeDegree(family, chord, d);
     if (!next) {
-      setSays(d === 1 ? "Le 1 donne son nom à l’accord : il ne bouge pas." : chord.id === "dim" ? "La quinte est diminuée : remets-la à sa place avant de changer la tierce." : "La quinte est augmentée : remets-la à sa place avant de changer la tierce.");
+      setSays(d === 1 ? TONIC_STAYS : (STUCK[`${chord.id}${d}`] ?? TONIC_STAYS));
       return;
     }
     setBefore({ chord, tone: d });
     setChord(next);
     setSays(CHANGES[`${chord.id}>${next.id}`]);
-    hear([triadPlaces(rootPc, next, trio, settings.fretCount)[idx]]);
+    hear([chordPlaces(rootPc, next, family, sets[set], settings.fretCount)[idx]]);
   };
   const goTo = (i: number) => {
     setAt(i);
@@ -133,11 +166,11 @@ export function ChordTonesScreen({ onBack }: { onBack: () => void }) {
   };
   const move = (key: number, strings: number) => {
     stop();
-    setAt(nearestPlace(triadPlaces(key, chord, strings, settings.fretCount), place));
+    setAt(nearestPlace(chordPlaces(key, chord, family, sets[strings], settings.fretCount), place));
     setBefore(null);
     setSays(START);
     setRootPc(key);
-    setTrio(strings);
+    setSet(strings);
   };
 
   // ---------- pieces ----------
@@ -166,13 +199,13 @@ export function ChordTonesScreen({ onBack }: { onBack: () => void }) {
         windowRange={neck.window}
         marks={neck.marks}
       />
-      <NeckArrows low label={`${tr("{d} en bas", { d: toneLabel(place.bass, chord) })} · ${idx + 1}/${places.length}`} onPrev={() => goTo(idx - 1)} onNext={() => goTo(idx + 1)} hasPrev={idx > 0} hasNext={idx < places.length - 1} testID="three-arrows" />
+      <NeckArrows low label={`${tr("{d} en bas", { d: toneLabel(place.bass, chord) })} · ${idx + 1}/${places.length}`} onPrev={() => goTo(idx - 1)} onNext={() => goTo(idx + 1)} hasPrev={idx > 0} hasNext={idx < places.length - 1} testID={`${kind}-arrows`} />
     </View>
   );
 
   const title = (
     <View style={styles.nameRow}>
-      <Text style={styles.chordName} testID="three-chord-name" numberOfLines={1}>
+      <Text style={styles.chordName} testID={`${kind}-chord-name`} numberOfLines={1}>
         {chordName(chord)}
       </Text>
       <Text style={styles.muted}>{tr(chord.name)}</Text>
@@ -180,15 +213,15 @@ export function ChordTonesScreen({ onBack }: { onBack: () => void }) {
   );
   // The recipe: one button per degree, with its distance from the tonic and its note.
   const degrees = (
-    <View style={styles.degrees} testID="three-degrees">
-      {TONES.map((d) => {
+    <View style={styles.degrees} testID={`${kind}-degrees`}>
+      {tonesOf(chord).map((d) => {
         const color = colors[DEGREE_META[KEY_OF[d]].color] as string;
-        const stuck = !changeDegree(TRIADS, chord, d);
-        const n = chord.semis[d];
+        const stuck = !changeDegree(family, chord, d);
+        const n = semiOf(chord, d);
         return (
           <Pressable
             key={d}
-            testID={`three-degree-${d}`}
+            testID={`${kind}-degree-${d}`}
             onPress={() => touch(d)}
             style={({ pressed }) => [styles.degree, { borderColor: color }, stuck && styles.degreeStuck, pressed && styles.pressed]}
             accessibilityRole="button"
@@ -197,7 +230,7 @@ export function ChordTonesScreen({ onBack }: { onBack: () => void }) {
             <Text style={styles.degreeName} numberOfLines={1}>{tr(NAMES[d])}</Text>
             <Text style={[styles.degreeLabel, { color }]}>{toneLabel(d, chord)}</Text>
             <Text style={styles.degreeName} numberOfLines={1}>
-              {nameOf(pcOf(rootPc + n))}{d === 1 ? "" : ` · ${tr("{n} cases", { n })}`}
+              {nameOf(pcOf(rootPc + n))}{d === 1 ? "" : `${kind === "four" && landscape ? ` +${n}` : ` · ${tr("{n} cases", { n })}`}`}
             </Text>
           </Pressable>
         );
@@ -206,9 +239,9 @@ export function ChordTonesScreen({ onBack }: { onBack: () => void }) {
   );
   const sentence = (
     <View style={styles.says} accessibilityLiveRegion="polite">
-      <Text style={styles.saysText} testID="three-says">{tr(says)}</Text>
+      <Text style={styles.saysText} testID={`${kind}-says`}>{tr(says)}</Text>
       {before && old ? (
-        <Pressable testID="three-compare" onPress={() => hear([old, place])} style={({ pressed }) => [styles.compare, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={tr("Écouter avant puis après")}>
+        <Pressable testID={`${kind}-compare`} onPress={() => hear([old, place])} style={({ pressed }) => [styles.compare, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={tr("Écouter avant puis après")}>
           <Text style={styles.compareText} numberOfLines={1}>{`${chordName(before.chord)} → ${chordName(chord)}`}</Text>
         </Pressable>
       ) : null}
@@ -232,31 +265,36 @@ export function ChordTonesScreen({ onBack }: { onBack: () => void }) {
   const score = (w: number) => (
     <View style={{ gap: 6 }}>
       <Text style={styles.sectionTitle}>{tr("Les renversements, le long du manche")}</Text>
-      <ChordScore voicings={voicings} idxs={windowOf(idx, fitCount(w, voicings.length, 30, 76), voicings.length)} selected={idx} width={w} labelOf={(v) => v.name} colorNotes accidental={formulaAccidental(rootPc, formula, settings.accidental)} background={colors.surface} onPick={goTo} testID="three-score" />
+      <ChordScore voicings={voicings} idxs={windowOf(idx, fitCount(w, voicings.length, 30, 76), voicings.length)} selected={idx} width={w} labelOf={(v) => v.name} colorNotes accidental={formulaAccidental(rootPc, formula, settings.accidental)} background={colors.surface} onPick={goTo} testID={`${kind}-score`} />
     </View>
   );
   const pills = (
     <>
       <Pill testID="pill-key" label={nameOf(rootPc)} accent onPress={() => setKeyOpen(true)} />
-      <Pill testID="pill-strings" label={stringsName(trio)} onPress={() => setSheet("strings")} />
+      <Pill testID="pill-strings" label={`${dropName(set)}${stringsName(set)}`} onPress={() => setSheet("strings")} />
       <Pill testID="pill-show" label={show === "degrees" ? tr("Degrés") : tr("Notes")} onPress={() => setShow(show === "degrees" ? "notes" : "degrees")} />
     </>
   );
   const playBar = (small: boolean) => (
-    <Pressable testID="three-play" onPress={() => (playing ? stop() : hear([place]))} style={({ pressed }) => [styles.playRow, small && styles.playRowSmall, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`${tr("Écouter")} ${chordName(chord)}`}>
+    <Pressable testID={`${kind}-play`} onPress={() => (playing ? stop() : hear([place]))} style={({ pressed }) => [styles.playRow, small && styles.playRowSmall, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`${tr("Écouter")} ${chordName(chord)}`}>
       <View style={[styles.playRound, small && styles.playSmall]}>{playing ? <Stop size={18} color={colors.onBrandPrimary} weight="fill" /> : <Play size={18} color={colors.onBrandPrimary} weight="fill" />}</View>
       <Text style={styles.playTitle} numberOfLines={1}>{`${tr("Écouter")} · ${chordName(chord)}`}</Text>
     </Pressable>
   );
   const overlays = (
     <>
-      <KeyWheel visible={keyOpen} rootPc={rootPc} nameOf={nameOf} onClose={() => setKeyOpen(false)} onChange={(pc) => move(pc, trio)} />
-      <Sheet visible={sheet === "strings"} onClose={() => setSheet(null)} title={tr("Cordes")} testID="three-strings-sheet">
-        <View style={styles.chips}>
-          {STRING_TRIOS.map((_, t) => (
-            <Chip key={t} testID={`three-strings-${t}`} label={stringsName(t)} selected={t === trio} onPress={() => { move(rootPc, t); setSheet(null); }} />
-          ))}
-        </View>
+      <KeyWheel visible={keyOpen} rootPc={rootPc} nameOf={nameOf} onClose={() => setKeyOpen(false)} onChange={(pc) => move(pc, set)} />
+      <Sheet visible={sheet === "strings"} onClose={() => setSheet(null)} title={tr("Cordes")} testID={`${kind}-strings-sheet`}>
+        {[...new Set(sets.map((x) => x.kind))].map((k) => (
+          <View key={k} style={styles.group}>
+            {k === "close" ? null : <Text style={styles.groupText}>{tr(k === "drop2" ? "Drop 2 : quatre cordes voisines" : "Drop 3 : une corde sautée au-dessus de la basse")}</Text>}
+            <View style={styles.chips}>
+              {sets.map((x, t) =>
+                x.kind === k ? <Chip key={x.id} testID={`${kind}-strings-${t}`} label={stringsName(t)} selected={t === set} onPress={() => { move(rootPc, t); setSheet(null); }} /> : null,
+              )}
+            </View>
+          </View>
+        ))}
       </Sheet>
     </>
   );
@@ -267,9 +305,9 @@ export function ChordTonesScreen({ onBack }: { onBack: () => void }) {
     const leftW = availW - sideW - spacing.md;
     return (
       <InfoScope>
-        <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="three-screen">
+        <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID={`${kind}-screen`}>
           <StudioBackground />
-          <ExerciseHeader onTitle={theory.onTitle} title={tr("Accords à 3 sons")} onBack={onBack} backLabel={tr("Explorer")} landscape testID="three" right={<View style={styles.pillsLand}>{pills}</View>} />
+          <ExerciseHeader onTitle={theory.onTitle} title={tr(TITLES[kind])} onBack={onBack} backLabel={tr("Explorer")} landscape testID={kind} right={<View style={styles.pillsLand}>{pills}</View>} />
           <View style={[styles.body, { paddingBottom: insets.bottom + spacing.sm, ...bodyMargin }]}>
             <ScrollView style={{ width: leftW, flexGrow: 0 }} contentContainerStyle={{ gap: spacing.sm }} showsVerticalScrollIndicator={false}>
               {fretboard(fitScale(leftW, 15), 26)}
@@ -292,10 +330,10 @@ export function ChordTonesScreen({ onBack }: { onBack: () => void }) {
   const contentW = width - insets.left - insets.right - 2 * spacing.lg;
   return (
     <InfoScope>
-      <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="three-screen">
+      <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID={`${kind}-screen`}>
         <StudioBackground />
-        <ExerciseHeader onTitle={theory.onTitle} title={tr("Accords à 3 sons")} onBack={onBack} backLabel={tr("Explorer")} landscape={false} testID="three" />
-        <PillRow testID="three-pills">{pills}</PillRow>
+        <ExerciseHeader onTitle={theory.onTitle} title={tr(TITLES[kind])} onBack={onBack} backLabel={tr("Explorer")} landscape={false} testID={kind} />
+        <PillRow testID={`${kind}-pills`}>{pills}</PillRow>
         <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           {title}
           {degrees}
@@ -330,6 +368,8 @@ const useStyles = makeStyles((c) => ({
   compare: { minHeight: 40, justifyContent: "center", paddingHorizontal: spacing.md, borderRadius: radius.pill, borderWidth: 1, borderColor: c.brandPrimary, backgroundColor: c.brandTertiary },
   compareText: { fontFamily: fonts.text, fontSize: 13, fontWeight: "600", color: c.onBrandTertiary },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
+  group: { gap: spacing.sm, paddingBottom: spacing.sm },
+  groupText: { fontFamily: fonts.text, fontSize: 13, color: c.onSurfaceSecondary, paddingHorizontal: spacing.lg },
   sectionTitle: { fontFamily: fonts.text, fontSize: 11, letterSpacing: 1.2, textTransform: "uppercase", fontWeight: "600", color: c.onSurfaceTertiary },
   bottom: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
   playRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: 28, borderWidth: 1, borderColor: c.border, backgroundColor: c.panel },

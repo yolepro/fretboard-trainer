@@ -347,6 +347,52 @@ export const EXPLORE: Record<string, TheoryPage> = {
     ],
   },
 
+  four: {
+    minutes: 5,
+    tag: { fr: "jazz", en: "jazz" },
+    title: { fr: "Accords à 4 sons", en: "4-note chords" },
+    summary: { fr: "On ajoute un degré, la septième. Elle dit si l’accord se pose ou s’il demande une suite.", en: "One more degree, the seventh. It says whether the chord settles or wants to move on." },
+    example: { label: { fr: "∆7, 7, m7, ø, °7 : une note à la fois", en: "∆7, 7, m7, ø, °7: one note at a time" }, play: { steps: [[0, 4, 7, 11], [0, 4, 7, 10], [0, 3, 7, 10], [0, 3, 6, 10], [0, 3, 6, 9]], ms: 1300 } },
+    blocks: [
+      { t: "h", text: { fr: "De 3 à 4 sons", en: "From 3 to 4 notes" } },
+      { t: "p", text: { fr: "Pars de l’accord de **D** ouvert. Sur les 4 cordes aiguës, il contient **1 5 1 3** : la tonique y est deux fois. Descends la tonique de la corde de Si.", en: "Start from the open **D** chord. On the 4 high strings it holds **1 5 1 3**: the tonic is there twice. Lower the tonic on the B string." } },
+      {
+        t: "cards",
+        items: [
+          { title: { fr: "D", en: "D" }, big: { fr: "1 5 1 3", en: "1 5 1 3" }, sub: { fr: "cases 0 2 3 2", en: "frets 0 2 3 2" }, accent: true },
+          { title: { fr: "Une case plus bas : D∆7", en: "One fret lower: D∆7" }, big: { fr: "1 5 7 3", en: "1 5 7 3" }, sub: { fr: "cases 0 2 2 2", en: "frets 0 2 2 2" } },
+          { title: { fr: "Deux cases plus bas : D7", en: "Two frets lower: D7" }, big: { fr: "1 5 ♭7 3", en: "1 5 ♭7 3" }, sub: { fr: "cases 0 2 1 2", en: "frets 0 2 1 2" } },
+        ],
+      },
+      { t: "p", text: { fr: "La septième majeure est donc **1 case sous la tonique**, la ♭7 **2 cases sous la tonique**. C’est le moyen le plus rapide de les trouver.", en: "So the major seventh is **1 fret below the tonic**, the ♭7 **2 frets below the tonic**. That is the quickest way to find them." } },
+      { t: "h", text: { fr: "Une note à la fois", en: "One note at a time" } },
+      {
+        t: "cards",
+        items: [
+          { title: { fr: "∆7", en: "∆7" }, big: { fr: "1 3 5 7", en: "1 3 5 7" }, sub: { fr: "doux, posé", en: "soft, settled" }, accent: true },
+          { title: { fr: "7 : la septième descend", en: "7: the seventh drops" }, big: { fr: "1 3 5 ♭7", en: "1 3 5 ♭7" }, sub: { fr: "il demande une suite", en: "it wants to move on" } },
+          { title: { fr: "m7 : la tierce descend", en: "m7: the third drops" }, big: { fr: "1 ♭3 5 ♭7", en: "1 ♭3 5 ♭7" }, sub: { fr: "sombre et doux", en: "dark and soft" } },
+          { title: { fr: "ø : la quinte descend", en: "ø: the fifth drops" }, big: { fr: "1 ♭3 ♭5 ♭7", en: "1 ♭3 ♭5 ♭7" }, sub: { fr: "instable", en: "unstable" } },
+          { title: { fr: "°7 : la septième descend encore", en: "°7: the seventh drops again" }, big: { fr: "1 ♭3 ♭5 ♭♭7", en: "1 ♭3 ♭5 ♭♭7" }, sub: { fr: "très tendu", en: "very tense" } },
+        ],
+      },
+      { t: "h", text: { fr: "Pourquoi « drop »", en: "Why “drop”" } },
+      { t: "p", text: { fr: "Joue C∆7 avec les notes dans l’ordre, tierce en bas : **E G B C**, cases 14 12 12 8. Il faut couvrir **7 cases**, c’est trop. Prends la **2e note en partant du haut**, le B, et descends-la d’une octave (*drop*, laisser tomber) : **B E G C**, cases 9 9 8 8. L’accord tient sous la main : c’est un **Drop 2**.", en: "Play C∆7 with the notes in order, third at the bottom: **E G B C**, frets 14 12 12 8. You would have to cover **7 frets**, which is too much. Take the **2nd note from the top**, the B, and drop it an octave: **B E G C**, frets 9 9 8 8. The chord now fits the hand: that is a **Drop 2**." } },
+      { t: "p", text: { fr: "En **Drop 3**, c’est la 3e note en partant du haut qui descend. La basse s’éloigne et on saute une corde : étouffe-la avec le doigt qui joue la basse. Cette forme convient bien pour accompagner sans bassiste.", en: "In a **Drop 3**, the 3rd note from the top goes down. The bass moves away and a string is skipped: mute it with the finger that plays the bass. This shape works well for comping without a bass player." } },
+      { t: "h", text: screen },
+      {
+        t: "steps",
+        items: [
+          { fr: "Touche le **7**, puis le **3**, puis le **5**, puis encore le **7** : tu passes de ∆7 à °7, une case à la fois.", en: "Touch the **7**, then the **3**, then the **5**, then the **7** again: you go from ∆7 to °7, one fret at a time." },
+          { fr: "Écoute l’avant et l’après à chaque étape, et nomme la note qui a bougé avant de regarder.", en: "Hear before and after at each step, and name the note that moved before you look." },
+          { fr: "Avec les flèches, apprends les 4 renversements d’un seul type, puis change de type sur place.", en: "With the arrows, learn the 4 inversions of one type, then change the type on the spot." },
+          { fr: "Commence par Drop 2 sur les 4 cordes aiguës. Passe ensuite aux autres cordes, puis au Drop 3.", en: "Start with Drop 2 on the 4 high strings. Then move to the other strings, then to Drop 3." },
+        ],
+      },
+      { t: "keep", text: { fr: "La septième est juste sous la tonique : 1 case pour ∆7, 2 cases pour 7 et m7. Un drop garde les mêmes notes et les rend jouables.", en: "The seventh sits just below the tonic: 1 fret for ∆7, 2 frets for 7 and m7. A drop keeps the same notes and makes them playable." } },
+    ],
+  },
+
   "shell-forms": {
     minutes: 3,
     tag: { fr: "jazz", en: "jazz" },

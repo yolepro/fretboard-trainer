@@ -1,9 +1,10 @@
 // Explorer › Accords à 3 sons (FS-6) : les triades sur 3 cordes voisines, et un accord vu comme une recette de degrés.
-import { STRING_TRIOS, TRIADS, changeDegree, nearestPlace, toneLabel, triadPlaces, type Tone } from "./chordTones";
+import { SEVENTHS, TRIAD_SETS, TRIADS, SEVENTH_SETS, changeDegree, chordPlaces, nearestPlace, toneLabel, type Tone, type ToneChord } from "./chordTones";
 import { CHORDS, TUNING, pcOf } from "./theory";
 
 const KEYS = Array.from({ length: 12 }, (_, i) => i);
 const NECKS = [20, 22, 24];
+const triadPlaces = (root: number, c: ToneChord, set: number, n: number) => chordPlaces(root, c, TRIADS, TRIAD_SETS[set], n);
 const triad = (id: string) => TRIADS.find((t) => t.id === id)!;
 /** Les cases, du grave à l’aigu. */
 const frets = (root: number, id: string, trio: number) => triadPlaces(root, triad(id), trio, 22).map((p) => p.notes.map((n) => n.fret));
@@ -27,15 +28,15 @@ describe("Accords à 3 sons : les formes", () => {
   test("4 types × 12 tonalités × 4 groupes de cordes : les 3 renversements, les bonnes notes, sans corde à vide, 5 cases au plus", () => {
     for (const n of NECKS)
       for (const root of KEYS)
-        for (let trio = 0; trio < STRING_TRIOS.length; trio++)
+        for (let trio = 0; trio < TRIAD_SETS.length; trio++)
           for (const t of TRIADS) {
             const places = triadPlaces(root, t, trio, n);
             expect(new Set(places.map((p) => p.bass)).size).toBe(3);
             for (const p of places) {
-              expect(p.notes.map((x) => x.string)).toEqual(STRING_TRIOS[trio]);
+              expect(p.notes.map((x) => x.string)).toEqual(TRIAD_SETS[trio].strings);
               p.notes.forEach((x, i) => {
                 expect(x.midi).toBe(TUNING[x.string] + x.fret);
-                expect(pcOf(x.midi - root)).toBe(t.semis[x.tone as 1 | 3 | 5]);
+                expect(pcOf(x.midi - root)).toBe(t.semis[x.tone]);
                 expect(x.fret).toBeGreaterThanOrEqual(1);
                 expect(x.fret).toBeLessThanOrEqual(n);
                 if (i) expect(x.midi).toBeGreaterThan(p.notes[i - 1].midi);
@@ -95,4 +96,89 @@ test("changer de tonalité garde le renversement, au plus près de la main", () 
   const at = nearestPlace(list, from);
   expect(list[at].bass).toBe(3);
   expect(list[at].notes.map((n) => n.fret)).toEqual([11, 10, 10]);
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Explorer › Accords à 4 sons (FS-7)
+// ---------------------------------------------------------------------------------------------------------------
+const seventh = (id: string) => SEVENTHS.find((c) => c.id === id)!;
+const drop = (id: string) => SEVENTH_SETS.findIndex((s) => s.id === id);
+const shapes = (root: number, id: string, set: string) =>
+  chordPlaces(root, seventh(id), SEVENTHS, SEVENTH_SETS[drop(set)], 22).map((p) => `${p.notes.map((n) => n.fret).join(" ")} : ${p.notes.map((n) => n.tone).join(" ")}`);
+
+describe("Accords à 4 sons : les formes", () => {
+  test("C∆7 en Drop 2 sur Ré-Sol-Si-Mi : les quatre renversements connus", () => {
+    expect(shapes(0, "maj7", "2-0").slice(0, 5)).toEqual(["2 4 1 3 : 3 7 1 5", "5 5 5 7 : 5 1 3 7", "9 9 8 8 : 7 3 5 1", "10 12 12 12 : 1 5 7 3", "14 16 13 15 : 3 7 1 5"]);
+  });
+
+  test("Drop 3, la forme du jazz : Gm7 en case 3, basse sur le Mi grave, la corde de La étouffée", () => {
+    expect(shapes(7, "m7", "3-1")).toContain("3 3 3 3 : 1 7 3 5");
+    expect(SEVENTH_SETS[drop("3-1")].strings).toEqual([5, 3, 2, 1]);
+  });
+
+  test("les recettes : ∆7, 7, m7, m∆7, ø, °7", () => {
+    expect(SEVENTHS.map((c) => ([1, 3, 5, 7] as Tone[]).map((d) => toneLabel(d, c)).join(" "))).toEqual(["1 3 5 7", "1 3 5 ♭7", "1 ♭3 5 ♭7", "1 ♭3 5 7", "1 ♭3 ♭5 ♭7", "1 ♭3 ♭5 ♭♭7"]);
+    for (const c of SEVENTHS) {
+      const known = CHORDS.find((x) => x.id === c.id);
+      if (known) expect(known.intervals.map((i) => i.semi)).toEqual([c.semis[1], c.semis[3], c.semis[5], c.semis[7]]);
+    }
+  });
+
+  test("6 types × 12 tonalités × Drop 2 et Drop 3 : les 4 renversements, les bonnes notes, 5 cases au plus", () => {
+    for (const n of NECKS)
+      for (const root of KEYS)
+        for (const set of SEVENTH_SETS)
+          for (const c of SEVENTHS) {
+            const places = chordPlaces(root, c, SEVENTHS, set, n);
+            if (new Set(places.map((p) => p.bass)).size !== 4) throw new Error(`${c.id} ${root} ${set.id} ${n} cases : il manque un renversement`);
+            for (const p of places) {
+              expect(p.notes.map((x) => x.tone).sort()).toEqual([1, 3, 5, 7]);
+              p.notes.forEach((x, i) => {
+                expect(x.midi).toBe(TUNING[x.string] + x.fret);
+                expect(pcOf(x.midi - root)).toBe(c.semis[x.tone]);
+                if (x.fret < 1 || x.fret > n) throw new Error("hors du manche");
+                if (i) expect(x.midi).toBeGreaterThan(p.notes[i - 1].midi);
+              });
+              const f = p.notes.map((x) => x.fret);
+              expect(Math.max(...f) - Math.min(...f) + 1).toBeLessThanOrEqual(5);
+              // « Drop » : remettre la note du bas une octave plus haut redonne un accord serré, dont elle est la 2e (ou la 3e) voix.
+              const [low, ...top] = p.notes.map((x) => x.midi);
+              const close = [...top, low + 12].sort((a, b) => b - a);
+              expect(close[0] - close[3]).toBeLessThan(12);
+              expect(close.indexOf(low + 12)).toBe(set.kind === "drop2" ? 1 : 2);
+            }
+          }
+  });
+});
+
+describe("Accords à 4 sons : toucher un degré", () => {
+  test("∆7 → 7 → m7 → ø → °7 : une note à la fois", () => {
+    let c = seventh("maj7");
+    const path = [c.id];
+    for (const d of [7, 3, 5, 7] as Tone[]) path.push((c = changeDegree(SEVENTHS, c, d)!).id);
+    expect(path).toEqual(["maj7", "dom7", "m7", "m7b5", "dim7"]);
+  });
+
+  test("partout, une seule note bouge, d’une case, et la zone de la main reste la même", () => {
+    for (const root of KEYS)
+      for (const set of SEVENTH_SETS)
+        for (const c of SEVENTHS)
+          for (const d of [3, 5, 7] as Tone[]) {
+            const next = changeDegree(SEVENTHS, c, d);
+            if (!next) continue;
+            const [a, b] = [chordPlaces(root, c, SEVENTHS, set, 22), chordPlaces(root, next, SEVENTHS, set, 22)];
+            expect(b.map((p) => [p.bass, p.zone])).toEqual(a.map((p) => [p.bass, p.zone]));
+            a.forEach((p, i) => {
+              const moved = p.notes.map((x, k) => ({ tone: x.tone, by: Math.abs(x.fret - b[i].notes[k].fret) })).filter((x) => x.by);
+              expect(moved).toEqual([{ tone: d, by: 1 }]);
+            });
+          }
+  });
+
+  test("de 3 à 4 sons : dans l’accord de D ouvert, la tonique doublée descend d’une case pour D∆7, de deux pour D7", () => {
+    const open = [0, 2, 3, 2]; // Ré, Sol, Si, Mi aigu : 1 5 1 3
+    const semis = (b: number) => open.map((f, i) => pcOf(TUNING[3 - i] + f - (i === 2 ? b : 0) - 2)).sort((x, y) => x - y);
+    expect(semis(1)).toEqual([0, 4, 7, 11]);
+    expect(semis(2)).toEqual([0, 4, 7, 10]);
+  });
 });
