@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.158.0 — Trouver les passages (FS-114) : les deux exercices sur tout le manche redescendent jusqu’à la première note, pour que la boucle ait un sens ; sur le manche, les flèches du retour remplacent celles de l’aller. Théorie : un bouton Aller / Retour montre les glissés des 5 positions dans les deux sens.
 // 1.157.0 — S’exercer › Relier les positions : Trouver les passages (FS-114). Glisser d’une position à la suivante, avec le carré 7-1 · 3-4 encadré et les glissés fléchés sur le manche. Deux exercices : l’aller-retour entre deux positions (5→6 en montant, 7→6 en descendant) et tout le manche, de deux cordes en deux cordes. Le glissé est écrit sur la partition et la tablature. Théorie : les passages des 5 positions.
 // 1.156.0 — S’exercer : Gamme par tierces rejoint Gamme par intervalles, sur une position et horizontale. Sept intervalles au choix : secondes, tierces, quartes, quintes, sixtes, septièmes, octaves. Les meilleurs tempos des tierces et « Reprendre » suivent. L’Accueil montre le meilleur tempo de ces cartes, tous intervalles confondus.
 // 1.155.1 — Gamme par intervalles horizontale (FS-11) : l’intervalle, les cordes et l’étendue se choisissent dans un seul panneau, derrière un seul bouton (« Sixtes · G·E »). Changer d’intervalle garde la corde grave.
@@ -361,4 +362,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.157.0";
+export const APP_VERSION = "1.158.0";

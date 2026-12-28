@@ -380,7 +380,7 @@ describe("Trouver les passages : la paire de positions choisie (FS-114)", () => 
     for (const rootPc of KEYS) for (let from = 5; from < 10; from++) expect(plan({ rootPc, passageFrom: from }).line!.boxes[0].pos).toBe(from - 5);
   });
   test("tout le manche : les notes de la route ; rien à jouer là où elle ne tient pas", () => {
-    expect(plan({ rootPc: 8, passage: "4-5" }).sequence).toHaveLength(21);
+    expect(plan({ rootPc: 8, passage: "4-5", repeat: true }).sequence).toHaveLength(40);
     expect(plan({ rootPc: 6, passage: "4-5", fretCount: 20 }).sequence).toEqual([]);
   });
 });

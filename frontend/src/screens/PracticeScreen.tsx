@@ -226,11 +226,13 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   // Trouver les passages (FS-114): the position the hand is in is lit, with its squares and its slides to the next one;
   // up the whole neck, the whole way is lit at once.
   const boxAt = line ? line.at[stepIdx ?? pausedAt ?? 0] : 0;
+  const goingBack = !!line && (stepIdx ?? pausedAt ?? 0) >= line.turn; // the whole neck: the way down has its own slides
   const windowRange = useMemo(() => {
     if (!line) return plan.windowRange;
     const cells = new Set<string>();
     if (passage !== "pair") {
-      line.steps.forEach((st) => cells.add(cellKey(st.loc!.string, st.loc!.fret)));
+      (goingBack ? line.steps.slice(line.turn - 1) : line.steps.slice(0, line.turn)).forEach((st) => cells.add(cellKey(st.loc!.string, st.loc!.fret)));
+      if (goingBack) line.boxes[0].rows[5].forEach((f) => cells.add(cellKey(5, f))); // the first note, left out of a loop
       const fr = line.steps.map((st) => st.loc!.fret);
       return { min: Math.min(...fr), max: Math.max(...fr), cells, noColumns: true };
     }
@@ -240,7 +242,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
     const next = lineSlides(line).find((x) => (boxAt === 0 ? x.to > x.from : x.to < x.from))!;
     cells.add(cellKey(next.string, next.to));
     return { min: box.min, max: box.max, cells, reach: next.to };
-  }, [line, plan.windowRange, passage, boxAt]);
+  }, [line, plan.windowRange, passage, boxAt, goingBack]);
   const drawing = useMemo(() => {
     if (!line) return null;
     const played = lineSlides(line);
@@ -248,12 +250,12 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
       const used = new Set(line.steps.map((st) => cellKey(st.loc!.string, st.loc!.fret)));
       return {
         squares: line.boxes.slice(0, 3).flatMap((b) => squares(rootPc, b)).filter((q) => used.has(cellKey(q.string, q.fret)) && used.has(cellKey(q.string - 1, q.fret + q.shift))),
-        slides: played.map((x) => ({ ...x, strong: true })),
+        slides: played.filter((x) => x.to < x.from === goingBack).map((x) => ({ ...x, strong: true })),
       };
     }
     const slides = boxAt === 0 ? passagesUp(line.boxes[0], line.boxes[1]) : played.filter((x) => x.to < x.from);
     return { squares: squares(rootPc, line.boxes[boxAt]), slides: slides.map((x) => ({ ...x, strong: played.some((y) => sameSlide(x, y)) })) };
-  }, [line, passage, boxAt, rootPc]);
+  }, [line, passage, boxAt, rootPc, goingBack]);
   const nextCells = useMemo(() => groupCells(sequence, groupSize, stepIdx, beat), [groupSize, stepIdx, beat, sequence]);
 
   const selectPosition = useCallback(
@@ -420,7 +422,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
         {passages
           ? passage === "pair"
             ? tr("Monte la position ; au 5, glisse sur le 6 dans la position suivante et monte jusqu’au bout. En redescendant, glisse du 7 au 6 et finis où tu as commencé.")
-            : tr("Deux cordes, un glissé, deux cordes, un glissé : le même geste te fait remonter tout le manche.")
+            : tr("Deux cordes, un glissé, deux cordes, un glissé : le même geste te fait remonter tout le manche, puis redescendre jusqu’à la première note.")
           : intervals
           ? tr("Le même intervalle depuis la même case, de corde en corde : la forme change quand on passe par la corde de Si.")
           : pairs

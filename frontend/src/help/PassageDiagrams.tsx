@@ -1,10 +1,11 @@
-import React from "react";
+import React, { useState } from "react";
 import { Text, View } from "react-native";
 import Svg, { Circle, G, Line, Text as SvgText } from "react-native-svg";
 
+import { Chip } from "@/src/components/Chip";
 import { PassageOverlay } from "@/src/components/PassageOverlay";
 import { tr } from "@/src/i18n";
-import { linkedPositions, passagesUp, squares } from "@/src/music/passages";
+import { pairDiagram, squares } from "@/src/music/passages";
 import { TUNING, pcOf } from "@/src/music/theory";
 import { fonts, makeStyles, useTheme } from "@/src/theme";
 
@@ -13,26 +14,32 @@ const ROW = 26;
 const R = 10;
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
 
-/** Théorie › Trouver les passages: each position with its squares and its slides to the next, in degrees (generated). */
+/**
+ * Théorie › Trouver les passages: each position with its squares and its slides to the next or, « Retour », back to the
+ * one before; the same pair stays in the same place. In degrees, generated.
+ */
 export function PassageDiagrams({ rootPc }: { rootPc: number }) {
   const styles = useStyles();
   const { colors } = useTheme();
-  const all = linkedPositions(rootPc, 24);
+  const [back, setBack] = useState(false);
   const degree = (s: number, f: number) => String(MAJOR.indexOf(pcOf(TUNING[s] + f - rootPc)) + 1);
   return (
     <View style={styles.list}>
+      <View style={styles.toggle} testID="passage-way">
+        <Chip testID="passage-way-up" label={tr("Aller")} selected={!back} onPress={() => setBack(false)} />
+        <Chip testID="passage-way-back" label={tr("Retour")} selected={back} onPress={() => setBack(true)} />
+      </View>
       {[0, 1, 2, 3, 4].map((pos) => {
-        const i = all.findIndex((b, k) => b.pos === pos && b.min >= 1 && k + 1 < all.length);
-        const p = all[i];
-        const slides = passagesUp(p, all[i + 1]);
-        const first = p.min;
+        const { position: p, slides } = pairDiagram(rootPc, pos, back);
+        const [here, there] = back ? [((pos + 1) % 5) + 1, pos + 1] : [pos + 1, ((pos + 1) % 5) + 1];
+        const first = Math.min(...slides.map((s) => s.to), p.min);
         const n = Math.max(...slides.map((s) => s.to), p.max) - first + 1;
         const w = n * COL;
         const left = (f: number) => (f - first) * COL;
         const lit = new Set(slides.flatMap((s) => [`${s.string}:${s.from}`]));
         return (
           <View key={pos} testID={`passage-diagram-${pos + 1}`} style={styles.item}>
-            <Text style={styles.title}>{tr("Position {a} → {b}", { a: pos + 1, b: ((pos + 1) % 5) + 1 })}</Text>
+            <Text style={styles.title}>{tr("Position {a} → {b}", { a: here, b: there })}</Text>
             <View style={{ width: w, height: ROW * 6 + 18 }}>
               <Svg width={w} height={ROW * 6} style={styles.abs}>
                 {Array.from({ length: n + 1 }, (_, k) => (
@@ -76,13 +83,14 @@ export function PassageDiagrams({ rootPc }: { rootPc: number }) {
           </View>
         );
       })}
-      <Text style={styles.caption}>{tr("Cadre : le carré 7-1 · 3-4. Flèche : le glissé, deux cases plus loin.")}</Text>
+      <Text style={styles.caption}>{back ? tr("Cadre : le carré 7-1 · 3-4. Flèche : le glissé, deux cases en arrière.") : tr("Cadre : le carré 7-1 · 3-4. Flèche : le glissé, deux cases plus loin.")}</Text>
     </View>
   );
 }
 
 const useStyles = makeStyles((c) => ({
   list: { gap: 18, borderRadius: 12, backgroundColor: c.surfaceSecondary, paddingVertical: 14, paddingHorizontal: 8 },
+  toggle: { flexDirection: "row", justifyContent: "center", gap: 8 },
   item: { alignItems: "center", gap: 4 },
   title: { fontFamily: fonts.text, fontSize: 14, fontWeight: "700", color: c.onSurface },
   abs: { position: "absolute", left: 0, top: 0 },

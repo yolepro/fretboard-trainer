@@ -1,6 +1,6 @@
 // S'exercer › Trouver les passages (FS-114) : glisser d'une position à la suivante. Les valeurs attendues viennent de la
 // feuille « Gammes majeures, glissés ascendants » et des deux exercices décrits par l'utilisateur.
-import { linkedPositions, neckRoute, pairRoutes, passagesDown, passagesUp, passageScale, roundTrip, squares, squareOutline } from "./passages";
+import { linkedPositions, neckRoute, pairDiagram, pairRoutes, passagesDown, passagesUp, passageScale, roundTrip, squares, squareOutline } from "./passages";
 import { SCALES, TUNING, pcOf } from "./theory";
 import { pickSlides } from "./fingering";
 
@@ -131,38 +131,86 @@ describe("Exercice 1 : aller-retour entre deux positions", () => {
   });
 });
 
-describe("Exercice 2 : remonter tout le manche", () => {
+describe("Exercice 2 : tout le manche, aller et retour", () => {
+  const up = (r: NonNullable<ReturnType<typeof neckRoute>>) => r.steps.slice(0, r.turn);
+  const down = (r: NonNullable<ReturnType<typeof neckRoute>>) => r.steps.slice(r.turn);
+  const degs = (root: number, steps: { loc?: { string: number; fret: number } | null }[]) => steps.map((s) => degree(root, s.loc!.string, s.loc!.fret)).join(" ");
+  const slidesOf = (root: number, r: NonNullable<ReturnType<typeof neckRoute>>, from: number, to: number) =>
+    r.slides.filter((i) => i >= from && i < to).map((i) => degs(root, [r.steps[i - 1], r.steps[i]]).replace(" ", "→"));
+
   test("Ab, départ position 5 : 1 3 4 sur Mi et La, glissé, 3 5 6 sur Ré et Sol, glissé, 6 8 9 sur Si et Mi, dernier glissé case 11", () => {
-    const r = neckRoute(8, "4-5", 22)!;
-    expect(frets(r.steps)).toEqual([1, 3, 4, 1, 3, 4, 6, 3, 5, 6, 3, 5, 6, 8, 6, 8, 9, 6, 8, 9, 11]);
+    const r = neckRoute(8, "4-5", 22, false)!;
+    expect(frets(up(r))).toEqual([1, 3, 4, 1, 3, 4, 6, 3, 5, 6, 3, 5, 6, 8, 6, 8, 9, 6, 8, 9, 11]);
     expect(r.boxes.map((b) => b.pos + 1)).toEqual([5, 1, 2, 3]);
-    expect(r.slides).toEqual([6, 13, 20]);
-    const last = r.steps[r.steps.length - 1].loc!;
-    expect([last.string, last.fret, degree(8, last.string, last.fret)]).toEqual([0, 11, 5]);
+    expect(slidesOf(8, r, 0, r.turn)).toEqual(["4→5", "4→5", "4→5"]);
   });
 
-  test("départ position 1 : 7 1 2, 3 4 5, glissé sur 6, toutes les deux cordes", () => {
-    const r = neckRoute(7, "5-6", 22)!;
-    expect(r.steps.map((s) => degree(7, s.loc!.string, s.loc!.fret))).toEqual([7, 1, 2, 3, 4, 5, 6, 7, 1, 2, 3, 4, 5, 6, 7, 1, 2, 3, 4, 5, 6]);
+  test("Ab, le retour : 5 4 3, glissé sur 2, 1 7 6, toutes les deux cordes, jusqu’à la première note", () => {
+    const r = neckRoute(8, "4-5", 22, false)!;
+    expect(degs(8, down(r))).toBe("4 3 2 1 7 6 5 4 3 2 1 7 6 5 4 3 2 1 7 6");
+    expect(frets(down(r))).toEqual([9, 8, 6, 9, 8, 6, 8, 6, 5, 3, 6, 5, 3, 6, 4, 3, 1, 4, 3, 1]);
+    expect(slidesOf(8, r, r.turn, r.steps.length)).toEqual(["3→2", "3→2", "3→2"]);
+  });
+
+  test("départ position 1 : 7 1 2, 3 4 5, glissé sur 6 ; au retour, le dernier glissé se refait à l’envers, puis 7→6 sous le carré", () => {
+    const r = neckRoute(7, "5-6", 22, false)!;
+    expect(degs(7, up(r))).toBe("7 1 2 3 4 5 6 7 1 2 3 4 5 6 7 1 2 3 4 5 6");
+    expect(degs(7, down(r))).toBe("5 4 3 2 1 7 6 5 4 3 2 1 7 6 5 4 3 2 1 7");
     expect(r.boxes.map((b) => b.pos + 1)).toEqual([1, 2, 3, 4]);
+    expect(slidesOf(7, r, r.turn, r.steps.length)).toEqual(["6→5", "7→6", "7→6"]);
   });
 
-  test("les deux routes tiennent dans les 12 tonalités sur 22 cases : 21 notes de suite, chacune dans sa position", () => {
+  test("en boucle : 40 notes, soit 5 mesures, et la première note n’est pas jouée deux fois", () => {
+    for (const id of ["4-5", "5-6"] as const) {
+      const once = neckRoute(8, id, 22, false)!.steps;
+      expect(once[once.length - 1]).toEqual(once[0]);
+      expect(neckRoute(8, id, 22, true)!.steps).toEqual(once.slice(0, -1));
+      expect(once).toHaveLength(41);
+    }
+  });
+
+  test("les deux routes tiennent dans les 12 tonalités sur 22 cases : la gamme sans trou, chaque note dans sa position, chaque glissé de 2 cases", () => {
     for (const root of KEYS)
       for (const kind of ["4-5", "5-6"] as const) {
-        const r = neckRoute(root, kind, 22);
+        const r = neckRoute(root, kind, 22, false);
         if (!r) throw new Error(`${root} ${kind} : ne tient pas`);
-        expect(r.steps).toHaveLength(21);
+        expect(r.turn).toBe(21);
         r.steps.forEach((s, i) => {
           expect(r.boxes[r.at[i]].rows[s.loc!.string]).toContain(s.loc!.fret);
-          if (i) expect([1, 2]).toContain(s.midi - r.steps[i - 1].midi);
+          if (i) expect([1, 2]).toContain((s.midi - r.steps[i - 1].midi) * (i < r.turn ? 1 : -1));
+          // Une position change toujours par un glissé (ou, au sillet, par la corde à vide).
+          if (i && r.at[i] !== r.at[i - 1]) expect(r.slides.includes(i) || s.loc!.fret === 0).toBe(true);
         });
+        for (const i of r.slides) {
+          const [a, b] = [r.steps[i - 1].loc!, r.steps[i].loc!];
+          expect([b.string, Math.abs(b.fret - a.fret)]).toEqual([a.string, 2]);
+          expect(b.fret).toBeGreaterThan(0); // on ne glisse pas vers une corde à vide
+        }
       }
   });
 
   test("sur 20 cases, une route qui ne tient pas le dit au lieu de sortir du manche", () => {
-    expect(neckRoute(6, "4-5", 20)).toBeNull();
-    expect(neckRoute(6, "5-6", 20)).not.toBeNull();
+    expect(neckRoute(6, "4-5", 20, false)).toBeNull();
+    expect(neckRoute(6, "5-6", 20, false)).not.toBeNull();
+  });
+});
+
+describe("Théorie : l’aller et le retour des 5 positions", () => {
+  test("G : de la position 1 à la 2, puis le retour de la 2 à la 1 (Ré 7→6, Sol 3→2, Si 6→5)", () => {
+    const go = pairDiagram(7, 0, false);
+    expect([go.position.pos + 1, go.slides.map((s) => s.string)]).toEqual([1, [4, 3, 2]]);
+    const back = pairDiagram(7, 0, true);
+    expect(back.position.pos + 1).toBe(2);
+    expect(back.slides.map((s) => `${s.string}:${degree(7, s.string, s.from)}→${degree(7, s.string, s.to)}`)).toEqual(["3:7→6", "2:3→2", "1:6→5"]);
+  });
+
+  test("12 tonalités : 18 passages à l’aller, 18 au retour, tous sur des cases jouables", () => {
+    for (const root of KEYS)
+      for (const back of [false, true]) {
+        const all = KEYS.slice(0, 5).flatMap((p) => pairDiagram(root, p, back).slides);
+        expect(all).toHaveLength(18);
+        expect(Math.min(...all.map((s) => Math.min(s.from, s.to)))).toBeGreaterThan(0);
+      }
   });
 });
 

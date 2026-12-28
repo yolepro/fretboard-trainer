@@ -120,7 +120,7 @@ export function practicePlan(c: PracticeChoice) {
   const routes = passages ? pairRoutes(rootPc, c.fretCount) : [];
   const keys = routes.map((_, i) => routeKey(routes, i));
   const routeAt = Math.max(0, keys.includes(c.passageFrom) ? keys.indexOf(c.passageFrom) : keys.indexOf(c.passageFrom % 5));
-  const line: PassageLine | null = !passages ? null : c.passage === "pair" ? roundTrip(routes[routeAt], c.repeat) : neckRoute(rootPc, c.passage, c.fretCount);
+  const line: PassageLine | null = !passages ? null : c.passage === "pair" ? roundTrip(routes[routeAt], c.repeat) : neckRoute(rootPc, c.passage, c.fretCount, c.repeat);
   const windowRange: BoxWindow = intervals ? { ...routeWindow(intervalPairs), noColumns: false } : arp ? arpWindow(arpNotes, horizontal) : horizontal ? routeWindow(hGroups) : positionWindow;
 
   const ladder = positionLadder(rootPc, formula, positionWindow);

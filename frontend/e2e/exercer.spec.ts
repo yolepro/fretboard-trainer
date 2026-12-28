@@ -163,6 +163,7 @@ test.describe("S'exercer", () => {
     });
 
   test("Trouver les passages (FS-114) : aller-retour entre deux positions, tout le manche, et la Théorie des 5 positions", async ({ page }) => {
+    test.slow(); // on attend le retour de la montée
     await openCard(page, "passages");
     const pill = page.getByTestId("pill-where").first();
     await expect(pill).toHaveText("Aller-retour");
@@ -197,6 +198,10 @@ test.describe("S'exercer", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await play(page).click();
     await expect(play(page)).toHaveAttribute("aria-label", "Pause");
+    // Le retour : au bout de la montée, le manche reste sur les notes aiguës et les flèches changent de sens.
+    await page.waitForTimeout(22 * 750 + 3500);
+    await page.screenshot({ path: "/tmp/p7.png" });
+    await expect(page.getByTestId("note-s0-f12")).toBeInViewport();
     await back(page);
     await openCard(page, "passages");
     await expect(pill).toHaveText("Tout le manche · 4 → 5");
@@ -207,6 +212,10 @@ test.describe("S'exercer", () => {
     await page.keyboard.press("Escape");
     await page.getByTestId("open-exercise").first().click();
     for (let n = 1; n <= 5; n++) await expect(page.getByTestId(`passage-diagram-${n}`)).toBeAttached();
+    await expect(page.getByTestId("passage-diagram-1")).toContainText("Position 1 → 2");
+    await page.getByTestId("passage-way-back").click();
+    await expect(page.getByTestId("passage-diagram-1")).toContainText("Position 2 → 1");
+    await expect(page.getByTestId("passage-diagram-5")).toContainText("Position 1 → 5");
     await page.getByTestId("passage-diagram-1").scrollIntoViewIfNeeded();
     await page.waitForTimeout(300);
     await page.screenshot({ path: "/tmp/p5.png" });

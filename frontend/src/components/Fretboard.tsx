@@ -350,7 +350,7 @@ function FretboardImpl({
   useEffect(() => {
     focusWindow();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [windowRange, widths, noColumns]);
+  }, [windowRange?.min, windowRange?.max, windowRange?.reach, widths, noColumns]); // the zone, not its notes: a new set of notes in the same place does not move the neck
 
   // Horizontal routes span the neck: follow the note being played when it leaves the screen.
   const activeFret = noColumns && activeMidi ? activeMidi.fret : -1;

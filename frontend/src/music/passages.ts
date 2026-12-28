@@ -76,8 +76,9 @@ export function squareOutline(q: { top: [number, number]; bottom: [number, numbe
 
 const step = (string: number, fret: number): PathStep => ({ midi: TUNING[string] + fret, loc: { string, fret } });
 
-/** A line played across positions: `at[i]` is the position (in `boxes`) of note i, `slides` the notes reached by a slide. */
-export type PassageLine = { steps: PathStep[]; boxes: LinkedPosition[]; at: number[]; slides: number[] };
+/** A line played across positions: `at[i]` is the position (in `boxes`) of note i, `slides` the notes reached by a slide,
+ * `turn` the first note of the way down. */
+export type PassageLine = { steps: PathStep[]; boxes: LinkedPosition[]; at: number[]; slides: number[]; turn: number };
 
 /** Two neighbouring positions with the slides of the round trip: 5→6 going up, 7→6 coming back on the string above. */
 export type PairRoute = { from: LinkedPosition; to: LinkedPosition; up: Slide; down: Slide };
@@ -95,52 +96,91 @@ export function pairRoutes(rootPc: number, fretCount: number): PairRoute[] {
   });
 }
 
+/** In a loop the last note, the same as the first, is not played: the next pass brings it. */
+const looped = (line: PassageLine): PassageLine => ({ ...line, steps: line.steps.slice(0, -1), at: line.at.slice(0, -1) });
+
 /**
  * Exercise 1: up the first position to the 5, slide to the 6, up to the end of the second; back down to the 7, slide to
  * the 6 (under the square) and down to the first note. In a loop (`repeat`) that first note is not played twice.
  */
 export function roundTrip({ from, to, up, down }: PairRoute, repeat: boolean): PassageLine {
-  const line: PassageLine = { steps: [], boxes: [from, to], at: [], slides: [] };
+  const line: PassageLine = { steps: [], boxes: [from, to], at: [], slides: [], turn: 0 };
   const add = (box: number, string: number, frets: number[]) => frets.forEach((f) => (line.steps.push(step(string, f)), line.at.push(box)));
   const slide = (box: number, s: Slide) => (line.slides.push(line.steps.length), add(box, s.string, [s.to]));
   for (let s = 5; s >= up.string; s--) add(0, s, from.rows[s]);
   slide(1, up);
   for (let s = up.string - 1; s >= 0; s--) add(1, s, to.rows[s]);
+  line.turn = line.steps.length;
   const back = (s: number) => [...to.rows[s]].reverse();
   for (let s = 0; s <= down.string; s++) add(1, s, s === 0 ? back(s).slice(1) : back(s)); // the top note is played once
   slide(0, down);
   for (let s = down.string + 1; s <= 5; s++) add(0, s, [...from.rows[s]].reverse());
-  if (repeat) {
-    line.steps.pop();
-    line.at.pop();
-  }
-  return line;
+  return repeat ? looped(line) : line;
 }
 
-/** Exercise 2: the two ways up the whole neck, by the slide they repeat every two strings. */
+/** Exercise 2: the two ways over the whole neck, by the slide they repeat every two strings. */
 export const NECK_ROUTES = [
   { id: "4-5", start: 4 }, // position 5: 6 7 1 · 2 3 4, slide to the 5
   { id: "5-6", start: 0 }, // position 1: 7 1 2 · 3 4 5, slide to the 6
 ] as const;
 export type NeckRouteId = (typeof NECK_ROUTES)[number]["id"];
 
-/** Two strings, a slide, two strings, a slide… from the low E to the high e. Null where the neck is too short. */
-export function neckRoute(rootPc: number, id: NeckRouteId, fretCount: number): PassageLine | null {
+/**
+ * Two strings, a slide, two strings, a slide… from the low E to the high e, then back to the first note the same way:
+ * 5 4 3, slide to the 2, 1 7 6 (route 4-5) or 5 4 3, 2 1 7, slide to the 6 (route 5-6, whose last slide up is first
+ * played backwards). Null where the neck is too short.
+ */
+export function neckRoute(rootPc: number, id: NeckRouteId, fretCount: number, repeat: boolean): PassageLine | null {
   const start = NECK_ROUTES.find((r) => r.id === id)!.start;
   // The last position is only reached by its slide: it may run past the end of the neck.
   const all = linkedPositions(rootPc, fretCount + 5);
   const first = all.findIndex((b) => b.pos === start);
   const boxes = all.slice(first, first + 4);
   if (first < 0 || boxes.length < 4) return null;
-  const line: PassageLine = { steps: [], boxes, at: [], slides: [] };
+  const line: PassageLine = { steps: [], boxes, at: [], slides: [], turn: 0 };
+  const add = (k: number, string: number, frets: number[]) => frets.forEach((f) => (line.steps.push(step(string, f)), line.at.push(k)));
+  // Onto an open string there is nothing to slide to: the note is just played.
+  const slideTo = (k: number, string: number, fret: number) => (fret > 0 && line.slides.push(line.steps.length), add(k, string, [fret]));
+
   [4, 2, 0].forEach((string, k) => {
-    for (const s of [string + 1, string]) boxes[k].rows[s].forEach((f) => (line.steps.push(step(s, f)), line.at.push(k)));
-    const slide = passagesUp(boxes[k], boxes[k + 1]).find((p) => p.string === string)!;
-    line.slides.push(line.steps.length);
-    line.steps.push(step(string, slide.to));
-    line.at.push(k + 1);
+    add(k, string + 1, boxes[k].rows[string + 1]);
+    add(k, string, boxes[k].rows[string]);
+    slideTo(k + 1, string, passagesUp(boxes[k], boxes[k + 1]).find((p) => p.string === string)!.to);
   });
-  return line.steps.every((s) => s.loc!.fret <= fretCount) ? line : null;
+  line.turn = line.steps.length;
+
+  let box = 3; // the position the hand is in; the top note is already played
+  let left = boxes[3].rows[0].filter((f) => f < line.steps[line.turn - 1].loc!.fret).reverse(); // what is left on the string
+  for (let string = 0; string <= 5; string++) {
+    if (string > 0) left = [...boxes[box].rows[string]].reverse();
+    const down = box > 0 ? passagesDown(boxes[box - 1], boxes[box]).find((p) => p.string === string && (id === "4-5" ? isDegree(rootPc, p, 4) : isDegree(rootPc, p, 11))) : undefined;
+    if (id === "5-6" && string === 0) {
+      // The top 6 slides back to the 5, then the rest of the position below.
+      box = 2;
+      const five = line.steps[line.turn - 2].loc!.fret;
+      slideTo(box, 0, five);
+      add(box, 0, boxes[box].rows[0].filter((f) => f < five).reverse());
+      continue;
+    }
+    add(box, string, left);
+    if (down) slideTo(--box, string, down.to);
+  }
+  if (line.steps.some((s) => s.loc!.fret > fretCount)) return null;
+  return repeat ? looped(line) : line;
+}
+
+/** The slide starts on this note (half steps above the tonic). */
+const isDegree = (rootPc: number, s: Slide, semi: number) => pcOf(TUNING[s.string] + s.from - rootPc) === semi;
+
+/**
+ * Théorie: position `pos` (0–4) with its slides to the next one or, `back`, the next one with its slides back to it —
+ * where every note is fretted.
+ */
+export function pairDiagram(rootPc: number, pos: number, back: boolean): { position: LinkedPosition; slides: Slide[] } {
+  const all = linkedPositions(rootPc, 24);
+  const i = all.findIndex((b, k) => b.pos === pos && b.min >= 1 && k + 1 < all.length);
+  const [low, high] = [all[i], all[i + 1]];
+  return back ? { position: high, slides: passagesDown(low, high) } : { position: low, slides: passagesUp(low, high) };
 }
 
 export const sameSlide = (a: Slide, b: Slide) => a.string === b.string && a.from === b.from && a.to === b.to;

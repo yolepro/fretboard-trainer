@@ -143,7 +143,7 @@ export const PRACTICE: Record<string, TheoryPage> = {
       { t: "h", text: { fr: "Où glisser", en: "Where to slide" } },
       { t: "p", text: { fr: "On glisse là où la position suivante n’ajoute **qu’une note** sur la corde. C’est toujours la dernière note de la corde, un **1**, un **4** ou un **5**, qui avance de **deux cases** avec le même doigt.", en: "Slide where the next position adds **only one note** on the string. It is always the last note of the string, a **1**, a **4** or a **5**, that moves **two frets** with the same finger." } },
       { t: "passages" },
-      { t: "p", text: { fr: "En descendant, c’est la première note de la corde qui recule de deux cases : **7 → 6**, **3 → 2** ou **6 → 5**.", en: "On the way down, the first note of the string moves back two frets: **7 → 6**, **3 → 2** or **6 → 5**." } },
+      { t: "p", text: { fr: "Touche **Retour** pour voir la descente : c’est la première note de la corde qui recule de deux cases, **7 → 6**, **3 → 2** ou **6 → 5**. Le 7 et le 3 sont le bord du carré.", en: "Touch **Back** to see the way down: the first note of the string moves back two frets, **7 → 6**, **3 → 2** or **6 → 5**. The 7 and the 3 are the edge of the square." } },
       { t: "h", text: { fr: "Exercice 1 : aller-retour", en: "Exercise 1: there and back" } },
       {
         t: "steps",
@@ -157,6 +157,7 @@ export const PRACTICE: Record<string, TheoryPage> = {
       { t: "h", text: { fr: "Exercice 2 : tout le manche", en: "Exercise 2: the whole neck" } },
       { t: "p", text: { fr: "Le même geste revient toutes les deux cordes. En partant de la position 5 : **6 7 1**, **2 3 4**, glissé sur 5. En partant de la position 1 : **7 1 2**, **3 4 5**, glissé sur 6.", en: "The same move comes back every two strings. Starting from position 5: **6 7 1**, **2 3 4**, slide to 5. Starting from position 1: **7 1 2**, **3 4 5**, slide to 6." } },
       { t: "p", text: { fr: "En A♭, depuis la position 5 : cases 1 3 4 sur Mi et La, 3 5 6 sur Ré et Sol, 6 8 9 sur Si et Mi, et un dernier glissé jusqu’à la case 11.", en: "In A♭, from position 5: frets 1 3 4 on E and A, 3 5 6 on D and G, 6 8 9 on B and E, and a last slide up to fret 11." } },
+      { t: "p", text: { fr: "Le retour suit la même idée. Depuis la position 5 : **5 4 3**, glissé sur 2, **1 7 6**. Depuis la position 1 : **5 4 3**, **2 1 7**, glissé sur 6. Tu retombes sur ta première note, et la boucle repart.", en: "The way back follows the same idea. From position 5: **5 4 3**, slide to 2, **1 7 6**. From position 1: **5 4 3**, **2 1 7**, slide to 6. You land on your first note, and the loop starts again." } },
       { t: "h", text: { fr: "Et les autres gammes ?", en: "What about other scales?" } },
       { t: "p", text: { fr: "Un **mode** a les passages de sa gamme majeure : D dorien se joue avec ceux de C majeur. Les mineures harmonique et mélodique ont d’autres formes, et d’autres passages.", en: "A **mode** has the ways across of its major scale: D dorian uses those of C major. The harmonic and melodic minor have other shapes, and other ways across." } },
       { t: "keep", text: { fr: "Deux carrés par position. En montant, le 1, le 4 ou le 5 glisse de deux cases ; en descendant, 7 → 6.", en: "Two squares per position. Going up, the 1, the 4 or the 5 slides two frets; coming down, 7 → 6." } },
