@@ -9,11 +9,12 @@
  * asks to turn the phone (a phone that turns) and only goes on once it is turned. « Passer le tour » at any time.
  */
 import React, { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Image, Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { AccessibilityInfo, Animated, Easing, Image, Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { GROOVES } from "@/src/audio/groove";
 import { tourNode, type TourTarget } from "@/src/help/tourTargets";
-import type { ViewRef } from "@/src/types/refs";
+import type { ScrollViewRef, ViewRef } from "@/src/types/refs";
 import { tr } from "@/src/i18n";
 import { requestOpen, type Recent } from "@/src/resume";
 import { useRouter } from "expo-router";
@@ -42,7 +43,7 @@ const steps = (): Step[] => [
     title: tr("Les positions"),
     body: [
       tr("À quoi ça sert : une gamme couvre tout le manche. On l’apprend par zones de 4 à 5 cases, où la main ne bouge pas : un doigt par case. Il en faut 5 pour couvrir le manche."),
-      tr("Comment ça marche : la zone éclairée est la position. Les flèches ‹ › passent à la voisine ; la tonique (en rouge) sert de repère. « 1/2 » : deux doigtés possibles quand la position déborde d’une case."),
+      tr("Comment ça marche : la zone éclairée est la position. Les flèches ‹ › passent à la voisine ; la tonique (en rouge) sert de repère. « 1/2 » : la même position existe aussi une octave plus haut ; « 2/2 » la montre."),
       tr("Touche une note pour l’entendre."),
     ],
   },
@@ -75,9 +76,9 @@ const steps = (): Step[] => [
     title: tr("L’accompagnement"),
     body: [
       tr("Dans les exercices d’harmonie et dans Improviser (ici, Sur une cadence), la rythmique, choisie dans le panneau du tempo, décide qui joue avec toi :"),
-      tr("Jazz · walking bass, batterie swing, guitare en comping."),
-      tr("Rock · basse en croches, batterie binaire."),
-      tr("Nappe · un fond tenu, pour entendre l’harmonie sans rythme."),
+      `${GROOVES.filter((g) => g.id !== "none").map((g) => tr(g.name)).join(" · ")}.`,
+      tr("Chaque style a sa basse et sa batterie ; la Valse se compte à 3 temps, la Ballade en 12/8."),
+      tr("Sans rythmique · les accords seuls, pour entendre l’harmonie."),
       tr("Il suit le tempo et les accords de l’exercice ; la guitare d’accompagnement se coupe pour laisser la place à la tienne."),
     ],
   },
@@ -113,6 +114,52 @@ const EX_OPEN: Record<Ex, Recent> = {
   scale: { tab: "doigte", id: "scale", name: "Montée & descente de gamme" },
   impro: { tab: "improviser", id: "cadence", name: "Sur une cadence" }, // FS-87: the Improviser tab
 };
+
+/** A text longer than its bubble scrolls down by itself after 2 s, slowly (FS-99); touching or scrolling it stops that. */
+function ReadThrough({ children }: { children: React.ReactNode }) {
+  const ref = useRef<ScrollViewRef>(null);
+  const [view, setView] = useState(0);
+  const [content, setContent] = useState(0);
+  const y = useRef(0);
+  const stopped = useRef(false);
+  const hidden = view > 0 ? Math.round(content - view) : 0;
+  useEffect(() => {
+    if (hidden <= 4) return;
+    let every: ReturnType<typeof setInterval> | null = null;
+    let alive = true;
+    const wait = setTimeout(async () => {
+      if (await AccessibilityInfo.isReduceMotionEnabled().catch(() => false)) return;
+      if (!alive) return;
+      every = setInterval(() => {
+        if (stopped.current || y.current >= hidden) return void (every && clearInterval(every));
+        y.current = Math.min(hidden, y.current + 1);
+        ref.current?.scrollTo({ y: y.current, animated: false });
+      }, 40);
+    }, 2000);
+    return () => {
+      alive = false;
+      clearTimeout(wait);
+      if (every) clearInterval(every);
+    };
+  }, [hidden]);
+  return (
+    <ScrollView
+      ref={ref}
+      testID="tour-text"
+      style={{ flexGrow: 0, flexShrink: 1 }}
+      persistentScrollbar
+      onLayout={(e) => setView(e.nativeEvent.layout.height)}
+      onContentSizeChange={(_, h) => setContent(h)}
+      onTouchStart={() => (stopped.current = true)}
+      onScroll={(e) => {
+        if (Math.abs(e.nativeEvent.contentOffset.y - y.current) > 12) stopped.current = true; // scrolled by hand (mouse wheel)
+      }}
+      scrollEventThrottle={32}
+    >
+      {children}
+    </ScrollView>
+  );
+}
 
 export function Tour({ on }: { on: Ex }) {
   const [pending, setPending] = usePref(SHARED, "tourPending", false);
@@ -352,7 +399,7 @@ export function Tour({ on }: { on: Ex }) {
                   <Text style={styles.kicker}>{tr("Tour guidé · {n} / {m}", { n: k + 1, m: all.length })}</Text>
                 </View>
                 <Text style={styles.title}>{s.title}</Text>
-                <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} showsVerticalScrollIndicator={false}>
+                <ReadThrough key={k}>
                   <View style={{ gap: 6 }}>
                     {s.body.map((line, i) => (
                       <Text key={i} style={styles.body}>
@@ -360,7 +407,7 @@ export function Tour({ on }: { on: Ex }) {
                       </Text>
                     ))}
                   </View>
-                </ScrollView>
+                </ReadThrough>
                 <View style={styles.actions}>
                   <Pressable testID="tour-skip" onPress={k > 0 ? prev : end} hitSlop={8}>
                     <Text style={styles.skip}>{k > 0 ? tr("Précédent") : tr("Passer le tour")}</Text>

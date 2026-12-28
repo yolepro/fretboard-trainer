@@ -177,3 +177,58 @@ test("Accords à 4 sons : de ∆7 à °7 une note à la fois, renversements, Dro
   await page.getByTestId("four-theory").click();
   await expect(page.getByTestId("theory-screen")).toContainText("Pourquoi « drop »");
 });
+
+// FS-82 : les positions d’arpège partent plus grave, montent plus aigu, et reviennent.
+test("Les arpèges : Cm7, position 2, du C case 8 au G case 15, tout à l’écran, aller et retour", async ({ page }) => {
+  await openApp(page);
+  await page.getByTestId("tab-explore").click();
+  await page.getByTestId("explorer-card-chords").click();
+  await skipTour(page);
+  const screen = page.getByTestId("manche-position-arrows-label");
+  await page.getByTestId("pill-formula").first().click();
+  await page.getByTestId("picker-item-m7").click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("pill-formula").first()).toContainText("Cm7");
+  for (let i = 0; i < 9 && !/^Pos\. 2/.test((await screen.textContent()) ?? ""); i++) await page.getByTestId("manche-position-arrows-next").click();
+  await expect(screen).toHaveText(/^Pos\. 2/);
+  await page.waitForTimeout(600);
+  for (const cell of ["note-s5-f8", "note-s0-f15"]) await expect(page.getByTestId(cell).first()).toBeInViewport({ ratio: 0.9 });
+  // Aucune étiquette posée sur la dernière note.
+  const top = (await page.getByTestId("note-s0-f15").first().boundingBox())!;
+  for (const badge of ["manche-position-arrows-all", "manche-position-arrows-label"]) {
+    const b = (await page.getByTestId(badge).boundingBox())!;
+    expect(b.y + b.height).toBeLessThanOrEqual(top.y + 6);
+  }
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.waitForTimeout(600);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(400);
+  await page.getByTestId("pill-display").first().click();
+  await expect(page.getByTestId("manche-trip-both")).toBeVisible();
+  await page.getByTestId("manche-trip-up").click();
+});
+
+// FS-99 : un texte plus long que sa bulle défile tout seul.
+test("Tour guidé : la bulle du tempo défile seule jusqu’en bas ; les rythmiques sont toutes citées", async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 375, height: 560 });
+  await openApp(page);
+  await page.goto("/settings");
+  await page.getByText("Revoir le tour", { exact: false }).first().click();
+  const text = page.getByTestId("tour-text");
+  const next = async () => {
+    await page.getByTestId("tour-next").or(page.getByTestId("tour-turn-skip")).first().click();
+    await page.waitForTimeout(1400);
+  };
+  await expect(text).toBeVisible({ timeout: 15000 });
+  await next();
+  await expect(text).toContainText("une octave plus haut");
+  for (let i = 0; i < 4 && !((await text.count()) && /Entraîneur de vitesse/.test((await text.textContent()) ?? "")); i++) await next();
+  await expect(text).toContainText("Entraîneur de vitesse");
+  const at = () => text.evaluate((e) => [e.scrollTop, e.scrollHeight - e.clientHeight]);
+  const [, hidden] = await at();
+  expect(hidden).toBeGreaterThan(4);
+  await expect.poll(async () => { const [y, h] = await at(); return h - y; }, { timeout: 20000 }).toBeLessThan(2);
+  await next();
+  await expect(text).toContainText("Bossa nova");
+});

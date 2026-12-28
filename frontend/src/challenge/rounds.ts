@@ -24,6 +24,7 @@ export type ChallengeOptions = {
   // chord kind (Trouve l’accord de la tonalité)
   cadences: string[]; // cadence ids (src/music/progressions.ts)
   chordStyle: ChordStyle; // simple = root in the bass · triads / four = the chord in a position
+  v?: number; // the version of the settings kept on the phone (see customOptions)
   cadenceOrder: "order" | "mix"; // the chords one after the other, or drawn at random
 };
 

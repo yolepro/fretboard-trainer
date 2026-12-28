@@ -1,7 +1,7 @@
 // Challenges (S’exercer): the games whose settings are chosen by the player — “Trouve la gamme”, and the “Perso”
 // game of “Trouve le degré”. Edit this file to rename a game, change its settings at start, the settings the player
 // can change (pastilles) or its lengths. The level games of “Trouve le degré” are in levels.ts.
-import type { ChallengeKind, ChallengeOptions } from "@/src/challenge/rounds";
+import { DEFAULT_CHALLENGE, type ChallengeKind, type ChallengeOptions } from "@/src/challenge/rounds";
 
 /** Settings a game can let the player change (each one opens its own sheet). */
 export type ChallengeSetting = "key" | "context" | "degrees" | "scope" | "position" | "hideTonic" | "scales" | "order" | "cadences" | "cadenceOrder";
@@ -45,7 +45,7 @@ export const CUSTOM_GAMES: Record<ChallengeKind, CustomGame[]> = {
       id: "beginner",
       name: "Débutant · Accords simples",
       meta: "Joue ou touche la fondamentale de l’accord sur la corde de Mi ou de La",
-      preset: { chordStyle: "simple", cadences: ["rock", "pop4"], cadenceOrder: "order", position: 0 },
+      preset: { chordStyle: "simple", cadences: ["rock", "pop4"], cadenceOrder: "mix", position: 0 },
       edit: ["key", "cadences", "cadenceOrder"],
       rounds: [4, 8, 12],
       defaultRounds: 8,
@@ -54,7 +54,7 @@ export const CUSTOM_GAMES: Record<ChallengeKind, CustomGame[]> = {
       id: "inter",
       name: "Intermédiaire · Triades en position",
       meta: "Les 3 notes de l’accord sans quitter la position",
-      preset: { chordStyle: "triads", cadences: ["rock", "pop4", "251"], cadenceOrder: "order", position: 0 },
+      preset: { chordStyle: "triads", cadences: ["rock", "pop4", "251"], cadenceOrder: "mix", position: 0 },
       edit: ["key", "cadences", "cadenceOrder", "position"],
       rounds: [4, 8, 12],
       defaultRounds: 8,
@@ -70,3 +70,14 @@ export const CUSTOM_GAMES: Record<ChallengeKind, CustomGame[]> = {
     },
   ],
 };
+
+const OPTIONS_V = 2;
+/**
+ * The settings a game opens with: those kept on the phone, else the game's own. FS-49: before version 2 the chords came
+ * « Dans l'ordre » by default, the same game every time: settings kept from then open on « Mélangés » once.
+ */
+export function customOptions(g: CustomGame, saved?: ChallengeOptions): ChallengeOptions {
+  const own: ChallengeOptions = { ...DEFAULT_CHALLENGE, rounds: g.defaultRounds, ...g.preset, v: OPTIONS_V };
+  if (!saved) return own;
+  return (saved.v ?? 1) < OPTIONS_V ? { ...saved, cadenceOrder: own.cadenceOrder, v: OPTIONS_V } : saved;
+}
