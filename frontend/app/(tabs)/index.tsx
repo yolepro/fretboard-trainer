@@ -8,6 +8,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { Glass } from "@/src/components/Glass";
 import { StudioBackground } from "@/src/components/StudioBackground";
+import { HomeTour } from "@/src/help/Tour";
+import { tourRef } from "@/src/help/tourTargets";
 import { usesNativeTabs } from "@/src/navigation";
 import { useKeyName, useSettings } from "@/src/settings";
 import { SHARED, okPc, usePref } from "@/src/prefs";
@@ -75,6 +77,7 @@ export default function HomeScreen() {
       <StudioBackground />
       {/* Réglages (FS-87): out of the tab bar, a gear up here. */}
       <Pressable
+        ref={tourRef("home-gear")}
         testID="home-settings"
         onPress={() => router.push("/settings" as never)}
         style={({ pressed }) => [
@@ -134,6 +137,7 @@ export default function HomeScreen() {
           ))}
         </Glass>
       </ScrollView>
+      <HomeTour />
     </View>
   );
 }

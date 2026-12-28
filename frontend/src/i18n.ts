@@ -1460,7 +1460,7 @@ const EN: Record<string, string> = {
   "Les accords tournent avec la rythmique ; le manche montre la gamme de chaque accord et ses notes cibles.": "The chords loop with the backing; the neck shows each chord’s scale and its target notes.",
   "Sur une cadence (parfaite, plagale, rompue, II–V–I…), une progression tonale ou modale, une grille de blues : les accords en boucle avec la rythmique, la gamme de chaque accord et ses notes cibles.": "Over a cadence (perfect, plagal, deceptive, II–V–I…), a tonal or modal progression, a blues form: the chords in a loop with the backing, each chord’s scale and its target notes.",
   "Réglages (la roue dentée, en haut)": "Settings (the gear, at the top)",
-  "Réglages s’ouvre par la roue dentée, en haut de l’Accueil.": "Settings opens from the gear at the top of Home.",
+  "C’est ici, en haut de l’Accueil : la roue dentée ouvre Réglages.": "Here, at the top of Home: the gear opens Settings.",
   "Dans les exercices d’harmonie et dans Improviser (ici, Sur une cadence), la rythmique, choisie dans le panneau du tempo, décide qui joue avec toi :": "In the harmony exercises and in Improvise (here, Over a cadence), the backing, chosen in the tempo panel, decides who plays with you:",
   "Les accords d’une progression joués comme en jazz : notes guides (3ce et 7e) et shell voicings (1 – 3 – 7). Pour improviser dessus : l’onglet Improviser.": "A progression’s chords played the jazz way: guide tones (3rd and 7th) and shell voicings (1 – 3 – 7). To improvise over them: the Improvise tab.",
   // ---- S’exercer and Explorer by approach (FS-104), the table of modes (FS-103)

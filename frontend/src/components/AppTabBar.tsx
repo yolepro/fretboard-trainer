@@ -8,7 +8,6 @@ import { useRouter } from "expo-router";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { currentGuard, resetTab } from "@/src/tabNav";
 import { tr } from "@/src/i18n";
-import { tourRef } from "@/src/help/tourTargets";
 
 /**
  * Width taken by the landscape navigation at the top right: headers keep this much room on their right.
@@ -107,7 +106,6 @@ export function AppTabBar({ state, descriptors, navigation }: BottomTabBarProps 
               ? items.map((it) => (
                   <Pressable
                     key={it.key}
-                    ref={it.name === "index" ? tourRef("tab-home") : undefined}
                     testID={it.testID}
                     onPress={() => {
                       setOpen(false);
@@ -123,7 +121,6 @@ export function AppTabBar({ state, descriptors, navigation }: BottomTabBarProps 
                 ))
               : null}
             <Pressable
-              ref={open ? undefined : tourRef("tab-home")}
               testID="tab-menu"
               onPress={() => setOpen(!open)}
               accessibilityRole="button"
@@ -146,7 +143,6 @@ export function AppTabBar({ state, descriptors, navigation }: BottomTabBarProps 
       {items.map((it) => (
         <Pressable
           key={it.key}
-          ref={it.name === "index" ? tourRef("tab-home") : undefined}
           testID={it.testID}
           onPress={it.onPress}
           accessibilityRole="tab"

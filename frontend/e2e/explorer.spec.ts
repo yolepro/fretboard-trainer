@@ -231,4 +231,27 @@ test("Tour guidé : la bulle du tempo défile seule jusqu’en bas ; les rythmiq
   await expect.poll(async () => { const [y, h] = await at(); return h - y; }, { timeout: 20000 }).toBeLessThan(2);
   await next();
   await expect(text).toContainText("Bossa nova");
+  // La dernière bulle est sur l’Accueil, et montre la vraie roue dentée ; Précédent revient à l’exercice.
+  for (const n of [6, 7]) {
+    await page.getByTestId("tour-next").click();
+    await expect(page.getByText(`Tour guidé · ${n} / 7`)).toBeVisible({ timeout: 10000 });
+  }
+  await expect(page).toHaveURL(/\/$/);
+  const gear = page.getByTestId("home-settings");
+  await expect(gear).toHaveCount(1); // un seul Accueil, pas un second empilé
+  await expect(gear).toBeInViewport();
+  const lit = (await page.getByTestId("tour-ring").boundingBox())!;
+  const g = (await gear.boundingBox())!;
+  expect(lit.x).toBeLessThanOrEqual(g.x);
+  expect(lit.y).toBeLessThanOrEqual(g.y);
+  expect(lit.x + lit.width).toBeGreaterThanOrEqual(g.x + g.width);
+  expect(lit.width).toBeLessThan(80);
+  await page.getByTestId("tour-skip").click(); // Précédent
+  await expect(page.getByText("Tour guidé · 6 / 7")).toBeVisible({ timeout: 10000 });
+  await expect(page).toHaveURL(/impro/);
+  await page.getByTestId("tour-next").click();
+  await expect(page.getByText("Tour guidé · 7 / 7")).toBeVisible({ timeout: 10000 });
+  await page.getByTestId("tour-next").click(); // À toi de jouer
+  await expect(page.getByTestId("tour")).toHaveCount(0);
+  await expect(gear).toBeVisible();
 });
