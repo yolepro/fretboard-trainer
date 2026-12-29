@@ -18,40 +18,37 @@ export type ChromaExample = {
 };
 
 const UP = "C3 D3 E3 F3 G3 A3 B3 C4";
-const PLAIN = { id: "plain", name: "Gamme seule", hear: "Retiens cette phrase : c’est elle que chaque exemple va transformer." };
+const PLAIN = { id: "plain", name: "Gamme seule", hear: "Retiens cette phrase : seule la fin va changer." };
 
-export const CHROMA_CARDS: Record<ChromaCardId, { title: string; idea: string; examples: ChromaExample[] }> = {
+export const CHROMA_CARDS: Record<ChromaCardId, { title: string; examples: ChromaExample[] }> = {
   chromatic: {
     title: "Chromatismes",
-    idea: "Les notes hors de la gamme : de passage, elles donnent de l’élan.",
     examples: [
-      { ...PLAIN, line: `${UP} B3 A3 G3 F3 E3 D3 C3 D3 [E3]`, what: "La gamme de C majeur monte, redescend et se pose sur E." },
-      { id: "passing", name: "Note de passage", line: `${UP} B3 A3 G3 F3 E3 C3 D3 (D#3) [E3]`, what: "D♯ se glisse entre D et E, deux notes de la gamme.", hear: "La ligne avance case par case : on glisse vers E au lieu d’y sauter." },
+      { ...PLAIN, line: `${UP} B3 A3 G3 F3 E3 D3 C3 D3 [E3]`, what: "La gamme de C, jusqu’à E." },
+      { id: "passing", name: "Note de passage", line: `${UP} B3 A3 G3 F3 E3 C3 D3 (D#3) [E3]`, what: "D♯ se glisse entre D et E, deux notes de la gamme.", hear: "On glisse vers E, case par case." },
       { id: "neighbor", name: "Broderie", line: `${UP} B3 A3 G3 F3 E3 D3 E3 (D#3) [E3]`, what: "On quitte E d’une case, et on y revient.", hear: "E ne bouge pas vraiment : il est décoré." },
-      { id: "bebop", name: "Gamme bebop", chord: "dom7", line: "C4 (B3) Bb3 A3 G3 F3 E3 D3 C3 D3 E3 F3 G3 A3 Bb3 (B3) [C4]", what: "Sur C7, on ajoute B entre C et B♭ : huit notes au lieu de sept.", hear: "Avec le métronome : C, B♭, G et E, les notes de C7, tombent sur les temps." },
+      { id: "bebop", name: "Gamme bebop", chord: "dom7", line: "C4 (B3) Bb3 A3 G3 F3 E3 D3 C3 D3 E3 F3 G3 A3 Bb3 (B3) [C4]", what: "Sur C7, on ajoute B : huit notes au lieu de sept.", hear: "C, B♭, G et E tombent sur les temps : c’est C7." },
     ],
   },
   approach: {
     title: "Notes d’approche",
-    idea: "Une note qui en prépare une autre : la cible.",
     examples: [
-      { ...PLAIN, line: `${UP} B3 A3 G3 F3 E3 D3 E3 F3 [G3]`, what: "La gamme de C majeur monte, redescend et se pose sur G, la cible." },
-      { id: "diatonic", name: "Diatonique", line: `${UP} B3 A3 G3 F3 E3 F3 G3 (A3) [G3]`, what: "A est la voisine de G dans la gamme : aucune note étrangère.", hear: "Doux, sans tension : une approche n’est pas toujours chromatique." },
+      { ...PLAIN, line: `${UP} B3 A3 G3 F3 E3 D3 E3 F3 [G3]`, what: "La gamme de C, jusqu’à G : la cible." },
+      { id: "diatonic", name: "Diatonique", line: `${UP} B3 A3 G3 F3 E3 F3 G3 (A3) [G3]`, what: "A, la voisine de G dans la gamme.", hear: "Doux, sans tension : rien d’étranger à la gamme." },
       { id: "below", name: "Par-dessous", line: `${UP} B3 A3 G3 F3 E3 D3 E3 (F#3) [G3]`, what: "F♯, une case sous la cible.", hear: "F♯ tire vers le haut : l’oreille attend G." },
       { id: "above", name: "Par-dessus", line: `${UP} B3 A3 G3 F3 E3 F3 G3 (Ab3) [G3]`, what: "A♭, une case au-dessus de la cible.", hear: "A♭ retombe sur G, plus sombre que par-dessous." },
       { id: "double", name: "Double", line: `${UP} B3 A3 G3 F3 E3 D3 (F3) (F#3) [G3]`, what: "Deux cases sous la cible, puis une.", hear: "L’élan commence plus tôt : on entend G arriver." },
-      { id: "appoggiatura", name: "Appoggiature", line: `${UP} B3 A3 G3 F3 E3 F3 G3 A3 (Ab3) [G3]`, what: "La note d’approche tombe sur le temps, la cible une croche après.", hear: "Avec le métronome : la tension est sur le temps, elle se résout juste après." },
+      { id: "appoggiatura", name: "Appoggiature", line: `${UP} B3 A3 G3 F3 E3 F3 G3 A3 (Ab3) [G3]`, what: "A♭ prend le temps, G arrive une croche après.", hear: "La tension est sur le temps, puis se résout." },
     ],
   },
   enclosure: {
     title: "Enclosures",
-    idea: "On entoure la cible, par-dessus et par-dessous, avant de la jouer.",
     examples: [
-      { ...PLAIN, line: `${UP} B3 A3 G3 F3 E3 D3 E3 F3 [G3]`, what: "La gamme de C majeur monte, redescend et se pose sur G, la cible." },
-      { id: "diatonic", name: "Diatonique", line: `${UP} B3 A3 G3 F3 E3 G3 (A3) (F3) [G3]`, what: "A puis F : les deux voisines de G dans la gamme.", hear: "La cible est cernée, sans aucune note étrangère." },
-      { id: "mixed", name: "Mixte", line: `${UP} B3 A3 G3 F3 E3 G3 (A3) (F#3) [G3]`, what: "A, note de la gamme, puis F♯, une case sous la cible.", hear: "La plus courante en jazz : le demi-ton donne l’élan final." },
-      { id: "chromatic", name: "Chromatique", line: `${UP} B3 A3 G3 F3 E3 G3 (Ab3) (F#3) [G3]`, what: "A♭ puis F♯ : une case de chaque côté.", hear: "La plus tendue : G sonne comme une délivrance." },
-      { id: "reversed", name: "Inversée", line: `${UP} B3 A3 G3 F3 E3 D3 (F#3) (A3) [G3]`, what: "F♯ puis A : le dessous d’abord, le dessus ensuite.", hear: "Même encerclement, mais la phrase retombe sur G." },
+      { ...PLAIN, line: `${UP} B3 A3 G3 F3 E3 D3 E3 F3 [G3]`, what: "La gamme de C, jusqu’à G : la cible." },
+      { id: "diatonic", name: "Diatonique", line: `${UP} B3 A3 G3 F3 E3 G3 (A3) (F3) [G3]`, what: "A puis F, les deux voisines de G dans la gamme.", hear: "La cible est cernée, sans note étrangère." },
+      { id: "mixed", name: "Mixte", line: `${UP} B3 A3 G3 F3 E3 G3 (A3) (F#3) [G3]`, what: "A, de la gamme, puis F♯, une case sous la cible.", hear: "Très courante en jazz : le demi-ton donne l’élan." },
+      { id: "chromatic", name: "Chromatique", line: `${UP} B3 A3 G3 F3 E3 G3 (Ab3) (F#3) [G3]`, what: "A♭ puis F♯ : une case de chaque côté.", hear: "La plus tendue : G arrive comme un soulagement." },
+      { id: "reversed", name: "Inversée", line: `${UP} B3 A3 G3 F3 E3 D3 (F#3) (A3) [G3]`, what: "F♯ puis A : le dessous d’abord, puis le dessus.", hear: "Même geste, mais la phrase retombe sur G." },
       { id: "extended", name: "Étendue", line: `${UP} B3 A3 G3 E3 G3 (A3) (Ab3) (F#3) [G3]`, what: "A, A♭, F♯ : trois notes tournent autour de G.", hear: "Le son du bebop : la cible se fait attendre." },
     ],
   },
@@ -84,4 +81,11 @@ export function soundOf(line: ChromaNote[], off: number): { midi: number; beat: 
     const end = i < line.length - 1 ? at(i + 1) : 4 * Math.ceil((beat + 1) / 4);
     return { midi: n.midi, beat, beats: end - beat };
   });
+}
+
+/** The note to light at `beat` (the phrase loops every PHRASE_BEATS); null in the silence of the last bar. */
+export function noteAt(notes: { beat: number; beats: number }[], beat: number, loop: boolean): number | null {
+  const b = loop ? ((beat % PHRASE_BEATS) + PHRASE_BEATS) % PHRASE_BEATS : beat;
+  const i = notes.findIndex((n) => b >= n.beat && b < n.beat + n.beats);
+  return i < 0 ? null : i;
 }

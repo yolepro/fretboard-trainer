@@ -63,7 +63,7 @@ describe("Les 4 sections de S’exercer et d’Explorer", () => {
     (Object.keys(CHROMA_CARDS) as ChromaCardId[]).forEach((id) => {
       expect(hasTheory(id)).toBe(true);
       const c = CHROMA_CARDS[id];
-      expect([c.title, c.idea, ...c.examples.flatMap((x) => [x.name, x.what, x.hear])].filter((t) => !hasEnglish(t))).toEqual([]);
+      expect([c.title, ...c.examples.flatMap((x) => [x.name, x.what, x.hear])].filter((t) => !hasEnglish(t))).toEqual([]);
     });
   });
 

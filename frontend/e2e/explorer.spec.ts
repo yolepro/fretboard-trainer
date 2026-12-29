@@ -278,6 +278,15 @@ test("Chromatismes, Notes d’approche, Enclosures : toucher un exemple le joue,
     await page.getByTestId("chroma-back").click();
   }
   await page.getByTestId("explorer-card-enclosure").click();
+  // Ces cartes ont leur propre rythme : 140, en jazz ou sans rythmique, rien d'autre.
+  const tempo = page.getByTestId("chroma-tempo");
+  await expect(tempo).toContainText("140");
+  await expect(tempo).toContainText("Jazz");
+  await tempo.click();
+  await expect(page.locator('[data-testid^="chroma-tempo-groove-"]')).toHaveCount(2);
+  await page.getByTestId("chroma-tempo-groove-none").click();
+  await page.getByTestId("chroma-tempo-outside").click({ position: { x: 5, y: 5 } });
+  await expect(tempo).toContainText("Sans rythmique");
   await page.getByTestId("chroma-theory").click();
   await expect(page.getByTestId("theory-screen")).toContainText("encerclement");
 });

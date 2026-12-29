@@ -55,3 +55,27 @@ for (const phone of PHONES)
       expect(bars).toBeGreaterThan(5);
       expect(wrong).toEqual([]);
     });
+
+// Les cartes de chromatismes s'écoutent d'un coup d'œil : texte, manche et partition ensemble, sans défiler.
+for (const phone of PHONES)
+  test(`${phone.name} : Chromatismes, Notes d’approche et Enclosures tiennent en entier, à chaque exemple`, async ({ page }) => {
+    await page.setViewportSize({ width: phone.width, height: phone.height });
+    await openApp(page);
+    await page.getByTestId("tab-explore").click();
+    await skipTour(page);
+    const wrong: string[] = [];
+    for (const card of ["chromatic", "approach", "enclosure"]) {
+      await page.getByTestId(`explorer-card-${card}`).click();
+      for (const example of await page.getByTestId("chroma-examples").locator("[data-testid^=chroma-]").all()) {
+        await example.click();
+        const over = await page.getByTestId("chroma-examples").evaluate((el) => {
+          let box = el.parentElement!;
+          while (!/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement!;
+          return box.scrollHeight - box.clientHeight;
+        });
+        if (over > 0) wrong.push(`${card}, ${await example.textContent()} : ${over} points de trop`);
+      }
+      await page.getByTestId("chroma-back").click();
+    }
+    expect(wrong).toEqual([]);
+  });

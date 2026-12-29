@@ -1,28 +1,38 @@
-import React, { useMemo, useState } from "react";
-import { Text, View } from "react-native";
+import React, { useCallback, useMemo, useState } from "react";
+import { Text, View, useWindowDimensions } from "react-native";
 
-import { FOUR_FOUR } from "@/src/audio/groove";
+import type { GrooveChoice } from "@/src/audio/groove";
 import { playNote } from "@/src/audio/sampler";
 import { resumeWebAudio } from "@/src/audio/webAudio";
-import { Chip } from "@/src/components/Chip";
+import { Chip, ChipRow } from "@/src/components/Chip";
 import { ExerciseFrame } from "@/src/components/ExerciseFrame";
 import { Fretboard, fitScale, type ChordMark } from "@/src/components/Fretboard";
-import { grooveLabel } from "@/src/components/GroovePicker";
+import { grooveLabel, type GrooveValue } from "@/src/components/GroovePicker";
 import { TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
 import { Score, useScore } from "@/src/components/Score";
 import { tr } from "@/src/i18n";
 import { CHROMA_CARDS, lineOf, type ChromaCardId, type ChromaExample } from "@/src/music/chromaLines";
 import { noteName as spelledName } from "@/src/music/score";
 import { SCALES, cellKey, type BoxWindow, type DegreeKey, type IntervalDef } from "@/src/music/theory";
-import { clampTempo, useSharedGroove, useSharedLoop, useSharedMetronome, useSharedTempo } from "@/src/playPrefs";
+import { clampTempo, useSharedLoop, useSharedMetronome } from "@/src/playPrefs";
+import { okGroove, okTempo, usePref } from "@/src/prefs";
 import { useChromaPlayback } from "@/src/screens/chroma/useChromaPlayback";
-import { useChordSym, useFormulaNames, useSettings } from "@/src/settings";
+import { useFormulaNames, useSettings } from "@/src/settings";
 import { fonts, makeStyles, spacing } from "@/src/theme";
 
 const NO_DEGREES = new Map<number, IntervalDef>();
 const NO_LAYERS = new Set<DegreeKey>();
 const MAJOR = SCALES.find((s) => s.id === "major")!;
+const RHYTHMS: GrooveChoice[] = ["jazz", "none"];
+const JAZZ: GrooveValue = { style: "jazz", guitar: true };
+const okRhythm = (g: GrooveValue) => okGroove(g) && RHYTHMS.includes(g.style);
 const ZONE: BoxWindow = { min: 1, max: 6, cells: new Set() };
+
+/** A small phone upright (iPhone SE): the examples on one row, a lower neck. */
+function useCompact() {
+  const { width, height } = useWindowDimensions();
+  return height > width && height < 700;
+}
 
 /**
  * Explorer › Chromatismes, Notes d’approche, Enclosures: one phrase, a few examples. Touch one: the scale, then the figure
@@ -31,19 +41,18 @@ const ZONE: BoxWindow = { min: 1, max: 6, cells: new Set() };
 export function ChromaScreen({ card, onBack }: { card: ChromaCardId; onBack: () => void }) {
   const styles = useStyles();
   const { settings } = useSettings();
-  const sym = useChordSym();
-  const { title, idea, examples } = CHROMA_CARDS[card];
+  const { title, examples } = CHROMA_CARDS[card];
   const [example, setExample] = useState<ChromaExample>(examples[0]);
 
-  const [tempoPref, setTempo] = useSharedTempo();
+  // Their own tempo and rhythm, kept apart from the exercises: bebop at 140, jazz or nothing.
+  const [tempoPref, setTempo] = usePref<number>("chroma", "tempo", 140, okTempo);
   const tempo = clampTempo(tempoPref, TEMPO_MIN, TEMPO_MAX);
   const [loop, setLoop] = useSharedLoop();
   const [metronome, setMetronome] = useSharedMetronome();
-  const [shared, setGroove] = useSharedGroove();
-  // The phrase is in 4/4: a waltz or a ballad chosen elsewhere is played as Jazz here.
-  const groove = useMemo(() => (FOUR_FOUR.includes(shared.style) ? shared : { ...shared, style: "jazz" as const }), [shared]);
+  const [groove, setGroove] = usePref<GrooveValue>("chroma", "groove", JAZZ, okRhythm);
   const { play, stop, playing, preparing, count, active } = useChromaPlayback({ tempo, loop, metronome, groove, volume: settings.volume, countIn: settings.countIn });
 
+  const compact = useCompact();
   const line = useMemo(() => lineOf(example), [example]);
   const steps = useMemo(() => line.map((n) => ({ midi: n.midi, loc: { string: n.string, fret: n.fret } })), [line]);
   const spelling = useMemo(() => line.map((n) => n.sp), [line]);
@@ -61,16 +70,26 @@ export function ChromaScreen({ card, onBack }: { card: ChromaCardId; onBack: () 
     return out;
   }, [line, settings.notation]);
 
+  // Always the same function: only the frets that change are drawn again at each note.
+  const volume = settings.volume;
+  const hear = useCallback(
+    (midi: number) => {
+      resumeWebAudio();
+      playNote(midi, volume);
+    },
+    [volume],
+  );
   const pick = (x: ChromaExample) => {
     setExample(x);
     play(x);
   };
-  const choices = (
-    <View style={styles.choices} testID="chroma-examples">
-      {examples.map((x) => (
-        <Chip key={x.id} testID={`chroma-${x.id}`} label={tr(x.name)} selected={x.id === example.id} onPress={() => pick(x)} />
-      ))}
+  const chips = examples.map((x) => <Chip key={x.id} testID={`chroma-${x.id}`} label={tr(x.name)} selected={x.id === example.id} onPress={() => pick(x)} />);
+  const choices = compact ? (
+    <View style={[styles.bleed, styles.tightRow]}>
+      <ChipRow testID="chroma-examples">{chips}</ChipRow>
     </View>
+  ) : (
+    <View style={styles.choices} testID="chroma-examples">{chips}</View>
   );
   // The end of the phrase: the figure and its target.
   const from = line.findIndex((n) => n.role === "figure");
@@ -91,10 +110,7 @@ export function ChromaScreen({ card, onBack }: { card: ChromaCardId; onBack: () 
       labelMode="note"
       showNeutral={false}
       nameOf={nameOf}
-      onNotePress={(midi) => {
-        resumeWebAudio();
-        playNote(midi, settings.volume);
-      }}
+      onNotePress={hear}
       windowRange={ZONE}
       marks={marks}
       activeMidi={active === null ? null : line[active]}
@@ -104,14 +120,10 @@ export function ChromaScreen({ card, onBack }: { card: ChromaCardId; onBack: () 
     <Score
       layout={layout}
       activeIndex={active}
-      onNotePress={(i) => {
-        resumeWebAudio();
-        playNote(line[i].midi, settings.volume);
-      }}
+      onNotePress={(i) => hear(line[i].midi)}
       testID="chroma-score"
     />
   );
-  const ideaText = <Text style={styles.idea}>{tr(idea)}</Text>;
 
   return (
     <ExerciseFrame
@@ -129,11 +141,10 @@ export function ChromaScreen({ card, onBack }: { card: ChromaCardId; onBack: () 
         onMetronome: setMetronome,
         count,
         preparing,
-        sub: preparing ? tr("Préparation…") : groove.style === "none" ? `C${sym(example.chord ? "7" : "maj7")}` : grooveLabel(groove),
+        sub: preparing ? tr("Préparation…") : grooveLabel(groove),
         groove,
         onGroove: setGroove,
-        grooveOnly: FOUR_FOUR,
-        noneName: "Nappe",
+        grooveOnly: RHYTHMS,
         playing,
         onPlay: () => (playing ? stop() : play(example)),
         testID: "chroma",
@@ -141,11 +152,10 @@ export function ChromaScreen({ card, onBack }: { card: ChromaCardId; onBack: () 
       pills={null}
       portrait={() => (
         <>
-          {ideaText}
           {choices}
           {text}
-          <View style={styles.bleed}>{fretboard(0.78, 32)}</View>
-          <View style={styles.bleed}>{score}</View>
+          <View style={styles.bleed}>{fretboard(0.78, compact ? 20 : 28)}</View>
+          <View style={[styles.bleed, compact && styles.tight]}>{score}</View>
         </>
       )}
       landscape={(leftW) => ({
@@ -168,10 +178,11 @@ export function ChromaScreen({ card, onBack }: { card: ChromaCardId; onBack: () 
 
 const useStyles = makeStyles((c) => ({
   bleed: { marginHorizontal: -spacing.lg },
-  idea: { fontFamily: fonts.text, fontSize: 15, lineHeight: 21, color: c.onSurfaceSecondary },
+  tight: { marginBottom: 4 - spacing.lg },
+  tightRow: { marginVertical: -6 },
   choices: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   text: { gap: 2 },
-  figure: { fontFamily: fonts.display, fontSize: 24, lineHeight: 32, fontWeight: "700", color: c.onSurface },
-  body: { fontFamily: fonts.text, fontSize: 15, lineHeight: 21, color: c.onSurface },
-  hear: { fontFamily: fonts.text, fontSize: 15, lineHeight: 21, color: c.brandText },
+  figure: { fontFamily: fonts.display, fontSize: 22, lineHeight: 28, fontWeight: "700", color: c.onSurface },
+  body: { fontFamily: fonts.text, fontSize: 14, lineHeight: 19, color: c.onSurface },
+  hear: { fontFamily: fonts.text, fontSize: 14, lineHeight: 19, color: c.brandText },
 }));

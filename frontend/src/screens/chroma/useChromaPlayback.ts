@@ -11,9 +11,11 @@ import { playChordNotes, stopChordNotes, type ChordNote } from "@/src/audio/samp
 import { resumeWebAudio } from "@/src/audio/webAudio";
 import type { GrooveValue } from "@/src/components/GroovePicker";
 import { useKeepAwakeWhile } from "@/src/keepAwake";
-import { PHRASE_BEATS, lineOf, soundOf, type ChromaExample } from "@/src/music/chromaLines";
+import { PHRASE_BEATS, lineOf, noteAt, soundOf, type ChromaExample } from "@/src/music/chromaLines";
 
 const COMP = { maj7: [52, 55, 59], dom7: [52, 55, 58] }; // C∆7 and C7 without their root: the bass has it
+
+const DISPLAY_LEAD_MS = 90; // as render.ts
 
 /**
  * A phrase over its accompaniment, mixed into ONE sound (the metronome and the count-in too): what falls on the beat is
@@ -25,7 +27,7 @@ export function useChromaPlayback(o: { tempo: number; loop: boolean; metronome: 
   const [count, setCount] = useState<number | null>(null);
   const [active, setActive] = useState<number | null>(null);
   const pad = useRef<PadPlayback | null>(null);
-  const poll = useRef<ReturnType<typeof setInterval> | null>(null);
+  const raf = useRef<ReturnType<typeof requestAnimationFrame> | null>(null);
   const token = useRef(0); // a newer start or a stop cancels the sound being prepared
   useKeepAwakeWhile(playing);
 
@@ -33,8 +35,8 @@ export function useChromaPlayback(o: { tempo: number; loop: boolean; metronome: 
     token.current += 1;
     pad.current?.stop();
     pad.current = null;
-    if (poll.current) clearInterval(poll.current);
-    poll.current = null;
+    if (raf.current !== null) cancelAnimationFrame(raf.current);
+    raf.current = null;
     stopChordNotes();
   };
   const stop = () => {
@@ -103,19 +105,26 @@ export function useChromaPlayback(o: { tempo: number; loop: boolean; metronome: 
     const loopMs = PHRASE_BEATS * beat;
     const again = live.map((x) => ({ ...x, at: x.at - preMs }));
     let state: LoopState = { pass: 0, last: 0, scheduled: 0 };
-    poll.current = setInterval(() => {
-      const pos = p.positionMs();
-      if (loop && again.length) {
-        const t = loopTick(state, pos, preMs, loopMs, 1500);
-        state = t.state;
-        if (t.scheduleIn !== undefined) playChordNotes(again.map((x) => ({ ...x, at: x.at + t.scheduleIn! })), volume, true);
+    // Followed at every frame, between two looks at the player's clock (4 a second), and lit a little ahead: the time to
+    // draw it, so that it is seen when it is heard (as in S'exercer).
+    let seen = { pos: p.positionMs(), at: Date.now() };
+    const frame = () => {
+      if (my !== token.current) return;
+      const now = Date.now();
+      if (now - seen.at > 250) {
+        seen = { pos: p.positionMs(), at: now };
+        if (loop && again.length) {
+          const t = loopTick(state, seen.pos, preMs, loopMs, 1500);
+          state = t.state;
+          if (t.scheduleIn !== undefined) playChordNotes(again.map((x) => ({ ...x, at: x.at + t.scheduleIn! })), volume, true);
+        }
       }
-      if (pos < preMs) return setCount((Math.floor(pos / beat) % 4) + 1);
-      setCount(null);
-      const b = (pos - preMs) / beat;
-      const i = notes.findIndex((n) => b >= n.beat && b < n.beat + n.beats);
-      setActive(i < 0 ? null : i);
-    }, 40);
+      const pos = seen.pos + (now - seen.at) + DISPLAY_LEAD_MS;
+      setCount(pos < preMs ? (Math.floor(pos / beat) % 4) + 1 : null);
+      setActive(pos < preMs ? null : noteAt(notes, (pos - preMs) / beat, loop));
+      raf.current = requestAnimationFrame(frame);
+    };
+    raf.current = requestAnimationFrame(frame);
   };
   return { play, stop, playing, preparing, count, active };
 }

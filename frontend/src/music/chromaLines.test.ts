@@ -1,5 +1,5 @@
 // Explorer › Chromatismes, Notes d’approche, Enclosures (FS-95, FS-94) : la gamme, puis la même phrase qui finit par la figure.
-import { CHROMA_CARDS, lineOf, soundOf, type ChromaExample } from "./chromaLines";
+import { CHROMA_CARDS, lineOf, noteAt, soundOf, type ChromaExample } from "./chromaLines";
 import { TUNING, pcOf } from "./theory";
 
 const C_MAJOR = [0, 2, 4, 5, 7, 9, 11];
@@ -101,4 +101,15 @@ test("le rythme : croches égales, ou « long-court » quand l’accompagnement 
   expect(swung[16]).toMatchObject({ beat: 8, beats: 4 });
   const late = soundOf(lineOf(get("approach", "appoggiatura")), 0.5);
   expect(late[17].beat + late[17].beats).toBe(12);
+});
+
+test("la note allumée : l’appli l’affiche un peu en avance, y compris la première après le décompte et au retour de la boucle", () => {
+  const notes = soundOf(lineOf(get("approach", "below")), 0.5);
+  const lead = 0.2; // en temps
+  expect(noteAt(notes, 0.5 - lead + lead, true)).toBe(1);
+  expect(noteAt(notes, 0.35 + lead, true)).toBe(1);
+  expect(noteAt(notes, -0.1 + lead, true)).toBe(0);
+  expect(noteAt(notes, 13, true)).toBeNull();
+  expect(noteAt(notes, 15.9 + lead, true)).toBe(0);
+  expect(noteAt(notes, 15.9 + lead, false)).toBeNull();
 });
