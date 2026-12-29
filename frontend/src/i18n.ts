@@ -1537,6 +1537,9 @@ const EN: Record<string, string> = {
   "A, A♭, F♯ : trois notes tournent autour de G.": "A, A♭, F♯: three notes turn around G.",
   "Le son du bebop : la cible se fait attendre.": "The sound of bebop: the target keeps you waiting.",
   "Un instant…": "One moment…",
+  "Gamme en enclosures": "Enclosures through the scale",
+  "Entourer chaque note d’une position, de l’aigu au grave · gammes à 7 notes": "Surround every note of a position, from high to low · 7-note scales",
+  "Descends jusqu’à une case au-dessus de la note visée, saute sur la note de la gamme juste en dessous, et remonte case par case. Puis passe à la note suivante.": "Come down to one fret above the note you aim at, skip to the scale note just below it, and climb back fret by fret. Then move on to the next note.",
 };
 
 /** Translate a French source string to the current language, filling `{name}` placeholders. */

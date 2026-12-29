@@ -8,6 +8,7 @@ import { BROKEN_PATTERNS, exerciseAllowed, fittingExercise, intervalScale, isInt
 import { NECK_ROUTES, passageScale } from "@/src/music/passages";
 import { brokenMotif, type PassageMode, type PracticeSubject } from "@/src/music/practicePlan";
 import { SCALES } from "@/src/music/theory";
+import { enclosureScales } from "@/src/music/enclosures";
 import { ZIGZAG_COUNTS } from "@/src/music/zigzag";
 import type { PairStyle } from "@/src/music/triadPairs";
 import { useSharedScale } from "@/src/playPrefs";
@@ -22,7 +23,9 @@ export function usePracticeSettings() {
   // here — then the key and the scale go together (G from C major is G major, not G dorian).
   const gaps = !!preset?.gaps;
   const majorOnly = preset?.subject === "passages"; // Trouver les passages: the major scale (its modes have the same passages)
-  const { rootPc, scaleId } = useMemo(() => (majorOnly ? { rootPc: passageScale(keptPc, keptScale), scaleId: "major" } : gaps ? intervalScale(keptPc, keptScale) : { rootPc: keptPc, scaleId: keptScale }), [gaps, majorOnly, keptPc, keptScale]);
+  // Enclosures: seven notes; on another scale kept by the app, the major scale of the same key.
+  const sevenOnly = preset?.subject === "enclosures" && !enclosureScales().includes(keptScale);
+  const { rootPc, scaleId } = useMemo(() => (sevenOnly ? { rootPc: keptPc, scaleId: "major" } : majorOnly ? { rootPc: passageScale(keptPc, keptScale), scaleId: "major" } : gaps ? intervalScale(keptPc, keptScale) : { rootPc: keptPc, scaleId: keptScale }), [gaps, majorOnly, sevenOnly, keptPc, keptScale]);
   const setRootPc = useCallback(
     (pc: number) => {
       keepScale(scaleId);

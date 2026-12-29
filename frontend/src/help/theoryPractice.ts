@@ -131,6 +131,49 @@ export const PRACTICE: Record<string, TheoryPage> = {
   },
 
   // ---------------------------------------------------------------------------------------------------------------
+  enclosures: {
+    minutes: 4,
+    tag: { fr: "jazz", en: "jazz" },
+    title: { fr: "Gamme en enclosures", en: "Enclosures through the scale" },
+    summary: { fr: "Une seule règle, appliquée à toutes les notes d’une position : on les entoure une par une, de l’aigu au grave.", en: "One rule, applied to every note of a position: surround them one by one, from high to low." },
+    example: { label: { fr: "Écouter une octave", en: "Hear one octave" }, play: { steps: [12, 9, 10, 11, 10, 7, 8, 9, 8, 5, 6, 7, 6, 4, 5, 2, 3, 4, 3, 0, 1, 2, 1, -1, 0].map((n) => [n]), ms: 230 } },
+    blocks: [
+      { t: "h", text: idea },
+      { t: "p", text: { fr: "Entourer une note, c’est jouer ce qu’il y a **juste au-dessus** et **juste au-dessous**, puis arriver dessus. Ici, pas besoin de penser à l’accord : on le fait sur **toutes les notes de la gamme**.", en: "Surrounding a note means playing what is **just above** and **just below** it, then landing on it. No need to think about the chord here: do it on **every note of the scale**." } },
+      { t: "h", text: { fr: "La règle, en trois gestes", en: "The rule, in three moves" } },
+      {
+        t: "steps",
+        items: [
+          { fr: "**Descends** jusqu’à une case au-dessus de la note visée.", en: "**Come down** to one fret above the note you aim at." },
+          { fr: "**Saute** sur la note de la gamme juste en dessous.", en: "**Skip** to the scale note just below it." },
+          { fr: "**Remonte** case par case jusqu’à la note visée. Elle devient le départ de la suivante.", en: "**Climb back** fret by fret to the note. It becomes the start of the next one." },
+        ],
+      },
+      { t: "h", text: { fr: "Trois formes, selon les écarts", en: "Three shapes, depending on the gaps" } },
+      { t: "small", text: { fr: "En C majeur.", en: "In C major." } },
+      {
+        t: "cards",
+        items: [
+          { title: { fr: "Un ton de chaque côté", en: "A whole step on each side" }, big: { fr: "E E♭ C C♯ → D", en: "E E♭ C C♯ → D" }, sub: { fr: "quatre notes autour de la cible", en: "four notes around the target" }, accent: true },
+          { title: { fr: "Un demi-ton au-dessus", en: "A half step above" }, big: { fr: "C A A♯ → B", en: "C A A♯ → B" }, sub: { fr: "on est déjà à côté : on saute tout de suite", en: "already next to it: skip at once" } },
+          { title: { fr: "Un demi-ton au-dessous", en: "A half step below" }, big: { fr: "G G♭ E → F", en: "G G♭ E → F" }, sub: { fr: "rien à remonter : E touche F", en: "nothing to climb: E touches F" } },
+        ],
+      },
+      { t: "p", text: { fr: "Les formes n’ont pas toutes la même longueur : la cible ne tombe donc **pas toujours sur le temps**. C’est un exercice de doigts et d’oreille ; dans une phrase, tu choisiras où la poser.", en: "The shapes are not all the same length, so the target does **not always fall on the beat**. This is an exercise for the fingers and the ear; in a phrase, you choose where to place it." } },
+      { t: "h", text: practise },
+      {
+        t: "steps",
+        items: [
+          { fr: "Joue d’abord la gamme seule en descendant : il faut la **voir** avant de l’entourer.", en: "First play the plain scale coming down: you need to **see** it before you surround it." },
+          { fr: "Très lentement, arrête-toi sur chaque note **cerclée de violet** : c’est la cible.", en: "Very slowly, stop on each note **ringed in violet**: it is the target." },
+          { fr: "Garde une seule forme qui te plaît, et place-la dans une improvisation.", en: "Keep one shape you like, and use it in an improvisation." },
+          { fr: "Change de position avec les flèches, puis de tonalité.", en: "Change position with the arrows, then change key." },
+        ],
+      },
+      { t: "small", text: { fr: "D’après un exercice de Jared, de la chaîne Sound Guitar Lessons (« Ultimate Jazz Guitar Enclosures Exercise »).", en: "After an exercise by Jared, from the Sound Guitar Lessons channel (“Ultimate Jazz Guitar Enclosures Exercise”)." } },
+      { t: "keep", text: { fr: "Descendre à côté, sauter dessous, remonter dessus.", en: "Down beside it, skip below it, climb onto it." } },
+    ],
+  },
   zigzag: {
     minutes: 3,
     title: { fr: "Gamme en zigzag", en: "Zigzag scale" },

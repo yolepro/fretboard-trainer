@@ -333,13 +333,14 @@ function FretboardImpl({
   const focusWindow = () => {
     if (!windowRange || windowRange.max < windowRange.min) return;
     let start = 0;
-    for (let f = 0; f < windowRange.min; f++) start += widths[f];
+    const first = Math.min(windowRange.min, windowRange.from ?? windowRange.min);
+    for (let f = 0; f < first; f++) start += widths[f];
     let end = start;
-    for (let f = windowRange.min; f <= Math.max(windowRange.max, windowRange.reach ?? 0); f++) end += widths[f];
+    for (let f = first; f <= Math.max(windowRange.max, windowRange.reach ?? 0); f++) end += widths[f];
     const vw = viewW.current;
     const x0 = scrollX.current;
     if (noColumns) {
-      const firstEnd = start + widths[windowRange.min];
+      const firstEnd = start + widths[first];
       if (vw > 0 && start >= x0 && firstEnd <= x0 + vw && end <= x0 + vw) return;
       const x = vw > 0 && end - start <= vw ? start - (vw - (end - start)) / 2 : start - widths[0];
       scrollRef.current?.scrollTo({ x: Math.max(0, Math.min(x, totalW - vw)), animated: vw > 0 });
@@ -355,7 +356,7 @@ function FretboardImpl({
   useEffect(() => {
     focusWindow();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [windowRange?.min, windowRange?.max, windowRange?.reach, widths, noColumns]); // the zone, not its notes: a new set of notes in the same place does not move the neck
+  }, [windowRange?.min, windowRange?.max, windowRange?.reach, windowRange?.from, widths, noColumns]); // the zone, not its notes: a new set of notes in the same place does not move the neck
 
   // Horizontal routes span the neck: follow the note being played when it leaves the screen.
   const activeFret = noColumns && activeMidi ? activeMidi.fret : -1;

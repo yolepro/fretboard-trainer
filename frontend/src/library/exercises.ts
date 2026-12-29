@@ -18,7 +18,7 @@ export type ExercisePreset = {
   filter: ExerciseFilter; // the subject
   name: string;
   meta: string;
-  subject: "scale" | "arp" | "pairs" | "intervals" | "passages" | "zigzag" | "modes" | "guides" | "shells"; // modes, guides, shells: their own screens (Impro: the Improviser tab)
+  subject: "scale" | "arp" | "pairs" | "intervals" | "passages" | "zigzag" | "enclosures" | "modes" | "guides" | "shells"; // modes, guides, shells: their own screens (Impro: the Improviser tab)
   exerciseId?: ExerciseId;
   gaps?: boolean; // Gamme par intervalles: from the second to the octave, chosen on the screen
   horizontal: boolean;
@@ -45,6 +45,7 @@ export const PRESETS: ExercisePreset[] = [
   { id: "passages", section: "link", filter: "scales", name: "Trouver les passages", meta: "Glisser d’une position à la suivante · aller-retour ou tout le manche", subject: "passages", horizontal: false },
   { id: "arp-h", section: "link", filter: "arps", name: "Enchaînement d’arpèges", meta: "D’un schéma au voisin, vers la caisse ou le sillet", subject: "arp", horizontal: true, arpKind: "shapes" },
   { id: "arp-2", section: "link", filter: "triads", name: "Triade en octaves", meta: "Une forme sur 2 cordes, remontée sur Mi-La, Ré-Sol, Si-Mi · avec ou sans la 7e", subject: "arp", horizontal: true, arpKind: "twoStrings" },
+  { id: "enclosures", section: "colours", filter: "scales", name: "Gamme en enclosures", meta: "Entourer chaque note d’une position, de l’aigu au grave · gammes à 7 notes", subject: "enclosures", horizontal: false },
   { id: "modes", section: "colours", filter: "modes", name: "Les modes sur une tonique", meta: "Lydien → Locrien sur la même tonique : une note change à chaque accord", subject: "modes", horizontal: false },
   { id: "guides", section: "colours", filter: "chords", name: "Les notes guides", meta: "La 3ce et la 7e de chaque accord : une progression d’accords qui avance d’une case à la fois", subject: "guides", horizontal: false },
   { id: "shells", section: "colours", filter: "chords", name: "Shell voicings", meta: "Une progression d’accords en 1 – 3 – 7, la basse entre Mi et La · rythme Charleston", subject: "shells", horizontal: false },

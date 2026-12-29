@@ -184,6 +184,8 @@ export type BoxWindow = {
   noColumns?: boolean;
   /** Last fret to keep in view, past `max` (the note a slide reaches). */
   reach?: number;
+  /** First fret to keep in view, before `min`. */
+  from?: number;
 };
 
 export const cellKey = (string: number, fret: number) => `${string}:${fret}`;
