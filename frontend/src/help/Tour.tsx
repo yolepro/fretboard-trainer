@@ -20,6 +20,7 @@ import { requestOpen, type Recent } from "@/src/resume";
 import { useFocusEffect, useRouter } from "expo-router";
 import { SHARED, usePref } from "@/src/prefs";
 import { fonts, makeStyles, spacing, useTheme } from "@/src/theme";
+import { goToTab } from "@/src/tabNav";
 
 /** `lit`: the part opened in the dim (all of them, framed together); `blink`: the buttons that blink in it. */
 /** `ex`: the exercise the step is shown on — the fingering « scale », « impro » (Improviser) for the backing (its Rythmique button), « home » (the Accueil) for Réglages (its gear). */
@@ -198,9 +199,7 @@ export function Tour({ on }: { on: Ex }) {
     saved.k = k;
     if (pending && ready && away) {
       if (s.ex !== "home") requestOpen(EX_OPEN[s.ex]);
-      // An improvisation is over the tabs: back to them first, else a second set of tabs would open over it.
-      if (router.canDismiss()) router.dismissAll();
-      router.navigate((s.ex === "home" ? "/" : `/${EX_OPEN[s.ex].tab}`) as never); // the other exercise may be in another tab
+      goToTab(router, s.ex === "home" ? "index" : EX_OPEN[s.ex].tab); // the other exercise may be in another tab
     }
   }, [pending, ready, away, k, s.ex]);
 

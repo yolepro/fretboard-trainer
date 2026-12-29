@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.162.3 — Réglages › Aide : « Revoir l’accueil » et « Revoir le tour guidé » répondent au premier appui. Le tour ouvrait à chaque fois un second jeu d’écrans par-dessus le premier, gardé en mémoire : l’appli ralentissait.
 // 1.162.2 — Tour guidé : la dernière bulle ouvre l’Accueil et montre la roue dentée des Réglages, au lieu de rester sur l’exercice (FS-99).
 // 1.162.1 — Explorer › Les arpèges (FS-82) : plus aucune note de l’accord ne manque dans les positions ; pour les accords à 4 sons et plus, elles partent plus grave et montent plus aigu (Cm7, position 2 : du C case 8 au G case 15) ; écoute et partition en aller-retour (Affichage › sens). Défis (FS-49) : Trouve l’accord mélange les accords au départ, et une partie ne commence plus par le tirage de la précédente. Tour guidé (FS-99) : « 1/2 » bien expliqué, tous les styles de rythmique, et un texte trop long défile tout seul après 2 secondes.
 // 1.162.0 — Explorer › Accords à 3 sons et à 4 sons : une rangée de boutons rapides pour choisir directement le type (majeur, mineur… ou ∆7, 7, m7…), sans déplacer la main ; une phrase dit quelles notes ont bougé. La carte Shell voicings quitte Explorer : la Théorie des accords à 3 sons en dit l’essentiel, et l’exercice S’exercer › Shell voicings reste.
@@ -369,4 +370,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.162.2";
+export const APP_VERSION = "1.162.3";

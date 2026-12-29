@@ -14,6 +14,7 @@ import { SHARED, usePref, usePrefsReady, writePref, okPc } from "@/src/prefs";
 import { requestOpen } from "@/src/resume";
 import { useKeyName } from "@/src/settings";
 import { fonts, makeStyles, spacing, useTheme } from "@/src/theme";
+import { goToTab } from "@/src/tabNav";
 
 // The logo: the pick on its dark disc; the light theme shows the pick alone (1.117.4).
 const LOGO = require("@/assets/images/logo.png");
@@ -43,7 +44,7 @@ export function Onboarding() {
     if (!start) return;
     writePref(SHARED, "tourPending", true); // the guided tour, in the first exercise
     requestOpen({ tab: "doigte", id: "scale", name: "Montée & descente de gamme" });
-    router.navigate("/doigte" as never);
+    goToTab(router, "doigte");
   };
 
   const dots = (

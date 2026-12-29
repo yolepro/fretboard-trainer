@@ -43,6 +43,7 @@ import { Sheet } from "@/src/components/Sheet";
 import { APP_VERSION } from "@/src/version";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
+import { SCREEN_CLOSE_MS, goToTab } from "@/src/tabNav";
 
 const FAMILY_NAMES: Record<Family, string> = { ear: "Défis au micro", challenges: "Trouve le degré, la gamme, l’accord de la tonalité", chords: "Reconnais l’accord" };
 
@@ -453,7 +454,10 @@ export default function SettingsScreen() {
 
         {/* Aide: the welcome screens and the guided tour, again. */}
         <Group title={tr("Aide")}>
-          <Pressable testID="help-onboarding" onPress={() => writePref(SHARED, "onboarded", false)} style={({ pressed }) => [styles.row, pressed && styles.pressed]} accessibilityRole="button">
+          <Pressable testID="help-onboarding" onPress={() => {
+              goToTab(router, "index"); // the welcome screens are over the tabs, not over Réglages
+              setTimeout(() => writePref(SHARED, "onboarded", false), SCREEN_CLOSE_MS);
+            }} style={({ pressed }) => [styles.row, pressed && styles.pressed]} accessibilityRole="button">
             <View style={styles.iconBox}>
               <Eye size={20} color={colors.brandText} weight="duotone" />
             </View>
@@ -469,7 +473,7 @@ export default function SettingsScreen() {
             onPress={() => {
               writePref(SHARED, "tourPending", true);
               requestOpen({ tab: "doigte", id: "scale", name: "Montée & descente de gamme" });
-              router.navigate("/doigte" as never);
+              goToTab(router, "doigte");
             }}
             style={({ pressed }) => [styles.row, pressed && styles.pressed]}
             accessibilityRole="button"
@@ -479,7 +483,7 @@ export default function SettingsScreen() {
             </View>
             <View style={styles.rowText}>
               <Text style={styles.rowTitle}>{tr("Revoir le tour guidé")}</Text>
-              <Text style={styles.rowSub}>{tr("8 bulles sur un exercice : théorie, positions, tempo, accompagnement…")}</Text>
+              <Text style={styles.rowSub}>{tr("7 bulles sur un exercice : théorie, positions, tempo, accompagnement…")}</Text>
             </View>
             <CaretRight size={18} color={colors.onSurfaceTertiary} weight="bold" />
           </Pressable>
