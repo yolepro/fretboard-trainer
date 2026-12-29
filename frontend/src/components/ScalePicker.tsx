@@ -2,6 +2,7 @@ import React, { memo, useEffect, useRef, type ReactNode } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { Check } from "phosphor-react-native";
 
+import { busily } from "@/src/busy";
 import { staysClosed } from "@/src/components/whileClosed";
 import { Sheet } from "@/src/components/Sheet";
 import { KeySplit } from "@/src/components/KeyWheel";
@@ -162,8 +163,8 @@ function ScalePickerView({
                       onLayout={(e) => itemY.current.set(f.id, { group: g.title, y: e.nativeEvent.layout.y })}
                       testID={`picker-item-${f.id}`}
                       onPress={() => {
-                        onSelect(f.id);
                         onClose();
+                        busily(() => onSelect(f.id));
                       }}
                       style={({ pressed }) => [styles.item, selected && styles.itemSelected, pressed && styles.pressed]}
                     >

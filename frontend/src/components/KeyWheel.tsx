@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions, type Ges
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Path, Text as SvgText } from "react-native-svg";
 
+import { busily } from "@/src/busy";
 import { tr } from "@/src/i18n";
 import { useKeyName } from "@/src/settings";
 import { staysClosed } from "@/src/components/whileClosed";
@@ -63,13 +64,13 @@ function KeyWheelSheet({ visible, rootPc, nameOf, onClose, onChange }: WheelProp
       <Pressable style={styles.backdrop} onPress={onClose} testID="key-wheel-backdrop">
         <View style={styles.card}>
           <Text style={styles.title}>{tr("Tonalité")}</Text>
-          <KeyWheelView
+          <Wheel
             size={size}
             rootPc={rootPc}
             nameOf={nameOf}
             onChange={(pc) => {
-              onChange(pc);
               onClose();
+              busily(() => onChange(pc));
             }}
           />
           <Text style={styles.hint}>{tr("Touchez une tonalité · touchez à côté pour fermer")}</Text>
@@ -83,7 +84,12 @@ function KeyWheelSheet({ visible, rootPc, nameOf, onClose, onChange }: WheelProp
  * The wheel itself, to place anywhere (FS-42: at the top of the « tonalité + gamme / accord » sheet, where choosing a
  * key keeps the sheet open so the colour can be chosen right after).
  */
-export function KeyWheelView({ rootPc, onChange, size }: { rootPc: number; nameOf: (pc: number) => string; onChange: (pc: number) => void; size: number }) {
+export function KeyWheelView(p: WheelViewProps) {
+  return <Wheel {...p} onChange={(pc) => busily(() => p.onChange(pc))} />;
+}
+
+type WheelViewProps = { rootPc: number; nameOf: (pc: number) => string; onChange: (pc: number) => void; size: number };
+function Wheel({ rootPc, onChange, size }: WheelViewProps) {
   const { colors } = useTheme();
   const keyName = useKeyName(); // each key with its own signature: B♭, E♭, F♯… and its relative minor (M1)
   const c = size / 2;

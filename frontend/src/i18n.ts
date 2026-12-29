@@ -1536,6 +1536,7 @@ const EN: Record<string, string> = {
   "Même geste, mais la phrase retombe sur G.": "The same move, but the phrase falls onto G.",
   "A, A♭, F♯ : trois notes tournent autour de G.": "A, A♭, F♯: three notes turn around G.",
   "Le son du bebop : la cible se fait attendre.": "The sound of bebop: the target keeps you waiting.",
+  "Un instant…": "One moment…",
 };
 
 /** Translate a French source string to the current language, filling `{name}` placeholders. */

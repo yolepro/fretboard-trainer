@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useRouter } from "expo-router";
 
+import { busily } from "@/src/busy";
 import { FAMILIES, type Family } from "@/src/music/progressions";
 import { noteOpened, useOpenRequest } from "@/src/resume";
 import { ImproviserHub } from "@/src/screens/ImproviserHub";
@@ -19,5 +20,5 @@ export default function ImproviserTab() {
     const f = FAMILIES.find((x) => x.id === id);
     if (f) open(f.id);
   });
-  return <ImproviserHub current={last} onPick={open} />;
+  return <ImproviserHub current={last} onPick={(f) => busily(() => open(f))} />;
 }

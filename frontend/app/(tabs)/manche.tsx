@@ -3,6 +3,7 @@ import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-na
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BookOpen, CaretRight, Eye, HandPointing, MusicNotes } from "phosphor-react-native";
 
+import { busily } from "@/src/busy";
 import { Chip, ChipRow } from "@/src/components/Chip";
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { currentCard } from "@/src/components/currentCard";
@@ -81,7 +82,7 @@ export default function ExplorerTab() {
                   testID={`explorer-card-${it.id}`}
                   disabled={!it.open}
                   onLayout={reveal.at(it.id, `cards:${section.id}`)}
-                  onPress={() => openItem(it)}
+                  onPress={() => busily(() => openItem(it))}
                   style={({ pressed }) => [styles.card, landscape && styles.cardWide, it.soon && styles.cardSoon, it.id === lastId && styles.cardCurrent, pressed && styles.pressed]}
                   accessibilityRole="button"
                 >

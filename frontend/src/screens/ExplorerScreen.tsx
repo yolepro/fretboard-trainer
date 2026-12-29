@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useBusyWhile } from "@/src/busy";
+import { GuitarLoader } from "@/src/components/GuitarLoader";
 import { clampTempo, useSharedLoop, useSharedMetronome, useSharedScale, useSharedTempo } from "@/src/playPrefs";
 import { TransportButton } from "@/src/components/TransportButton";
 import { useTheory } from "@/src/help/useTheory";
@@ -76,6 +78,8 @@ export function ExplorerScreen({ initialMode, byString = false, onBack }: { init
   const [variants, setVariants] = useState<number[]>([]);
   const [active, setActive] = useState<{ midi: number; string: number; fret: number } | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [preparing, setPreparing] = useState(false); // the sound is being mixed
+  useBusyWhile(preparing);
   const theory = useTheory(byString ? "approach-strings" : mode === "scale" ? "scales" : "chords"); // the « Théorie » page: the title opens it
   useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays
   const [stepIdx, setStepIdx] = useState<number | null>(null);
@@ -280,8 +284,10 @@ export function ExplorerScreen({ initialMode, byString = false, onBack }: { init
       let cancelled = false;
       cancelRef.current = () => {
         cancelled = true;
+        setPreparing(false);
       };
       setPlaying(true);
+      setPreparing(true);
       // The screen follows the sound itself (its position in the file), not a separate timer.
       playRendered(renderSpec(), {
         onBeat: (b) => setBeat(((countFirst + b) % 4) + 1),
@@ -296,6 +302,7 @@ export function ExplorerScreen({ initialMode, byString = false, onBack }: { init
           h?.stop();
           return;
         }
+        setPreparing(false);
         if (!h) {
           playLive(); // could not load the mixed file: the live sampler plays it
           return;
@@ -469,7 +476,7 @@ export function ExplorerScreen({ initialMode, byString = false, onBack }: { init
       style={({ pressed }) => [round ? styles.playRound : styles.playBig, pressed && styles.pressed]}
       accessibilityLabel={playing ? tr("Stop") : tr("Écouter")}
     >
-      {playing ? <Stop size={round ? 20 : 22} color={colors.onBrandPrimary} weight="fill" /> : <Play size={round ? 20 : 22} color={colors.onBrandPrimary} weight="fill" />}
+      {preparing ? <GuitarLoader size={round ? 26 : 30} ink={colors.onBrandPrimary} /> : playing ? <Stop size={round ? 20 : 22} color={colors.onBrandPrimary} weight="fill" /> : <Play size={round ? 20 : 22} color={colors.onBrandPrimary} weight="fill" />}
     </Pressable>
   );
 

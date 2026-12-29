@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CaretRight, MusicNotes, Trophy } from "phosphor-react-native";
 import { useRouter } from "expo-router";
 
+import { busily } from "@/src/busy";
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { Chip, ChipRow } from "@/src/components/Chip";
 import { currentCard } from "@/src/components/currentCard";
@@ -52,7 +53,7 @@ export function ExerciseLibrary({ currentId, onPick }: Props) {
                   key={p.id}
                   testID={`library-card-${p.id}`}
                   onLayout={reveal.at(p.id, `cards:${section.id}`)}
-                  onPress={() => onPick(p)}
+                  onPress={() => busily(() => onPick(p))}
                   style={({ pressed }) => [styles.card, landscape && styles.cardWide, p.id === currentId && styles.cardCurrent, pressed && styles.pressed]}
                   accessibilityRole="button"
                 >

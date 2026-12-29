@@ -1,4 +1,6 @@
 import React, { useCallback, useMemo, useState } from "react";
+import { busily } from "@/src/busy";
+import { GuitarLoader } from "@/src/components/GuitarLoader";
 import { clampTempo, useSharedLoop, useSharedMetronome, useSharedTempo } from "@/src/playPrefs";
 import { TransportButton } from "@/src/components/TransportButton";
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
@@ -198,7 +200,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
 
   // The best tempo held, per exercise, key and pace (M5): Accueil and the tempo sheet show it.
   const recordKey = presetId ? `${presetId}|${intervals ? `i${interval}` : rootPc}|${slow ? "s" : "n"}${gaps ? `|${gap}` : passages ? `|${passage}` : zigzag ? `|${zigzagCount}` : ""}` : null;
-  const { beat, playing, stepIdx, pausedAt, active, stopAll, togglePlay, tapNote, onNotePress } = usePracticePlayback({
+  const { beat, playing, preparing, stepIdx, pausedAt, active, stopAll, togglePlay, tapNote, onNotePress } = usePracticePlayback({
     sequence, bpm, maxBpm, slow, pulse, countBeats, countOffset, loop, metronome, speedOn, speedStep,
     volume: settings.volume, soundOnTap: settings.soundOnTap, recordKey, setRecords, commitBpm,
   });
@@ -474,16 +476,16 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   const whereSheet = zigzag ? (
     <View style={styles.intervalGrid} testID="zigzag-selector">
       {ZIGZAG_COUNTS.map((n) => (
-        <Chip key={n} testID={`zigzag-${n || "all"}`} label={zigzagLabel(n)} selected={zigzagCount === n} onPress={() => setZigzagCount(n)} />
+        <Chip key={n} testID={`zigzag-${n || "all"}`} label={zigzagLabel(n)} selected={zigzagCount === n} onPress={() => busily(() => setZigzagCount(n))} />
       ))}
     </View>
   ) : passages ? (
     <>
       <SectionLabel>{tr("Exercice")}</SectionLabel>
       <View style={styles.intervalGrid} testID="passage-selector">
-        <Chip testID="passage-pair" label={tr("Aller-retour entre 2 positions")} selected={passage === "pair"} onPress={() => setPassage("pair")} />
+        <Chip testID="passage-pair" label={tr("Aller-retour entre 2 positions")} selected={passage === "pair"} onPress={() => busily(() => setPassage("pair"))} />
         {NECK_ROUTES.map((r) => (
-          <Chip key={r.id} testID={`passage-${r.id}`} label={tr("Tout le manche, glissés {s} (départ position {p})", { s: slideName(r.id), p: r.start + 1 })} selected={passage === r.id} onPress={() => setPassage(r.id)} />
+          <Chip key={r.id} testID={`passage-${r.id}`} label={tr("Tout le manche, glissés {s} (départ position {p})", { s: slideName(r.id), p: r.start + 1 })} selected={passage === r.id} onPress={() => busily(() => setPassage(r.id))} />
         ))}
       </View>
     </>
@@ -696,7 +698,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
       />
       {stopButton(false)}
       <Pressable ref={tourRef("play")} testID="fingering-play" onPress={togglePlay} style={({ pressed }) => [styles.playBig, pressed && styles.pressed, empty && styles.dim]} accessibilityLabel={playing ? tr("Pause") : pausedAt !== null ? tr("Reprendre") : tr("Jouer")}>
-        {playing ? <Pause size={22} color={colors.onBrandPrimary} weight="fill" /> : <Play size={22} color={colors.onBrandPrimary} weight="fill" />}
+        {preparing ? <GuitarLoader size={30} ink={colors.onBrandPrimary} /> : playing ? <Pause size={22} color={colors.onBrandPrimary} weight="fill" /> : <Play size={22} color={colors.onBrandPrimary} weight="fill" />}
       </Pressable>
     </View>
   );
@@ -752,7 +754,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
             />
             {stopButton(true)}
             <Pressable ref={tourRef("play")} testID="fingering-play" onPress={togglePlay} style={({ pressed }) => [styles.playRound, pressed && styles.pressed, empty && styles.dim]} accessibilityLabel={playing ? tr("Pause") : pausedAt !== null ? tr("Reprendre") : tr("Jouer")}>
-              {playing ? <Pause size={20} color={colors.onBrandPrimary} weight="fill" /> : <Play size={20} color={colors.onBrandPrimary} weight="fill" />}
+              {preparing ? <GuitarLoader size={26} ink={colors.onBrandPrimary} /> : playing ? <Pause size={20} color={colors.onBrandPrimary} weight="fill" /> : <Play size={20} color={colors.onBrandPrimary} weight="fill" />}
             </Pressable>
           </View>
         </View>

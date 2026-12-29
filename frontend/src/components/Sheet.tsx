@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "r
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { X } from "phosphor-react-native";
 
+import { BusyOverlay } from "@/src/components/GuitarLoader";
 import { staysClosed } from "@/src/components/whileClosed";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import type { ScrollViewRef } from "@/src/types/refs";
@@ -57,6 +58,7 @@ function SheetView({ visible, onClose, title, children, testID, fullHeight = fal
             {children}
           </ScrollView>
         </View>
+        <BusyOverlay />
       </View>
     </Modal>
   );

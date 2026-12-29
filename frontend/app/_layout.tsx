@@ -5,6 +5,8 @@ import { LogBox, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
+import { useBusyHost } from "@/src/busy";
+import { BusyOverlay } from "@/src/components/GuitarLoader";
 import { ErrorBoundary } from "@/src/components/error-boundary";
 import { SettingsProvider } from "@/src/settings";
 import { useTheme } from "@/src/theme";
@@ -12,6 +14,11 @@ import { useTheme } from "@/src/theme";
 // Disable logbox errors etc so that users can see the app
 // and agent works as expected.
 LogBox.ignoreAllLogs(true);
+
+function Busy() {
+  useBusyHost();
+  return <BusyOverlay />;
+}
 
 export default function RootLayout() {
   const { colors, scheme } = useTheme();
@@ -31,6 +38,7 @@ export default function RootLayout() {
             ) : (
               <View style={styles.root} />
             )}
+            <Busy />
           </SettingsProvider>
         </KeyboardProvider>
       </ErrorBoundary>
