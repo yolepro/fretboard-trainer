@@ -9,7 +9,7 @@ export type ChromaCardId = "chromatic" | "approach" | "enclosure";
 export type ChromaExample = {
   id: string;
   name: string;
-  /** The notes, in eighths. (x): a note of the figure; [x]: the target. */
+  /** The notes, in eighths. (x): a note of the figure; [x]: the target. « /37 »: played on string 3, fret 7, so that the figure stays on one string. */
   line: string;
   /** What the figure is, then what to listen for. */
   what: string;
@@ -25,7 +25,7 @@ export const CHROMA_CARDS: Record<ChromaCardId, { title: string; examples: Chrom
     title: "Chromatismes",
     examples: [
       { ...PLAIN, line: `${UP} B3 A3 G3 F3 E3 D3 C3 D3 [E3]`, what: "La gamme de C, jusqu’à E." },
-      { id: "passing", name: "Note de passage", line: `${UP} B3 A3 G3 F3 E3 C3 D3 (D#3) [E3]`, what: "D♯ se glisse entre D et E, deux notes de la gamme.", hear: "On glisse vers E, case par case." },
+      { id: "passing", name: "Note de passage", line: `${UP} B3 A3 G3 F3 E3 C3 D3 (D#3/46) [E3/47]`, what: "D♯ se glisse entre D et E, deux notes de la gamme.", hear: "On glisse vers E, case par case." },
       { id: "neighbor", name: "Broderie", line: `${UP} B3 A3 G3 F3 E3 D3 E3 (D#3) [E3]`, what: "On quitte E d’une case, et on y revient.", hear: "E ne bouge pas vraiment : il est décoré." },
       { id: "bebop", name: "Gamme bebop", chord: "dom7", line: "C4 (B3) Bb3 A3 G3 F3 E3 D3 C3 D3 E3 F3 G3 A3 Bb3 (B3) [C4]", what: "Sur C7, on ajoute B : huit notes au lieu de sept.", hear: "C, B♭, G et E tombent sur les temps : c’est C7." },
     ],
@@ -34,7 +34,7 @@ export const CHROMA_CARDS: Record<ChromaCardId, { title: string; examples: Chrom
     title: "Notes d’approche",
     examples: [
       { ...PLAIN, line: `${UP} B3 A3 G3 F3 E3 D3 E3 F3 [G3]`, what: "La gamme de C, jusqu’à G : la cible." },
-      { id: "diatonic", name: "Diatonique", line: `${UP} B3 A3 G3 F3 E3 F3 G3 (A3) [G3]`, what: "A, la voisine de G dans la gamme.", hear: "Doux, sans tension : rien d’étranger à la gamme." },
+      { id: "diatonic", name: "Diatonique", line: `${UP} B3 A3 G3 F3 E3 F3 G3 (A3/37) [G3]`, what: "A, la voisine de G dans la gamme.", hear: "Doux, sans tension : rien d’étranger à la gamme." },
       { id: "below", name: "Par-dessous", line: `${UP} B3 A3 G3 F3 E3 D3 E3 (F#3) [G3]`, what: "F♯, une case sous la cible.", hear: "F♯ tire vers le haut : l’oreille attend G." },
       { id: "above", name: "Par-dessus", line: `${UP} B3 A3 G3 F3 E3 F3 G3 (Ab3) [G3]`, what: "A♭, une case au-dessus de la cible.", hear: "A♭ retombe sur G, plus sombre que par-dessous." },
       { id: "double", name: "Double", line: `${UP} B3 A3 G3 F3 E3 D3 (F3) (F#3) [G3]`, what: "Deux cases sous la cible, puis une.", hear: "L’élan commence plus tôt : on entend G arriver." },
@@ -45,11 +45,11 @@ export const CHROMA_CARDS: Record<ChromaCardId, { title: string; examples: Chrom
     title: "Enclosures",
     examples: [
       { ...PLAIN, line: `${UP} B3 A3 G3 F3 E3 D3 E3 F3 [G3]`, what: "La gamme de C, jusqu’à G : la cible." },
-      { id: "diatonic", name: "Diatonique", line: `${UP} B3 A3 G3 F3 E3 G3 (A3) (F3) [G3]`, what: "A puis F, les deux voisines de G dans la gamme.", hear: "La cible est cernée, sans note étrangère." },
-      { id: "mixed", name: "Mixte", line: `${UP} B3 A3 G3 F3 E3 G3 (A3) (F#3) [G3]`, what: "A, de la gamme, puis F♯, une case sous la cible.", hear: "Très courante en jazz : le demi-ton donne l’élan." },
+      { id: "diatonic", name: "Diatonique", line: `${UP} B3 A3 G3 F3 E3 G3 (A3/37) (F3) [G3]`, what: "A puis F, les deux voisines de G dans la gamme.", hear: "La cible est cernée, sans note étrangère." },
+      { id: "mixed", name: "Mixte", line: `${UP} B3 A3 G3 F3 E3 G3 (A3/37) (F#3) [G3]`, what: "A, de la gamme, puis F♯, une case sous la cible.", hear: "Très courante en jazz : le demi-ton donne l’élan." },
       { id: "chromatic", name: "Chromatique", line: `${UP} B3 A3 G3 F3 E3 G3 (Ab3) (F#3) [G3]`, what: "A♭ puis F♯ : une case de chaque côté.", hear: "La plus tendue : G arrive comme un soulagement." },
-      { id: "reversed", name: "Inversée", line: `${UP} B3 A3 G3 F3 E3 D3 (F#3) (A3) [G3]`, what: "F♯ puis A : le dessous d’abord, puis le dessus.", hear: "Même geste, mais la phrase retombe sur G." },
-      { id: "extended", name: "Étendue", line: `${UP} B3 A3 G3 E3 G3 (A3) (Ab3) (F#3) [G3]`, what: "A, A♭, F♯ : trois notes tournent autour de G.", hear: "Le son du bebop : la cible se fait attendre." },
+      { id: "reversed", name: "Inversée", line: `${UP} B3 A3 G3 F3 E3 D3 (F#3) (A3/37) [G3]`, what: "F♯ puis A : le dessous d’abord, puis le dessus.", hear: "Même geste, mais la phrase retombe sur G." },
+      { id: "extended", name: "Étendue", line: `${UP} B3 A3 G3 E3 G3 (A3/37) (Ab3) (F#3) [G3]`, what: "A, A♭, F♯ : trois notes tournent autour de G.", hear: "Le son du bebop : la cible se fait attendre." },
     ],
   },
 };
@@ -57,18 +57,18 @@ export const CHROMA_CARDS: Record<ChromaCardId, { title: string; examples: Chrom
 export type ChromaNote = { midi: number; name: string; sp: Spelled; role: "scale" | "figure" | "target"; string: number; fret: number };
 
 const NATURAL = [0, 2, 4, 5, 7, 9, 11];
-/** Where each note is played: the hand stays between frets 1 and 6 (C on the A string, fret 3). The figure stays on the target’s string. */
+/** Where each note is played: the hand stays between frets 1 and 7 (C on the A string, fret 3). */
 const CELLS: Record<number, [number, number]> = {
   48: [4, 3], 50: [4, 5], 51: [3, 1], 52: [3, 2], 53: [3, 3], 54: [3, 4], 55: [3, 5], 56: [3, 6], 57: [2, 2], 58: [2, 3], 59: [2, 4], 60: [2, 5],
 };
 
 export function lineOf(x: ChromaExample): ChromaNote[] {
   return x.line.split(" ").map((w) => {
-    const [, letter, sign, octave] = /([A-G])([#b]?)(\d)/.exec(w)!;
+    const [, letter, sign, octave, onString, atFret] = /([A-G])([#b]?)(\d)(?:\/(\d)(\d))?/.exec(w)!;
     const l = "CDEFGAB".indexOf(letter);
     const acc = sign === "#" ? 1 : sign === "b" ? -1 : 0;
     const midi = 12 * (Number(octave) + 1) + NATURAL[l] + acc;
-    const [string, fret] = CELLS[midi];
+    const [string, fret] = onString ? [Number(onString), Number(atFret)] : CELLS[midi];
     return { midi, name: letter + (acc > 0 ? "♯" : acc < 0 ? "♭" : ""), sp: { letter: l, acc }, role: w[0] === "(" ? "figure" : w[0] === "[" ? "target" : "scale", string, fret };
   });
 }
@@ -88,4 +88,18 @@ export function noteAt(notes: { beat: number; beats: number }[], beat: number, l
   const b = loop ? ((beat % PHRASE_BEATS) + PHRASE_BEATS) % PHRASE_BEATS : beat;
   const i = notes.findIndex((n) => b >= n.beat && b < n.beat + n.beats);
   return i < 0 ? null : i;
+}
+
+/**
+ * The moves the arrows show: through the figure, from note to note, into the target. `before`: also the scale note the
+ * figure leaves (Chromatismes: a passing note links two notes). The bebop scale: its first passing note only.
+ */
+export function moves(line: ChromaNote[], before: boolean): { from: ChromaNote; to: ChromaNote }[] {
+  const first = line.findIndex((n) => n.role === "figure");
+  if (first < 0) return [];
+  const out: { from: ChromaNote; to: ChromaNote }[] = [];
+  let i = before ? first - 1 : first;
+  do out.push({ from: line[i], to: line[i + 1] });
+  while (line[++i].role === "figure");
+  return out;
 }

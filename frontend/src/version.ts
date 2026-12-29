@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.166.0 — Chromatismes, Notes d’approche, Enclosures : les couleurs de « Trouver les passages » (gamme en clair, tonique en rouge, déplacement en violet). Les notes hors de la gamme sont pleines en violet, et des flèches courbes montrent le chemin jusqu’à la cible. Chaque figure se joue sur une seule corde : l’enclosure entoure vraiment sa cible.
 // 1.165.1 — Chromatismes, Notes d’approche, Enclosures : un rythme plus simple, jazz ou sans rythmique, et 140 au départ. Ces trois cartes gardent leur propre tempo : le changer ne touche pas celui des exercices. En portrait, tout tient sur l’écran d’un iPhone sans défiler (textes raccourcis). Les notes s’allument quand on les entend : elles étaient un peu en retard.
 // 1.165.0 — Explorer : la carte Chromatismes, refaite en plus simple, devient trois cartes, une par idée : Chromatismes, Notes d’approche, Enclosures (FS-95, FS-94). On écoute d’abord la gamme seule, puis la même phrase finie par la figure choisie, avec l’accompagnement, le métronome, le tempo et la boucle. Toujours en C, au même endroit du manche. Trois pages Théorie.
 // 1.164.0 — Explorer, nouvelle carte « Chromatismes » (FS-95) : touche une note de l’accord et vois, entends les notes d’approche qui y mènent, par-dessous, par-dessus ou en double ; sur le temps ou décalée, pour entendre la différence. Puis la gamme bebop (8 notes ou 7) et une ligne sur II – V – I. Avec sa page Théorie.
@@ -374,4 +375,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.165.1";
+export const APP_VERSION = "1.166.0";

@@ -14,6 +14,7 @@ import {
   type DegreeKey,
   type IntervalDef,
 } from "@/src/music/theory";
+import { ArcOverlay, type NeckArc } from "@/src/components/ArcOverlay";
 import { PassageOverlay, type PassageDrawing } from "@/src/components/PassageOverlay";
 import { MARKER_SIZE, fretboardPalette } from "@/src/fretboardStyles";
 import { useSettings } from "@/src/settings";
@@ -56,7 +57,7 @@ export type ChordMark = {
   degree: DegreeKey;
   label: string;
   ring?: boolean; // a turquoise ring (Notes guides: the voice that just moved)
-  lead?: boolean; // incoming, as big as a chord note: a note to play that leads to another (Chromatismes)
+  plain?: boolean; // played, in the one colour of a scale note (as « Trouver les passages »), not its degree’s
   next?: boolean; // an amber ring: a target of the next chord (Impro)
   fade?: boolean; // a note about to leave the scale (Impro)
   avoid?: boolean; // a note to avoid over the chord (Impro: a half step above a chord tone)
@@ -90,6 +91,8 @@ type Props = {
   barre?: { fret: number; from: number; to: number } | null;
   /** Trouver les passages: the squares and the slides, under the notes. */
   passages?: PassageDrawing | null;
+  /** Curved arrows from note to note (Chromatismes, Notes d’approche, Enclosures). */
+  arcs?: NeckArc[] | null;
 };
 
 type ColumnProps = {
@@ -156,8 +159,8 @@ const NoteColumn = memo(function NoteColumn({
               <View style={big}>
               <TonicWrap on={!!m?.tonic} color={colors.onSurface}>
               {m && meta && m.kind === "played" ? (
-                <View style={[styles.node, { backgroundColor: colors[meta.color], width: node, height: node, borderRadius: node / 2 }, m.ring && styles.movedNode, m.colour && styles.colourRing, m.next && styles.nextNode, activeString === s && styles.activeNode]}>
-                  <Text style={[styles.nodeText, { color: colors[meta.on] }]} numberOfLines={1}>
+                <View style={[styles.node, { backgroundColor: m.plain ? colors.degreeUniform : colors[meta.color], width: node, height: node, borderRadius: node / 2 }, m.ring && styles.movedNode, m.colour && styles.colourRing, m.next && styles.nextNode, activeString === s && styles.activeNode]}>
+                  <Text style={[styles.nodeText, { color: m.plain ? colors.onDegreeUniform : colors[meta.on] }]} numberOfLines={1}>
                     {m.label}
                   </Text>
                 </View>
@@ -168,8 +171,8 @@ const NoteColumn = memo(function NoteColumn({
                   </Text>
                 </View>
               ) : m && m.kind === "incoming" ? (
-                <View style={[styles.incoming, m.next && styles.incomingTarget, m.lead && [styles.leadNode, { width: node, height: node, borderRadius: node / 2 }], activeString === s && styles.activeNode]}>
-                  <Text style={[styles.incomingText, m.lead && styles.leadText]} numberOfLines={1}>
+                <View style={[styles.incoming, m.next && styles.incomingTarget, activeString === s && styles.activeNode]}>
+                  <Text style={styles.incomingText} numberOfLines={1}>
                     {m.label}
                   </Text>
                 </View>
@@ -258,6 +261,7 @@ function FretboardImpl({
   labels = null,
   barre = null,
   passages = null,
+  arcs = null,
 }: Props) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -456,6 +460,7 @@ function FretboardImpl({
               slideColor={colors.violet}
             />
           ) : null}
+          {arcs?.length ? <ArcOverlay arcs={arcs} width={totalW} rowH={rowH} mid={(f) => widths.slice(0, f).reduce((x, w) => x + w, 0) + (widths[f] ?? 0) / 2} half={nodeW / 2} color={colors.violet} /> : null}
 
           {/* Layer 2: notes (one memoized column per fret, so a highlight change only re-renders 2 columns) */}
           <View style={[styles.layerRow, styles.abs]}>
@@ -558,8 +563,6 @@ const useStyles = makeStyles((c) => ({
   nextScale: { borderWidth: 2, borderColor: c.next, opacity: 1 },
   incoming: { width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center", borderWidth: 2, borderStyle: "dashed", borderColor: c.next },
   incomingTarget: { width: 24, height: 24, borderRadius: 12, borderStyle: "solid", borderWidth: 3 },
-  leadNode: { backgroundColor: c.surface },
-  leadText: { fontSize: 10 },
   incomingText: { fontFamily: fonts.display, fontSize: 8, fontWeight: "700", color: c.nextText },
   mutedMark: { fontFamily: fonts.display, fontSize: 15, fontWeight: "700", color: c.mutedMark },
   neutralText: { fontFamily: fonts.display, fontSize: 8, color: c.onDegreeNeutral },

@@ -11,9 +11,9 @@ import { grooveLabel, type GrooveValue } from "@/src/components/GroovePicker";
 import { TEMPO_MAX, TEMPO_MIN } from "@/src/components/PlayTempo";
 import { Score, useScore } from "@/src/components/Score";
 import { tr } from "@/src/i18n";
-import { CHROMA_CARDS, lineOf, type ChromaCardId, type ChromaExample } from "@/src/music/chromaLines";
+import { CHROMA_CARDS, lineOf, moves, type ChromaCardId, type ChromaExample } from "@/src/music/chromaLines";
 import { noteName as spelledName } from "@/src/music/score";
-import { SCALES, cellKey, type BoxWindow, type DegreeKey, type IntervalDef } from "@/src/music/theory";
+import { SCALES, cellKey, pcOf, type BoxWindow, type DegreeKey, type IntervalDef } from "@/src/music/theory";
 import { clampTempo, useSharedLoop, useSharedMetronome } from "@/src/playPrefs";
 import { okGroove, okTempo, usePref } from "@/src/prefs";
 import { useChromaPlayback } from "@/src/screens/chroma/useChromaPlayback";
@@ -26,7 +26,9 @@ const MAJOR = SCALES.find((s) => s.id === "major")!;
 const RHYTHMS: GrooveChoice[] = ["jazz", "none"];
 const JAZZ: GrooveValue = { style: "jazz", guitar: true };
 const okRhythm = (g: GrooveValue) => okGroove(g) && RHYTHMS.includes(g.style);
-const ZONE: BoxWindow = { min: 1, max: 6, cells: new Set() };
+const C_SCALE = [0, 2, 4, 5, 7, 9, 11];
+const C7_SCALE = [0, 2, 4, 5, 7, 9, 10];
+const ZONE: BoxWindow = { min: 1, max: 7, cells: new Set() };
 
 /** A small phone upright (iPhone SE): the examples on one row, a lower neck. */
 function useCompact() {
@@ -60,15 +62,19 @@ export function ChromaScreen({ card, onBack }: { card: ChromaCardId; onBack: () 
   const nameOf = useFormulaNames(0, MAJOR);
   const written = (n: (typeof line)[number]) => spelledName(n.sp, settings.notation);
 
+  // The colours of « Trouver les passages »: the scale in one light colour, the tonic in red, the move in violet — the
+  // notes outside the scale filled, the target ringed.
   const marks = useMemo(() => {
     const out = new Map<string, ChordMark>();
-    const rank = { scale: 0, figure: 1, target: 2 };
-    [...line].sort((a, b) => rank[a.role] - rank[b.role]).forEach((n) => {
+    [...line].sort((a, b) => Number(a.role === "target") - Number(b.role === "target")).forEach((n) => {
       const label = spelledName(n.sp, settings.notation);
-      out.set(cellKey(n.string, n.fret), n.role === "target" ? { kind: "played", degree: "root", label } : n.role === "figure" ? { kind: "incoming", degree: "root", label, lead: true } : { kind: "scale", degree: "root", label });
+      const tonic = pcOf(n.midi) === 0;
+      const outside = n.role === "figure" && !(example.chord ? C7_SCALE : C_SCALE).includes(pcOf(n.midi));
+      out.set(cellKey(n.string, n.fret), outside ? { kind: "scale", degree: "root", label, colour: true } : { kind: "played", degree: "root", label, plain: !tonic, colour: n.role === "target" && example.id !== "plain" });
     });
     return out;
-  }, [line, settings.notation]);
+  }, [line, example, settings.notation]);
+  const arcs = useMemo(() => moves(line, card === "chromatic"), [line, card]);
 
   // Always the same function: only the frets that change are drawn again at each note.
   const volume = settings.volume;
@@ -113,6 +119,7 @@ export function ChromaScreen({ card, onBack }: { card: ChromaCardId; onBack: () 
       onNotePress={hear}
       windowRange={ZONE}
       marks={marks}
+      arcs={arcs}
       activeMidi={active === null ? null : line[active]}
     />
   );
@@ -154,7 +161,7 @@ export function ChromaScreen({ card, onBack }: { card: ChromaCardId; onBack: () 
         <>
           {choices}
           {text}
-          <View style={styles.bleed}>{fretboard(0.78, compact ? 20 : 28)}</View>
+          <View style={styles.bleed}>{fretboard(0.67, compact ? 20 : 28)}</View>
           <View style={[styles.bleed, compact && styles.tight]}>{score}</View>
         </>
       )}

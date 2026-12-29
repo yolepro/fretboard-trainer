@@ -1,5 +1,5 @@
 // Explorer › Chromatismes, Notes d’approche, Enclosures (FS-95, FS-94) : la gamme, puis la même phrase qui finit par la figure.
-import { CHROMA_CARDS, lineOf, noteAt, soundOf, type ChromaExample } from "./chromaLines";
+import { CHROMA_CARDS, lineOf, moves, noteAt, soundOf, type ChromaExample } from "./chromaLines";
 import { TUNING, pcOf } from "./theory";
 
 const C_MAJOR = [0, 2, 4, 5, 7, 9, 11];
@@ -77,13 +77,13 @@ test("Enclosures vers G : une note au-dessus et une au-dessous, toujours", () =>
   });
 });
 
-test("toutes les phrases tiennent sous la main, cases 1 à 6, et ne répètent jamais une note", () => {
+test("toutes les phrases tiennent sous la main, cases 1 à 7, et ne répètent jamais une note", () => {
   all.forEach((x) => {
     const l = lineOf(x);
     l.forEach((n, i) => {
       expect(TUNING[n.string] + n.fret).toBe(n.midi);
       expect(n.fret).toBeGreaterThanOrEqual(1);
-      expect(n.fret).toBeLessThanOrEqual(6);
+      expect(n.fret).toBeLessThanOrEqual(7);
       if (i) {
         expect(n.midi).not.toBe(l[i - 1].midi);
         expect(Math.abs(n.midi - l[i - 1].midi)).toBeLessThanOrEqual(5); // jamais plus qu’une quarte
@@ -112,4 +112,24 @@ test("la note allumée : l’appli l’affiche un peu en avance, y compris la pr
   expect(noteAt(notes, 13, true)).toBeNull();
   expect(noteAt(notes, 15.9 + lead, true)).toBe(0);
   expect(noteAt(notes, 15.9 + lead, false)).toBeNull();
+});
+
+test("les flèches suivent la figure jusqu’à la cible ; aucune sur la gamme seule", () => {
+  const read = (c: keyof typeof CHROMA_CARDS, id: string) => moves(lineOf(get(c, id)), c === "chromatic").map((m) => `${m.from.name}→${m.to.name}`).join(" ");
+  expect(read("approach", "plain")).toBe("");
+  expect(read("chromatic", "passing")).toBe("D→D♯ D♯→E");
+  expect(read("chromatic", "neighbor")).toBe("E→D♯ D♯→E");
+  expect(read("chromatic", "bebop")).toBe("C→B B→B♭");
+  expect(read("approach", "double")).toBe("F→F♯ F♯→G");
+  expect(read("enclosure", "extended")).toBe("A→A♭ A♭→F♯ F♯→G");
+});
+
+test("la figure reste sur la corde de sa cible : une enclosure l’entoure pour de vrai, une case de chaque côté ou plus", () => {
+  all.forEach((x) => {
+    const l = lineOf(x);
+    const goal = l[l.length - 1];
+    l.filter((n) => n.role === "figure").forEach((n) => expect([x.id, n.string]).toEqual([x.id, goal.string]));
+  });
+  const d = moves(lineOf(get("chromatic", "passing")), true);
+  expect([d[0].from.fret, d[0].to.fret, d[1].to.fret]).toEqual([5, 6, 7]); // case par case
 });
