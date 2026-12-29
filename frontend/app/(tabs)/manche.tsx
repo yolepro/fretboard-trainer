@@ -10,6 +10,7 @@ import { SectionHeader } from "@/src/components/SectionHeader";
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { useRevealOnOpen } from "@/src/components/useRevealOnOpen";
 import { ChordTonesScreen } from "@/src/screens/ChordTonesScreen";
+import { ChromaticScreen } from "@/src/screens/ChromaticScreen";
 import { ExplorerScreen } from "@/src/screens/ExplorerScreen";
 import { ChordShapeScreen } from "@/src/screens/ChordShapeScreen";
 import { HarmonyScreen } from "@/src/screens/HarmonyScreen";
@@ -51,6 +52,7 @@ export default function ExplorerTab() {
   if (view && "shape" in view) return <ChordShapeScreen key={view.shape} kind={view.shape} onBack={back} />;
   if (view && "lesson" in view) return <HarmonyScreen onBack={back} />;
   if (view && "cadence" in view) return <ProgressionScreen onBack={back} />;
+  if (view && "chroma" in view) return <ChromaticScreen onBack={back} />;
   if (view && "sounds" in view) return <ChordTonesScreen key={view.sounds} kind={view.sounds} onBack={back} />;
 
   const groups = groupBySection(EXPLORER_ITEMS, filter); // the cards not yet open: « Bientôt », at the end (E12)

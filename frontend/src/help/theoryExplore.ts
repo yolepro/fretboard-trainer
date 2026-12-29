@@ -396,6 +396,56 @@ export const EXPLORE: Record<string, TheoryPage> = {
   },
 
   // ---------------------------------------------------------------------------------------------------------------
+  chromatic: {
+    minutes: 5,
+    tag: { fr: "jazz", en: "jazz" },
+    title: { fr: "Chromatismes", en: "Chromaticism" },
+    summary: { fr: "Une note étrangère sonne juste si elle mène, un demi-ton plus loin, à une note de l’accord.", en: "A foreign note sounds right when it leads, a half step away, to a note of the chord." },
+    example: { label: { fr: "La tierce, nue puis approchée", en: "The third, plain then approached" }, play: { steps: [[0, 4, 7], [0], [4], [4], [0, 4, 7], [2], [3], [4]], ms: 420 } },
+    blocks: [
+      { t: "h", text: idea },
+      { t: "p", text: { fr: "La gamme choisit 7 notes sur 12. Les 5 autres sont les notes **chromatiques**. Tenues, elles frottent ; de passage, elles créent un élan vers la note suivante.", en: "The scale picks 7 notes out of 12. The other 5 are the **chromatic** notes. Held, they rub; passing through, they push towards the next note." } },
+      { t: "p", text: { fr: "Quand elles servent à préparer une note précise, on les appelle aussi **notes d’approche**. La note visée est la **cible** : 1, 3, 5 ou 7 de l’accord.", en: "When they prepare a precise note, they are also called **approach notes**. The note aimed at is the **target**: 1, 3, 5 or 7 of the chord." } },
+      { t: "h", text: { fr: "Quatre façons d’arriver", en: "Four ways to arrive" } },
+      { t: "small", text: { fr: "Exemples sur C∆7, vers E, la tierce.", en: "Examples on C∆7, towards E, the third." } },
+      {
+        t: "cards",
+        items: [
+          { title: { fr: "Par-dessous", en: "From below" }, big: { fr: "D♯ → E", en: "D♯ → E" }, sub: { fr: "une case, l’approche la plus courante", en: "one fret, the most common approach" }, accent: true },
+          { title: { fr: "Par-dessus", en: "From above" }, big: { fr: "F → E", en: "F → E" }, sub: { fr: "une case, elle retombe", en: "one fret, it settles down" } },
+          { title: { fr: "Double, par-dessous", en: "Double, from below" }, big: { fr: "D → D♯ → E", en: "D → D♯ → E" }, sub: { fr: "deux cases, puis une", en: "two frets, then one" } },
+          { title: { fr: "Double, par-dessus", en: "Double, from above" }, big: { fr: "F♯ → F → E", en: "F♯ → F → E" }, sub: { fr: "deux cases, puis une", en: "two frets, then one" } },
+        ],
+      },
+      { t: "h", text: { fr: "Tout est dans le rythme", en: "It is all in the rhythm" } },
+      { t: "p", text: { fr: "L’oreille retient ce qui tombe **sur le temps**. Mets la cible sur le temps et la note étrangère juste avant : on entend l’accord. Décale tout d’une croche : les mêmes notes sonnent comme une erreur.", en: "The ear remembers what falls **on the beat**. Put the target on the beat and the foreign note just before: you hear the chord. Shift everything by an eighth note: the same notes sound like a mistake." } },
+      { t: "h", text: { fr: "La gamme bebop", en: "The bebop scale" } },
+      { t: "p", text: { fr: "Une mesure compte **8 croches**, une gamme seulement **7 notes** : en descendant, elle se décale. On ajoute une note de passage, et les notes de l’accord retrouvent les temps.", en: "A bar holds **8 eighth notes**, a scale only **7 notes**: going down, it slips. Add one passing note, and the chord tones are back on the beats." } },
+      {
+        t: "cards",
+        items: [
+          { title: { fr: "Sur C7", en: "Over C7" }, big: { fr: "+ B", en: "+ B" }, sub: { fr: "C B B♭ A G F E D : 1, ♭7, 5 et 3 sur les temps", en: "C B B♭ A G F E D: 1, ♭7, 5 and 3 on the beats" }, accent: true },
+          { title: { fr: "Sur C∆7", en: "Over C∆7" }, big: { fr: "+ G♯", en: "+ G♯" }, sub: { fr: "1, 6, 5 et 3 sur les temps : les notes de C6", en: "1, 6, 5 and 3 on the beats: the notes of C6" } },
+          { title: { fr: "Sur Cm7", en: "Over Cm7" }, big: { fr: "+ B", en: "+ B" }, sub: { fr: "1, ♭7, 5 et ♭3 sur les temps", en: "1, ♭7, 5 and ♭3 on the beats" } },
+        ],
+      },
+      { t: "small", text: { fr: "Selon les auteurs, la version mineure change : certains ajoutent plutôt la tierce majeure.", en: "Authors differ on the minor version: some add the major third instead." } },
+      { t: "h", text: screen },
+      {
+        t: "steps",
+        items: [
+          { fr: "Garde C∆7 et la **tierce**. Écoute les quatre approches et chante la cible avant qu’elle arrive.", en: "Stay on C∆7 and the **third**. Listen to the four approaches and sing the target before it comes." },
+          { fr: "Compare « Cible sur le temps » et « Décalée d’une croche ».", en: "Compare “Target on the beat” and “An eighth note late”." },
+          { fr: "Change de cible, puis d’accord : le geste reste le même, une case à côté.", en: "Change the target, then the chord: the move stays the same, one fret away." },
+          { fr: "Gamme bebop : écoute 7 notes, puis 8, et repère les temps donnés par l’accord.", en: "Bebop scale: hear 7 notes, then 8, and follow the beats struck by the chord." },
+          { fr: "II – V – I : joue la ligne sans chromatisme, puis avec une seule approche.", en: "II – V – I: play the line with no chromatic notes, then with a single approach." },
+        ],
+      },
+      { t: "keep", text: { fr: "Une note étrangère n’est pas fausse, elle est en route. Vise une note de l’accord, arrive dessus sur le temps.", en: "A foreign note is not wrong, it is on its way. Aim at a chord tone, and land on it on the beat." } },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------------------------------------------
   cadences: {
     minutes: 4,
     tag: { fr: "harmonie", en: "harmony" },

@@ -22,7 +22,7 @@ describe("Les 4 sections de S’exercer et d’Explorer", () => {
       position: ["open", "barre", "power", "scales"],
       strings: ["strings"],
       link: ["caged", "chords"],
-      colours: ["three", "four", "degrees", "cadences"],
+      colours: ["three", "four", "degrees", "cadences", "chromatic"],
     });
   });
 

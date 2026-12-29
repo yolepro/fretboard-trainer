@@ -56,6 +56,7 @@ export type ChordMark = {
   degree: DegreeKey;
   label: string;
   ring?: boolean; // a turquoise ring (Notes guides: the voice that just moved)
+  lead?: boolean; // incoming, as big as a chord note: a note to play that leads to another (Chromatismes)
   next?: boolean; // an amber ring: a target of the next chord (Impro)
   fade?: boolean; // a note about to leave the scale (Impro)
   avoid?: boolean; // a note to avoid over the chord (Impro: a half step above a chord tone)
@@ -167,8 +168,8 @@ const NoteColumn = memo(function NoteColumn({
                   </Text>
                 </View>
               ) : m && m.kind === "incoming" ? (
-                <View style={[styles.incoming, m.next && styles.incomingTarget]}>
-                  <Text style={styles.incomingText} numberOfLines={1}>
+                <View style={[styles.incoming, m.next && styles.incomingTarget, m.lead && [styles.leadNode, { width: node, height: node, borderRadius: node / 2 }], activeString === s && styles.activeNode]}>
+                  <Text style={[styles.incomingText, m.lead && styles.leadText]} numberOfLines={1}>
                     {m.label}
                   </Text>
                 </View>
@@ -557,6 +558,8 @@ const useStyles = makeStyles((c) => ({
   nextScale: { borderWidth: 2, borderColor: c.next, opacity: 1 },
   incoming: { width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center", borderWidth: 2, borderStyle: "dashed", borderColor: c.next },
   incomingTarget: { width: 24, height: 24, borderRadius: 12, borderStyle: "solid", borderWidth: 3 },
+  leadNode: { backgroundColor: c.surface },
+  leadText: { fontSize: 10 },
   incomingText: { fontFamily: fonts.display, fontSize: 8, fontWeight: "700", color: c.nextText },
   mutedMark: { fontFamily: fonts.display, fontSize: 15, fontWeight: "700", color: c.mutedMark },
   neutralText: { fontFamily: fonts.display, fontSize: 8, color: c.onDegreeNeutral },
