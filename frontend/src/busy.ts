@@ -19,13 +19,36 @@ const subscribe = (fn: () => void) => {
 /** Something is being prepared. */
 export const useBusy = () => useSyncExternalStore(subscribe, () => waits > 0, () => false);
 
-/** Busy as long as `on` is true (a sound being prepared). */
-export function useBusyWhile(on: boolean) {
+/** Once shown, how long the guitar stays at least: a card, a key or a scale; a sound (it must not hide the first notes). */
+export const HOLD_MS = 1000;
+export const SOUND_HOLD_MS = 500;
+
+/** Shows the guitar; the function returned takes it away, not before `min` ms. */
+function show(min: number): () => void {
+  const since = Date.now();
+  change(1);
+  return () => {
+    const left = min - (Date.now() - since);
+    if (left > 0) setTimeout(() => change(-1), left);
+    else change(-1);
+  };
+}
+
+/**
+ * Busy as long as `on` is true (a sound being prepared). `after`: only if it lasts longer than that — where the sound is
+ * nearly always ready.
+ */
+export function useBusyWhile(on: boolean, after = 0) {
   useEffect(() => {
     if (!on) return;
-    change(1);
-    return () => change(-1);
-  }, [on]);
+    if (!after) return show(SOUND_HOLD_MS);
+    let hide: (() => void) | null = null;
+    const id = setTimeout(() => (hide = show(SOUND_HOLD_MS)), after);
+    return () => {
+      clearTimeout(id);
+      hide?.();
+    };
+  }, [on, after]);
 }
 
 type Job = { fn: () => void };
@@ -33,7 +56,7 @@ let give: ((job: Job) => void) | null = null;
 
 /**
  * Runs a change that redraws a lot: the guitar is put on screen first, then the change is made and drawn, then the guitar
- * goes. A quick change never shows it (it fades in after a moment). Without the host (tests): at once.
+ * goes — after a second at least, over the new screen, which already answers. Without the host (tests): at once.
  */
 export function busily(fn: () => void) {
   if (give) give({ fn });
@@ -50,7 +73,8 @@ export function useBusyHost() {
     };
   }, []);
   const next = jobs[0];
-  useBusyWhile(!!next);
+  const waiting = !!next;
+  useEffect(() => (waiting ? show(HOLD_MS) : undefined), [waiting]);
   useEffect(() => {
     if (!next) return;
     // Two frames: the guitar is drawn before the thread is taken.

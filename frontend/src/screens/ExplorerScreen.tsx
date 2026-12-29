@@ -79,7 +79,7 @@ export function ExplorerScreen({ initialMode, byString = false, onBack }: { init
   const [active, setActive] = useState<{ midi: number; string: number; fret: number } | null>(null);
   const [playing, setPlaying] = useState(false);
   const [preparing, setPreparing] = useState(false); // the sound is being mixed
-  useBusyWhile(preparing);
+  useBusyWhile(preparing, 120);
   const theory = useTheory(byString ? "approach-strings" : mode === "scale" ? "scales" : "chords"); // the « Théorie » page: the title opens it
   useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays
   const [stepIdx, setStepIdx] = useState<number | null>(null);

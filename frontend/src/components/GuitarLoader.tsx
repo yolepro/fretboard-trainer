@@ -14,7 +14,6 @@ const RISE = {
   "30%": { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] },
   "100%": { opacity: 0, transform: [{ translateY: -22 }, { scale: 1 }] },
 };
-const APPEAR = { from: { opacity: 0 }, to: { opacity: 1 } };
 const NOTES = [
   { sign: "♪", left: "8%", delay: "0ms" },
   { sign: "♫", left: "70%", delay: "500ms" },
@@ -51,17 +50,17 @@ export function GuitarLoader({ size, ink }: { size: number; ink?: string }) {
   );
 }
 
-/** In the middle of the screen while something is prepared. It appears only if it lasts (a third of a second). */
+/** In the middle of the screen while something is prepared. Shown at once, whole: if the animations fail, the guitar is still there. */
 export function BusyOverlay() {
   const busy = useBusy();
   const styles = useStyles();
   if (!busy) return null;
   return (
     <View style={styles.fill} pointerEvents="none" testID="busy">
-      <Animated.View style={[styles.card, { animationName: APPEAR, animationDuration: "180ms", animationDelay: "300ms", animationFillMode: "both" }]}>
+      <View style={styles.card}>
         <GuitarLoader size={72} />
         <Text style={styles.text}>{tr("Un instant…")}</Text>
-      </Animated.View>
+      </View>
     </View>
   );
 }

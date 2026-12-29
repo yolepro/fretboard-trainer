@@ -26,13 +26,16 @@ test("sans l’appli autour, le changement se fait tout de suite", () => {
   expect(fn).toHaveBeenCalledTimes(1);
 });
 
-test("changer de tonalité : la guitare d’abord, le calcul ensuite, puis elle disparaît", async () => {
+test("ouvrir une carte, changer de tonalité : la guitare d’abord, le calcul ensuite ; elle reste une seconde, puis disparaît", async () => {
   await render(<App />);
   expect(screen.queryByTestId("busy")).toBeNull();
   await fireEvent.press(screen.getByTestId("changer"));
   await wait(150);
   expect(seen).toEqual([true]);
-  expect(screen.getByText("E")).toBeTruthy();
+  expect(screen.getByText("E")).toBeTruthy(); // le nouvel écran est déjà là
+  await wait(500);
+  expect(screen.getByTestId("busy")).toBeTruthy();
+  await wait(600);
   expect(screen.queryByTestId("busy")).toBeNull();
 });
 
@@ -44,14 +47,29 @@ test("deux changements coup sur coup se font tous les deux, dans l’ordre", asy
   await wait(100); // le second part quand le premier est affiché
   await wait(100);
   expect(done).toEqual(["a", "b"]);
+  await wait(1100);
   expect(screen.queryByTestId("busy")).toBeNull();
 });
 
-test("un son qui se prépare montre la guitare, et l’enlève même si l’écran se ferme", async () => {
-  const Sound = ({ on }: { on: boolean }) => { useBusyWhile(on); return null; };
-  const at = async (sound: React.ReactNode) => (<>{sound}<BusyOverlay /></>);
-  const { rerender } = await render(await at(<Sound on />));
+function Sound({ on, after }: { on: boolean; after?: number }) {
+  useBusyWhile(on, after);
+  return null;
+}
+
+test("un son qui se prépare montre la guitare tout de suite, une demi-seconde au moins, même si l’écran se ferme", async () => {
+  const { rerender } = await render(<><Sound on /><BusyOverlay /></>);
   expect(screen.getByTestId("busy")).toBeTruthy();
-  await rerender(await at(null));
+  await rerender(<><BusyOverlay /></>);
+  await wait(200);
+  expect(screen.getByTestId("busy")).toBeTruthy();
+  await wait(500);
+  expect(screen.queryByTestId("busy")).toBeNull();
+});
+
+test("un son déjà prêt ne fait pas clignoter la guitare", async () => {
+  const { rerender } = await render(<><Sound on after={120} /><BusyOverlay /></>);
+  await wait(40);
+  await rerender(<><Sound on={false} after={120} /><BusyOverlay /></>);
+  await wait(200);
   expect(screen.queryByTestId("busy")).toBeNull();
 });

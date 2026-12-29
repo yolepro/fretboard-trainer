@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.167.1 — La guitare qui fait patienter se voit : une seconde au moins à chaque carte ouverte (Accueil › Reprendre compris) et à chaque changement de tonalité ou de gamme, une demi-seconde quand un son se prépare. Avant, elle attendait 0,3 seconde pour apparaître, et l’appli avait souvent fini.
 // 1.167.0 — Une guitare qui balance fait patienter quand l’appli prépare quelque chose : changer de tonalité ou de gamme, ouvrir une carte, préparer un son. Elle n’apparaît que si l’attente dure, et l’appli continue de répondre. Le bouton de lecture la montre aussi, en petit.
 // 1.166.0 — Chromatismes, Notes d’approche, Enclosures : les couleurs de « Trouver les passages » (gamme en clair, tonique en rouge, déplacement en violet). Les notes hors de la gamme sont pleines en violet, et des flèches courbes montrent le chemin jusqu’à la cible. Chaque figure se joue sur une seule corde : l’enclosure entoure vraiment sa cible.
 // 1.165.1 — Chromatismes, Notes d’approche, Enclosures : un rythme plus simple, jazz ou sans rythmique, et 140 au départ. Ces trois cartes gardent leur propre tempo : le changer ne touche pas celui des exercices. En portrait, tout tient sur l’écran d’un iPhone sans défiler (textes raccourcis). Les notes s’allument quand on les entend : elles étaient un peu en retard.
@@ -376,4 +377,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.167.0";
+export const APP_VERSION = "1.167.1";

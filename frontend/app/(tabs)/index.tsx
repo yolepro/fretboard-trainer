@@ -5,6 +5,7 @@ import { CaretRight, GearSix, Play } from "phosphor-react-native";
 import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { busily } from "@/src/busy";
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { Glass } from "@/src/components/Glass";
 import { StudioBackground } from "@/src/components/StudioBackground";
@@ -109,7 +110,7 @@ export default function HomeScreen() {
           <Glass style={styles.card} testID="home-resume">
             <Text style={styles.featureTitle}>{tr("Reprendre")}</Text>
             {recent.map((r, i) => (
-              <Pressable key={`${r.tab}-${r.id}`} testID={`home-resume-${r.id}`} onPress={() => resume(r)} style={({ pressed }) => [styles.resumeRow, i === 0 && styles.resumeFirst, pressed && styles.pressed]} accessibilityRole="button">
+              <Pressable key={`${r.tab}-${r.id}`} testID={`home-resume-${r.id}`} onPress={() => busily(() => resume(r))} style={({ pressed }) => [styles.resumeRow, i === 0 && styles.resumeFirst, pressed && styles.pressed]} accessibilityRole="button">
                 {i === 0 ? (
                   <View style={styles.resumePlay}>
                     <Play size={16} color={colors.onBrandPrimary} weight="fill" />

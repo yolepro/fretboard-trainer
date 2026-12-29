@@ -39,7 +39,7 @@ export function usePracticePlayback(o: {
   const [beat, setBeat] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const [preparing, setPreparing] = useState(false); // the sound is being mixed
-  useBusyWhile(preparing);
+  useBusyWhile(preparing, 120);
   useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays
   const [stepIdx, setStepIdx] = useState<number | null>(null);
   // Pause: the note (group start) where the exercise stopped — Play goes on from there; Stop, a change or leaving
