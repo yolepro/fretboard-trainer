@@ -249,8 +249,12 @@ export function ExplorerScreen({ initialMode, byString = false, onBack }: { init
   });
   useEffect(() => {
     if (!renderedPlayback || playing || !path.length) return;
-    const id = setTimeout(() => prerender(renderSpec()), 700);
-    return () => clearTimeout(id);
+    let drop: (() => void) | null = null;
+    const id = setTimeout(() => (drop = prerender(renderSpec())), 700);
+    return () => {
+      clearTimeout(id);
+      drop?.(); // changed before the end: this mix is no longer needed
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path, bpm, loop, metronome, settings.volume, countBeats, playing]);
   const showPathStep = (i: number) => {
@@ -286,6 +290,7 @@ export function ExplorerScreen({ initialMode, byString = false, onBack }: { init
           showPathStep(i);
         },
         onEnd: endPlay,
+        cancelled: () => cancelled,
       }).then((h) => {
         if (cancelled) {
           h?.stop();

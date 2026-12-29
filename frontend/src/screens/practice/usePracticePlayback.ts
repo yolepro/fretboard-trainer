@@ -115,8 +115,12 @@ export function usePracticePlayback(o: {
   });
   useEffect(() => {
     if (!renderedPlayback || playing || !sequence.length) return;
-    const id = setTimeout(() => prerender(renderSpec()), 700);
-    return () => clearTimeout(id);
+    let drop: (() => void) | null = null;
+    const id = setTimeout(() => (drop = prerender(renderSpec())), 700);
+    return () => {
+      clearTimeout(id);
+      drop?.(); // changed before the end: this mix is no longer needed
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sequence, bpm, loop, metronome, volume, countBeats, playing]);
 
@@ -176,6 +180,7 @@ export function usePracticePlayback(o: {
             showStep(n, true);
           },
           onEnd: finish,
+          cancelled: () => cancelled,
         },
         // Where the file starts: a resume (no count-in in its spec) seeks to its note; a fresh start plays from 0, so its
         // count-in is heard (1.120.1 — it was skipped since 1.110.8: the seek jumped over it).
@@ -259,8 +264,7 @@ export function usePracticePlayback(o: {
 
   // A note tapped on the neck: heard; when it belongs to the exercise (stopped or paused), it is also the place
   // Play goes on from — like a note tapped on the score (its next occurrence after the current place, else the first).
-  const onNotePress = useCallback(
-    (midi: number, s: number, f: number) => {
+  const press = (midi: number, s: number, f: number) => {
       Haptics.selectionAsync().catch(() => {});
       const idx = playing ? -1 : tapTarget(sequence, s, f, stepIdx);
       if (idx >= 0) {
@@ -269,9 +273,13 @@ export function usePracticePlayback(o: {
       }
       setActive({ midi, string: s, fret: f });
       if (o.soundOnTap) playNote(midi, volume);
-    },
-    [o.soundOnTap, volume, sequence, playing, stepIdx, tapNote],
-  );
+  };
+  // Always the same function for the neck: a new one at each note would redraw every fret instead of the two that change.
+  const pressRef = useRef(press);
+  useEffect(() => {
+    pressRef.current = press;
+  });
+  const onNotePress = useCallback((midi: number, s: number, f: number) => pressRef.current(midi, s, f), []);
 
   return { beat, playing, stepIdx, pausedAt, active, stop, stopAll, togglePlay, tapNote, onNotePress };
 }

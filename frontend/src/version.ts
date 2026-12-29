@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.163.0 — l’appli répond pendant que le son se prépare : il est mélangé par petits morceaux (même son qu’avant), la préparation s’arrête si on change un réglage, et une longue boucle n’est préparée qu’une fois. Pendant la lecture, S’exercer et Explorer ne redessinent que ce qui change à chaque note.
 // 1.162.3 — Réglages › Aide : « Revoir l’accueil » et « Revoir le tour guidé » répondent au premier appui. Le tour ouvrait à chaque fois un second jeu d’écrans par-dessus le premier, gardé en mémoire : l’appli ralentissait.
 // 1.162.2 — Tour guidé : la dernière bulle ouvre l’Accueil et montre la roue dentée des Réglages, au lieu de rester sur l’exercice (FS-99).
 // 1.162.1 — Explorer › Les arpèges (FS-82) : plus aucune note de l’accord ne manque dans les positions ; pour les accords à 4 sons et plus, elles partent plus grave et montent plus aigu (Cm7, position 2 : du C case 8 au G case 15) ; écoute et partition en aller-retour (Affichage › sens). Défis (FS-49) : Trouve l’accord mélange les accords au départ, et une partie ne commence plus par le tirage de la précédente. Tour guidé (FS-99) : « 1/2 » bien expliqué, tous les styles de rythmique, et un texte trop long défile tout seul après 2 secondes.
@@ -370,4 +371,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.162.3";
+export const APP_VERSION = "1.163.0";
