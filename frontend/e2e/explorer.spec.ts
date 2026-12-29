@@ -257,38 +257,27 @@ test("Tour guidé : la bulle du tempo défile seule jusqu’en bas ; les rythmiq
   await expect(gear).toBeVisible();
 });
 
-// FS-95 : une note étrangère qui mène à une note de l’accord.
-test("Chromatismes : la cible, l’approche, la gamme bebop et le II – V – I", async ({ page }) => {
+// FS-95, FS-94 : la gamme seule, puis la même phrase finie par un chromatisme, une approche ou une enclosure.
+test("Chromatismes, Notes d’approche, Enclosures : toucher un exemple le joue, avec métronome et accompagnement", async ({ page }) => {
   await openApp(page);
   await skipTour(page);
   await page.getByTestId("tab-explore").click();
-  await page.getByTestId("explorer-card-chromatic").click();
-  const line = page.getByTestId("chroma-line");
-  const says = page.getByTestId("chroma-says");
-  await expect(line).toHaveText("D# → E");
-  await page.getByTestId("chroma-approach-above2").click();
-  await expect(line).toHaveText("F# → F → E");
-  await page.getByTestId("chroma-target-5").click();
-  await expect(line).toHaveText("A → Ab → G");
-  await expect(says).toContainText("G tombe sur le temps");
-  await page.getByTestId("chroma-beat-no").click();
-  await expect(says).toContainText("Ab qu’on entend sur le temps");
-  await page.getByTestId("chroma-arrows-next").click();
-
-  await page.getByTestId("chroma-view-bebop").click();
-  await page.getByTestId("chroma-type-dom7").click();
-  await expect(line).toHaveText("C B Bb A G F E D C");
-  await expect(says).toContainText("1 ♭7 5 3");
-  await page.getByTestId("chroma-added-no").click();
-  await expect(says).toContainText("1 6 4 2");
-
-  await page.getByTestId("chroma-view-music").click();
-  await page.getByTestId("chroma-approach-below").click();
-  await expect(line).toHaveText(/F A C A# +\| +B D F D# +\| +E/);
-  await page.getByTestId("chroma-play").click();
-  await expect(page.getByTestId("chroma-play")).toHaveAttribute("aria-label", "Stop");
-  await expect(page.getByTestId("chroma-play")).toHaveAttribute("aria-label", "Écouter", { timeout: 15_000 });
-
+  const figure = page.getByTestId("chroma-figure");
+  const play = page.getByTestId("chroma-play");
+  const ENDS = { chromatic: ["passing", "D → D# → E"], approach: ["below", "F# → G"], enclosure: ["mixed", "A → F# → G"] } as const;
+  for (const [card, [example, end]] of Object.entries(ENDS)) {
+    await page.getByTestId(`explorer-card-${card}`).click();
+    await expect(figure).toHaveText("C D E F G A B C");
+    await page.getByTestId(`chroma-${example}`).click(); // choisir, c'est écouter
+    await expect(figure).toHaveText(end);
+    await expect(play).toHaveAttribute("aria-label", /Stop|Arrêter|Pause/);
+    await page.getByTestId("chroma-metronome").click(); // un réglage changé : on s'arrête, Jouer repart avec
+    await expect(play).toHaveAttribute("aria-label", /Jouer|Lecture|Écouter/);
+    await play.click();
+    await expect(play).toHaveAttribute("aria-label", /Stop|Arrêter|Pause/);
+    await page.getByTestId("chroma-back").click();
+  }
+  await page.getByTestId("explorer-card-enclosure").click();
   await page.getByTestId("chroma-theory").click();
-  await expect(page.getByTestId("theory-screen")).toContainText("notes d’approche");
+  await expect(page.getByTestId("theory-screen")).toContainText("encerclement");
 });

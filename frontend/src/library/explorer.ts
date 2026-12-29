@@ -1,4 +1,5 @@
 // Explorer: its cards (FS-104: grouped by section, see sections.ts; the subject is the filter). Edit names here.
+import type { ChromaCardId } from "@/src/music/chromaLines";
 import type { SectionId } from "@/src/library/sections";
 
 export type ExplorerFilter = "chords" | "arps" | "harmony" | "scales";
@@ -10,7 +11,7 @@ export const EXPLORER_FILTERS: { id: ExplorerFilter; label: string }[] = [
 ];
 
 /** What a card opens (`byString`: the scales, one or two strings at a time). */
-export type ExplorerView = { explore: "scale" | "chord"; byString?: boolean } | { shape: "open" | "barre" | "power" | "caged" } | { lesson: "degrees" } | { cadence: true } | { sounds: "three" | "four" } | { chroma: true };
+export type ExplorerView = { explore: "scale" | "chord"; byString?: boolean } | { shape: "open" | "barre" | "power" | "caged" } | { lesson: "degrees" } | { cadence: true } | { sounds: "three" | "four" } | { chroma: ChromaCardId };
 export type ExplorerItem = { id: string; section: SectionId; filter: ExplorerFilter; name: string; meta: string; open?: ExplorerView; soon?: boolean; isNew?: boolean };
 
 export const EXPLORER_ITEMS: ExplorerItem[] = [
@@ -25,5 +26,7 @@ export const EXPLORER_ITEMS: ExplorerItem[] = [
   { id: "four", section: "colours", filter: "chords", name: "Accords à 4 sons", meta: "∆7, 7, m7, ø, °7 · la septième, et ce qu’elle change · Drop 2 et Drop 3, 4 renversements", open: { sounds: "four" }, isNew: true },
   { id: "degrees", section: "colours", filter: "harmony", name: "Les degrés de la gamme", meta: "IΔ, IIm7, IIIm7, IVΔ, V7, VIm7, VIIø · tonique, sous-dominante, dominante, relatifs", open: { lesson: "degrees" } },
   { id: "cadences", section: "colours", filter: "chords", name: "Progressions d’accords", meta: "Les bases du rock, Pop 4 accords, II–V–I… · accords simples ou dans la position", open: { cadence: true } },
-  { id: "chromatic", section: "colours", filter: "harmony", name: "Chromatismes", meta: "Les notes d’approche : un demi-ton pour mener à une note de l’accord · gamme bebop · II – V – I", open: { chroma: true }, isNew: true },
+  { id: "chromatic", section: "colours", filter: "harmony", name: "Chromatismes", meta: "Les notes hors de la gamme · note de passage, broderie, gamme bebop", open: { chroma: "chromatic" }, isNew: true },
+  { id: "approach", section: "colours", filter: "harmony", name: "Notes d’approche", meta: "Préparer une note, la cible · diatonique, chromatique, double, appoggiature", open: { chroma: "approach" }, isNew: true },
+  { id: "enclosure", section: "colours", filter: "harmony", name: "Enclosures", meta: "Encercler une note avant de la jouer · diatonique, mixte, chromatique, étendue", open: { chroma: "enclosure" }, isNew: true },
 ];

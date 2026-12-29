@@ -321,7 +321,7 @@ export function ExerciseFrame({ theoryId, landTitle, testID, title, onBack, back
     <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID={`${testID}-screen`}>
       <StudioBackground />
       {header()}
-      <PillRow testID={`${testID}-pills`}>{pills}</PillRow>
+      {pills ? <PillRow testID={`${testID}-pills`}>{pills}</PillRow> : null}
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {portrait(contentW)}
       </ScrollView>
