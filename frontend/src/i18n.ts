@@ -415,6 +415,7 @@ const EN: Record<string, string> = {
   "Dans les exercices d’harmonie et d’impro (ici, Impro sur une cadence), le bouton Rythmique choisit qui joue avec toi :": "In the harmony and improvisation exercises (here, Improvise over a progression), the Rhythm button chooses who plays with you:",
   "Du plus clair au plus sombre : une note change à chaque fois": "Brightest to darkest: one note changes each time",
   "Guitare : tonejs-instruments de N. Brosowsky (University of Iowa), licence CC BY 3.0, sons modifiés": "Guitar: tonejs-instruments by N. Brosowsky (University of Iowa), CC BY 3.0 licence, sounds modified",
+  "Basse électrique : Karoryfer, tonejs-instruments de N. Brosowsky, licence CC BY 3.0, sons modifiés": "Electric bass: Karoryfer, tonejs-instruments by N. Brosowsky, CC BY 3.0 licence, sounds modified",
   "Batterie : DRS Kit de DrumGizmo, licence CC BY 4.0, sons modifiés": "Drums: DRS Kit by DrumGizmo, CC BY 4.0 licence, sounds modified",
   "Explications à l’écran": "On-screen explanations",
   "Sous le manche : ce que fait l’exercice, la légende des doigtés et du médiator": "Under the neck: what the exercise does, the fingering and pick-stroke legend",

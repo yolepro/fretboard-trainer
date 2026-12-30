@@ -150,18 +150,23 @@ export function walkOf(c: SwingChord, nextRoot: number, k = 0): number[] {
 
 // Each sound is synthesized once (per rate, per bass note) and then added where it falls: fast enough on a phone.
 const cache = new Map<string, Float32Array>();
-export type BassSound = "classic" | "upright";
+export type BassSound = "classic" | "upright" | "electric";
 /**
  * A bass note. classic: the bass the app always had — three sine partials, a quick attack and a short decay (Rock,
  * Funk) · upright: an upright bass by modal synthesis (FS-77: Jazz, Bossa, Waltz, Ballad) — the string's partials,
  * each a little sharp of the harmonic series and each dying away faster than the one below, hollowed by the place of
  * the pluck, a short noise of the finger, the wood's resonance (110 and 230 Hz). Each partial is a rotating phasor (a
- * few multiplications per sample): fast enough on a phone.
+ * few multiplications per sample): fast enough on a phone · electric: a recorded electric bass (Rock, Funk, Blues).
  */
-function bassSound(rate: number, midi: number, kind: BassSound = "classic"): Float32Array {
+export function bassSound(rate: number, midi: number, kind: BassSound = "classic"): Float32Array {
   const key = `b${rate}:${midi}:${kind}`;
   let s = cache.get(key);
   if (s) return s;
+  if (kind === "electric") {
+    s = electricBass(rate, midi);
+    cache.set(key, s);
+    return s;
+  }
   const f0 = 440 * Math.pow(2, (midi - 69) / 12);
   if (kind === "classic") {
     const n = Math.round(1.2 * rate);
@@ -213,6 +218,22 @@ function bassSound(rate: number, midi: number, kind: BassSound = "classic"): Flo
   const att = Math.round(0.003 * rate);
   for (let i = 0; i < n; i++) s[i] = (s[i] / (peak || 1)) * (i < att ? i / att : 1);
   cache.set(key, s);
+  return s;
+}
+/** The recorded electric bass (bassPcm.ts, loaded on first use): the nearest sample, shifted to the note and the rate. */
+function electricBass(rate: number, midi: number): Float32Array {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const B = require("@/src/audio/bassPcm") as typeof import("@/src/audio/bassPcm");
+  const base = Object.keys(B.BASS).map(Number).reduce((a, b) => (Math.abs(b - midi) < Math.abs(a - midi) ? b : a));
+  const [level, data] = B.BASS[base];
+  const src = decodeInt16(data);
+  const k = (Math.pow(2, (midi - base) / 12) * B.BASS_RATE) / rate;
+  const s = new Float32Array(Math.floor((src.length - 1) / k));
+  for (let i = 0; i < s.length; i++) {
+    const x = i * k;
+    const j = Math.floor(x);
+    s[i] = level * (src[j] + (src[j + 1] - src[j]) * (x - j));
+  }
   return s;
 }
 /** A short burst of noise (a muted guitar stroke), filtered. */
@@ -342,7 +363,7 @@ export function renderSwing(spec: SwingSpec): { mix: Float32Array; rate: number;
   spec.chords.forEach((c, ci) => {
     const t0 = beat * beatMs;
     const next = spec.chords[(ci + 1) % spec.chords.length];
-    const classic = pat.bassSound === "classic";
+    const classic = pat.bassSound !== "upright"; // classic, electric: the same level, short notes
     const gb = classic ? 0.3 : 0.42; // the classic bass's three partials add up louder
     const bass = (m: number, t: number, l: number, g: number) =>
       add(mix, bassSound(rate, m, pat.bassSound), at(t + feelOf(pat, "bass", 0) + jitter(3)), human(g * vb, 0.06), len(l), rate);

@@ -10,6 +10,11 @@ export const CREDITS: Credit[] = [
     licence: "https://creativecommons.org/licenses/by/3.0/",
   },
   {
+    id: "bass",
+    text: "Basse électrique : Karoryfer, tonejs-instruments de N. Brosowsky, licence CC BY 3.0, sons modifiés",
+    licence: "https://creativecommons.org/licenses/by/3.0/",
+  },
+  {
     id: "drums",
     text: "Batterie : DRS Kit de DrumGizmo, licence CC BY 4.0, sons modifiés",
     licence: "https://creativecommons.org/licenses/by/4.0/",

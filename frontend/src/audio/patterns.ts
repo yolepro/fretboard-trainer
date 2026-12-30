@@ -34,8 +34,9 @@ export type Pattern = {
   fill?: Bar;
   /** eighths: rockLine() · walking: walkOf() (backing.ts) · bossa / funk / ballad: the rhythm of the bass lane, its notes by rule. */
   bass: "eighths" | "walking" | "bossa" | "funk" | "ballad" | "boogie"; // boogie: boogieLine(), in shuffled eighths
-  /** classic: the bass the app always had (3 sine partials, round and short) · upright: modal synthesis (FS-77). */
-  bassSound: "classic" | "upright";
+  /** classic: the bass the app always had (3 sine partials, round and short) · upright: modal synthesis (FS-77) ·
+   * electric: a recorded electric bass (bassPcm.ts). */
+  bassSound: "classic" | "upright" | "electric";
   arp?: boolean; // the guitar picks the chord one note per step (a ballad) instead of strumming it
   riff?: boolean; // the guitar plays the blues riff on its two low strings (shuffleRiff) instead of the chord
   guitarGain: number;
@@ -109,7 +110,7 @@ export const PATTERNS: Record<GrooveId, Pattern> = {
     first: { crash: "x..............." },
     fill: { snare: "....x.......ooxx", hat: "o.o.o.o.o.o.....", hatOpen: "................" },
     bass: "eighths",
-    bassSound: "classic",
+    bassSound: "electric",
     guitarGain: 0.32,
     strumMs: 18,
   },
@@ -163,7 +164,7 @@ export const PATTERNS: Record<GrooveId, Pattern> = {
       funkBar("x.og.o..x.og....", ".............o..", "x..o..o.ggoog.og"),
     ],
     bass: "funk",
-    bassSound: "classic",
+    bassSound: "electric",
     guitarGain: 0.34,
     guitarTone: { hp: 140, lp: 9000, peaks: [[1500, 3, 1], [4000, 2, 1]] },
     guitarMax: 0.4,
@@ -206,7 +207,7 @@ export const PATTERNS: Record<GrooveId, Pattern> = {
     first: { crash: "x..........." },
     fill: { snare: "...x..g..xox" },
     bass: "boogie",
-    bassSound: "classic",
+    bassSound: "electric",
     riff: true,
     guitarGain: 0.36,
     guitarTone: { hp: 90, lp: 3600, peaks: [[900, 1.2, 1.4]] }, // a small amp, warm, a little mid push
