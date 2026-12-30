@@ -1,6 +1,6 @@
 // S'exercer › Enchaînement d'arpèges (FS-82) : monter le plus haut possible avec le moins de notes. Deux notes par corde,
 // et un nom qui dit la note de départ sur le Mi grave : 1, 3, 5 ou 7.
-import { ARP_TYPES, arpChains, arpTwoStringGroups, type ArpNote, type ArpTypeId } from "./arpeggios";
+import { ARP_TYPES, arpChains, triadChains, type ArpNote, type ArpTypeId } from "./arpeggios";
 import { MIN_FRETS, TUNING } from "./theory";
 
 const KEYS = Array.from({ length: 12 }, (_, i) => i);
@@ -49,5 +49,5 @@ test("tous les accords, tonalités et longueurs de manche : les 4 départs, sans
 
 test("départ sur la 7 en G∆7 : c’est la triade en octaves, la 7e en plus devant chaque fondamentale", () => {
   const rest = arpChains("maj7", G, 22).find((c) => c.num === 7)!.notes.filter((_, i) => i % 4 !== 0).map(at);
-  expect(rest).toEqual(arpTwoStringGroups("maj", G).flat().map(at));
+  expect(rest).toEqual(triadChains("maj", G, 22).find((c) => c.num === 1)!.notes.map(at));
 });

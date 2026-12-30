@@ -36,6 +36,7 @@ function choice(over: Partial<PracticeChoice> = {}): PracticeChoice {
     arpShape: 0,
     arpVariant: 0,
     chainFrom: null,
+    triadFrom: 1,
     arpKind: "shapes",
     arpTriad: "maj",
     interval: 5,
@@ -142,6 +143,12 @@ describe("Arpèges, paires de triades, triade sur 2 cordes", () => {
     expect(p.twoStrings).toBe(true);
     expect([...pcsOf(p.sequence)].sort((a, b) => a - b)).toEqual([0, 4, 7]);
     expect(p.rhythmId).toBe("triads");
+  });
+  test("triade en octaves, départ tierce : E, G, C, montée puis la même descente", () => {
+    const p = practicePlan(choice({ subject: "arp", horizontal: true, arpKind: "twoStrings", triadFrom: 3 }));
+    expect(p.sequence.slice(0, 3).map((s) => pcOf(s.midi))).toEqual([4, 7, 0]);
+    expect(p.sequence).toHaveLength(18);
+    expect(p.sequence.map((s) => s.midi)).toEqual(p.sequence.map((s) => s.midi).reverse());
   });
   test("triade diminuée de B en octaves : B, D, F", () => {
     const p = practicePlan(choice({ subject: "arp", horizontal: true, arpKind: "twoStrings", arpTriad: "dim", rootPc: 11 }));

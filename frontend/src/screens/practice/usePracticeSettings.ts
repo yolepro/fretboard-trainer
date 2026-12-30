@@ -79,6 +79,7 @@ export function usePracticeSettings() {
   const [arpVariant, setArpVariant] = useState(0);
   const [chainFrom, setChainFrom] = useState<number | null>(null); // Enchaînement d’arpèges: the line (chainKey)
   // Horizontal arpeggios: the lines across the neck, or the triad on pairs of strings.
+  const [triadFrom, setTriadFrom] = useState<number | null>(1); // Triade en octaves: from the root, its first shape
   const [arpKind, setArpKind] = useState<"shapes" | "twoStrings">("shapes");
   const [arpTriad, setArpTriad] = useState<TriadId>("maj");
 
@@ -131,7 +132,7 @@ export function usePracticeSettings() {
     brokenId, setBrokenId, brokenSize, customs, setCustoms, draft, setDraft, custom, brokenOffsets,
     horizontal, setIdx, setSetIdx, stringCount, setStringCount, extent, setExtent,
     subject, arp, pairs, presetId, pairStyle, setPairStyle,
-    arpType, setArpType, arpShape, setArpShape, arpVariant, setArpVariant, chainFrom, setChainFrom, arpKind, arpTriad, setArpTriad,
+    arpType, setArpType, arpShape, setArpShape, arpVariant, setArpVariant, chainFrom, setChainFrom, triadFrom, setTriadFrom, arpKind, arpTriad, setArpTriad,
     applyPreset,
   };
 }

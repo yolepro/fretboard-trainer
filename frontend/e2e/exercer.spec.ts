@@ -222,14 +222,14 @@ test.describe("S'exercer", () => {
 
   test("Enchaînement d’arpèges : les flèches vont d’un départ à l’autre ; Triade en octaves : majeure, mineure, diminuée", async ({ page }) => {
     await openCard(page, "arp-h");
-    await expect(where(page)).toHaveText("Départ sur la 3 · 1/2");
+    await expect(where(page)).toHaveText("Départ tierce (3) · 1/2");
     await expect(page.getByTestId("pill-where")).toHaveCount(0);
     await page.waitForTimeout(1200);
     await page.screenshot({ path: "/tmp/p1.png" });
     const next = page.getByTestId("fingering-position-arrows-next");
-    for (const n of ["5", "7", "1"]) {
+    for (const n of ["quinte (5)", "septième (7)", "fondamentale (1)"]) {
       await next.click();
-      await expect(where(page)).toHaveText(`Départ sur la ${n}`);
+      await expect(where(page)).toHaveText(`Départ ${n}`);
     }
     await page.waitForTimeout(500);
     await page.screenshot({ path: "/tmp/p2.png" });
@@ -238,7 +238,7 @@ test.describe("S'exercer", () => {
     await page.getByTestId("pill-arp-type").first().click();
     await page.getByTestId("arp-type-dom7").click();
     await page.getByTestId("arp-type-sheet-close").click();
-    await expect(where(page)).toContainText("Départ sur la ♭7");
+    await expect(where(page)).toContainText("Départ septième (♭7)");
     await page.setViewportSize({ width: 844, height: 390 });
     await page.waitForTimeout(700);
     await page.screenshot({ path: "/tmp/p3.png" });
@@ -250,6 +250,9 @@ test.describe("S'exercer", () => {
     await page.getByTestId("arp-triad-min").click();
     await page.getByTestId("arp-type-sheet-close").click();
     await expect(page.getByTestId("pill-arp-type").first()).toHaveText("Cm");
+    await expect(where(page)).toHaveText("Départ fondamentale (1)");
+    await next.click();
+    await expect(where(page)).toHaveText("Départ tierce (♭3)");
     await page.waitForTimeout(500);
     await page.screenshot({ path: "/tmp/p4.png" });
   });

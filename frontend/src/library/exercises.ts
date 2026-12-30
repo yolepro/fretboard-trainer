@@ -43,7 +43,7 @@ export const PRESETS: ExercisePreset[] = [
   { id: "sevenths-h", section: "strings", filter: "arps", name: "Gamme par arpèges 7e horizontaux", meta: "Sur 2 à 4 cordes, le long du manche", subject: "scale", exerciseId: "sevenths", horizontal: true },
   { id: "zigzag", section: "link", filter: "scales", name: "Gamme en zigzag", meta: "Monter une position, redescendre la suivante · toutes les gammes", subject: "zigzag", horizontal: false },
   { id: "passages", section: "link", filter: "scales", name: "Trouver les passages", meta: "Glisser d’une position à la suivante · aller-retour ou tout le manche", subject: "passages", horizontal: false },
-  { id: "arp-h", section: "link", filter: "arps", name: "Enchaînement d’arpèges", meta: "Traverser le manche, deux notes par corde · départ sur la 1, 3, 5 ou 7", subject: "arp", horizontal: true, arpKind: "shapes" },
+  { id: "arp-h", section: "link", filter: "arps", name: "Enchaînement d’arpèges", meta: "Traverser le manche, deux notes par corde · départ fondamentale, tierce, quinte ou septième", subject: "arp", horizontal: true, arpKind: "shapes" },
   { id: "arp-2", section: "link", filter: "triads", name: "Triade en octaves", meta: "Une forme sur 2 cordes, remontée sur Mi-La, Ré-Sol, Si-Mi · majeure, mineure, diminuée", subject: "arp", horizontal: true, arpKind: "twoStrings" },
   { id: "enclosures", section: "colours", filter: "scales", name: "Gamme en enclosures", meta: "Entourer chaque note d’une position, de l’aigu au grave · gammes à 7 notes", subject: "enclosures", horizontal: false },
   { id: "modes", section: "colours", filter: "modes", name: "Les modes sur une tonique", meta: "Lydien → Locrien sur la même tonique : une note change à chaque accord", subject: "modes", horizontal: false },

@@ -78,7 +78,7 @@ export function arpShapePlacements(type: ArpTypeId, shape: number, rootPc: numbe
   return placements(type, shape, rootPc).filter(onNeck);
 }
 
-/** Enchaînement d'arpèges: `num`, the degree it starts on (1, 3, 5, 7), `label` as the chord writes it (b3, b7). */
+/** Enchaînement d'arpèges, Triade en octaves: `num`, the degree it starts on (1, 3, 5, 7), `label` as the chord writes it (b3, b7). */
 export type ArpChain = { num: number; label: string; notes: ArpNote[] };
 
 /**
@@ -138,54 +138,26 @@ export const TRIAD_TYPES: { id: TriadId; symbol: string }[] = [
 export const triadFormula = (id: TriadId): Formula => CHORDS.find((c) => c.id === id)!;
 
 /**
- * "Triade en octaves" (horizontal): the triad on pairs of strings — the root on the low string, the third and fifth on
- * the next one — repeated on Mi-La, Ré-Sol, then Si-Mi, an octave higher each time (the same shape moving up the neck).
- * Returns one group of 3 notes per pair of strings, lowest first; the route starts on the lowest root of the low E
- * string where the 3 pairs fit on the neck.
+ * "Triade en octaves": the triad on two strings, repeated on Mi-La, Ré-Sol, then Si-Mi, an octave higher each time (the
+ * same shape, as the three pairs are all tuned a fourth apart). It starts on the root, the third or the fifth: one line
+ * per chord tone on the low E string that leaves room for the 3 octaves, from the nut to the body. Two notes share a
+ * string, never the fifth and the root (5 or 6 frets apart): 1 | 3 5, 3 5 | 1, 5 | 1 3.
  */
-export function arpTwoStringGroups(type: TriadId, rootPc: number): ArpNote[][] {
-  const [, third, fifth] = triadFormula(type).intervals.map((i) => i.semi);
-  const pairs: [number, number][] = [
-    [5, 4],
-    [3, 2],
-    [1, 0],
-  ];
-  const build = (rootMidi: number): ArpNote[][] | null => {
-    const groups: ArpNote[][] = [];
-    for (let k = 0; k < pairs.length; k++) {
-      const [lo, hi] = pairs[k];
-      const r = rootMidi + 12 * k;
-      const notes: { midi: number; string: number; root: boolean }[] = [
-        { midi: r, string: lo, root: true },
-        { midi: r + third, string: hi, root: false },
-        { midi: r + fifth, string: hi, root: false },
-      ];
-      const g: ArpNote[] = [];
-      for (const n of notes) {
-        const fret = n.midi - TUNING[n.string];
-        if (fret < 0 || fret > FRET_COUNT) return null;
-        g.push({ midi: n.midi, loc: { string: n.string, fret }, root: n.root });
-      }
-      groups.push(g);
+export function triadChains(type: TriadId, rootPc: number, fretCount: number): ArpChain[] {
+  const tones = triadFormula(type).intervals;
+  const out: ArpChain[] = [];
+  for (let fret = 0; fret <= fretCount; fret++) {
+    const start = tones.findIndex((t) => pcOf(rootPc + t.semi) === pcOf(TUNING[5] + fret));
+    if (start < 0) continue;
+    const notes: ArpNote[] = [];
+    for (let k = 0; k < 9; k++) {
+      const octave = Math.floor(k / 3);
+      const tone = tones[(start + k) % 3];
+      const midi = TUNING[5] + fret + 12 * octave + pcOf(tone.semi - tones[start].semi);
+      const string = 5 - 2 * octave - (k % 3 < (tones[start].num === 3 ? 2 : 1) ? 0 : 1);
+      notes.push({ midi, loc: { string, fret: midi - TUNING[string] }, root: tone.num === 1 });
     }
-    return groups;
-  };
-  for (let fret = 0; fret <= FRET_COUNT; fret++) {
-    const m = TUNING[5] + fret;
-    if (pcOf(m) !== pcOf(rootPc)) continue;
-    const g = build(m);
-    if (g) return g;
+    if (notes.every((n) => n.loc.fret >= 0 && n.loc.fret <= fretCount)) out.push({ num: tones[start].num, label: tones[start].label, notes });
   }
-  return [];
-}
-
-/**
- * Up through the groups, then the exact mirror on the way down: every group, the top one included, played backwards
- * (so the top note is played twice). Each group stays on its own beat, up and down.
- */
-export function arpGroupsUpDown(groups: ArpNote[][]): ArpNote[] {
-  const down = [...groups]
-    .reverse()
-    .map((g) => [...g].reverse());
-  return [...groups, ...down].flat();
+  return out;
 }

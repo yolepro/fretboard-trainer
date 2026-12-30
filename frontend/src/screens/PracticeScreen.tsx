@@ -75,6 +75,14 @@ const PACE_NOTES: Record<number, [string, string]> = { 2: ["noires", "croches"],
  * S'exercer › un exercice (gammes, tierces, triades, arpèges, paires, gammes brisées) : manche, partition, lecture.
  * Les réglages viennent de l'onglet (usePracticeSettings), les notes de practicePlan, la lecture de usePracticePlayback.
  */
+/** Enchaînement d'arpèges: the start in words, with its degree (♭3, ♭7…): a chord has a « fondamentale », a scale a « tonique ». */
+const CHAIN_START: Record<number, string> = {
+  1: "Départ fondamentale ({n})",
+  3: "Départ tierce ({n})",
+  5: "Départ quinte ({n})",
+  7: "Départ septième ({n})",
+};
+
 export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () => void }) {
   const insets = useSafeAreaInsets();
   const bottomChrome = usesNativeTabs ? insets.bottom : 0;
@@ -89,7 +97,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
     brokenId, setBrokenId, brokenSize, customs, setCustoms, draft, setDraft, custom, brokenOffsets,
     horizontal, setIdx, setSetIdx, stringCount, setStringCount, extent, setExtent,
     arp, pairs, presetId, pairStyle, setPairStyle,
-    arpType, setArpType, arpShape, setArpShape, arpVariant, setArpVariant, chainFrom, setChainFrom, arpKind, arpTriad, setArpTriad,
+    arpType, setArpType, arpShape, setArpShape, arpVariant, setArpVariant, chainFrom, setChainFrom, triadFrom, setTriadFrom, arpKind, arpTriad, setArpTriad,
   } = s;
 
   const [bpmPref, setBpm] = useSharedTempo(); // 1.121: one tempo for the whole app (seen here within the exercise's range)
@@ -129,9 +137,9 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
     () =>
       practicePlan({
         rootPc, formula, subject: s.subject, exerciseId, startOnRoot, brokenOffsets, repeat, position, variants, horizontal, setIdx, stringCount, extent,
-        pairStyle, arpType, arpShape, arpVariant, chainFrom, arpKind, arpTriad, interval, intervalFret: fretWanted, passage, passageFrom, zigzagFrom, zigzagCount, fretCount: settings.fretCount,
+        pairStyle, arpType, arpShape, arpVariant, chainFrom, triadFrom, arpKind, arpTriad, interval, intervalFret: fretWanted, passage, passageFrom, zigzagFrom, zigzagCount, fretCount: settings.fretCount,
       }),
-    [rootPc, formula, s.subject, exerciseId, startOnRoot, brokenOffsets, repeat, position, variants, horizontal, setIdx, stringCount, extent, pairStyle, arpType, arpShape, arpVariant, chainFrom, arpKind, arpTriad, interval, fretWanted, passage, passageFrom, zigzagFrom, zigzagCount, settings.fretCount],
+    [rootPc, formula, s.subject, exerciseId, startOnRoot, brokenOffsets, repeat, position, variants, horizontal, setIdx, stringCount, extent, pairStyle, arpType, arpShape, arpVariant, chainFrom, triadFrom, arpKind, arpTriad, interval, fretWanted, passage, passageFrom, zigzagFrom, zigzagCount, settings.fretCount],
   );
   const { enclosure, passages, zigzag, starts, startAt, line, routes, routeAt, intervals, intervalPairs, intervalFret, intervalFrets, twoStrings, rhythmId, boxes, pos, hasSecond, variant, stringCounts, nStrings, stringSets, setI, chains, chainI, arpList, arpV } = plan;
   const sequence = plan.sequence;
@@ -357,12 +365,11 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   // Enchaînement d'arpèges: a line is named by the degree it starts on, 1/2 and 2/2 when it has two places on the neck.
   const chain = chains[chainI];
   const chainPlaces = chain ? chains.filter((x) => x.num === chain.num).length : 0;
-  const chainBadge = chain ? tr("Départ sur la {n}", { n: chain.label.replace("b", "♭") }) + (chainPlaces > 1 ? ` · ${chainKey(chains, chainI) > 10 ? 2 : 1}/${chainPlaces}` : "") : "";
+  const chainBadge = chain ? tr(CHAIN_START[chain.num], { n: chain.label.replace("b", "♭") }) + (chainPlaces > 1 ? ` · ${chainKey(chains, chainI) > 10 ? 2 : 1}/${chainPlaces}` : "") : "";
   const arpBadge = horizontal ? chainBadge : tr("Schéma {name}", { name: tr(ARP_SHAPES[arpShape]) }) + (arpList.length > 1 ? ` · ${arpV + 1}/${arpList.length}` : "");
-  const twoBadge = tr("2 cordes · triade");
   const pairBadge = passages && routes.length ? `Pos. ${routes[routeAt].from.pos + 1} → ${routes[routeAt].to.pos + 1}` : "";
   const zigBadge = zig ? (stepIdx ?? pausedAt) !== null ? `Pos. ${zig.box.pos + 1} ${zig.up ? "↑" : "↓"}` : tr("Départ pos. {n}", { n: zig.box.pos + 1 }) : "";
-  const positionBadge = zigzag ? zigBadge : passages ? pairBadge : intervals ? tr("Case {n}", { n: intervalFret }) : twoStrings ? twoBadge : arp ? arpBadge : horizontal ? (nStrings === 1 ? stringSetName(stringSets[setI]) : tr("Horizontal · {strings}", { strings: stringSetName(stringSets[setI]) })) : (hasSecond[pos] ? `Pos. ${pos + 1} · ${variant + 1}/2` : `Pos. ${pos + 1}`);
+  const positionBadge = zigzag ? zigBadge : passages ? pairBadge : intervals ? tr("Case {n}", { n: intervalFret }) : arp ? arpBadge : horizontal ? (nStrings === 1 ? stringSetName(stringSets[setI]) : tr("Horizontal · {strings}", { strings: stringSetName(stringSets[setI]) })) : (hasSecond[pos] ? `Pos. ${pos + 1} · ${variant + 1}/2` : `Pos. ${pos + 1}`);
   const scaleExercise = defOf(exerciseId, brokenOffsets);
   const preset = PRESETS.find((p) => p.id === presetId);
   const brokenLabel = brokenOffsets ? `${tr("Gamme brisée")} ${brokenOffsets.map((o) => o + 1).join("")}` : null;
@@ -376,9 +383,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
       : tr(scaleExercise.name));
   // Landscape: short labels, so that the whole header fits on one row next to the tab bar.
   const exerciseShort = brokenLabel ?? (enclosure ? tr("Enclosures") : zigzag ? tr("Zigzag") : passages ? tr("Passages") : intervals ? tr("Intervalles") : pairs ? tr("Paires") : arp ? (twoStrings ? tr("Triades 2 cordes") : tr("Arpèges")) : tr(scaleExercise.name));
-  const whereShort = intervals ? positionBadge : twoStrings
-    ? tr("2 cordes")
-    : arp
+  const whereShort = intervals ? positionBadge : arp
       ? horizontal
         ? chainBadge
         : tr("Schéma {name}", { name: tr(ARP_SHAPES[arpShape]) })
@@ -471,7 +476,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
           : pairs
           ? tr("Les triades majeures des degrés IV et V de la tonalité ({a} et {b}), à travers les renversements, dans une position de la gamme majeure. Aussi valable en mineur mélodique.", { a: nameOf(pairA), b: nameOf(pairB) })
           : twoStrings
-            ? tr("La triade sur Mi-La, Ré-Sol puis Si-Mi : fondamentale sur la corde grave, tierce et quinte sur la suivante.")
+            ? tr("La même forme de triade sur Mi-La, Ré-Sol puis Si-Mi, une octave plus haut à chaque fois. Les flèches changent la note de départ : fondamentale, tierce ou quinte.")
             : arp
               ? horizontal
                 ? tr("Deux notes par corde, du Mi grave au Mi aigu : l’arpège monte le plus haut possible en 12 notes, puis redescend par le même chemin. Les flèches changent la note de départ.")
@@ -565,7 +570,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   const hasWhere = !!whereSheet; // horizontal (cordes)
   // The arrows follow the neck, from the nut to the body (the 2/2, an octave up, come after Pos. 5).
   const posSteps = useMemo(() => positionSteps(boxes, hasSecond), [boxes, hasSecond]);
-  const arrows = zigzag ? "start" : passages ? (passage === "pair" && routes.length > 1 ? "route" : null) : intervals ? "fret" : twoStrings ? null : arp && horizontal ? "chain" : arp ? "shape" : !horizontal && posSteps.length > 0 ? "position" : null;
+  const arrows = zigzag ? "start" : passages ? (passage === "pair" && routes.length > 1 ? "route" : null) : intervals ? "fret" : arp && horizontal ? "chain" : arp ? "shape" : !horizontal && posSteps.length > 0 ? "position" : null;
   // Arpeggio shapes and their placements (1/2, 2/2), in the order of the neck too: the lowest fret first.
   const shapeSteps = useMemo(() => {
     if (!arp || horizontal) return [];
@@ -586,7 +591,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
     if (arrows === "start") return setZigzagFrom(placeKey(starts, Math.max(0, Math.min(starts.length - 1, startAt + d))));
     if (arrows === "route") return setPassageFrom(routeKey(routes, Math.max(0, Math.min(routes.length - 1, routeAt + d))));
     if (arrows === "fret") return setIntervalFret(intervalFrets[fretAt + d] ?? intervalFret);
-    if (arrows === "chain") return setChainFrom(chainKey(chains, Math.max(0, Math.min(chains.length - 1, chainI + d))));
+    if (arrows === "chain") return (twoStrings ? setTriadFrom : setChainFrom)(chainKey(chains, Math.max(0, Math.min(chains.length - 1, chainI + d))));
     if (arrows === "shape") {
       const st = shapeSteps[shapeAt + d];
       if (!st) return;

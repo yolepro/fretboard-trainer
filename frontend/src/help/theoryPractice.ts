@@ -513,7 +513,7 @@ export const PRACTICE: Record<string, TheoryPage> = {
       fr: "Un seul arpège, deux notes par corde : 12 notes pour traverser le manche, du Mi grave au Mi aigu.",
       en: "One arpeggio, two notes per string: 12 notes to cross the neck, from the low E to the high E.",
     },
-    example: { label: { fr: "C∆7, départ sur la 3", en: "C∆7, starting on the 3" }, play: { steps: one([4, 7, 11, 12, 16, 19, 23, 24, 28, 31, 35, 36, 35, 31, 28, 24, 23, 19, 16, 12, 11, 7, 4]), ms: 220 } },
+    example: { label: { fr: "C∆7, départ tierce", en: "C∆7, starting on the third" }, play: { steps: one([4, 7, 11, 12, 16, 19, 23, 24, 28, 31, 35, 36, 35, 31, 28, 24, 23, 19, 16, 12, 11, 7, 4]), ms: 220 } },
     blocks: [
       { t: "h", text: idea },
       {
@@ -528,17 +528,17 @@ export const PRACTICE: Record<string, TheoryPage> = {
       {
         t: "p",
         text: {
-          fr: "La ligne porte le nom de sa **première note sur le Mi grave** : 1, 3, 5 ou 7. Les paires de cordes se répondent : ce que tu joues sur mi-la revient une octave plus haut sur ré-sol, puis sur si-mi.",
-          en: "A line is named after its **first note on the low E string**: 1, 3, 5 or 7. The pairs of strings answer each other: what you play on E-A comes back an octave higher on D-G, then on B-E.",
+          fr: "La ligne porte le nom de sa **première note sur le Mi grave** : fondamentale, tierce, quinte ou septième. Les paires de cordes se répondent : ce que tu joues sur mi-la revient une octave plus haut sur ré-sol, puis sur si-mi.",
+          en: "A line is named after its **first note on the low E string**: root, third, fifth or seventh. The pairs of strings answer each other: what you play on E-A comes back an octave higher on D-G, then on B-E.",
         },
       },
       {
         t: "cards",
         items: [
-          { title: { fr: "Départ sur la 1", en: "Start on the 1" }, big: { fr: "1 3 · 5 7", en: "1 3 · 5 7" }, sub: { fr: "finit sur la 7", en: "ends on the 7" } },
-          { title: { fr: "Départ sur la 3", en: "Start on the 3" }, big: { fr: "3 5 · 7 1", en: "3 5 · 7 1" }, sub: { fr: "finit sur la 1", en: "ends on the 1" } },
-          { title: { fr: "Départ sur la 5", en: "Start on the 5" }, big: { fr: "5 7 · 1 3", en: "5 7 · 1 3" }, sub: { fr: "finit sur la 3", en: "ends on the 3" } },
-          { title: { fr: "Départ sur la 7", en: "Start on the 7" }, big: { fr: "7 1 · 3 5", en: "7 1 · 3 5" }, sub: { fr: "la « Triade en octaves », la 7e en plus", en: "the “Triad in octaves”, plus the 7th" }, accent: true },
+          { title: { fr: "Départ fondamentale (1)", en: "Start on the root (1)" }, big: { fr: "1 3 · 5 7", en: "1 3 · 5 7" }, sub: { fr: "finit sur la septième", en: "ends on the seventh" } },
+          { title: { fr: "Départ tierce (3)", en: "Start on the third (3)" }, big: { fr: "3 5 · 7 1", en: "3 5 · 7 1" }, sub: { fr: "finit sur la fondamentale", en: "ends on the root" } },
+          { title: { fr: "Départ quinte (5)", en: "Start on the fifth (5)" }, big: { fr: "5 7 · 1 3", en: "5 7 · 1 3" }, sub: { fr: "finit sur la tierce", en: "ends on the third" } },
+          { title: { fr: "Départ septième (7)", en: "Start on the seventh (7)" }, big: { fr: "7 1 · 3 5", en: "7 1 · 3 5" }, sub: { fr: "la « Triade en octaves », la 7e en plus", en: "the “Triad in octaves”, plus the 7th" }, accent: true },
         ],
       },
       { t: "h", text: practise },
@@ -569,11 +569,21 @@ export const PRACTICE: Record<string, TheoryPage> = {
       {
         t: "p",
         text: {
-          fr: "La **fondamentale** sur la corde grave, la **tierce** et la **quinte** sur la suivante : trois notes, une petite forme qui tient sous la main. Comme mi-la, ré-sol et si-mi sont toutes accordées en **quarte**, cette forme est **identique** sur les trois paires : on l’apprend une fois et on la retrouve une octave plus haut, puis encore une.",
-          en: "The **root** on the low string, the **third** and **fifth** on the next one: three notes, a small shape under the hand. As E-A, D-G and B-E are all tuned a **fourth** apart, the shape is **identical** on the three pairs: learn it once and find it again an octave higher, and again.",
+          fr: "Trois notes, fondamentale, tierce et quinte, sur deux cordes voisines : une petite forme qui tient sous la main. Comme mi-la, ré-sol et si-mi sont toutes accordées en **quarte**, cette forme est **identique** sur les trois paires : on l’apprend une fois et on la retrouve une octave plus haut, puis encore une.",
+          en: "Three notes, root, third and fifth, on two neighbouring strings: a small shape under the hand. As E-A, D-G and B-E are all tuned a **fourth** apart, the shape is **identical** on the three pairs: learn it once and find it again an octave higher, and again.",
         },
       },
       { t: "scale", marks: [{ i: 0, role: "root" }, { i: 2, role: "third" }, { i: 4, role: "fifth" }] },
+      { t: "h", text: { fr: "Trois départs", en: "Three starts" } },
+      {
+        t: "cards",
+        items: [
+          { title: { fr: "Départ fondamentale (1)", en: "Start on the root (1)" }, big: { fr: "1 | 3 5", en: "1 | 3 5" }, sub: { fr: "une note, puis deux", en: "one note, then two" }, accent: true },
+          { title: { fr: "Départ tierce (3)", en: "Start on the third (3)" }, big: { fr: "3 5 | 1", en: "3 5 | 1" }, sub: { fr: "deux notes, puis une", en: "two notes, then one" } },
+          { title: { fr: "Départ quinte (5)", en: "Start on the fifth (5)" }, big: { fr: "5 | 1 3", en: "5 | 1 3" }, sub: { fr: "une note, puis deux", en: "one note, then two" } },
+        ],
+      },
+      { t: "small", text: { fr: "Le trait marque le changement de corde. La quinte et la fondamentale ne sont jamais sur la même corde : elles sont trop loin l’une de l’autre.", en: "The bar marks the change of string. The fifth and the root are never on the same string: they are too far apart." } },
       { t: "h", text: neck },
       {
         t: "p",
@@ -583,14 +593,15 @@ export const PRACTICE: Record<string, TheoryPage> = {
         },
       },
       { t: "h", text: { fr: "Rythme et options", en: "Rhythm and options" } },
-      { t: "p", text: { fr: "Trois notes par temps (triolets). La triade est **majeure**, **mineure** ou **diminuée**. Pour ajouter la 7e, va dans « Enchaînement d’arpèges », départ sur la 7 : c’est le même chemin.", en: "Three notes per beat (triplets). The triad is **major**, **minor** or **diminished**. To add the 7th, go to “Linking arpeggios”, starting on the 7: it is the same path." } },
+      { t: "p", text: { fr: "Trois notes par temps (triolets). La triade est **majeure**, **mineure** ou **diminuée**. Pour ajouter la 7e, va dans « Enchaînement d’arpèges », départ septième : c’est le départ fondamentale, la 7e en plus.", en: "Three notes per beat (triplets). The triad is **major**, **minor** or **diminished**. To add the 7th, go to “Linking arpeggios”, starting on the seventh: it is the start on the root, plus the 7th." } },
       { t: "h", text: practise },
       {
         t: "steps",
         items: [
-          { fr: "Apprends la forme sur mi-la.", en: "Learn the shape on E-A." },
+          { fr: "Apprends la forme sur mi-la, départ fondamentale.", en: "Learn the shape on E-A, starting on the root." },
           { fr: "Remonte-la sur ré-sol puis si-mi sans regarder : c’est la même.", en: "Move it to D-G then B-E without looking: it is the same." },
           { fr: "Passe de majeur à mineur, puis à diminué : une seule case bouge à chaque fois.", en: "Go from major to minor, then to diminished: one fret moves each time." },
+          { fr: "Change de départ avec les flèches : mêmes notes, autre forme.", en: "Change the start with the arrows: same notes, another shape." },
         ],
       },
       { t: "keep", text: { fr: "Une forme sur deux cordes, la même sur mi-la, ré-sol et si-mi : trois octaves d’un seul geste.", en: "One shape on two strings, the same on E-A, D-G and B-E: three octaves in one gesture." } },
