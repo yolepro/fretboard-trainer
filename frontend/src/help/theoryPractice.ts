@@ -532,6 +532,7 @@ export const PRACTICE: Record<string, TheoryPage> = {
           en: "Here the positions are **steps**: the exercise starts from the chosen shape and slides to the next one, **towards the body** to go up or **towards the nut** to go down. The change happens on a note both shapes share, often with a finger slide.",
         },
       },
+      { t: "p", text: { fr: "Vers la caisse, le but est d’aller **le plus haut possible avec le moins de notes**. Le repère : à partir de la dernière fondamentale avant le Mi aigu, joue **deux notes par corde** jusqu’au bout.", en: "Towards the body, the aim is to go **as high as possible with as few notes as possible**. The landmark: from the last root before the high E string, play **two notes per string** to the end." } },
       { t: "h", text: { fr: "Rythme et options", en: "Rhythm and options" } },
       { t: "p", text: { fr: "Doubles croches (4 notes par temps). La couleur de l’arpège (∆7, 7, m7, ø), le schéma de départ et le sens (vers la caisse ou vers le sillet) se choisissent dans les pastilles.", en: "Sixteenths (4 notes per beat). The arpeggio colour (∆7, 7, m7, ø), the starting shape and the direction (towards the body or the nut) are chosen in the pills." } },
       { t: "h", text: practise },

@@ -79,8 +79,26 @@ export function arpShapePlacements(type: ArpTypeId, shape: number, rootPc: numbe
 }
 
 /**
+ * Towards the body (FS-82): as far up the neck as possible with as few notes as possible. From the last root before the
+ * high e string, every string carries two notes (the string of that root is played as the shapes have it).
+ */
+function climb(type: ArpTypeId, rootPc: number, plain: ArpNote[]): ArpNote[] {
+  const pcs = new Set(arpFormula(type).intervals.map((i) => pcOf(rootPc + i.semi)));
+  const root = plain.filter((n) => n.root && n.loc.string > 0).pop()!;
+  const pivot = root.loc.string;
+  const out = plain.filter((n) => n.midi <= root.midi || n.loc.string === pivot);
+  for (let string = pivot - 1; string >= 0; string--)
+    for (let k = 0; k < 2; k++) {
+      let midi = out[out.length - 1].midi + 1;
+      while (!pcs.has(pcOf(midi))) midi++;
+      out.push({ midi, loc: { string, fret: midi - TUNING[string] }, root: pcOf(midi) === pcOf(rootPc) });
+    }
+  return out;
+}
+
+/**
  * Horizontal route: the shape is played from its lowest note up to the root it shares with its neighbour, then the
- * neighbour takes over with its higher notes. `towardBody`: the neighbour is the next shape up the neck (Do → La →
+ * neighbour takes over (towards the body: see `climb`). `towardBody`: the neighbour is the next shape up the neck (Do → La →
  * Sol → Fa → Ré → Do); otherwise the previous one (towards the nut). When two shapes share several roots (La / Sol:
  * both E strings), the highest one is the pivot, so the route is the whole first shape.
  */
@@ -93,8 +111,10 @@ export function arpRoutes(type: ArpTypeId, shape: number, rootPc: number, toward
       const shared = a.filter((x) => x.root && b.some((y) => y.root && y.loc.string === x.loc.string && y.loc.fret === x.loc.fret));
       if (!shared.length) continue;
       const pivot = shared[shared.length - 1].midi;
-      const route = [...a.filter((x) => x.midi <= pivot), ...b.filter((y) => y.midi > pivot)];
-      if (onNeck(route)) out.push(route);
+      const plain = [...a.filter((x) => x.midi <= pivot), ...b.filter((y) => y.midi > pivot)];
+      const far = towardBody ? climb(type, rootPc, plain) : plain;
+      if (onNeck(far)) out.push(far);
+      else if (onNeck(plain)) out.push(plain); // no room at the end of the neck: the neighbour as it is
     }
   }
   return out.sort((x, y) => Math.min(...x.map((q) => q.loc.fret)) - Math.min(...y.map((q) => q.loc.fret)));

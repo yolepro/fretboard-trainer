@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.168.1 — Enchaînement d’arpèges, vers la caisse : on monte plus haut avec peu de notes. À partir de la dernière fondamentale avant le Mi aigu, deux notes par corde jusqu’au bout (G7, Ré → Do : finit sur la 1 en case 15 ; Sol → Fa : sur la 5 en case 10).
 // 1.168.0 — S’exercer › Couleurs et accords : nouvel exercice « Gamme en enclosures ». On entoure chaque note d’une position, de l’aigu au grave ; la note visée est cerclée de violet, avec les flèches des cartes Explorer. Toutes les gammes à 7 notes, toutes les positions, avec sa page Théorie. D’après un exercice de Jared (Sound Guitar Lessons).
 // 1.167.1 — La guitare qui fait patienter se voit : une seconde au moins à chaque carte ouverte (Accueil › Reprendre compris) et à chaque changement de tonalité ou de gamme, une demi-seconde quand un son se prépare. Avant, elle attendait 0,3 seconde pour apparaître, et l’appli avait souvent fini.
 // 1.167.0 — Une guitare qui balance fait patienter quand l’appli prépare quelque chose : changer de tonalité ou de gamme, ouvrir une carte, préparer un son. Elle n’apparaît que si l’attente dure, et l’appli continue de répondre. Le bouton de lecture la montre aussi, en petit.
@@ -378,4 +379,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.168.0";
+export const APP_VERSION = "1.168.1";
