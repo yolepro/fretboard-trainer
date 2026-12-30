@@ -3,10 +3,11 @@ import {
   ARP_TYPES,
   arpFormula,
   arpGroupsUpDown,
-  arpRoutes,
   arpShapePlacements,
   arpTwoStringGroups,
   arpUpDown,
+  TRIAD_TYPES,
+  triadFormula,
   type ArpTypeId,
 } from "@/src/music/arpeggios";
 import { TUNING, pcOf } from "@/src/music/theory";
@@ -48,19 +49,6 @@ describe("Arpèges 4 sons : 5 formes (Do La Sol Fa Ré) × ∆ 7 m7 ø", () => {
       }
   });
 
-  test("les formes voisines s'enchaînent par une tonique commune (Do → La → Sol → Fa → Ré → Do), dans les 12 tonalités", () => {
-    for (const { id } of ARP_TYPES)
-      for (let shape = 0; shape < 5; shape++)
-        for (const k of KEYS) {
-          const routes = arpRoutes(id, shape, k, true);
-          if (!routes.length) throw new Error(`${id} : pas de passage de ${ARP_SHAPES[shape]} à ${ARP_SHAPES[(shape + 1) % 5]} en ${k}`);
-          routes.forEach((r) => {
-            r.slice(1).forEach((n, i) => expect(n.midi).toBeGreaterThan(r[i].midi)); // ça monte
-            r.forEach((n) => expect(tones(id, k).has(pcOf(n.midi))).toBe(true));
-          });
-        }
-  });
-
   test("montée puis descente en miroir exact (la note du haut deux fois) ; « partir de la tonique » saute les notes sous la première tonique", () => {
     const notes = arpShapePlacements("maj7", 0, C)[0];
     const path = arpUpDown(notes, false);
@@ -88,11 +76,11 @@ describe("Arpèges 4 sons : 5 formes (Do La Sol Fa Ré) × ∆ 7 m7 ø", () => {
 
 describe("Arpèges « 3 sons sur 2 cordes »", () => {
   test("tonique sur la corde grave, tierce et quinte sur la suivante, sur Mi-La, Ré-Sol puis Si-Mi, une octave plus haut à chaque fois", () => {
-    for (const { id } of ARP_TYPES)
+    for (const { id } of TRIAD_TYPES)
       for (const k of KEYS) {
-        const groups = arpTwoStringGroups(id, k, false);
+        const groups = arpTwoStringGroups(id, k);
         expect(groups).toHaveLength(3);
-        const f = arpFormula(id);
+        const f = triadFormula(id);
         const semi = (num: number) => f.intervals.find((i) => i.num === num)!.semi;
         groups.forEach((g, i) => {
           const [lo, hi] = [[5, 4], [3, 2], [1, 0]][i];
@@ -104,16 +92,8 @@ describe("Arpèges « 3 sons sur 2 cordes »", () => {
       }
   });
 
-  test("avec la 7e : elle vient d'abord, sur la corde grave, juste sous la tonique (∆ : 7e majeure, sinon 7e mineure)", () => {
-    for (const { id } of ARP_TYPES) {
-      const g = arpTwoStringGroups(id, C, true)[0];
-      expect(g[1].midi - g[0].midi).toBe(id === "maj7" ? 1 : 2);
-      expect(g[0].loc.string).toBe(g[1].loc.string);
-    }
-  });
-
   test("montée par groupes puis descente en miroir : chaque groupe à l'envers, la note du haut deux fois", () => {
-    const groups = arpTwoStringGroups("m7", C, false);
+    const groups = arpTwoStringGroups("min", C);
     const seq = arpGroupsUpDown(groups).map((n) => n.midi);
     const up = groups.flat().map((n) => n.midi);
     expect(seq).toEqual([...up, ...up.slice().reverse()]);

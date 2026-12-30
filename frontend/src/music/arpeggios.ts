@@ -78,56 +78,29 @@ export function arpShapePlacements(type: ArpTypeId, shape: number, rootPc: numbe
   return placements(type, shape, rootPc).filter(onNeck);
 }
 
-/** Towards the body: the low E string carries two notes too — the chord tone below is added when it holds a single one. */
-function lowStart(type: ArpTypeId, rootPc: number, route: ArpNote[]): ArpNote[] {
-  if (route.filter((n) => n.loc.string === 5).length !== 1) return route;
-  const pcs = new Set(arpFormula(type).intervals.map((i) => pcOf(rootPc + i.semi)));
-  let midi = route[0].midi - 1;
-  while (!pcs.has(pcOf(midi))) midi--;
-  const fret = midi - TUNING[5];
-  return fret < 0 ? route : [{ midi, loc: { string: 5, fret }, root: pcOf(midi) === pcOf(rootPc) }, ...route];
-}
+/** Enchaînement d'arpèges: `num`, the degree it starts on (1, 3, 5, 7), `label` as the chord writes it (b3, b7). */
+export type ArpChain = { num: number; label: string; notes: ArpNote[] };
 
 /**
- * Towards the body (FS-82): as far up the neck as possible with as few notes as possible. From the last root before the
- * high e string, every string carries two notes (the string of that root is played as the shapes have it).
+ * The arpeggio across the neck (FS-82): two notes on every string, so as high as possible with few notes, whatever the
+ * chord. One line per chord tone on the low E string that leaves room for the whole line, from the nut to the body.
  */
-function climb(type: ArpTypeId, rootPc: number, plain: ArpNote[]): ArpNote[] {
-  const pcs = new Set(arpFormula(type).intervals.map((i) => pcOf(rootPc + i.semi)));
-  const root = plain.filter((n) => n.root && n.loc.string > 0).pop()!;
-  const pivot = root.loc.string;
-  const out = plain.filter((n) => n.midi <= root.midi || n.loc.string === pivot);
-  for (let string = pivot - 1; string >= 0; string--)
-    for (let k = 0; k < 2; k++) {
-      let midi = out[out.length - 1].midi + 1;
-      while (!pcs.has(pcOf(midi))) midi++;
-      out.push({ midi, loc: { string, fret: midi - TUNING[string] }, root: pcOf(midi) === pcOf(rootPc) });
+export function arpChains(type: ArpTypeId, rootPc: number, fretCount: number): ArpChain[] {
+  const tones = new Map(arpFormula(type).intervals.map((i) => [pcOf(rootPc + i.semi), i]));
+  const out: ArpChain[] = [];
+  for (let fret = 0; fret <= fretCount; fret++) {
+    const first = tones.get(pcOf(TUNING[5] + fret));
+    if (!first) continue;
+    const notes: ArpNote[] = [];
+    let midi = TUNING[5] + fret;
+    for (let k = 0; k < 12; k++, midi++) {
+      while (!tones.has(pcOf(midi))) midi++;
+      const string = 5 - Math.floor(k / 2);
+      notes.push({ midi, loc: { string, fret: midi - TUNING[string] }, root: pcOf(midi) === pcOf(rootPc) });
     }
-  return out;
-}
-
-/**
- * Horizontal route: the shape is played from its lowest note up to the root it shares with its neighbour, then the
- * neighbour takes over (towards the body: see `climb`). `towardBody`: the neighbour is the next shape up the neck (Do → La →
- * Sol → Fa → Ré → Do); otherwise the previous one (towards the nut). When two shapes share several roots (La / Sol:
- * both E strings), the highest one is the pivot, so the route is the whole first shape.
- */
-export function arpRoutes(type: ArpTypeId, shape: number, rootPc: number, towardBody: boolean): ArpNote[][] {
-  const n = ARP_SHAPES.length;
-  const other = (shape + (towardBody ? 1 : n - 1)) % n;
-  const out: ArpNote[][] = [];
-  for (const a of placements(type, shape, rootPc)) {
-    for (const b of placements(type, other, rootPc)) {
-      const shared = a.filter((x) => x.root && b.some((y) => y.root && y.loc.string === x.loc.string && y.loc.fret === x.loc.fret));
-      if (!shared.length) continue;
-      const pivot = shared[shared.length - 1].midi;
-      const plain = [...a.filter((x) => x.midi <= pivot), ...b.filter((y) => y.midi > pivot)];
-      const far = towardBody ? climb(type, rootPc, plain) : plain;
-      const route = onNeck(far) ? far : plain;
-      if (onNeck(route)) out.push(towardBody ? lowStart(type, rootPc, route) : route); // no room at the end of the neck: the neighbour as it is
-    }
+    if (notes.every((n) => n.loc.fret >= 0 && n.loc.fret <= fretCount)) out.push({ num: first.num, label: first.label, notes });
   }
-  return out.sort((x, y) => Math.min(...x.map((q) => q.loc.fret)) - Math.min(...y.map((q) => q.loc.fret)));
+  return out;
 }
 
 /** Up then back down, the exact mirror (the top note twice). With `startOnRoot`, the lowest notes under the first root are left out. */
@@ -155,19 +128,23 @@ export function arpWindow(notes: ArpNote[], noColumns: boolean): BoxWindow {
   return { min, max, cells, noColumns };
 }
 
+/** Triade en octaves: the plain triads (the 7th chords are in Enchaînement d'arpèges). */
+export type TriadId = "maj" | "min" | "dim";
+export const TRIAD_TYPES: { id: TriadId; symbol: string }[] = [
+  { id: "maj", symbol: "" },
+  { id: "min", symbol: "m" },
+  { id: "dim", symbol: "dim" },
+];
+export const triadFormula = (id: TriadId): Formula => CHORDS.find((c) => c.id === id)!;
+
 /**
- * "3 sons sur 2 cordes" (horizontal): the triad of the chord on pairs of strings — the root on the low string, the
- * third and fifth on the next one — repeated on Mi-La, Ré-Sol, then Si-Mi, an octave higher each time (the same
- * shape moving up the neck). With `withSeventh`, the 7th of the chord (∆: major 7th, others: minor 7th) comes first
- * on the low string, just under the root. Returns one group per pair of strings (3 or 4 notes), lowest first;
- * the route starts on the lowest root of the low E string where the 3 pairs fit on the neck.
+ * "Triade en octaves" (horizontal): the triad on pairs of strings — the root on the low string, the third and fifth on
+ * the next one — repeated on Mi-La, Ré-Sol, then Si-Mi, an octave higher each time (the same shape moving up the neck).
+ * Returns one group of 3 notes per pair of strings, lowest first; the route starts on the lowest root of the low E
+ * string where the 3 pairs fit on the neck.
  */
-export function arpTwoStringGroups(type: ArpTypeId, rootPc: number, withSeventh: boolean): ArpNote[][] {
-  const f = arpFormula(type);
-  const semi = (num: number) => f.intervals.find((i) => i.num === num)!.semi;
-  const third = semi(3);
-  const fifth = semi(5);
-  const seventh = semi(7);
+export function arpTwoStringGroups(type: TriadId, rootPc: number): ArpNote[][] {
+  const [, third, fifth] = triadFormula(type).intervals.map((i) => i.semi);
   const pairs: [number, number][] = [
     [5, 4],
     [3, 2],
@@ -179,7 +156,6 @@ export function arpTwoStringGroups(type: ArpTypeId, rootPc: number, withSeventh:
       const [lo, hi] = pairs[k];
       const r = rootMidi + 12 * k;
       const notes: { midi: number; string: number; root: boolean }[] = [
-        ...(withSeventh ? [{ midi: r - 12 + seventh, string: lo, root: false }] : []),
         { midi: r, string: lo, root: true },
         { midi: r + third, string: hi, root: false },
         { midi: r + fifth, string: hi, root: false },
