@@ -1,6 +1,6 @@
 import React from "react";
 import { useSharedMetronome, useSharedTempo } from "@/src/playPrefs";
-import { Pressable, ScrollView, Switch, Text, View } from "react-native";
+import { Linking, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import {
@@ -26,6 +26,7 @@ import {
   Trash,
   Waveform,
 } from "phosphor-react-native";
+import { CREDITS } from "@/src/credits";
 import { clearPrefs, okPc, SHARED, usePref, writePref } from "@/src/prefs";
 import { requestOpen } from "@/src/resume";
 import { KeyButton } from "@/src/components/KeyWheel";
@@ -490,7 +491,13 @@ export default function SettingsScreen() {
         </Group>
 
         <Text style={styles.footer} testID="settings-version">FretStudio · v{APP_VERSION} · {tr("Détection 100 % locale")}</Text>
-        <Text style={[styles.footer, { marginTop: 2 }]} testID="settings-credits">{tr("Batterie rock : DRS Kit de DrumGizmo, licence CC BY 4.0")}</Text>
+        <View testID="settings-credits">
+          {CREDITS.map((c) => (
+            <Text key={c.id} style={[styles.footer, { marginTop: spacing.sm }]} accessibilityRole="link" onPress={() => Linking.openURL(c.licence)} testID={`credit-${c.id}`}>
+              {tr(c.text)}
+            </Text>
+          ))}
+        </View>
       </ScrollView>
 
       <Sheet visible={resetOpen} onClose={() => setResetOpen(false)} title={tr("Effacer mes résultats")} testID="reset-sheet">

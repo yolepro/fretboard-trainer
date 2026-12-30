@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.170.1 — Réglages, tout en bas : les sons de guitare sont crédités (tonejs-instruments, University of Iowa, CC BY 3.0), comme la batterie ; toucher un crédit ouvre sa licence.
 // 1.170.0 — Triade en octaves : trois départs aux flèches, fondamentale, tierce ou quinte, comme dans Enchaînement d’arpèges. Dans les deux cartes, les départs sont écrits en toutes lettres avec le degré : « Départ tierce (♭3) ».
 // 1.169.0 — Enchaînement d’arpèges refait : deux notes par corde sur tout le manche, et quatre départs nommés par la première note jouée (1, 3, 5 ou 7) à la place de « Do → La » ; les flèches vont de l’un à l’autre. Triade en octaves : majeure, mineure ou diminuée, sans la 7e, qui est maintenant dans Enchaînement d’arpèges.
 // 1.168.2 — Enchaînement d’arpèges, vers la caisse : deux notes aussi sur le Mi grave, pour partir plus bas (C∆7, Do → La : la tierce, corde à vide, commence).
@@ -382,4 +383,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.170.0";
+export const APP_VERSION = "1.170.1";
