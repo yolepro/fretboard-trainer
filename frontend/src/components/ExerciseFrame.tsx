@@ -11,10 +11,12 @@
  * - ExerciseFrame: the screen itself — background, safe areas, header, pills, content (portrait: a scrolling column
  *   over the play bar; landscape: a left column and a side column).
  */
+import { useBusyWhile } from "@/src/busy";
+import { GuitarLoader } from "@/src/components/GuitarLoader";
 import { TransportButton } from "@/src/components/TransportButton";
 import { landEdges } from "@/src/components/landEdges";
 import React, { createContext, useContext, useState, type ReactNode } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CaretLeft, Metronome, Pause, Play, Repeat, SlidersHorizontal, Stop } from "phosphor-react-native";
 
@@ -201,7 +203,8 @@ export function PlayBar({ landscape, ...t }: TransportProps & { landscape: boole
       {/* 1.125: no Rythmique button — the rhythm is chosen in the tempo's panel; the tempo takes the room. */}
     </>
   );
-  const playIcon = t.preparing ? <ActivityIndicator size="small" color={colors.onBrandPrimary} /> : t.playing ? t.pause ? <Pause size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" /> : <Stop size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" /> : <Play size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" />;
+  useBusyWhile(!!t.preparing);
+  const playIcon = t.preparing ? <GuitarLoader size={small ? 24 : 28} ink={colors.onBrandPrimary} /> : t.playing ? t.pause ? <Pause size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" /> : <Stop size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" /> : <Play size={small ? 18 : 20} color={colors.onBrandPrimary} weight="fill" />;
   const stopBtn =
     t.pause && (t.playing || t.pause.paused) ? (
       <Pressable testID={`${t.testID}-stop`} onPress={t.pause.onStop} hitSlop={6} style={({ pressed }) => [styles.smallBtn, pressed && styles.pressed]} accessibilityLabel={tr("Stop")}>
@@ -321,7 +324,7 @@ export function ExerciseFrame({ theoryId, landTitle, testID, title, onBack, back
     <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID={`${testID}-screen`}>
       <StudioBackground />
       {header()}
-      <PillRow testID={`${testID}-pills`}>{pills}</PillRow>
+      {pills ? <PillRow testID={`${testID}-pills`}>{pills}</PillRow> : null}
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {portrait(contentW)}
       </ScrollView>

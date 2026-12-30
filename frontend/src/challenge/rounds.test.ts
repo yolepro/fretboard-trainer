@@ -110,3 +110,44 @@ describe("Tirage des manches", () => {
     expect([0, 1, 2, 3].map((i) => nextSetting("chord", o, i).chordStep)).toEqual([0, 1, 2, 0]);
   });
 });
+
+describe("Rejouer le même défi (FS-49)", () => {
+  const { CUSTOM_GAMES, customOptions } = require("@/src/challenge/games") as typeof import("@/src/challenge/games");
+  const game = (kind: "scale" | "chord" | "degree", o: ChallengeOptions, last?: ReturnType<typeof nextSetting>) => {
+    const bag: string[] = [];
+    const out: ReturnType<typeof nextSetting>[] = [];
+    let prev = last;
+    for (let i = 0; i < o.rounds; i++) out.push((prev = nextSetting(kind, o, i, prev, bag)));
+    return out;
+  };
+
+  test("deux parties de suite, avec les mêmes réglages, ne commencent jamais par le même tirage", () => {
+    for (const kind of ["scale", "chord", "degree"] as const)
+      for (const g of CUSTOM_GAMES[kind]) {
+        const o = customOptions(g);
+        let before = game(kind, o);
+        for (let i = 0; i < 300; i++) {
+          const now = game(kind, o, before[before.length - 1]);
+          const first = (s: (typeof now)[number]) => `${s.scaleId}|${s.degrees}|${s.chordStep}`;
+          expect(first(now[0])).not.toBe(first(before[before.length - 1]));
+          before = now;
+        }
+      }
+  });
+
+  test("Trouve l’accord : les accords sont mélangés au départ, à chaque niveau", () => {
+    for (const g of CUSTOM_GAMES.chord) {
+      const o = customOptions(g);
+      expect(o.cadenceOrder).toBe("mix");
+      expect(new Set(Array.from({ length: 200 }, () => game("chord", o).map((s) => s.chordStep).join(" "))).size).toBeGreaterThan(190);
+    }
+  });
+
+  test("des réglages gardés d’avant passent aussi à « Mélangés », une fois ; « Dans l’ordre » choisi ensuite est respecté", () => {
+    const g = CUSTOM_GAMES.chord[0];
+    const old = { ...customOptions(g), rootPc: 7, cadenceOrder: "order" as const, v: undefined };
+    const now = customOptions(g, old);
+    expect([now.cadenceOrder, now.rootPc]).toEqual(["mix", 7]);
+    expect(customOptions(g, { ...now, cadenceOrder: "order" }).cadenceOrder).toBe("order");
+  });
+});

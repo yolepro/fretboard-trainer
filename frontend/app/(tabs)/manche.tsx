@@ -3,17 +3,19 @@ import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-na
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BookOpen, CaretRight, Eye, HandPointing, MusicNotes } from "phosphor-react-native";
 
+import { busily } from "@/src/busy";
 import { Chip, ChipRow } from "@/src/components/Chip";
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { currentCard } from "@/src/components/currentCard";
 import { SectionHeader } from "@/src/components/SectionHeader";
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { useRevealOnOpen } from "@/src/components/useRevealOnOpen";
+import { ChordTonesScreen } from "@/src/screens/ChordTonesScreen";
+import { ChromaScreen } from "@/src/screens/ChromaScreen";
 import { ExplorerScreen } from "@/src/screens/ExplorerScreen";
 import { ChordShapeScreen } from "@/src/screens/ChordShapeScreen";
 import { HarmonyScreen } from "@/src/screens/HarmonyScreen";
 import { ProgressionScreen } from "@/src/screens/ProgressionScreen";
-import { ShellFormsScreen } from "@/src/screens/ShellFormsScreen";
 import { usesNativeTabs } from "@/src/navigation";
 import { useSettings } from "@/src/settings";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
@@ -51,7 +53,8 @@ export default function ExplorerTab() {
   if (view && "shape" in view) return <ChordShapeScreen key={view.shape} kind={view.shape} onBack={back} />;
   if (view && "lesson" in view) return <HarmonyScreen onBack={back} />;
   if (view && "cadence" in view) return <ProgressionScreen onBack={back} />;
-  if (view && "shells" in view) return <ShellFormsScreen onBack={back} />;
+  if (view && "chroma" in view) return <ChromaScreen key={view.chroma} card={view.chroma} onBack={back} />;
+  if (view && "sounds" in view) return <ChordTonesScreen key={view.sounds} kind={view.sounds} onBack={back} />;
 
   const groups = groupBySection(EXPLORER_ITEMS, filter); // the cards not yet open: « Bientôt », at the end (E12)
   const bottom = usesNativeTabs || landscape ? insets.bottom : 0;
@@ -79,7 +82,7 @@ export default function ExplorerTab() {
                   testID={`explorer-card-${it.id}`}
                   disabled={!it.open}
                   onLayout={reveal.at(it.id, `cards:${section.id}`)}
-                  onPress={() => openItem(it)}
+                  onPress={() => busily(() => openItem(it))}
                   style={({ pressed }) => [styles.card, landscape && styles.cardWide, it.soon && styles.cardSoon, it.id === lastId && styles.cardCurrent, pressed && styles.pressed]}
                   accessibilityRole="button"
                 >

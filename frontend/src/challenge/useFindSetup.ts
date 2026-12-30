@@ -2,7 +2,7 @@
 // settings — and what is actually played (`play`). Taken out of FindChallenge (1.135).
 import { useState } from "react";
 
-import { CUSTOM_GAMES, type ChallengeSetting, type CustomGame } from "@/src/challenge/games";
+import { CUSTOM_GAMES, customOptions, type ChallengeSetting, type CustomGame } from "@/src/challenge/games";
 import { LEVELS, levelOptions, neckRounds, type LevelId } from "@/src/challenge/levels";
 import { DEFAULT_CHALLENGE, ROUND_CHOICES, type ChallengeKind, type ChallengeOptions } from "@/src/challenge/rounds";
 import { usePref } from "@/src/prefs";
@@ -35,7 +35,7 @@ export function useFindSetup(kind: ChallengeKind, preset?: "neck") {
   const [customId, setCustomId] = useState<string | null>(null);
   // Remembered (E9) and shared with the Défis library card, which opens with the same settings.
   const [customOpts, setCustomOpts] = usePref<Record<string, ChallengeOptions>>(`challenge:${kind}`, "custom", {}, (v) => typeof v === "object" && !Array.isArray(v));
-  const customOf = (g: CustomGame): ChallengeOptions => customOpts[g.id] ?? { ...DEFAULT_CHALLENGE, rounds: g.defaultRounds, ...g.preset };
+  const customOf = (g: CustomGame): ChallengeOptions => customOptions(g, customOpts[g.id]);
   const setCustom = (g: CustomGame, o: ChallengeOptions) => setCustomOpts((m) => ({ ...m, [g.id]: o }));
   // A single game is always open; with several, none until one is chosen.
   const customGame = level ? null : customGames.length === 1 ? customGames[0] : (customGames.find((g) => g.id === customId) ?? null);

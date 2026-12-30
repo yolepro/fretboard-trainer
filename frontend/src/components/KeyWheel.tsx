@@ -1,10 +1,12 @@
-import React, { useRef, useState, type ReactNode } from "react";
+import React, { memo, useRef, useState, type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions, type GestureResponderEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Path, Text as SvgText } from "react-native-svg";
 
+import { busily } from "@/src/busy";
 import { tr } from "@/src/i18n";
 import { useKeyName } from "@/src/settings";
+import { staysClosed } from "@/src/components/whileClosed";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import type { ScrollViewRef, ViewRef } from "@/src/types/refs";
 
@@ -51,7 +53,9 @@ type WheelProps = { visible: boolean; rootPc: number; nameOf: (pc: number) => st
  * Inner ring: the relative minor of each key, shown as a landmark only (not tappable). Centre: the chosen key and
  * its key signature.
  */
-export function KeyWheel({ visible, rootPc, nameOf, onClose, onChange }: WheelProps) {
+export const KeyWheel = memo(KeyWheelSheet, staysClosed);
+
+function KeyWheelSheet({ visible, rootPc, nameOf, onClose, onChange }: WheelProps) {
   const styles = useStyles();
   const { width, height } = useWindowDimensions();
   const size = Math.max(240, Math.min(360, Math.min(width, height) - 96));
@@ -60,13 +64,13 @@ export function KeyWheel({ visible, rootPc, nameOf, onClose, onChange }: WheelPr
       <Pressable style={styles.backdrop} onPress={onClose} testID="key-wheel-backdrop">
         <View style={styles.card}>
           <Text style={styles.title}>{tr("Tonalité")}</Text>
-          <KeyWheelView
+          <Wheel
             size={size}
             rootPc={rootPc}
             nameOf={nameOf}
             onChange={(pc) => {
-              onChange(pc);
               onClose();
+              busily(() => onChange(pc));
             }}
           />
           <Text style={styles.hint}>{tr("Touchez une tonalité · touchez à côté pour fermer")}</Text>
@@ -80,7 +84,12 @@ export function KeyWheel({ visible, rootPc, nameOf, onClose, onChange }: WheelPr
  * The wheel itself, to place anywhere (FS-42: at the top of the « tonalité + gamme / accord » sheet, where choosing a
  * key keeps the sheet open so the colour can be chosen right after).
  */
-export function KeyWheelView({ rootPc, onChange, size }: { rootPc: number; nameOf: (pc: number) => string; onChange: (pc: number) => void; size: number }) {
+export function KeyWheelView(p: WheelViewProps) {
+  return <Wheel {...p} onChange={(pc) => busily(() => p.onChange(pc))} />;
+}
+
+type WheelViewProps = { rootPc: number; nameOf: (pc: number) => string; onChange: (pc: number) => void; size: number };
+function Wheel({ rootPc, onChange, size }: WheelViewProps) {
   const { colors } = useTheme();
   const keyName = useKeyName(); // each key with its own signature: B♭, E♭, F♯… and its relative minor (M1)
   const c = size / 2;

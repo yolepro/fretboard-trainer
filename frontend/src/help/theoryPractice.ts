@@ -131,6 +131,49 @@ export const PRACTICE: Record<string, TheoryPage> = {
   },
 
   // ---------------------------------------------------------------------------------------------------------------
+  enclosures: {
+    minutes: 4,
+    tag: { fr: "jazz", en: "jazz" },
+    title: { fr: "Gamme en enclosures", en: "Enclosures through the scale" },
+    summary: { fr: "Une seule règle, appliquée à toutes les notes d’une position : on les entoure une par une, de l’aigu au grave.", en: "One rule, applied to every note of a position: surround them one by one, from high to low." },
+    example: { label: { fr: "Écouter une octave", en: "Hear one octave" }, play: { steps: [12, 9, 10, 11, 10, 7, 8, 9, 8, 5, 6, 7, 6, 4, 5, 2, 3, 4, 3, 0, 1, 2, 1, -1, 0].map((n) => [n]), ms: 230 } },
+    blocks: [
+      { t: "h", text: idea },
+      { t: "p", text: { fr: "Entourer une note, c’est jouer ce qu’il y a **juste au-dessus** et **juste au-dessous**, puis arriver dessus. Ici, pas besoin de penser à l’accord : on le fait sur **toutes les notes de la gamme**.", en: "Surrounding a note means playing what is **just above** and **just below** it, then landing on it. No need to think about the chord here: do it on **every note of the scale**." } },
+      { t: "h", text: { fr: "La règle, en trois gestes", en: "The rule, in three moves" } },
+      {
+        t: "steps",
+        items: [
+          { fr: "**Descends** jusqu’à une case au-dessus de la note visée.", en: "**Come down** to one fret above the note you aim at." },
+          { fr: "**Saute** sur la note de la gamme juste en dessous.", en: "**Skip** to the scale note just below it." },
+          { fr: "**Remonte** case par case jusqu’à la note visée. Elle devient le départ de la suivante.", en: "**Climb back** fret by fret to the note. It becomes the start of the next one." },
+        ],
+      },
+      { t: "h", text: { fr: "Trois formes, selon les écarts", en: "Three shapes, depending on the gaps" } },
+      { t: "small", text: { fr: "En C majeur.", en: "In C major." } },
+      {
+        t: "cards",
+        items: [
+          { title: { fr: "Un ton de chaque côté", en: "A whole step on each side" }, big: { fr: "E E♭ C C♯ → D", en: "E E♭ C C♯ → D" }, sub: { fr: "quatre notes autour de la cible", en: "four notes around the target" }, accent: true },
+          { title: { fr: "Un demi-ton au-dessus", en: "A half step above" }, big: { fr: "C A A♯ → B", en: "C A A♯ → B" }, sub: { fr: "on est déjà à côté : on saute tout de suite", en: "already next to it: skip at once" } },
+          { title: { fr: "Un demi-ton au-dessous", en: "A half step below" }, big: { fr: "G G♭ E → F", en: "G G♭ E → F" }, sub: { fr: "rien à remonter : E touche F", en: "nothing to climb: E touches F" } },
+        ],
+      },
+      { t: "p", text: { fr: "Les formes n’ont pas toutes la même longueur : la cible ne tombe donc **pas toujours sur le temps**. C’est un exercice de doigts et d’oreille ; dans une phrase, tu choisiras où la poser.", en: "The shapes are not all the same length, so the target does **not always fall on the beat**. This is an exercise for the fingers and the ear; in a phrase, you choose where to place it." } },
+      { t: "h", text: practise },
+      {
+        t: "steps",
+        items: [
+          { fr: "Joue d’abord la gamme seule en descendant : il faut la **voir** avant de l’entourer.", en: "First play the plain scale coming down: you need to **see** it before you surround it." },
+          { fr: "Très lentement, arrête-toi sur chaque note **cerclée de violet** : c’est la cible.", en: "Very slowly, stop on each note **ringed in violet**: it is the target." },
+          { fr: "Garde une seule forme qui te plaît, et place-la dans une improvisation.", en: "Keep one shape you like, and use it in an improvisation." },
+          { fr: "Change de position avec les flèches, puis de tonalité.", en: "Change position with the arrows, then change key." },
+        ],
+      },
+      { t: "small", text: { fr: "D’après un exercice de Jared, de la chaîne Sound Guitar Lessons (« Ultimate Jazz Guitar Enclosures Exercise »).", en: "After an exercise by Jared, from the Sound Guitar Lessons channel (“Ultimate Jazz Guitar Enclosures Exercise”)." } },
+      { t: "keep", text: { fr: "Descendre à côté, sauter dessous, remonter dessus.", en: "Down beside it, skip below it, climb onto it." } },
+    ],
+  },
   zigzag: {
     minutes: 3,
     title: { fr: "Gamme en zigzag", en: "Zigzag scale" },
@@ -467,41 +510,48 @@ export const PRACTICE: Record<string, TheoryPage> = {
     minutes: 3,
     title: { fr: "Enchaînement d’arpèges", en: "Linking arpeggios" },
     summary: {
-      fr: "Le même arpège, d’un schéma au voisin : pour descendre ou remonter le manche vite, sans jamais perdre l’accord.",
-      en: "The same arpeggio, from one shape to the next: to go up or down the neck fast without ever losing the chord.",
+      fr: "Un seul arpège, deux notes par corde : 12 notes pour traverser le manche, du Mi grave au Mi aigu.",
+      en: "One arpeggio, two notes per string: 12 notes to cross the neck, from the low E to the high E.",
     },
-    example: { label: { fr: "Un arpège sur tout le manche", en: "One arpeggio over the whole neck" }, play: { steps: one([0, 4, 7, 11, 12, 16, 19, 23, 24, 23, 19, 16, 12, 11, 7, 4, 0]), ms: 220 } },
+    example: { label: { fr: "C∆7, départ tierce", en: "C∆7, starting on the third" }, play: { steps: one([4, 7, 11, 12, 16, 19, 23, 24, 28, 31, 35, 36, 35, 31, 28, 24, 23, 19, 16, 12, 11, 7, 4]), ms: 220 } },
     blocks: [
       { t: "h", text: idea },
       {
         t: "p",
         text: {
-          fr: "Un arpège a **5 schémas**, un par position. Ils se **chevauchent** : les notes du haut d’un schéma sont celles du bas du suivant. En passant de l’un à l’autre, on parcourt tout le manche avec les mêmes 4 notes.",
-          en: "An arpeggio has **5 shapes**, one per position. They **overlap**: the top notes of one shape are the bottom notes of the next. Going from one to the other, you travel the whole neck with the same 4 notes.",
+          fr: "Dans une position, un arpège à 4 sons reste sous la main. Avec **deux notes par corde**, la main avance un peu à chaque corde : on va **le plus haut possible avec le moins de notes**, sans écart de plus de 4 cases.",
+          en: "In one position, a 4-note arpeggio stays under the hand. With **two notes per string**, the hand moves on a little at each string: you go **as high as possible with as few notes as possible**, never stretching more than 4 frets.",
         },
       },
       { t: "scale", marks: [{ i: 0, role: "root" }, { i: 2, role: "third" }, { i: 4, role: "fifth" }, { i: 6, role: "seventh" }], caption: { fr: "Toujours les mêmes 4 notes", en: "Always the same 4 notes" } },
-      { t: "h", text: neck },
+      { t: "h", text: { fr: "Quatre départs", en: "Four starts" } },
       {
         t: "p",
         text: {
-          fr: "Les positions servent ici de **marches** : l’exercice part du schéma choisi et glisse vers le voisin, **vers la caisse** pour monter ou **vers le sillet** pour descendre. Le passage se fait sur une note commune aux deux schémas, souvent avec un glissé du doigt.",
-          en: "Here the positions are **steps**: the exercise starts from the chosen shape and slides to the next one, **towards the body** to go up or **towards the nut** to go down. The change happens on a note both shapes share, often with a finger slide.",
+          fr: "La ligne porte le nom de sa **première note sur le Mi grave** : fondamentale, tierce, quinte ou septième. Les paires de cordes se répondent : ce que tu joues sur mi-la revient une octave plus haut sur ré-sol, puis sur si-mi.",
+          en: "A line is named after its **first note on the low E string**: root, third, fifth or seventh. The pairs of strings answer each other: what you play on E-A comes back an octave higher on D-G, then on B-E.",
         },
       },
-      { t: "h", text: { fr: "Rythme et options", en: "Rhythm and options" } },
-      { t: "p", text: { fr: "Doubles croches (4 notes par temps). La couleur de l’arpège (∆7, 7, m7, ø), le schéma de départ et le sens (vers la caisse ou vers le sillet) se choisissent dans les pastilles.", en: "Sixteenths (4 notes per beat). The arpeggio colour (∆7, 7, m7, ø), the starting shape and the direction (towards the body or the nut) are chosen in the pills." } },
+      {
+        t: "cards",
+        items: [
+          { title: { fr: "Départ fondamentale (1)", en: "Start on the root (1)" }, big: { fr: "1 3 · 5 7", en: "1 3 · 5 7" }, sub: { fr: "finit sur la septième", en: "ends on the seventh" } },
+          { title: { fr: "Départ tierce (3)", en: "Start on the third (3)" }, big: { fr: "3 5 · 7 1", en: "3 5 · 7 1" }, sub: { fr: "finit sur la fondamentale", en: "ends on the root" } },
+          { title: { fr: "Départ quinte (5)", en: "Start on the fifth (5)" }, big: { fr: "5 7 · 1 3", en: "5 7 · 1 3" }, sub: { fr: "finit sur la tierce", en: "ends on the third" } },
+          { title: { fr: "Départ septième (7)", en: "Start on the seventh (7)" }, big: { fr: "7 1 · 3 5", en: "7 1 · 3 5" }, sub: { fr: "la « Triade en octaves », la 7e en plus", en: "the “Triad in octaves”, plus the 7th" }, accent: true },
+        ],
+      },
       { t: "h", text: practise },
       {
         t: "steps",
         items: [
-          { fr: "Repère la note qui relie deux schémas avant de jouer : c’est là que la main change de place.", en: "Find the note that joins two shapes before playing: that is where the hand moves." },
-          { fr: "Vers la caisse, puis vers le sillet : les deux sens.", en: "Towards the body, then towards the nut: both ways." },
-          { fr: "Garde le tempo pendant le changement : c’est là qu’on accélère sans le vouloir.", en: "Keep the tempo through the change: that is where you rush without noticing." },
-          { fr: "À la fin, tu dois pouvoir traverser le manche d’un trait sur n’importe quel accord.", en: "In the end, you should be able to cross the neck in one go on any chord." },
+          { fr: "Apprends d’abord les 4 notes de mi-la : le reste est la même chose, une puis deux octaves plus haut.", en: "First learn the 4 notes on E-A: the rest is the same, one then two octaves higher." },
+          { fr: "Repère les fondamentales en rouge avant de jouer : ce sont tes points d’appui.", en: "Find the roots in red before playing: they are your landmarks." },
+          { fr: "Redescends par le même chemin, au même tempo.", en: "Come back down the same way, at the same tempo." },
+          { fr: "Change de départ avec les flèches, puis de couleur d’accord.", en: "Change the start with the arrows, then the chord colour." },
         ],
       },
-      { t: "keep", text: { fr: "5 schémas qui se chevauchent. Les positions servent à monter et descendre le manche vite, sur un seul arpège.", en: "5 overlapping shapes. The positions let you go up and down the neck fast, on a single arpeggio." } },
+      { t: "keep", text: { fr: "Deux notes par corde, quatre départs : tout le manche en 12 notes.", en: "Two notes per string, four starts: the whole neck in 12 notes." } },
     ],
   },
 
@@ -519,11 +569,21 @@ export const PRACTICE: Record<string, TheoryPage> = {
       {
         t: "p",
         text: {
-          fr: "La **fondamentale** sur la corde grave, la **tierce** et la **quinte** sur la suivante : trois notes, une petite forme qui tient sous la main. Comme mi-la, ré-sol et si-mi sont toutes accordées en **quarte**, cette forme est **identique** sur les trois paires : on l’apprend une fois et on la retrouve une octave plus haut, puis encore une.",
-          en: "The **root** on the low string, the **third** and **fifth** on the next one: three notes, a small shape under the hand. As E-A, D-G and B-E are all tuned a **fourth** apart, the shape is **identical** on the three pairs: learn it once and find it again an octave higher, and again.",
+          fr: "Trois notes, fondamentale, tierce et quinte, sur deux cordes voisines : une petite forme qui tient sous la main. Comme mi-la, ré-sol et si-mi sont toutes accordées en **quarte**, cette forme est **identique** sur les trois paires : on l’apprend une fois et on la retrouve une octave plus haut, puis encore une.",
+          en: "Three notes, root, third and fifth, on two neighbouring strings: a small shape under the hand. As E-A, D-G and B-E are all tuned a **fourth** apart, the shape is **identical** on the three pairs: learn it once and find it again an octave higher, and again.",
         },
       },
       { t: "scale", marks: [{ i: 0, role: "root" }, { i: 2, role: "third" }, { i: 4, role: "fifth" }] },
+      { t: "h", text: { fr: "Trois départs", en: "Three starts" } },
+      {
+        t: "cards",
+        items: [
+          { title: { fr: "Départ fondamentale (1)", en: "Start on the root (1)" }, big: { fr: "1 | 3 5", en: "1 | 3 5" }, sub: { fr: "une note, puis deux", en: "one note, then two" }, accent: true },
+          { title: { fr: "Départ tierce (3)", en: "Start on the third (3)" }, big: { fr: "3 5 | 1", en: "3 5 | 1" }, sub: { fr: "deux notes, puis une", en: "two notes, then one" } },
+          { title: { fr: "Départ quinte (5)", en: "Start on the fifth (5)" }, big: { fr: "5 | 1 3", en: "5 | 1 3" }, sub: { fr: "une note, puis deux", en: "one note, then two" } },
+        ],
+      },
+      { t: "small", text: { fr: "Le trait marque le changement de corde. La quinte et la fondamentale ne sont jamais sur la même corde : elles sont trop loin l’une de l’autre.", en: "The bar marks the change of string. The fifth and the root are never on the same string: they are too far apart." } },
       { t: "h", text: neck },
       {
         t: "p",
@@ -533,14 +593,15 @@ export const PRACTICE: Record<string, TheoryPage> = {
         },
       },
       { t: "h", text: { fr: "Rythme et options", en: "Rhythm and options" } },
-      { t: "p", text: { fr: "Sans la 7e : trois notes par temps (triolets). **Avec la 7e** : elle est jouée en premier, juste sous la fondamentale sur la corde grave, et on passe à 4 notes par temps. La couleur de l’accord (∆7, 7, m7, ø) se choisit dans les pastilles.", en: "Without the 7th: three notes per beat (triplets). **With the 7th**: it is played first, just under the root on the low string, and it goes to 4 notes per beat. The chord colour (∆7, 7, m7, ø) is chosen in the pills." } },
+      { t: "p", text: { fr: "Trois notes par temps (triolets). La triade est **majeure**, **mineure** ou **diminuée**. Pour ajouter la 7e, va dans « Enchaînement d’arpèges », départ septième : c’est le départ fondamentale, la 7e en plus.", en: "Three notes per beat (triplets). The triad is **major**, **minor** or **diminished**. To add the 7th, go to “Linking arpeggios”, starting on the seventh: it is the start on the root, plus the 7th." } },
       { t: "h", text: practise },
       {
         t: "steps",
         items: [
-          { fr: "Apprends la forme sur mi-la, sans la 7e.", en: "Learn the shape on E-A, without the 7th." },
+          { fr: "Apprends la forme sur mi-la, départ fondamentale.", en: "Learn the shape on E-A, starting on the root." },
           { fr: "Remonte-la sur ré-sol puis si-mi sans regarder : c’est la même.", en: "Move it to D-G then B-E without looking: it is the same." },
-          { fr: "Ajoute la 7e, puis change de couleur d’accord.", en: "Add the 7th, then change the chord colour." },
+          { fr: "Passe de majeur à mineur, puis à diminué : une seule case bouge à chaque fois.", en: "Go from major to minor, then to diminished: one fret moves each time." },
+          { fr: "Change de départ avec les flèches : mêmes notes, autre forme.", en: "Change the start with the arrows: same notes, another shape." },
         ],
       },
       { t: "keep", text: { fr: "Une forme sur deux cordes, la même sur mi-la, ré-sol et si-mi : trois octaves d’un seul geste.", en: "One shape on two strings, the same on E-A, D-G and B-E: three octaves in one gesture." } },

@@ -302,36 +302,202 @@ export const EXPLORE: Record<string, TheoryPage> = {
   },
 
   // ---------------------------------------------------------------------------------------------------------------
-  "shell-forms": {
-    minutes: 3,
-    tag: { fr: "jazz", en: "jazz" },
-    title: { fr: "Shell voicings", en: "Shell voicings" },
-    summary: {
-      fr: "Les accords de jazz réduits à 3 notes — fondamentale, tierce, septième — et leurs 2 formes, sur Mi ou sur La.",
-      en: "Jazz chords reduced to 3 notes — root, third, seventh — and their 2 shapes, on E or on A.",
-    },
-    example: { label: { fr: "∆7 sur Mi, puis sur La", en: "∆7 on E, then on A" }, play: { steps: [[0, 11, 16], [0, 4, 11]], ms: 1100 } },
+  three: {
+    minutes: 4,
+    title: { fr: "Accords à 3 sons", en: "3-note chords" },
+    summary: { fr: "Un accord est une recette de degrés. Change un seul degré d’une case, et l’accord change de nom.", en: "A chord is a recipe of degrees. Change a single degree by one fret, and the chord changes its name." },
+    example: { label: { fr: "Majeur, mineur, diminué", en: "Major, minor, diminished" }, play: { steps: [[0, 4, 7], [0, 3, 7], [0, 3, 6]], ms: 1200 } },
     blocks: [
       { t: "h", text: idea },
-      {
-        t: "p",
-        text: {
-          fr: "On garde ce qui dit l’accord : la **fondamentale** à la basse, la **tierce** (majeur ou mineur) et la **septième** (sa couleur). On enlève la quinte, qui n’apporte rien. Trois notes, quatre couleurs : **∆7, m7, 7, ø**.",
-          en: "Keep what says the chord: the **root** in the bass, the **third** (major or minor) and the **seventh** (its colour). Drop the fifth, which adds nothing. Three notes, four colours: **∆7, m7, 7, ø**.",
-        },
-      },
+      { t: "p", text: { fr: "Prends une note sur deux dans la gamme majeure, en partant de la tonique : **1, 3, 5**. Ces trois notes forment l’accord majeur.", en: "Take every other note of the major scale, starting from the tonic: **1, 3, 5**. These three notes make the major chord." } },
+      { t: "scale", marks: [{ i: 0, role: "root" }, { i: 2, role: "third" }, { i: 4, role: "fifth" }], caption: { fr: "1, 3 et 5 dans la gamme majeure", en: "1, 3 and 5 in the major scale" } },
+      { t: "p", text: { fr: "Un degré, c’est une **distance** depuis la tonique : la tierce est **4 cases** plus haut, la quinte **7 cases** plus haut, sur une même corde. Cette distance ne dépend pas de la tonalité.", en: "A degree is a **distance** from the tonic: the third is **4 frets** higher, the fifth **7 frets** higher, on one string. That distance does not depend on the key." } },
+      { t: "h", text: { fr: "Le rôle de chaque degré", en: "What each degree does" } },
       {
         t: "cards",
         items: [
-          { title: { fr: "Basse sur Mi", en: "Root on E" }, big: { fr: "1 – 7 – 3", en: "1 – 7 – 3" }, sub: { fr: "la 7e sous la 3ce", en: "the 7th below the 3rd" }, accent: true },
-          { title: { fr: "Basse sur La", en: "Root on A" }, big: { fr: "1 – 3 – 7", en: "1 – 3 – 7" }, sub: { fr: "la 3ce sous la 7e", en: "the 3rd below the 7th" } },
+          { title: { fr: "Le 1, la tonique", en: "The 1, the tonic" }, big: { fr: "le nom", en: "the name" }, sub: { fr: "le C de Cm, C° ou C aug", en: "the C of Cm, C° or C aug" }, accent: true },
+          { title: { fr: "Le 3, la tierce", en: "The 3, the third" }, big: { fr: "la couleur", en: "the colour" }, sub: { fr: "3 : majeur, clair · ♭3 : mineur, sombre", en: "3: major, bright · ♭3: minor, dark" } },
+          { title: { fr: "Le 5, la quinte", en: "The 5, the fifth" }, big: { fr: "la stabilité", en: "the stability" }, sub: { fr: "5 : stable · ♭5 : tendu · ♯5 : suspendu", en: "5: stable · ♭5: tense · ♯5: floating" } },
         ],
       },
-      { t: "h", text: neck },
-      { t: "p", text: { fr: "D’une couleur à l’autre, **un seul doigt bouge** : la tierce descend d’une case pour passer au mineur, la septième pour passer à 7 ou m7. Pour le ø, la quinte (♭5) reste nécessaire : elle s’ajoute.", en: "From one colour to the next, **one finger moves**: the third drops a fret for minor, the seventh for 7 or m7. For ø the fifth (♭5) is still needed: it is added." } },
+      { t: "h", text: { fr: "Quatre recettes", en: "Four recipes" } },
+      {
+        t: "cards",
+        items: [
+          { title: { fr: "Majeur", en: "Major" }, big: { fr: "1 3 5", en: "1 3 5" }, sub: { fr: "0, 4, 7 cases", en: "0, 4, 7 frets" }, accent: true },
+          { title: { fr: "Mineur", en: "Minor" }, big: { fr: "1 ♭3 5", en: "1 ♭3 5" }, sub: { fr: "0, 3, 7 cases", en: "0, 3, 7 frets" } },
+          { title: { fr: "Diminué", en: "Diminished" }, big: { fr: "1 ♭3 ♭5", en: "1 ♭3 ♭5" }, sub: { fr: "0, 3, 6 cases", en: "0, 3, 6 frets" } },
+          { title: { fr: "Augmenté", en: "Augmented" }, big: { fr: "1 3 ♯5", en: "1 3 ♯5" }, sub: { fr: "0, 4, 8 cases", en: "0, 4, 8 frets" } },
+        ],
+      },
+      { t: "h", text: { fr: "Les renversements", en: "The inversions" } },
+      { t: "p", text: { fr: "Les trois notes peuvent changer d’ordre : **1 3 5**, **3 5 1** ou **5 1 3**, du grave à l’aigu. Le nom de l’accord reste le même, seule la note du bas change. Sur trois cordes voisines, cela donne trois formes qui se suivent le long du manche.", en: "The three notes can change order: **1 3 5**, **3 5 1** or **5 1 3**, from low to high. The chord keeps its name, only the bottom note changes. On three neighbouring strings that makes three shapes, one after the other along the neck." } },
+      { t: "h", text: { fr: "Trois notes, mais pas une triade", en: "Three notes, but not a triad" } },
+      { t: "p", text: { fr: "En jazz, tu croiseras le **shell voicing** : trois notes aussi, mais **1, 3 et 7**. C’est un accord de septième dont on enlève la quinte ; il garde la couleur et laisse de la place aux autres. Pour t’y exercer : S’exercer › Shell voicings.", en: "In jazz you will meet the **shell voicing**: three notes too, but **1, 3 and 7**. It is a seventh chord without its fifth; it keeps the colour and leaves room for the others. To practise it: Practice › Shell voicings." } },
       { t: "h", text: screen },
-      { t: "steps", items: [{ fr: "Choisis la couleur et la corde de basse.", en: "Choose the colour and the bass string." }, { fr: "Écoute, puis change de couleur et repère le doigt qui bouge.", en: "Listen, then change colour and spot the finger that moves." }] },
-      { t: "keep", text: { fr: "1, 3, 7. Sur Mi : 1-7-3 ; sur La : 1-3-7. Un doigt change la couleur.", en: "1, 3, 7. On E: 1-7-3; on A: 1-3-7. One finger changes the colour." } },
+      {
+        t: "steps",
+        items: [
+          { fr: "Touche le **3** : une seule note recule d’une case, l’accord devient mineur.", en: "Touch the **3**: one note moves back a fret, the chord becomes minor." },
+          { fr: "Touche le **5** : le mineur devient diminué. Compare avec le bouton qui montre l’avant et l’après.", en: "Touch the **5**: minor becomes diminished. Compare with the button that shows before and after." },
+          { fr: "Avec les flèches, passe par les trois renversements et cherche où est le **1** dans chaque forme.", en: "With the arrows, go through the three inversions and find the **1** in each shape." },
+          { fr: "Change de cordes, puis de tonalité : les distances restent les mêmes.", en: "Change strings, then key: the distances stay the same." },
+        ],
+      },
+      { t: "keep", text: { fr: "Le 1 donne le nom, le 3 dit majeur ou mineur, le 5 dit stable ou tendu. Une case change tout.", en: "The 1 gives the name, the 3 says major or minor, the 5 says stable or tense. One fret changes everything." } },
+    ],
+  },
+
+  four: {
+    minutes: 5,
+    tag: { fr: "jazz", en: "jazz" },
+    title: { fr: "Accords à 4 sons", en: "4-note chords" },
+    summary: { fr: "On ajoute un degré, la septième. Elle dit si l’accord se pose ou s’il demande une suite.", en: "One more degree, the seventh. It says whether the chord settles or wants to move on." },
+    example: { label: { fr: "∆7, 7, m7, ø, °7 : une note à la fois", en: "∆7, 7, m7, ø, °7: one note at a time" }, play: { steps: [[0, 4, 7, 11], [0, 4, 7, 10], [0, 3, 7, 10], [0, 3, 6, 10], [0, 3, 6, 9]], ms: 1300 } },
+    blocks: [
+      { t: "h", text: { fr: "De 3 à 4 sons", en: "From 3 to 4 notes" } },
+      { t: "p", text: { fr: "Pars de l’accord de **D** ouvert. Sur les 4 cordes aiguës, il contient **1 5 1 3** : la tonique y est deux fois. Descends la tonique de la corde de Si.", en: "Start from the open **D** chord. On the 4 high strings it holds **1 5 1 3**: the tonic is there twice. Lower the tonic on the B string." } },
+      {
+        t: "cards",
+        items: [
+          { title: { fr: "D", en: "D" }, big: { fr: "1 5 1 3", en: "1 5 1 3" }, sub: { fr: "cases 0 2 3 2", en: "frets 0 2 3 2" }, accent: true },
+          { title: { fr: "Une case plus bas : D∆7", en: "One fret lower: D∆7" }, big: { fr: "1 5 7 3", en: "1 5 7 3" }, sub: { fr: "cases 0 2 2 2", en: "frets 0 2 2 2" } },
+          { title: { fr: "Deux cases plus bas : D7", en: "Two frets lower: D7" }, big: { fr: "1 5 ♭7 3", en: "1 5 ♭7 3" }, sub: { fr: "cases 0 2 1 2", en: "frets 0 2 1 2" } },
+        ],
+      },
+      { t: "p", text: { fr: "La septième majeure est donc **1 case sous la tonique**, la ♭7 **2 cases sous la tonique**. C’est le moyen le plus rapide de les trouver.", en: "So the major seventh is **1 fret below the tonic**, the ♭7 **2 frets below the tonic**. That is the quickest way to find them." } },
+      { t: "h", text: { fr: "Une note à la fois", en: "One note at a time" } },
+      {
+        t: "cards",
+        items: [
+          { title: { fr: "∆7", en: "∆7" }, big: { fr: "1 3 5 7", en: "1 3 5 7" }, sub: { fr: "doux, posé", en: "soft, settled" }, accent: true },
+          { title: { fr: "7 : la septième descend", en: "7: the seventh drops" }, big: { fr: "1 3 5 ♭7", en: "1 3 5 ♭7" }, sub: { fr: "il demande une suite", en: "it wants to move on" } },
+          { title: { fr: "m7 : la tierce descend", en: "m7: the third drops" }, big: { fr: "1 ♭3 5 ♭7", en: "1 ♭3 5 ♭7" }, sub: { fr: "sombre et doux", en: "dark and soft" } },
+          { title: { fr: "ø : la quinte descend", en: "ø: the fifth drops" }, big: { fr: "1 ♭3 ♭5 ♭7", en: "1 ♭3 ♭5 ♭7" }, sub: { fr: "instable", en: "unstable" } },
+          { title: { fr: "°7 : la septième descend encore", en: "°7: the seventh drops again" }, big: { fr: "1 ♭3 ♭5 ♭♭7", en: "1 ♭3 ♭5 ♭♭7" }, sub: { fr: "très tendu", en: "very tense" } },
+        ],
+      },
+      { t: "h", text: { fr: "Pourquoi « drop »", en: "Why “drop”" } },
+      { t: "p", text: { fr: "Joue C∆7 avec les notes dans l’ordre, tierce en bas : **E G B C**, cases 14 12 12 8. Il faut couvrir **7 cases**, c’est trop. Prends la **2e note en partant du haut**, le B, et descends-la d’une octave (*drop*, laisser tomber) : **B E G C**, cases 9 9 8 8. L’accord tient sous la main : c’est un **Drop 2**.", en: "Play C∆7 with the notes in order, third at the bottom: **E G B C**, frets 14 12 12 8. You would have to cover **7 frets**, which is too much. Take the **2nd note from the top**, the B, and drop it an octave: **B E G C**, frets 9 9 8 8. The chord now fits the hand: that is a **Drop 2**." } },
+      { t: "p", text: { fr: "En **Drop 3**, c’est la 3e note en partant du haut qui descend. La basse s’éloigne et on saute une corde : étouffe-la avec le doigt qui joue la basse. Cette forme convient bien pour accompagner sans bassiste.", en: "In a **Drop 3**, the 3rd note from the top goes down. The bass moves away and a string is skipped: mute it with the finger that plays the bass. This shape works well for comping without a bass player." } },
+      { t: "h", text: screen },
+      {
+        t: "steps",
+        items: [
+          { fr: "Touche le **7**, puis le **3**, puis le **5**, puis encore le **7** : tu passes de ∆7 à °7, une case à la fois.", en: "Touch the **7**, then the **3**, then the **5**, then the **7** again: you go from ∆7 to °7, one fret at a time." },
+          { fr: "Écoute l’avant et l’après à chaque étape, et nomme la note qui a bougé avant de regarder.", en: "Hear before and after at each step, and name the note that moved before you look." },
+          { fr: "Avec les flèches, apprends les 4 renversements d’un seul type, puis change de type sur place.", en: "With the arrows, learn the 4 inversions of one type, then change the type on the spot." },
+          { fr: "Commence par Drop 2 sur les 4 cordes aiguës. Passe ensuite aux autres cordes, puis au Drop 3.", en: "Start with Drop 2 on the 4 high strings. Then move to the other strings, then to Drop 3." },
+        ],
+      },
+      { t: "keep", text: { fr: "La septième est juste sous la tonique : 1 case pour ∆7, 2 cases pour 7 et m7. Un drop garde les mêmes notes et les rend jouables.", en: "The seventh sits just below the tonic: 1 fret for ∆7, 2 frets for 7 and m7. A drop keeps the same notes and makes them playable." } },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------------------------------------------
+  chromatic: {
+    minutes: 4,
+    tag: { fr: "jazz", en: "jazz" },
+    title: { fr: "Chromatismes", en: "Chromaticism" },
+    summary: { fr: "Le chromatisme répond à la question « quelles notes ? » : celles qui ne sont pas dans la gamme.", en: "Chromaticism answers the question “which notes?”: the ones that are not in the scale." },
+    example: { label: { fr: "La gamme, puis une note de passage", en: "The scale, then a passing tone" }, play: { steps: one([0, 2, 4, 5, 7, 4, 0, 2, 3, 4]), ms: 380 } },
+    blocks: [
+      { t: "h", text: idea },
+      { t: "p", text: { fr: "La gamme garde 7 notes sur 12. Les 5 autres sont les notes **chromatiques**. Tenues, elles frottent ; de passage, elles donnent de l’élan.", en: "The scale keeps 7 notes out of 12. The other 5 are the **chromatic** notes. Held, they rub; passing through, they give momentum." } },
+      { t: "p", text: { fr: "Deux autres mots reviennent souvent, et ne disent pas la même chose : la **note d’approche** dit à quoi sert une note, l’**enclosure** dit quelle forme prend le geste. Chacune a sa carte.", en: "Two other words come up often, and do not mean the same thing: an **approach note** says what a note is for, an **enclosure** says what shape the move takes. Each has its own card." } },
+      { t: "h", text: { fr: "Trois usages", en: "Three uses" } },
+      {
+        t: "cards",
+        items: [
+          { title: { fr: "Note de passage", en: "Passing tone" }, big: { fr: "D → D♯ → E", en: "D → D♯ → E" }, sub: { fr: "elle relie deux notes de la gamme", en: "it links two notes of the scale" }, accent: true },
+          { title: { fr: "Broderie", en: "Neighbour note" }, big: { fr: "E → D♯ → E", en: "E → D♯ → E" }, sub: { fr: "elle décore une note, puis y revient", en: "it decorates a note, then comes back" } },
+          { title: { fr: "Gamme bebop, sur C7", en: "Bebop scale, over C7" }, big: { fr: "C B B♭ A G F E D", en: "C B B♭ A G F E D" }, sub: { fr: "une note de passage dans la gamme", en: "one passing tone inside the scale" } },
+        ],
+      },
+      { t: "h", text: { fr: "Pourquoi huit notes", en: "Why eight notes" } },
+      { t: "p", text: { fr: "Une mesure compte **8 croches**, une gamme seulement 7 notes : en descendant, elle se décale. Avec la note ajoutée, C, B♭, G et E tombent **sur les temps** : on entend C7. Sur C∆7, on ajoute plutôt A♭, et les temps donnent les notes de C6.", en: "A bar holds **8 eighth notes**, a scale only 7 notes: going down, it slips. With the added note, C, B♭, G and E fall **on the beats**: you hear C7. Over C∆7, A♭ is added instead, and the beats give the notes of C6." } },
+      { t: "h", text: { fr: "Comment les écrire", en: "How to write them" } },
+      { t: "p", text: { fr: "En général, **dièse en montant** (D, D♯, E) et **bémol en descendant** (E, E♭, D).", en: "As a rule, **sharps going up** (D, D♯, E) and **flats going down** (E, E♭, D)." } },
+      { t: "h", text: screen },
+      {
+        t: "steps",
+        items: [
+          { fr: "Écoute d’abord **Gamme seule**, plusieurs fois, jusqu’à pouvoir la chanter.", en: "First listen to **Scale only**, several times, until you can sing it." },
+          { fr: "Touche **Note de passage**, puis **Broderie** : seule la fin de la phrase change.", en: "Touch **Passing tone**, then **Neighbour note**: only the end of the phrase changes." },
+          { fr: "Active le **métronome** et la boucle : la place de chaque note par rapport au temps compte autant que la note.", en: "Turn on the **metronome** and the loop: where each note falls against the beat matters as much as the note." },
+        ],
+      },
+      { t: "keep", text: { fr: "Une note étrangère n’est pas fausse : elle est en route.", en: "A foreign note is not wrong: it is on its way." } },
+    ],
+  },
+
+  approach: {
+    minutes: 4,
+    tag: { fr: "jazz", en: "jazz" },
+    title: { fr: "Notes d’approche", en: "Approach notes" },
+    summary: { fr: "L’approche répond à la question « à quoi sert cette note ? » : à en préparer une autre, la cible.", en: "An approach answers the question “what is this note for?”: to prepare another one, the target." },
+    example: { label: { fr: "G approché par-dessous, puis par-dessus", en: "G approached from below, then from above" }, play: { steps: one([0, 4, 6, 7, 7, 0, 9, 8, 7, 7]), ms: 380 } },
+    blocks: [
+      { t: "h", text: idea },
+      { t: "p", text: { fr: "La **cible** est une note de l’accord, ici G, la quinte de C∆7. La note d’approche se place **juste avant**. Elle peut être dans la gamme ou non.", en: "The **target** is a chord tone, here G, the fifth of C∆7. The approach note sits **just before** it. It may or may not belong to the scale." } },
+      {
+        t: "cards",
+        items: [
+          { title: { fr: "Diatonique", en: "Diatonic" }, big: { fr: "A → G", en: "A → G" }, sub: { fr: "la voisine dans la gamme", en: "the neighbour in the scale" }, accent: true },
+          { title: { fr: "Chromatique, par-dessous", en: "Chromatic, from below" }, big: { fr: "F♯ → G", en: "F♯ → G" }, sub: { fr: "une case, elle tire vers le haut", en: "one fret, it pulls upwards" } },
+          { title: { fr: "Chromatique, par-dessus", en: "Chromatic, from above" }, big: { fr: "A♭ → G", en: "A♭ → G" }, sub: { fr: "une case, elle retombe", en: "one fret, it falls back" } },
+          { title: { fr: "Double", en: "Double" }, big: { fr: "F → F♯ → G", en: "F → F♯ → G" }, sub: { fr: "deux pas dans la même direction", en: "two steps in the same direction" } },
+        ],
+      },
+      { t: "p", text: { fr: "La voisine **diatonique** est à une ou deux cases, selon la gamme : vers E, en C majeur, la voisine du dessus est F, à une seule case.", en: "The **diatonic** neighbour is one or two frets away, depending on the scale: towards E, in C major, the upper neighbour is F, only one fret away." } },
+      { t: "h", text: { fr: "Sur le temps, ou pas", en: "On the beat, or not" } },
+      { t: "p", text: { fr: "D’habitude, la cible tombe **sur le temps** : on entend l’accord. Si c’est la note d’approche qui prend le temps, c’est une **appoggiature** : la tension s’entend d’abord, la cible arrive après.", en: "Usually the target falls **on the beat**: you hear the chord. When the approach note takes the beat, it is an **appoggiatura**: the tension is heard first, the target comes after." } },
+      { t: "h", text: screen },
+      {
+        t: "steps",
+        items: [
+          { fr: "Écoute d’abord **Gamme seule**, plusieurs fois, jusqu’à pouvoir la chanter.", en: "First listen to **Scale only**, several times, until you can sing it." },
+          { fr: "Passe d’un exemple à l’autre : la phrase est la même, seule l’arrivée sur G change.", en: "Go from one example to the next: the phrase is the same, only the way into G changes." },
+          { fr: "Active le **métronome** et la boucle : la place de chaque note par rapport au temps compte autant que la note.", en: "Turn on the **metronome** and the loop: where each note falls against the beat matters as much as the note." },
+          { fr: "Compare **Par-dessus** et **Appoggiature** : la même note A♭, avant le temps puis dessus.", en: "Compare **From above** and **Appoggiatura**: the same A♭, before the beat then on it." },
+        ],
+      },
+      { t: "keep", text: { fr: "Vise une note de l’accord, prépare-la juste avant.", en: "Aim at a chord tone, and prepare it just before." } },
+    ],
+  },
+
+  enclosure: {
+    minutes: 4,
+    tag: { fr: "jazz", en: "jazz" },
+    title: { fr: "Enclosures", en: "Enclosures" },
+    summary: { fr: "L’enclosure, ou encerclement, répond à la question « quelle forme ? » : la cible est entourée des deux côtés.", en: "An enclosure answers the question “what shape?”: the target is surrounded on both sides." },
+    example: { label: { fr: "G entouré par A et F♯", en: "G surrounded by A and F♯" }, play: { steps: one([0, 2, 4, 5, 4, 7, 9, 6, 7, 7]), ms: 380 } },
+    blocks: [
+      { t: "h", text: idea },
+      { t: "p", text: { fr: "C’est une approche **par les deux côtés** : une note au-dessus, une note au-dessous, puis la cible. On dit aussi **encerclement**.", en: "It is an approach **from both sides**: a note above, a note below, then the target." } },
+      {
+        t: "cards",
+        items: [
+          { title: { fr: "Diatonique", en: "Diatonic" }, big: { fr: "A → F → G", en: "A → F → G" }, sub: { fr: "les deux voisines dans la gamme", en: "the two neighbours in the scale" }, accent: true },
+          { title: { fr: "Mixte", en: "Mixed" }, big: { fr: "A → F♯ → G", en: "A → F♯ → G" }, sub: { fr: "la gamme au-dessus, un demi-ton au-dessous", en: "the scale above, a half step below" } },
+          { title: { fr: "Chromatique", en: "Chromatic" }, big: { fr: "A♭ → F♯ → G", en: "A♭ → F♯ → G" }, sub: { fr: "un demi-ton de chaque côté", en: "a half step on each side" } },
+          { title: { fr: "Étendue", en: "Extended" }, big: { fr: "A → A♭ → F♯ → G", en: "A → A♭ → F♯ → G" }, sub: { fr: "trois notes avant la cible", en: "three notes before the target" } },
+        ],
+      },
+      { t: "p", text: { fr: "L’ordre peut s’inverser : le dessous d’abord, le dessus ensuite (F♯ → A → G).", en: "The order can be reversed: below first, above next (F♯ → A → G)." } },
+      { t: "h", text: { fr: "Pourquoi ça marche", en: "Why it works" } },
+      { t: "p", text: { fr: "La cible tombe **sur le temps**, et l’oreille l’attend depuis deux notes. Plus il y a de demi-tons autour, plus l’arrivée soulage.", en: "The target falls **on the beat**, and the ear has been waiting for it for two notes. The more half steps around it, the greater the relief." } },
+      { t: "h", text: screen },
+      {
+        t: "steps",
+        items: [
+          { fr: "Écoute d’abord **Gamme seule**, plusieurs fois, jusqu’à pouvoir la chanter.", en: "First listen to **Scale only**, several times, until you can sing it." },
+          { fr: "Compare **Diatonique**, **Mixte** et **Chromatique** : la tension monte.", en: "Compare **Diatonic**, **Mixed** and **Chromatic**: the tension rises." },
+          { fr: "Active le **métronome** et la boucle : la place de chaque note par rapport au temps compte autant que la note.", en: "Turn on the **metronome** and the loop: where each note falls against the beat matters as much as the note." },
+        ],
+      },
+      { t: "keep", text: { fr: "Dessus, dessous, dedans : la cible arrive sur le temps.", en: "Above, below, in: the target lands on the beat." } },
     ],
   },
 

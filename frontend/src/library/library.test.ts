@@ -2,6 +2,7 @@ import { hasTheory } from "@/src/help/theory";
 import { hasEnglish } from "@/src/i18n";
 import { EXERCISE_FILTERS, PRESETS } from "@/src/library/exercises";
 import { EXPLORER_FILTERS, EXPLORER_ITEMS } from "@/src/library/explorer";
+import { CHROMA_CARDS, type ChromaCardId } from "@/src/music/chromaLines";
 import { SECTIONS, groupBySection, type SectionId } from "@/src/library/sections";
 
 const show = (groups: { section: { id: string }; items: { id: string }[] }[]) => Object.fromEntries(groups.map((g) => [g.section.id, g.items.map((x) => x.id)]));
@@ -12,20 +13,18 @@ describe("Les 4 sections de S’exercer et d’Explorer", () => {
       position: ["scale", "intervals", "scale-intervals", "triads", "sevenths", "broken-3", "broken-4", "arp", "pairs"],
       strings: ["string", "intervals-h", "triads-h", "sevenths-h"],
       link: ["zigzag", "passages", "arp-h", "arp-2"],
-      colours: ["modes", "guides", "shells"],
+      colours: ["enclosures", "modes", "guides", "shells"],
     });
   });
 
-  it("Explorer : les cartes ouvertes par section, les autres dans « Bientôt », à la fin", () => {
+  it("Explorer : les cartes par section ; les accords à 3 et 4 sons avant les degrés de la gamme", () => {
     const groups = groupBySection(EXPLORER_ITEMS, null);
     expect(show(groups)).toEqual({
-      position: ["open", "barre", "power", "shells", "scales"],
+      position: ["open", "barre", "power", "scales"],
       strings: ["strings"],
       link: ["caged", "chords"],
-      colours: ["degrees", "cadences"],
-      soon: ["three", "four"],
+      colours: ["three", "four", "degrees", "cadences", "chromatic", "approach", "enclosure"],
     });
-    expect(groups[groups.length - 1].section.id).toBe("soon");
   });
 
   it("aucune carte perdue ni en double, avec ou sans filtre", () => {
@@ -58,6 +57,14 @@ describe("Les 4 sections de S’exercer et d’Explorer", () => {
 
   it("chaque exercice a sa page Théorie", () => {
     expect(PRESETS.filter((p) => !hasTheory(p.id)).map((p) => p.id)).toEqual([]);
+  });
+
+  it("Chromatismes, Notes d’approche, Enclosures : une page Théorie chacune, tous leurs textes en anglais", () => {
+    (Object.keys(CHROMA_CARDS) as ChromaCardId[]).forEach((id) => {
+      expect(hasTheory(id)).toBe(true);
+      const c = CHROMA_CARDS[id];
+      expect([c.title, ...c.examples.flatMap((x) => [x.name, x.what, x.hear])].filter((t) => !hasEnglish(t))).toEqual([]);
+    });
   });
 
   it("tous les textes affichés existent en anglais", () => {

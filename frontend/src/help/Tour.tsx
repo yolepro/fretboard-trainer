@@ -8,21 +8,23 @@
  * not on this screen (the backing: no Rythmique button here) shows its bubble in the middle. The landscape step first
  * asks to turn the phone (a phone that turns) and only goes on once it is turned. « Passer le tour » at any time.
  */
-import React, { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Image, Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { AccessibilityInfo, Animated, Easing, Image, Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { GROOVES } from "@/src/audio/groove";
 import { tourNode, type TourTarget } from "@/src/help/tourTargets";
-import type { ViewRef } from "@/src/types/refs";
+import type { ScrollViewRef, ViewRef } from "@/src/types/refs";
 import { tr } from "@/src/i18n";
 import { requestOpen, type Recent } from "@/src/resume";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { SHARED, usePref } from "@/src/prefs";
 import { fonts, makeStyles, spacing, useTheme } from "@/src/theme";
+import { goToTab } from "@/src/tabNav";
 
 /** `lit`: the part opened in the dim (all of them, framed together); `blink`: the buttons that blink in it. */
-/** `ex`: the exercise the step is shown on — the fingering « scale », or « impro » (Improviser) for the backing (its Rythmique button). */
-type Ex = "scale" | "impro";
+/** `ex`: the exercise the step is shown on — the fingering « scale », « impro » (Improviser) for the backing (its Rythmique button), « home » (the Accueil) for Réglages (its gear). */
+type Ex = "scale" | "impro" | "home";
 /** `whole`: no frame, no blink — the whole screen shown as it is (the landscape step), the bubble in the middle. */
 type Step = { ex: Ex; lit: TourTarget[]; blink: TourTarget[]; title: string; body: string[]; rotate?: boolean; whole?: boolean };
 type Rect = { x: number; y: number; w: number; h: number };
@@ -42,7 +44,7 @@ const steps = (): Step[] => [
     title: tr("Les positions"),
     body: [
       tr("À quoi ça sert : une gamme couvre tout le manche. On l’apprend par zones de 4 à 5 cases, où la main ne bouge pas : un doigt par case. Il en faut 5 pour couvrir le manche."),
-      tr("Comment ça marche : la zone éclairée est la position. Les flèches ‹ › passent à la voisine ; la tonique (en rouge) sert de repère. « 1/2 » : deux doigtés possibles quand la position déborde d’une case."),
+      tr("Comment ça marche : la zone éclairée est la position. Les flèches ‹ › passent à la voisine ; la tonique (en rouge) sert de repère. « 1/2 » : la même position existe aussi une octave plus haut ; « 2/2 » la montre."),
       tr("Touche une note pour l’entendre."),
     ],
   },
@@ -75,9 +77,9 @@ const steps = (): Step[] => [
     title: tr("L’accompagnement"),
     body: [
       tr("Dans les exercices d’harmonie et dans Improviser (ici, Sur une cadence), la rythmique, choisie dans le panneau du tempo, décide qui joue avec toi :"),
-      tr("Jazz · walking bass, batterie swing, guitare en comping."),
-      tr("Rock · basse en croches, batterie binaire."),
-      tr("Nappe · un fond tenu, pour entendre l’harmonie sans rythme."),
+      `${GROOVES.filter((g) => g.id !== "none").map((g) => tr(g.name)).join(" · ")}.`,
+      tr("Chaque style a sa basse et sa batterie ; la Valse se compte à 3 temps, la Ballade en 12/8."),
+      tr("Sans rythmique · les accords seuls, pour entendre l’harmonie."),
       tr("Il suit le tempo et les accords de l’exercice ; la guitare d’accompagnement se coupe pour laisser la place à la tienne."),
     ],
   },
@@ -89,12 +91,12 @@ const steps = (): Step[] => [
     body: [tr("Le gros bouton lance et arrête. La boucle rejoue l’exercice sans fin : idéal pour travailler en continu."), tr("L’exercice se souvient de tes derniers choix : tempo, position, rythmique.")],
   },
   {
-    ex: "impro",
-    lit: ["tab-home"],
-    blink: ["tab-home"],
+    ex: "home",
+    lit: ["home-gear"],
+    blink: ["home-gear"],
     title: tr("Tout se règle une fois, dans Réglages"),
     body: [
-      tr("Réglages s’ouvre par la roue dentée, en haut de l’Accueil."),
+      tr("C’est ici, en haut de l’Accueil : la roue dentée ouvre Réglages."),
       tr("Exercices · la tonalité de travail, le tempo de départ, le métronome au départ, le décompte, le sens du médiator, les explications sous le manche."),
       tr("Audio · le volume, et le mixage : guitare, accompagnement, métronome."),
       tr("Étiquettes · les noms des notes, les degrés ou les doigtés."),
@@ -109,10 +111,71 @@ const BUBBLE_ROOM = 190; // under this, the bubble does not fit above / below th
 
 // The step survives the change of exercise (the tour is mounted again on the other one).
 const saved = { k: 0, live: false };
-const EX_OPEN: Record<Ex, Recent> = {
+const EX_OPEN: Record<Exclude<Ex, "home">, Recent> = {
   scale: { tab: "doigte", id: "scale", name: "Montée & descente de gamme" },
   impro: { tab: "improviser", id: "cadence", name: "Sur une cadence" }, // FS-87: the Improviser tab
 };
+
+/**
+ * The tour on the Accueil. This tab stays mounted behind the others: its tour is there only while the Accueil is on
+ * screen and the tour has reached it, so that it never opens a second one over an exercise.
+ */
+export function HomeTour() {
+  const [here, setHere] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      setHere(saved.live && steps()[saved.k]?.ex === "home");
+      return () => setHere(false);
+    }, []),
+  );
+  return here ? <Tour on="home" /> : null;
+}
+
+/** A text longer than its bubble scrolls down by itself after 2 s, slowly (FS-99); touching or scrolling it stops that. */
+function ReadThrough({ children }: { children: React.ReactNode }) {
+  const ref = useRef<ScrollViewRef>(null);
+  const [view, setView] = useState(0);
+  const [content, setContent] = useState(0);
+  const y = useRef(0);
+  const stopped = useRef(false);
+  const hidden = view > 0 ? Math.round(content - view) : 0;
+  useEffect(() => {
+    if (hidden <= 4) return;
+    let every: ReturnType<typeof setInterval> | null = null;
+    let alive = true;
+    const wait = setTimeout(async () => {
+      if (await AccessibilityInfo.isReduceMotionEnabled().catch(() => false)) return;
+      if (!alive) return;
+      every = setInterval(() => {
+        if (stopped.current || y.current >= hidden) return void (every && clearInterval(every));
+        y.current = Math.min(hidden, y.current + 1);
+        ref.current?.scrollTo({ y: y.current, animated: false });
+      }, 40);
+    }, 2000);
+    return () => {
+      alive = false;
+      clearTimeout(wait);
+      if (every) clearInterval(every);
+    };
+  }, [hidden]);
+  return (
+    <ScrollView
+      ref={ref}
+      testID="tour-text"
+      style={{ flexGrow: 0, flexShrink: 1 }}
+      persistentScrollbar
+      onLayout={(e) => setView(e.nativeEvent.layout.height)}
+      onContentSizeChange={(_, h) => setContent(h)}
+      onTouchStart={() => (stopped.current = true)}
+      onScroll={(e) => {
+        if (Math.abs(e.nativeEvent.contentOffset.y - y.current) > 12) stopped.current = true; // scrolled by hand (mouse wheel)
+      }}
+      scrollEventThrottle={32}
+    >
+      {children}
+    </ScrollView>
+  );
+}
 
 export function Tour({ on }: { on: Ex }) {
   const [pending, setPending] = usePref(SHARED, "tourPending", false);
@@ -135,8 +198,8 @@ export function Tour({ on }: { on: Ex }) {
     if (!ready) return; // not before the step is restored (the first render of a new mount is still on step 1)
     saved.k = k;
     if (pending && ready && away) {
-      requestOpen(EX_OPEN[s.ex]);
-      router.navigate(`/${EX_OPEN[s.ex].tab}` as never); // the other exercise may be in another tab
+      if (s.ex !== "home") requestOpen(EX_OPEN[s.ex]);
+      goToTab(router, s.ex === "home" ? "index" : EX_OPEN[s.ex].tab); // the other exercise may be in another tab
     }
   }, [pending, ready, away, k, s.ex]);
 
@@ -313,7 +376,7 @@ export function Tour({ on }: { on: Ex }) {
             <Animated.View style={[styles.dimPart, { backgroundColor: dim, left: 0, right: 0, top: bottomTop, bottom: 0 }]} />
             <Animated.View style={[styles.dimPart, { backgroundColor: dim, left: 0, top: ay, height: ah, width: ax }]} />
             <Animated.View style={[styles.dimPart, { backgroundColor: dim, left: rightLeft, right: 0, top: ay, height: ah }]} />
-            <Animated.View pointerEvents="none" style={[styles.ring, { borderColor: colors.brandPrimary, shadowColor: colors.brandPrimary, left: ax, top: ay, width: aw, height: ah, opacity: glow }]} />
+            <Animated.View pointerEvents="none" testID="tour-ring" style={[styles.ring, { borderColor: colors.brandPrimary, shadowColor: colors.brandPrimary, left: ax, top: ay, width: aw, height: ah, opacity: glow }]} />
             {/* The buttons the step is about: lit and grown a little, twice. */}
             {blinks.map((b, i) => (
               <Animated.View
@@ -352,7 +415,7 @@ export function Tour({ on }: { on: Ex }) {
                   <Text style={styles.kicker}>{tr("Tour guidé · {n} / {m}", { n: k + 1, m: all.length })}</Text>
                 </View>
                 <Text style={styles.title}>{s.title}</Text>
-                <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} showsVerticalScrollIndicator={false}>
+                <ReadThrough key={k}>
                   <View style={{ gap: 6 }}>
                     {s.body.map((line, i) => (
                       <Text key={i} style={styles.body}>
@@ -360,7 +423,7 @@ export function Tour({ on }: { on: Ex }) {
                       </Text>
                     ))}
                   </View>
-                </ScrollView>
+                </ReadThrough>
                 <View style={styles.actions}>
                   <Pressable testID="tour-skip" onPress={k > 0 ? prev : end} hitSlop={8}>
                     <Text style={styles.skip}>{k > 0 ? tr("Précédent") : tr("Passer le tour")}</Text>

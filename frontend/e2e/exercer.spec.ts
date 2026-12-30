@@ -194,6 +194,69 @@ test.describe("S'exercer", () => {
     await expect(page.getByText("On change de position sur une corde de Mi", { exact: false })).toBeAttached();
   });
 
+  test("Gamme en enclosures : la position et les cases à côté sont à l’écran, la gamme pentatonique laisse la place à la majeure", async ({ page }) => {
+    await openCard(page, "scale");
+    await page.getByTestId("pill-scale").first().click();
+    await page.getByTestId("picker-item-pentamin").first().click();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("pill-scale").first()).toContainText(/penta/i);
+    await back(page);
+    await openCard(page, "enclosures");
+    await expect(page.getByText("Gamme en enclosures").first()).toBeVisible();
+    await expect(page.getByTestId("pill-scale").first()).toContainText("Majeure");
+    await expect(where(page)).toHaveText("Pos. 1 · 1/2");
+    await page.waitForTimeout(500);
+    // C, position 1 : cases 7 à 10, et la main s’étire d’une case de chaque côté.
+    for (const cell of ["note-s0-f7", "note-s0-f10", "note-s5-f7", "note-s5-f10"]) await expect(page.getByTestId(cell)).toBeInViewport({ ratio: 0.9 });
+    await page.screenshot({ path: "/tmp/p1.png" });
+    await play(page).click();
+    await page.waitForTimeout(9500);
+    await page.screenshot({ path: "/tmp/p2.png" });
+    await page.getByTestId("fingering-stop").first().click();
+    await page.getByTestId("fingering-position-arrows-next").click();
+    await expect(where(page)).toContainText("Pos. 2");
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: "/tmp/p3.png" });
+  });
+
+  test("Enchaînement d’arpèges : les flèches vont d’un départ à l’autre ; Triade en octaves : majeure, mineure, diminuée", async ({ page }) => {
+    await openCard(page, "arp-h");
+    await expect(where(page)).toHaveText("Départ tierce (3) · 1/2");
+    await expect(page.getByTestId("pill-where")).toHaveCount(0);
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: "/tmp/p1.png" });
+    const next = page.getByTestId("fingering-position-arrows-next");
+    for (const n of ["quinte (5)", "septième (7)", "fondamentale (1)"]) {
+      await next.click();
+      await expect(where(page)).toHaveText(`Départ ${n}`);
+    }
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: "/tmp/p2.png" });
+    // Le départ choisi reste quand l’accord change ; la ♭7 garde son bémol.
+    await page.getByTestId("fingering-position-arrows-prev").click();
+    await page.getByTestId("pill-arp-type").first().click();
+    await page.getByTestId("arp-type-dom7").click();
+    await page.getByTestId("arp-type-sheet-close").click();
+    await expect(where(page)).toContainText("Départ septième (♭7)");
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: "/tmp/p3.png" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await back(page);
+    await openCard(page, "arp-2");
+    await expect(page.getByTestId("pill-arp-type").first()).toHaveText("C");
+    await page.getByTestId("pill-arp-type").first().click();
+    await page.getByTestId("arp-triad-min").click();
+    await page.getByTestId("arp-type-sheet-close").click();
+    await expect(page.getByTestId("pill-arp-type").first()).toHaveText("Cm");
+    await expect(where(page)).toHaveText("Départ fondamentale (1)");
+    await next.click();
+    await expect(where(page)).toHaveText("Départ tierce (♭3)");
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: "/tmp/p4.png" });
+  });
+
   test("Trouver les passages (FS-114) : aller-retour entre deux positions, tout le manche, et la Théorie des 5 positions", async ({ page }) => {
     test.slow(); // on attend le retour de la montée
     await openCard(page, "passages");
@@ -241,7 +304,7 @@ test.describe("S'exercer", () => {
     await page.getByTestId("pill-scale").first().click();
     await expect(page.getByTestId(/^picker-item-/)).toHaveCount(1);
     await expect(page.getByTestId("same-notes")).toContainText("D dorien");
-    await page.keyboard.press("Escape");
+    await page.getByTestId("scale-picker-close").click(); // Échap n'agit qu'une fois le panneau ouvert en entier
     await page.getByTestId("open-exercise").first().click();
     for (let n = 1; n <= 5; n++) await expect(page.getByTestId(`passage-diagram-${n}`)).toBeAttached();
     await expect(page.getByTestId("passage-diagram-1")).toContainText("Position 1 → 2");

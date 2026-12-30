@@ -1,8 +1,10 @@
-import React, { type ReactNode } from "react";
+import React, { memo, type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { X } from "phosphor-react-native";
 
+import { BusyOverlay } from "@/src/components/GuitarLoader";
+import { staysClosed } from "@/src/components/whileClosed";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import type { ScrollViewRef } from "@/src/types/refs";
 
@@ -23,7 +25,9 @@ type Props = {
   scrollRef?: React.RefObject<ScrollViewRef | null>;
 };
 
-export function Sheet({ visible, onClose, title, children, testID, fullHeight = false, scrollRef }: Props) {
+export const Sheet = memo(SheetView, staysClosed);
+
+function SheetView({ visible, onClose, title, children, testID, fullHeight = false, scrollRef }: Props) {
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -54,6 +58,7 @@ export function Sheet({ visible, onClose, title, children, testID, fullHeight = 
             {children}
           </ScrollView>
         </View>
+        <BusyOverlay />
       </View>
     </Modal>
   );

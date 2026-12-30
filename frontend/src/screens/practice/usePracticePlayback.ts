@@ -3,6 +3,7 @@
 import * as Haptics from "expo-haptics";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useBusyWhile } from "@/src/busy";
 import { playRendered, prerender, renderedPlayback, type RenderSpec } from "@/src/audio/render";
 import { initAudio, playClick, playNote, preloadClicks, preloadNotes } from "@/src/audio/sampler";
 import { runSequence } from "@/src/audio/sequencer";
@@ -37,6 +38,8 @@ export function usePracticePlayback(o: {
   const autoStart = useRef(false); // start again once the new tempo is set
   const [beat, setBeat] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [preparing, setPreparing] = useState(false); // the sound is being mixed
+  useBusyWhile(preparing, 120);
   useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays
   const [stepIdx, setStepIdx] = useState<number | null>(null);
   // Pause: the note (group start) where the exercise stopped — Play goes on from there; Stop, a change or leaving
@@ -115,8 +118,12 @@ export function usePracticePlayback(o: {
   });
   useEffect(() => {
     if (!renderedPlayback || playing || !sequence.length) return;
-    const id = setTimeout(() => prerender(renderSpec()), 700);
-    return () => clearTimeout(id);
+    let drop: (() => void) | null = null;
+    const id = setTimeout(() => (drop = prerender(renderSpec())), 700);
+    return () => {
+      clearTimeout(id);
+      drop?.(); // changed before the end: this mix is no longer needed
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sequence, bpm, loop, metronome, volume, countBeats, playing]);
 
@@ -162,8 +169,10 @@ export function usePracticePlayback(o: {
       let cancelled = false;
       cancelRef.current = () => {
         cancelled = true;
+        setPreparing(false);
       };
       setPlaying(true);
+      setPreparing(true);
       // The screen follows the sound itself (its position in the file), not a separate timer.
       // A resume plays the same mixed file (count-in skipped) from the note it resumes on: a seek, nothing to mix.
       const spec = renderSpec(skip);
@@ -176,6 +185,7 @@ export function usePracticePlayback(o: {
             showStep(n, true);
           },
           onEnd: finish,
+          cancelled: () => cancelled,
         },
         // Where the file starts: a resume (no count-in in its spec) seeks to its note; a fresh start plays from 0, so its
         // count-in is heard (1.120.1 — it was skipped since 1.110.8: the seek jumped over it).
@@ -202,6 +212,7 @@ export function usePracticePlayback(o: {
           h?.stop();
           return;
         }
+        setPreparing(false);
         if (!h) {
           startLive(finish, skip, base); // could not load the mixed file: the live sampler plays it
           return;
@@ -259,8 +270,7 @@ export function usePracticePlayback(o: {
 
   // A note tapped on the neck: heard; when it belongs to the exercise (stopped or paused), it is also the place
   // Play goes on from — like a note tapped on the score (its next occurrence after the current place, else the first).
-  const onNotePress = useCallback(
-    (midi: number, s: number, f: number) => {
+  const press = (midi: number, s: number, f: number) => {
       Haptics.selectionAsync().catch(() => {});
       const idx = playing ? -1 : tapTarget(sequence, s, f, stepIdx);
       if (idx >= 0) {
@@ -269,9 +279,13 @@ export function usePracticePlayback(o: {
       }
       setActive({ midi, string: s, fret: f });
       if (o.soundOnTap) playNote(midi, volume);
-    },
-    [o.soundOnTap, volume, sequence, playing, stepIdx, tapNote],
-  );
+  };
+  // Always the same function for the neck: a new one at each note would redraw every fret instead of the two that change.
+  const pressRef = useRef(press);
+  useEffect(() => {
+    pressRef.current = press;
+  });
+  const onNotePress = useCallback((midi: number, s: number, f: number) => pressRef.current(midi, s, f), []);
 
-  return { beat, playing, stepIdx, pausedAt, active, stop, stopAll, togglePlay, tapNote, onNotePress };
+  return { beat, playing, preparing, stepIdx, pausedAt, active, stop, stopAll, togglePlay, tapNote, onNotePress };
 }

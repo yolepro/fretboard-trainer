@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { PRESETS, type ExercisePreset } from "@/src/library/exercises";
-import type { ArpTypeId } from "@/src/music/arpeggios";
+import type { ArpTypeId, TriadId } from "@/src/music/arpeggios";
 import { BROKEN_PATTERNS, exerciseAllowed, fittingExercise, intervalScale, isInterval, type ExerciseId, type Extent, type IntervalId } from "@/src/music/exercises";
 import { NECK_ROUTES, passageScale } from "@/src/music/passages";
 import { brokenMotif, type PassageMode, type PracticeSubject } from "@/src/music/practicePlan";
 import { SCALES } from "@/src/music/theory";
+import { enclosureScales } from "@/src/music/enclosures";
 import { ZIGZAG_COUNTS } from "@/src/music/zigzag";
 import type { PairStyle } from "@/src/music/triadPairs";
 import { useSharedScale } from "@/src/playPrefs";
@@ -22,7 +23,9 @@ export function usePracticeSettings() {
   // here — then the key and the scale go together (G from C major is G major, not G dorian).
   const gaps = !!preset?.gaps;
   const majorOnly = preset?.subject === "passages"; // Trouver les passages: the major scale (its modes have the same passages)
-  const { rootPc, scaleId } = useMemo(() => (majorOnly ? { rootPc: passageScale(keptPc, keptScale), scaleId: "major" } : gaps ? intervalScale(keptPc, keptScale) : { rootPc: keptPc, scaleId: keptScale }), [gaps, majorOnly, keptPc, keptScale]);
+  // Enclosures: seven notes; on another scale kept by the app, the major scale of the same key.
+  const sevenOnly = preset?.subject === "enclosures" && !enclosureScales().includes(keptScale);
+  const { rootPc, scaleId } = useMemo(() => (sevenOnly ? { rootPc: keptPc, scaleId: "major" } : majorOnly ? { rootPc: passageScale(keptPc, keptScale), scaleId: "major" } : gaps ? intervalScale(keptPc, keptScale) : { rootPc: keptPc, scaleId: keptScale }), [gaps, majorOnly, sevenOnly, keptPc, keptScale]);
   const setRootPc = useCallback(
     (pc: number) => {
       keepScale(scaleId);
@@ -74,10 +77,11 @@ export function usePracticeSettings() {
   const [arpType, setArpType] = useState<ArpTypeId>("maj7");
   const [arpShape, setArpShape] = useState(0);
   const [arpVariant, setArpVariant] = useState(0);
-  const [towardBody, setTowardBody] = useState(true);
-  // Horizontal arpeggios: the 5 shapes linked two by two, or the triad on pairs of strings (+ the 7th or not).
+  const [chainFrom, setChainFrom] = useState<number | null>(null); // Enchaînement d’arpèges: the line (chainKey)
+  // Horizontal arpeggios: the lines across the neck, or the triad on pairs of strings.
+  const [triadFrom, setTriadFrom] = useState<number | null>(1); // Triade en octaves: from the root, its first shape
   const [arpKind, setArpKind] = useState<"shapes" | "twoStrings">("shapes");
-  const [withSeventh, setWithSeventh] = useState(true);
+  const [arpTriad, setArpTriad] = useState<TriadId>("maj");
 
   // The card's own exercise, or what replaces it on a scale it doesn't fit (triads on a pentatonic…): it comes back with a
   // scale that allows it, so the screen and the card opened agree again (1.120.1; along the neck too since 1.153).
@@ -101,7 +105,7 @@ export function usePracticeSettings() {
   }, [stringsOf]);
   useEffect(() => {
     setArpVariant(0);
-  }, [arpType, rootPc, horizontal, towardBody]);
+  }, [arpType, rootPc, horizontal]);
 
   /** A card of the library: the exercise is set for it (the modes, guide tones… have their own screens). */
   const applyPreset = (p: ExercisePreset) => {
@@ -128,7 +132,7 @@ export function usePracticeSettings() {
     brokenId, setBrokenId, brokenSize, customs, setCustoms, draft, setDraft, custom, brokenOffsets,
     horizontal, setIdx, setSetIdx, stringCount, setStringCount, extent, setExtent,
     subject, arp, pairs, presetId, pairStyle, setPairStyle,
-    arpType, setArpType, arpShape, setArpShape, arpVariant, setArpVariant, towardBody, setTowardBody, arpKind, withSeventh, setWithSeventh,
+    arpType, setArpType, arpShape, setArpShape, arpVariant, setArpVariant, chainFrom, setChainFrom, triadFrom, setTriadFrom, arpKind, arpTriad, setArpTriad,
     applyPreset,
   };
 }

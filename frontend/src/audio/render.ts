@@ -11,6 +11,7 @@ import { createAudioPlayer, type AudioPlayer } from "expo-audio";
 
 import { initAudio } from "@/src/audio/sampler";
 import { mixLevels } from "@/src/audio/mix";
+import { runNow, sharedJobs, type Work } from "@/src/audio/slices";
 
 export const renderedPlayback = Platform.OS !== "web";
 
@@ -33,7 +34,7 @@ function fileApi() {
   return fsApi;
 }
 let fileSeq = 0;
-function toUri(bytes: Uint8Array): { uri: string; file?: FsFile } {
+function* toUri(bytes: Uint8Array): Work<{ uri: string; file?: FsFile }> {
   if (Platform.OS === "ios") {
     const api = fileApi();
     if (api) {
@@ -47,7 +48,7 @@ function toUri(bytes: Uint8Array): { uri: string; file?: FsFile } {
       }
     }
   }
-  return { uri: `data:audio/wav;base64,${encodeBase64(bytes)}` };
+  return { uri: `data:audio/wav;base64,${yield* encodeBase64(bytes)}` };
 }
 
 export type RenderSpec = {
@@ -103,7 +104,7 @@ export function decodeInt16(b64: string): Float32Array {
   return out;
 }
 
-function encodeBase64(bytes: Uint8Array): string {
+function* encodeBase64(bytes: Uint8Array): Work<string> {
   const parts: string[] = [];
   let chunk = "";
   for (let i = 0; i < bytes.length; i += 3) {
@@ -118,6 +119,7 @@ function encodeBase64(bytes: Uint8Array): string {
     if (chunk.length >= 16384) {
       parts.push(chunk);
       chunk = "";
+      yield;
     }
   }
   parts.push(chunk);
@@ -154,6 +156,16 @@ function noteSample(midi: number): { s: Float32Array; rate: number } | null {
 
 /** Adds a sound into the mix at `at` (samples), for at most `maxLen` samples, with a short fade at the cut. */
 function mixIn(mix: Float32Array, src: Float32Array, at: number, gain: number, rate = 1, maxLen = Infinity) {
+  if (rate === 1 && at >= 0) {
+    // Most notes: no pitch change. The part before the release is a plain sum.
+    const plain = Math.min(src.length, maxLen === Infinity ? Infinity : Math.floor(maxLen) + 1, mix.length - at);
+    for (let i = 0, t = at; i < plain; i++, t++) mix[t] += src[i] * gain;
+    if (maxLen === Infinity) return;
+    const fade = 0.06 * samples().rate;
+    const end = Math.min(src.length, Math.floor(maxLen + fade), mix.length - at);
+    for (let i = plain; i < end; i++) mix[at + i] += src[i] * gain * (1 - (i - maxLen) / fade);
+    return;
+  }
   const fade = 0.06 * samples().rate; // 60 ms release when the next note cuts this one
   const len = Math.min(Math.floor(src.length / rate), maxLen === Infinity ? Infinity : Math.floor(maxLen + fade));
   for (let i = 0; i < len; i++) {
@@ -191,16 +203,18 @@ type Rendered = {
   offMs: number;
   /** Looping: the file without its count-in — two more players take turns with it, with no gap (see playRendered). */
   body?: { uri: string; remove: () => void };
+  /** Looping without `body`: where the file goes back to at its end. */
+  loopBackMs: number;
 };
 const cache = new Map<string, Rendered>();
 const keyOf = (s: RenderSpec) =>
   JSON.stringify([s.midis, Math.round(s.noteMs), Math.round(s.beatMs), s.beats, s.firstBeat, s.loop, s.volume, s.metronome, s.from ?? 0, mixLevels, clickSound()]);
 
-/** Mixes the sequence into a WAV (data URI). Cached: the same sequence is mixed only once. */
-export function renderSequence(spec: RenderSpec): Rendered | null {
-  const key = keyOf(spec);
-  const hit = cache.get(key);
-  if (hit) return hit;
+// A long loop is mixed once per pass: two passes would only double the wait and the memory (`body` makes the loop).
+const LONG_PASS_MS = 20000;
+
+/** Mixes the sequence into a WAV, in steps (see slices.ts). */
+function* mixSequence(spec: RenderSpec): Work<Rendered | null> {
   const P = samples();
   if (!P.notes[MIN]) return null; // no samples on this platform
   const rate = P.rate;
@@ -208,7 +222,7 @@ export function renderSequence(spec: RenderSpec): Rendered | null {
   const countInMs = spec.beats * spec.beatMs;
   const cycleMs = cycleMsOf(spec);
   // Looping: several passes in the file (the player jumps back after the count-in when it reaches the end).
-  const passes = spec.loop ? Math.max(2, Math.ceil(30000 / cycleMs)) : 1;
+  const passes = !spec.loop || (cycleMs >= LONG_PASS_MS && !spec.from) ? 1 : Math.max(2, Math.ceil(30000 / cycleMs));
   const tail = 1600;
   const from = Math.max(0, Math.min(spec.midis.length - 1, spec.from ?? 0));
   const offMs = from * spec.noteMs; // the part of the first pass skipped (a whole number of beats)
@@ -227,6 +241,7 @@ export function renderSequence(spec: RenderSpec): Rendered | null {
       // Monophonic like the live sampler: a note rings until the next one starts.
       const nextAt = i < n - 1 ? at + spec.noteMs : countInMs + (p + 1) * cycleMs - offMs;
       mixIn(mix, ns.s, ms(at), spec.volume * mixLevels.guitar, ns.rate, last ? Infinity : ms(nextAt - at));
+      yield;
     }
   }
   if (spec.metronome) {
@@ -238,40 +253,35 @@ export function renderSequence(spec: RenderSpec): Rendered | null {
     for (let k = 0; k < clicks; k++) {
       const inPass = (k + fromBeat) % cycleBeats;
       mixClick(mix, rate, ms(countInMs + k * spec.beatMs), inPass % spec.metronome.barPulses === 0, spec.metronome.volume);
+      if (k % 16 === 15) yield;
     }
   }
 
-  // 16-bit WAV.
-  const bytes = new Uint8Array(44 + mix.length * 2);
-  const v = new DataView(bytes.buffer);
-  const str = (o: number, t: string) => {
-    for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i));
-  };
-  str(0, "RIFF");
-  v.setUint32(4, 36 + mix.length * 2, true);
-  str(8, "WAVE");
-  str(12, "fmt ");
-  v.setUint32(16, 16, true);
-  v.setUint16(20, 1, true);
-  v.setUint16(22, 1, true);
-  v.setUint32(24, rate, true);
-  v.setUint32(28, rate * 2, true);
-  v.setUint16(32, 2, true);
-  v.setUint16(34, 16, true);
-  str(36, "data");
-  v.setUint32(40, mix.length * 2, true);
-  for (let i = 0; i < mix.length; i++) {
-    const x = Math.max(-1, Math.min(1, mix[i]));
-    v.setInt16(44 + i * 2, x < 0 ? x * 32768 : x * 32767, true);
-  }
-  const out: Rendered = { ...toUri(bytes), countInMs, cycleMs, durationMs, offMs };
+  const bytes = yield* wavBytes(mix, rate);
+  let cut: Uint8Array | null = null;
   if (spec.loop) {
+    // The same samples without the count-in: cut out of the WAV just made, not mixed again.
+    const start = 44 + ms(countInMs) * 2;
+    cut = new Uint8Array(44 + bytes.length - start);
+    wavHeader(cut, rate);
+    cut.set(bytes.subarray(start), 44);
+  }
+  yield; // last point where the work may be dropped (iOS): from here the files are written and kept
+  const out: Rendered = { ...(yield* toUri(bytes)), countInMs, cycleMs, durationMs, offMs, loopBackMs: passes > 1 ? countInMs + cycleMs - offMs : countInMs };
+  if (cut) {
     try {
-      out.body = wavUri(mix.subarray(ms(countInMs)), rate);
+      out.body = removable(yield* toUri(cut));
     } catch {
       // the loop goes back by a seek (a short gap)
     }
   }
+  return out;
+}
+
+const jobs = sharedJobs<Rendered | null>();
+/** Puts a mix away: the same sequence is mixed only once. */
+function keep(key: string, out: Rendered | null) {
+  if (!out || cache.get(key) === out) return;
   if (cache.size > 12) {
     // Oldest mix out (and its file, iOS).
     const oldKey = cache.keys().next().value as string;
@@ -284,7 +294,24 @@ export function renderSequence(spec: RenderSpec): Rendered | null {
     cache.delete(oldKey);
   }
   cache.set(key, out);
+}
+
+/** The mix of this sequence, all at once. */
+export function renderSequence(spec: RenderSpec): Rendered | null {
+  const key = keyOf(spec);
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const out = runNow(mixSequence(spec));
+  keep(key, out);
   return out;
+}
+
+/** The mix of this sequence, made in slices so that the app goes on answering. `drop()` when it is no longer needed. */
+export function renderAhead(spec: RenderSpec, fresh = false): { result: Promise<Rendered | null>; drop: () => void } {
+  const key = keyOf(spec);
+  const hit = fresh ? undefined : cache.get(key); // `fresh`: tests
+  if (hit) return { result: Promise.resolve(hit), drop: () => undefined };
+  return jobs(key, () => mixSequence(spec), (out) => keep(key, out));
 }
 
 /**
@@ -292,13 +319,28 @@ export function renderSequence(spec: RenderSpec): Rendered | null {
  * `remove()` deletes the file.
  */
 export function wavUri(mix: Float32Array, rate: number): { uri: string; remove: () => void } {
-  const bytes = new Uint8Array(44 + mix.length * 2);
+  return removable(runNow(toUri(runNow(wavBytes(mix, rate)))));
+}
+const removable = (out: { uri: string; file?: FsFile }) => ({
+  uri: out.uri,
+  remove: () => {
+    try {
+      out.file?.delete();
+    } catch {
+      // ignore
+    }
+  },
+});
+
+/** The 44-byte header of a mono 16-bit WAV filling `bytes`. */
+function wavHeader(bytes: Uint8Array, rate: number) {
   const v = new DataView(bytes.buffer);
+  const data = bytes.length - 44;
   const str = (o: number, t: string) => {
     for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i));
   };
   str(0, "RIFF");
-  v.setUint32(4, 36 + mix.length * 2, true);
+  v.setUint32(4, 36 + data, true);
   str(8, "WAVE");
   str(12, "fmt ");
   v.setUint32(16, 16, true);
@@ -309,32 +351,28 @@ export function wavUri(mix: Float32Array, rate: number): { uri: string; remove: 
   v.setUint16(32, 2, true);
   v.setUint16(34, 16, true);
   str(36, "data");
-  v.setUint32(40, mix.length * 2, true);
-  for (let i = 0; i < mix.length; i++) {
-    const x = Math.max(-1, Math.min(1, mix[i]));
-    v.setInt16(44 + i * 2, x < 0 ? x * 32768 : x * 32767, true);
+  v.setUint32(40, data, true);
+}
+/** A mono float mix as a 16-bit WAV (phones are little-endian, as WAV). */
+function* wavBytes(mix: Float32Array, rate: number): Work<Uint8Array> {
+  const bytes = new Uint8Array(44 + mix.length * 2);
+  wavHeader(bytes, rate);
+  const pcm16 = new Int16Array(bytes.buffer, 44);
+  for (let from = 0; from < mix.length; from += 16384) {
+    const to = Math.min(mix.length, from + 16384);
+    for (let i = from; i < to; i++) {
+      const x = mix[i] > 1 ? 1 : mix[i] < -1 ? -1 : mix[i];
+      pcm16[i] = x < 0 ? x * 32768 : x * 32767;
+    }
+    yield;
   }
-  const out = toUri(bytes);
-  return {
-    uri: out.uri,
-    remove: () => {
-      try {
-        out.file?.delete();
-      } catch {
-        // ignore
-      }
-    },
-  };
+  return bytes;
 }
 
-/** Mixes it now, during a quiet moment, so pressing Play starts at once (“charger en avance”). */
-export function prerender(spec: RenderSpec) {
-  if (!renderedPlayback || !spec.midis.length) return;
-  try {
-    renderSequence(spec);
-  } catch {
-    // the live sampler will be used
-  }
+/** Mixes it ahead, so pressing Play starts at once (“charger en avance”). Returns « no longer needed » (a setting changed). */
+export function prerender(spec: RenderSpec): () => void {
+  if (!renderedPlayback || !spec.midis.length) return () => undefined;
+  return renderAhead(spec).drop;
 }
 
 let current: (() => void) | null = null; // the mixed sequence playing (or still ringing), stopped by the next one
@@ -344,6 +382,7 @@ export type RenderView = {
   onBeat: (beat: number) => void; // count-in beat index (0 = first click of the count-in)
   onNote: (index: number) => void;
   onEnd: () => void; // last note over (non-looping)
+  cancelled?: () => boolean; // stopped while the sound was still being mixed: nothing starts
 };
 
 /**
@@ -365,13 +404,11 @@ export async function playRendered(spec: RenderSpec, view: RenderView, startMs =
   initAudio();
   current?.();
   current = null;
-  let r: Rendered | null = null;
-  try {
-    r = renderSequence(spec);
-  } catch {
-    r = null;
-  }
-  if (!r) return null;
+  // Already mixed, or being mixed: the app answers meanwhile.
+  const ahead = renderAhead(spec);
+  const r = await ahead.result;
+  ahead.drop();
+  if (!r || view.cancelled?.()) return null;
   let player: AudioPlayer;
   try {
     player = createAudioPlayer({ uri: r.uri });
@@ -397,7 +434,7 @@ export async function playRendered(spec: RenderSpec, view: RenderView, startMs =
   let notesEndMs = countInMs + n * spec.noteMs - offMs; // non-looping: the screen stops after the last note's length
   let chainWaiting = false; // the next pass is being prepared: the end of this one is not the end
   // Looping: the file ends after whole passes — back to the start of the 2nd pass (the 1st may be a resume's rest).
-  const loopBackMs = countInMs + cycleMs - offMs;
+  const loopBackMs = r.loopBackMs;
   // File time (ms) = Date.now() - anchor. Before the player reports its position: a guess of its start latency.
   const START_LATENCY_GUESS = 60;
   // The screen is drawn a little after it is asked (React render + the next frame), and the sound leaves the speaker a
@@ -547,15 +584,13 @@ export async function playRendered(spec: RenderSpec, view: RenderView, startMs =
     const giveUp = () => {
       chainWaiting = false;
     };
-    // A moment after the start: mixing takes the JavaScript thread for a little while.
+    // A moment after the start.
     setTimeout(async () => {
       if (stopped) return;
       let r2: Rendered | null = null;
-      try {
-        r2 = renderSequence(nextSpec);
-      } catch {
-        r2 = null;
-      }
+      const next = renderAhead(nextSpec);
+      r2 = await next.result;
+      next.drop();
       if (!r2 || stopped) return giveUp();
       let p2: AudioPlayer;
       try {

@@ -35,9 +35,10 @@ function choice(over: Partial<PracticeChoice> = {}): PracticeChoice {
     arpType: "maj7",
     arpShape: 0,
     arpVariant: 0,
-    towardBody: true,
+    chainFrom: null,
+    triadFrom: 1,
     arpKind: "shapes",
-    withSeventh: true,
+    arpTriad: "maj",
     interval: 5,
     intervalFret: 5,
     passage: "pair",
@@ -137,16 +138,34 @@ describe("Arpèges, paires de triades, triade sur 2 cordes", () => {
     for (const pc of pcsOf(p.sequence)) expect([5, 9, 0, 7, 11, 2]).toContain(pc);
     expect(p.rhythmId).toBe("triads");
   });
-  test("triade de C en octaves sans la 7e : C, E, G seulement, en triolets", () => {
-    const p = practicePlan(choice({ subject: "arp", horizontal: true, arpKind: "twoStrings", withSeventh: false }));
+  test("triade de C en octaves : C, E, G seulement, en triolets", () => {
+    const p = practicePlan(choice({ subject: "arp", horizontal: true, arpKind: "twoStrings" }));
     expect(p.twoStrings).toBe(true);
     expect([...pcsOf(p.sequence)].sort((a, b) => a - b)).toEqual([0, 4, 7]);
     expect(p.rhythmId).toBe("triads");
   });
-  test("avec la 7e : le B s'ajoute, 4 notes par temps", () => {
-    const p = practicePlan(choice({ subject: "arp", horizontal: true, arpKind: "twoStrings", withSeventh: true }));
-    expect(pcsOf(p.sequence).has(11)).toBe(true);
+  test("triade en octaves, départ tierce : E, G, C, montée puis la même descente", () => {
+    const p = practicePlan(choice({ subject: "arp", horizontal: true, arpKind: "twoStrings", triadFrom: 3 }));
+    expect(p.sequence.slice(0, 3).map((s) => pcOf(s.midi))).toEqual([4, 7, 0]);
+    expect(p.sequence).toHaveLength(18);
+    expect(p.sequence.map((s) => s.midi)).toEqual(p.sequence.map((s) => s.midi).reverse());
+  });
+  test("triade diminuée de B en octaves : B, D, F", () => {
+    const p = practicePlan(choice({ subject: "arp", horizontal: true, arpKind: "twoStrings", arpTriad: "dim", rootPc: 11 }));
+    expect([...pcsOf(p.sequence)].sort((a, b) => a - b)).toEqual([2, 5, 11]);
+  });
+  test("enchaînement d'arpèges : 12 notes à la montée, les mêmes à la descente, 4 par temps ; le départ choisi reste quand la tonalité ou l'accord change", () => {
+    const chain = (over: Partial<PracticeChoice>) => practicePlan(choice({ subject: "arp", horizontal: true, ...over }));
+    const p = chain({ chainFrom: 7 });
+    expect(p.sequence).toHaveLength(24);
+    expect(p.sequence.map((s) => s.midi)).toEqual(p.sequence.map((s) => s.midi).reverse());
     expect(p.rhythmId).toBe("sevenths");
+    for (const arpType of ["maj7", "dom7", "m7", "m7b5"] as const) for (let rootPc = 0; rootPc < 12; rootPc++) for (const num of [1, 3, 5, 7]) {
+      const q = chain({ arpType, rootPc, chainFrom: num });
+      expect(q.chains[q.chainI].num).toBe(num);
+      expect(chain({ arpType, rootPc, chainFrom: num + 10 }).chainI).toBeGreaterThanOrEqual(q.chainI);
+    }
+    expect(chain({}).chainI).toBe(0); // sans choix : le départ le plus bas sur le manche
   });
 });
 

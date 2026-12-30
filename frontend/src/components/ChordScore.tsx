@@ -27,29 +27,32 @@ type Props = {
   gap?: number; // staff space
   labelOf: (v: Voicing, i: number) => string;
   colorNotes: boolean; // degree colors on the current measure
+  accidental?: "sharp" | "flat"; // the spelling of the chord shown (by default: the setting)
   background: string; // under the tab numbers
   onPick: (i: number) => void;
   testID?: string;
 };
 
 /** Treble clef (guitar, sounding an octave lower) + tab: one measure per chord shape, the current one highlighted. */
-export function ChordScore({ voicings, idxs, selected, width, gap = 7, labelOf, colorNotes, background, onPick, testID }: Props) {
+export function ChordScore({ voicings, idxs, selected, width, gap = 7, labelOf, colorNotes, accidental, background, onPick, testID }: Props) {
   const { colors } = useTheme();
   const { settings } = useSettings();
   const g = gap;
   const tg = Math.max(10.5, g * 1.35); // tab: room for the fret numbers
   const clefW = 30;
   const mw = (width - clefW) / Math.max(1, idxs.length);
-  const y0 = 16 + 3.5 * g; // top staff line
-  const tabTop = y0 + 6.5 * g + 14; // room for the low ledger lines
-  const height = tabTop + 5 * tg + 8;
-  const sy = (step: number) => y0 + 4 * g - ((step - 30) * g) / 2; // E4 (step 30) on the bottom line
-  const spell = settings.accidental === "flat" ? FLAT : SHARP;
+  const spell = (accidental ?? settings.accidental) === "flat" ? FLAT : SHARP;
   const written = (midi: number) => {
     const w = midi + 12; // guitar is written an octave higher
     const [d, acc] = spell[w % 12];
     return { step: (Math.floor(w / 12) - 1) * 7 + d, acc };
   };
+  // Top staff line: lower when a note goes high above the staff, so that it stays clear of the names.
+  const highest = Math.max(30, ...idxs.flatMap((i) => voicings[i].strings.map((s, k) => (s ? written(OPEN_MIDI[k] + s.fret).step : 30))));
+  const y0 = 16 + Math.max(3.5 * g, ((highest - 30) / 2 - 3) * g);
+  const tabTop = y0 + 6.5 * g + 14; // room for the low ledger lines
+  const height = tabTop + 5 * tg + 8;
+  const sy = (step: number) => y0 + 4 * g - ((step - 30) * g) / 2; // E4 (step 30) on the bottom line
   const degColor = (d: string) => (d === "1" ? colors.degreeRoot : d.endsWith("3") ? colors.degree3rd : d.endsWith("5") ? colors.degree5th : colors.degree7th);
   const ink = colors.onSurface;
   const dim = colors.onSurfaceTertiary;

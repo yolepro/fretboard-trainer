@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useMemo, useRef } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import Svg, { Ellipse, Line, Path, Rect, Text as SvgText } from "react-native-svg";
 
@@ -70,6 +70,13 @@ const StaticLayer = memo(function StaticLayer({ layout, palette, z }: { layout: 
   );
 });
 
+// The places to touch, one per note: they do not change while it plays either.
+const TouchLayer = memo(function TouchLayer({ layout, z, onPress }: { layout: ScoreLayout; z: number; onPress: (index: number) => void }) {
+  return layout.eventX.map((x, i) => (
+    <Pressable key={i} onPress={() => onPress(i)} style={{ position: "absolute", left: (x - 13) * z, top: 0, width: 26 * z, height: layout.height * z }} />
+  ));
+});
+
 type Props = {
   layout: ScoreLayout;
   /** Index of the note being played / selected (highlighted, kept in view). */
@@ -108,6 +115,13 @@ export function Score({ layout, activeIndex, onNotePress, testID }: Props) {
     }
   }, [activeIndex, layout.eventX, z]);
 
+  // The latest action behind a function that stays the same (the layer below is drawn once).
+  const pressRef = useRef(onNotePress);
+  useEffect(() => {
+    pressRef.current = onNotePress;
+  });
+  const press = useCallback((i: number) => pressRef.current?.(i), []);
+
   const hl = activeIndex !== null ? layout.highlights[activeIndex] : null;
   return (
     <View style={styles.wrap} testID={testID}>
@@ -133,11 +147,7 @@ export function Score({ layout, activeIndex, onNotePress, testID }: Props) {
               ))}
             </Svg>
           ) : null}
-          {onNotePress
-            ? layout.eventX.map((x, i) => (
-                <Pressable key={i} onPress={() => onNotePress(i)} style={{ position: "absolute", left: (x - 13) * z, top: 0, width: 26 * z, height: layout.height * z }} />
-              ))
-            : null}
+          {onNotePress ? <TouchLayer layout={layout} z={z} onPress={press} /> : null}
         </View>
       </ScrollView>
     </View>

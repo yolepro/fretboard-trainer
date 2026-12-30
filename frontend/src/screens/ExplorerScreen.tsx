@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useBusyWhile } from "@/src/busy";
+import { GuitarLoader } from "@/src/components/GuitarLoader";
 import { clampTempo, useSharedLoop, useSharedMetronome, useSharedScale, useSharedTempo } from "@/src/playPrefs";
 import { TransportButton } from "@/src/components/TransportButton";
 import { useTheory } from "@/src/help/useTheory";
@@ -23,6 +25,7 @@ import { playRendered, prerender, renderedPlayback, type RenderSpec } from "@/sr
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { ExerciseHeader } from "@/src/components/ExerciseFrame";
 import { playClick, playNote, preloadClicks, preloadNotes, initAudio } from "@/src/audio/sampler";
+import { arpeggioPosition, upAndDown } from "@/src/music/arpPositions";
 import { EXTENTS, positionLadder, windowNotes, type Extent } from "@/src/music/exercises";
 import { RotateHint } from "@/src/components/RotateHint";
 import { useStringsLabel } from "@/src/components/useStringsLabel";
@@ -75,6 +78,8 @@ export function ExplorerScreen({ initialMode, byString = false, onBack }: { init
   const [variants, setVariants] = useState<number[]>([]);
   const [active, setActive] = useState<{ midi: number; string: number; fret: number } | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [preparing, setPreparing] = useState(false); // the sound is being mixed
+  useBusyWhile(preparing, 120);
   const theory = useTheory(byString ? "approach-strings" : mode === "scale" ? "scales" : "chords"); // the « Théorie » page: the title opens it
   useKeepAwakeWhile(playing); // FS-52: the screen stays on while it plays
   const [stepIdx, setStepIdx] = useState<number | null>(null);
@@ -83,6 +88,7 @@ export function ExplorerScreen({ initialMode, byString = false, onBack }: { init
   const [extent, setExtent] = usePref<Extent>("explorer:strings", "extent", "octave", (x) => EXTENTS.some((e) => e.id === x)); // FS-108
   const stringSets = STRING_SETS[stringCount];
   const setI = Math.min(stringSet, stringSets.length - 1);
+  const [roundTrip, setRoundTrip] = usePref("explorer:chord", "roundTrip", true); // the arpeggios (FS-82): up and down, or up only
   const [startOnRoot, setStartOnRoot] = usePref(`explorer:${initialMode}`, "startOnRoot", true);
   // One focused sheet per pill, and the key wheel.
   const [sheet, setSheet] = useState<null | "extent" | "formula" | "display">(null);
@@ -99,7 +105,8 @@ export function ExplorerScreen({ initialMode, byString = false, onBack }: { init
   const { width, height } = useWindowDimensions();
   const isLandscape = width > height;
   const usableW = width - insets.left - insets.right - 8;
-  const fretScale = isLandscape ? fitScale(usableW, 16) : 1;
+  // Portrait, arpeggios: up to 8 frets from the low E to the high e, all on screen.
+  const fretScale = isLandscape ? fitScale(usableW, 16) : mode === "chord" ? Math.min(1, usableW / 600) : 1;
   // Landscape: the tab bar sits at the top right, over the header (no bottom bar).
   const tabBarH = usesNativeTabs || width > height ? 0 : 49 + insets.bottom;
   useEffect(() => {
@@ -142,14 +149,14 @@ export function ExplorerScreen({ initialMode, byString = false, onBack }: { init
   const variant = position !== null && hasSecond[position] ? (variants[position] ?? 0) : 0;
   // Memoized so the Fretboard's scroll effect only fires when the window really changes.
   const windowRange = useMemo(
-    () => (byString ? stringWindow(rootPc, formula, stringSets[setI], settings.fretCount, extent) : position !== null && boxes[position] ? boxVariant(boxes[position], variant) : null),
-    [boxes, position, variant, byString, rootPc, formula, stringSets, setI, settings.fretCount, extent],
+    () => (byString ? stringWindow(rootPc, formula, stringSets[setI], settings.fretCount, extent) : position !== null && boxes[position] ? (mode === "chord" ? arpeggioPosition(rootPc, formula, boxVariant(boxes[position], variant), settings.fretCount) : boxVariant(boxes[position], variant)) : null),
+    [boxes, position, variant, mode, byString, rootPc, formula, stringSets, setI, settings.fretCount, extent],
   );
 
   // The notes "Écouter" plays: also what the score under the neck shows.
   // With a scale position selected: every note of the position, from its lowest note (or lowest root) upward.
   // Otherwise: from the root up to the octave.
-  const path = useMemo(() => {
+  const up = useMemo(() => {
     if (byString) return stringPath(rootPc, formula, stringSets[setI], settings.fretCount, extent);
     if (windowRange) {
       // A position is selected: every note of the position, scales (contiguous ladder) and chords (all chord tones).
@@ -162,6 +169,7 @@ export function ExplorerScreen({ initialMode, byString = false, onBack }: { init
     }
     return playbackPath(rootPc, formula, mode === "scale", windowRange);
   }, [rootPc, formula, mode, windowRange, startOnRoot, settings.fretCount, byString, stringSets, setI, extent]);
+  const path = useMemo(() => (mode === "chord" && roundTrip ? upAndDown(up, loop) : up), [up, mode, roundTrip, loop]);
   useEffect(() => {
     preloadNotes(path.map((st) => st.midi));
   }, [path]);
@@ -177,13 +185,15 @@ export function ExplorerScreen({ initialMode, byString = false, onBack }: { init
   }, [path, bpm, loop, metronome]);
   const showScore = !isLandscape || settings.showScoreLandscape;
   // Landscape: the tablature is shown only when the screen is tall enough (tablets); phones keep the staff alone.
-  const landscapeRoom = height - insets.top - tabBarH - bottomChrome - 52 - 22 - 8 - 6 * 22 - 6;
+  // Arpeggios: the badges sit above the neck, not on the high e string, where the position now goes further (FS-82).
+  const badgeH = mode === "chord" ? 28 : 0;
+  const landscapeRoom = height - badgeH - insets.top - tabBarH - bottomChrome - 52 - 22 - 8 - 6 * 22 - 6;
   const tabOn = settings.showTab && (!isLandscape || landscapeRoom >= 188);
   const { layout } = useScore(path, "path", 2, rootPc, formula, tabOn, false, bpm);
   const rowH = isLandscape
     ? Math.max(
         showScore ? 22 : 26,
-        Math.min(34, Math.floor((height - insets.top - tabBarH - bottomChrome - 52 - 22 - 8 - (showScore ? layout.height + 6 : 0)) / 6)),
+        Math.min(34, Math.floor((height - badgeH - insets.top - tabBarH - bottomChrome - 52 - 22 - 8 - (showScore ? layout.height + 6 : 0)) / 6)),
       )
     : 34;
 
@@ -243,8 +253,12 @@ export function ExplorerScreen({ initialMode, byString = false, onBack }: { init
   });
   useEffect(() => {
     if (!renderedPlayback || playing || !path.length) return;
-    const id = setTimeout(() => prerender(renderSpec()), 700);
-    return () => clearTimeout(id);
+    let drop: (() => void) | null = null;
+    const id = setTimeout(() => (drop = prerender(renderSpec())), 700);
+    return () => {
+      clearTimeout(id);
+      drop?.(); // changed before the end: this mix is no longer needed
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path, bpm, loop, metronome, settings.volume, countBeats, playing]);
   const showPathStep = (i: number) => {
@@ -270,8 +284,10 @@ export function ExplorerScreen({ initialMode, byString = false, onBack }: { init
       let cancelled = false;
       cancelRef.current = () => {
         cancelled = true;
+        setPreparing(false);
       };
       setPlaying(true);
+      setPreparing(true);
       // The screen follows the sound itself (its position in the file), not a separate timer.
       playRendered(renderSpec(), {
         onBeat: (b) => setBeat(((countFirst + b) % 4) + 1),
@@ -280,11 +296,13 @@ export function ExplorerScreen({ initialMode, byString = false, onBack }: { init
           showPathStep(i);
         },
         onEnd: endPlay,
+        cancelled: () => cancelled,
       }).then((h) => {
         if (cancelled) {
           h?.stop();
           return;
         }
+        setPreparing(false);
         if (!h) {
           playLive(); // could not load the mixed file: the live sampler plays it
           return;
@@ -377,6 +395,15 @@ export function ExplorerScreen({ initialMode, byString = false, onBack }: { init
       </ChipRow>
     </>
   ) : null;
+  const tripBlock = mode === "chord" ? (
+    <>
+      <SectionLabel>{tr("Écoute et partition : sens")}</SectionLabel>
+      <ChipRow testID="manche-trip-selector">
+        <Chip testID="manche-trip-both" label={tr("Aller-retour")} selected={roundTrip} onPress={() => setRoundTrip(true)} />
+        <Chip testID="manche-trip-up" label={tr("Montée seule")} selected={!roundTrip} onPress={() => setRoundTrip(false)} />
+      </ChipRow>
+    </>
+  ) : null;
   // The steps of the arrows follow the neck, from the nut to the body: Pos. 1, Pos. 2… then the 2/2 an octave up.
   // « Tout le manche » is its own button on the neck (the arrows bring back the last position).
   const steps = useMemo(() => {
@@ -416,6 +443,7 @@ export function ExplorerScreen({ initialMode, byString = false, onBack }: { init
   const displaySheet = (
     <>
       {startBlock}
+              {tripBlock}
       <SectionLabel>{tr("Partition")}</SectionLabel>
       <ChipRow testID="manche-tab-selector">
         <Chip testID="manche-tab-on" label={tr("Notes + tablature")} selected={settings.showTab} onPress={() => update({ showTab: true })} />
@@ -448,7 +476,7 @@ export function ExplorerScreen({ initialMode, byString = false, onBack }: { init
       style={({ pressed }) => [round ? styles.playRound : styles.playBig, pressed && styles.pressed]}
       accessibilityLabel={playing ? tr("Stop") : tr("Écouter")}
     >
-      {playing ? <Stop size={round ? 20 : 22} color={colors.onBrandPrimary} weight="fill" /> : <Play size={round ? 20 : 22} color={colors.onBrandPrimary} weight="fill" />}
+      {preparing ? <GuitarLoader size={round ? 26 : 30} ink={colors.onBrandPrimary} /> : playing ? <Stop size={round ? 20 : 22} color={colors.onBrandPrimary} weight="fill" /> : <Play size={round ? 20 : 22} color={colors.onBrandPrimary} weight="fill" />}
     </Pressable>
   );
 
@@ -492,7 +520,7 @@ export function ExplorerScreen({ initialMode, byString = false, onBack }: { init
         </>
       )}
 
-      <View>
+      <View style={{ paddingTop: badgeH }}>
         <Fretboard
           fretScale={fretScale}
           rowH={rowH}

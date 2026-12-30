@@ -34,6 +34,10 @@ import { storage } from "@/src/utils/storage";
 export type FindPhase = "setup" | "rotate" | "running" | "done"; // rotate: whole-neck game waiting for landscape
 
 type Args = { kind: ChallengeKind; play: ChallengeOptions; variant: string; onBack: () => void; autoStart?: boolean };
+/** FS-49: the last draw of each game, so that a new game does not open on it. */
+const lastDraw: Partial<Record<ChallengeKind, RoundSetting>> = {};
+let lastStart: number | null = null;
+
 
 export function useFindRun({ kind, play, variant, onBack, autoStart }: Args) {
   const { settings } = useSettings();
@@ -167,7 +171,9 @@ export function useFindRun({ kind, play, variant, onBack, autoStart }: Args) {
   const sound = (k: "success" | "error" | "found" | "tick") => withMicPause(() => playFeedback(k, settingsRef.current.volume), FEEDBACK_MS[k]);
 
   const startRound = (idx: number, prev?: RoundSetting) => {
-    const r = buildRound(kind, optsRef.current, nextSetting(kind, optsRef.current, idx, prev, bagRef.current, cycleStartRef.current));
+    const drawn = nextSetting(kind, optsRef.current, idx, prev, bagRef.current, cycleStartRef.current);
+    lastDraw[kind] = drawn;
+    const r = buildRound(kind, optsRef.current, drawn);
     roundErrorsRef.current = 0;
     setRevealed([]);
     roundRef.current = r;
@@ -244,7 +250,8 @@ export function useFindRun({ kind, play, variant, onBack, autoStart }: Args) {
     finishedRef.current = false;
     failedRef.current = 0;
     bagRef.current = [];
-    cycleStartRef.current = Math.floor(Math.random() * 5); // “positions 1 → 5” start anywhere, then go round
+    // “positions 1 → 5” start anywhere, then go round; not where the last game started (FS-49).
+    lastStart = cycleStartRef.current = lastStart === null ? Math.floor(Math.random() * 5) : (lastStart + 1 + Math.floor(Math.random() * 4)) % 5;
     pausedAtRef.current = null;
     setFailed(0);
     awayRef.current = false;
@@ -254,7 +261,7 @@ export function useFindRun({ kind, play, variant, onBack, autoStart }: Args) {
     setElapsed(0);
     startRef.current = Date.now();
     setPhase("running");
-    startRound(0);
+    startRound(0, lastDraw[kind]);
   };
 
   // Too many mistakes: show the missing notes (chrono paused), then the next round.

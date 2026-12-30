@@ -25,6 +25,18 @@ export function useTabReset(route: TabRoute, reset: () => void) {
 }
 export const resetTab = (route: string) => resets.get(route)?.();
 
+type Router = { canDismiss: () => boolean; dismissAll: () => void; navigate: (href: never) => void };
+/**
+ * Opens a tab from anywhere. From a screen over the tabs (Réglages, an improvisation), that screen closes first:
+ * navigating straight to a tab would open a second set of tabs over the first, and keep all its screens in memory.
+ */
+export function goToTab(router: Router, route: TabRoute) {
+  if (router.canDismiss()) router.dismissAll();
+  router.navigate((route === "index" ? "/" : `/${route}`) as never);
+}
+/** The time a screen over the tabs takes to close: on iOS a window (Modal) opened before that does not show. */
+export const SCREEN_CLOSE_MS = 500;
+
 /** While `active` (a challenge running), leaving through the tab bar first pauses it and asks for confirmation; the screen stays on. */
 export function useLeaveGuard(active: boolean, handlers: LeaveGuard) {
   useKeepAwakeWhile(active); // FS-52: a running challenge keeps the screen on

@@ -1,10 +1,12 @@
 // S'exercer : des réglages d'un exercice aux notes jouées (fonctions pures, sorties de app/(tabs)/doigte.tsx).
 import {
   arpFormula,
-  arpGroupsUpDown,
-  arpRoutes,
+  arpChains,
   arpShapePlacements,
-  arpTwoStringGroups,
+  triadChains,
+  triadFormula,
+  type ArpChain,
+  type TriadId,
   arpUpDown,
   arpWindow,
   type ArpNote,
@@ -23,12 +25,13 @@ import {
 } from "./exercises";
 import { acrossStrings, startFrets, type Pair } from "./intervals";
 import { neckRoute, pairRoutes, roundTrip, type LinkedPosition, type NeckRouteId, type PairRoute, type PassageLine } from "./passages";
+import { enclosureLine } from "./enclosures";
 import { stringGroups } from "./strings";
 import { zigzag as zigzagLine, zigzagStarts } from "./zigzag";
 import { boxVariant, cellKey, hasFullSecond, scaleBoxes, type BoxWindow, type Formula, type PathStep } from "./theory";
 import { MAJOR, PAIR_FORMULA, pairSequence, type PairStyle } from "./triadPairs";
 
-export type PracticeSubject = "scale" | "arp" | "pairs" | "intervals" | "passages" | "zigzag";
+export type PracticeSubject = "scale" | "arp" | "pairs" | "intervals" | "passages" | "zigzag" | "enclosures";
 
 /** Gammes brisées : le motif joué (celui de la liste, ou le motif perso ; tant qu'il n'est pas tapé, le 1er de sa taille). */
 export function brokenMotif(o: { subject: PracticeSubject; exerciseId: ExerciseId; brokenId: string; brokenSize: 3 | 4; custom: number[] }): number[] | undefined {
@@ -57,9 +60,13 @@ export type PracticeChoice = {
   arpType: ArpTypeId;
   arpShape: number;
   arpVariant: number;
-  towardBody: boolean;
+  /** Enchaînement d’arpèges: the line kept (see `chainKey`); null: the lowest one. */
+  chainFrom: number | null;
+  /** The same for Triade en octaves. */
+  triadFrom: number | null;
   arpKind: "shapes" | "twoStrings";
-  withSeventh: boolean;
+  /** Triade en octaves. */
+  arpTriad: TriadId;
   /** Intervalles: the half steps between the two notes, and the fret the hand is at. */
   interval: number;
   intervalFret: number;
@@ -81,6 +88,12 @@ const placeAt = (list: LinkedPosition[], key: number) => {
   const keys = list.map((_, i) => placeKey(list, i));
   return Math.max(0, keys.includes(key) ? keys.indexOf(key) : keys.indexOf(key % 5));
 };
+/** A line of Enchaînement d'arpèges, kept from one chord to another: the degree it starts on, + 10 for its second place on the neck. */
+export const chainKey = (list: ArpChain[], i: number) => list[i].num + 10 * list.slice(0, i).filter((c) => c.num === list[i].num).length;
+const chainAt = (list: ArpChain[], key: number | null) => {
+  const keys = list.map((_, i) => chainKey(list, i));
+  return key === null ? 0 : Math.max(0, keys.includes(key) ? keys.indexOf(key) : keys.indexOf(key % 10));
+};
 /** A pair of positions, kept by its first one. */
 export const routeKey = (routes: PairRoute[], i: number) => placeKey(routes.map((r) => r.from), i);
 
@@ -91,12 +104,13 @@ export function practicePlan(c: PracticeChoice) {
   const intervals = c.subject === "intervals"; // no key, no scale: rootPc and formula are not read
   const passages = c.subject === "passages"; // the major scale (rootPc), from one position to the next by a slide
   const zigzag = c.subject === "zigzag"; // up a position, down the next, changing on an E string
+  const enclosures = c.subject === "enclosures"; // a position from top to bottom, every note surrounded
   const { rootPc, formula, exerciseId, horizontal, startOnRoot, brokenOffsets } = c;
   // What is shown on the neck and written on the score: the scale, or the chord of the arpeggio.
-  const shown = pairs ? PAIR_FORMULA : arp ? arpFormula(c.arpType) : formula;
   const twoStrings = arp && horizontal && c.arpKind === "twoStrings";
-  // Arpeggios: 4 notes per beat; the triad on 2 strings without its 7th: 3 notes per beat (triplets).
-  const rhythmId: ExerciseId = passages || zigzag ? "scale" : intervals ? "thirds" : pairs ? "triads" : arp ? (twoStrings && !c.withSeventh ? "triads" : "sevenths") : exerciseId;
+  const shown = pairs ? PAIR_FORMULA : twoStrings ? triadFormula(c.arpTriad) : arp ? arpFormula(c.arpType) : formula;
+  // Arpeggios: 4 notes per beat; the triad on 2 strings: 3 notes per beat (triplets).
+  const rhythmId: ExerciseId = passages || zigzag || enclosures ? "scale" : intervals ? "thirds" : pairs ? "triads" : arp ? (twoStrings ? "triads" : "sevenths") : exerciseId;
 
   const boxes = scaleBoxes(rootPc, pairs ? MAJOR : formula, true);
   const pos = Math.min(c.position, boxes.length - 1);
@@ -104,7 +118,7 @@ export function practicePlan(c: PracticeChoice) {
   const hasSecond = boxes.map((b) => {
     if (!hasFullSecond(b, c.fretCount)) return false; // every note of the 1/2, an octave up
     const w = boxVariant(b, 1);
-    if (arp || horizontal || twoStrings) return true;
+    if (arp || horizontal || twoStrings || enclosures) return true;
     const seq = pairs ? pairSequence(rootPc, w, c.pairStyle) : buildExercise(positionLadder(rootPc, formula, w), exerciseId, rootPc, startOnRoot, brokenOffsets);
     return seq.length > 0;
   });
@@ -124,11 +138,12 @@ export function practicePlan(c: PracticeChoice) {
     : exerciseId === "string"
       ? stringGroups(rootPc, formula, stringSets[setI].low, c.fretCount, c.extent)
       : buildHorizontalGroups(rootPc, formula, exerciseId, stringSets[setI], c.extent === "all" ? -1 : 0, c.extent);
-  // Arpeggios: the shape in one position, or the route from the shape to its neighbour (horizontal).
-  const arpList: ArpNote[][] = !arp ? [] : horizontal ? arpRoutes(c.arpType, c.arpShape, rootPc, c.towardBody) : arpShapePlacements(c.arpType, c.arpShape, rootPc);
+  // Arpeggios: the shape in one position, or a line across the neck (horizontal).
+  const chains = !arp || !horizontal ? [] : twoStrings ? triadChains(c.arpTriad, rootPc, c.fretCount) : arpChains(c.arpType, rootPc, c.fretCount);
+  const chainI = chainAt(chains, twoStrings ? c.triadFrom : c.chainFrom);
+  const arpList: ArpNote[][] = !arp || horizontal ? [] : arpShapePlacements(c.arpType, c.arpShape, rootPc);
   const arpV = Math.max(0, Math.min(c.arpVariant, arpList.length - 1));
-  const twoStringGroups = twoStrings ? arpTwoStringGroups(c.arpType, rootPc, c.withSeventh) : [];
-  const arpNotes: ArpNote[] = twoStrings ? twoStringGroups.flat() : (arpList[arpV] ?? []);
+  const arpNotes: ArpNote[] = horizontal ? (chains[chainI]?.notes ?? []) : (arpList[arpV] ?? []);
   const routes = passages ? pairRoutes(rootPc, c.fretCount) : [];
   const routeAt = placeAt(routes.map((r) => r.from), c.passageFrom);
   const starts = zigzag ? zigzagStarts(rootPc, formula, c.fretCount) : [];
@@ -137,21 +152,22 @@ export function practicePlan(c: PracticeChoice) {
   const windowRange: BoxWindow = intervals ? { ...routeWindow(intervalPairs), noColumns: false } : arp ? arpWindow(arpNotes, horizontal) : horizontal ? routeWindow(hGroups) : positionWindow;
 
   const ladder = positionLadder(rootPc, formula, positionWindow);
-  const sequence: PathStep[] = passages || zigzag
+  const enclosure = enclosures ? enclosureLine(ladder, positionWindow) : null;
+  const sequence: PathStep[] = enclosure
+    ? enclosure.steps
+    : passages || zigzag
     ? (line?.steps ?? [])
     : intervals
     ? intervalPairs.flat()
     : pairs
     ? pairSequence(rootPc, positionWindow, c.pairStyle)
-    : twoStrings
-      ? arpGroupsUpDown(twoStringGroups)
-      : arp
+    : arp
         ? arpUpDown(arpNotes, !horizontal && startOnRoot)
         : horizontal
           ? hGroups.flat()
           : buildExercise(ladder, exerciseId, rootPc, startOnRoot, brokenOffsets, c.repeat);
 
-  return { passages, zigzag, starts, startAt, line, routes, routeAt, intervals, intervalPairs, intervalFret, intervalFrets: frets, arp, pairs, twoStrings, shown, rhythmId, boxes, pos, hasSecond, variant, positionWindow, stringCounts, nStrings, stringSets, setI, hGroups, arpList, arpV, twoStringGroups, arpNotes, windowRange, ladder, sequence };
+  return { enclosure, passages, zigzag, starts, startAt, line, routes, routeAt, intervals, intervalPairs, intervalFret, intervalFrets: frets, arp, pairs, twoStrings, shown, rhythmId, boxes, pos, hasSecond, variant, positionWindow, stringCounts, nStrings, stringSets, setI, hGroups, chains, chainI, arpList, arpV, arpNotes, windowRange, ladder, sequence };
 }
 export type PracticePlan = ReturnType<typeof practicePlan>;
 
