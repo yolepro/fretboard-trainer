@@ -23,6 +23,24 @@ test("Cm7, Sol → Fa : du C case 8 au G case 15", () => {
   expect([r[0], r[r.length - 1]]).toEqual(["E8", "e15"]);
 });
 
+test("C∆7, Do → La 1/2 : la tierce, corde de Mi grave à vide, commence ; deux notes par corde partout", () => {
+  expect(route("maj7", "Do", 0)).toEqual(["E0", "E3", "A2", "A3", "D2", "D5", "G4", "G5", "B5", "B8", "e7", "e8"]);
+});
+
+test("C-7, Do → La 1/2 : déjà deux notes sur le Mi grave, le départ ne change pas", () => {
+  expect(route("m7", "Do", 0).slice(0, 3)).toEqual(["E3", "E6", "A3"]);
+});
+
+test("partout, deux notes sur le Mi grave, sauf quand la plus grave passerait sous la corde à vide", () => {
+  for (const { id } of ARP_TYPES) for (const pc of KEYS) ARP_SHAPES.forEach((_, s) => {
+    for (const r of arpRoutes(id, s, pc, true)) {
+      const low = r.filter((n) => n.loc.string === 5);
+      const where = `${id} ${pc} ${ARP_SHAPES[s]} ${r.map(at).join(" ")}`;
+      if (low.length < 2) expect([where, low[0].loc.fret < 4]).toEqual([where, true]);
+    }
+  });
+});
+
 test("tous les accords, tonalités et schémas : ça finit par deux notes sur le Mi aigu, sans note sautée ni écart de plus de 4 cases", () => {
   for (const { id } of ARP_TYPES) for (const pc of KEYS) ARP_SHAPES.forEach((_, s) => {
     const routes = arpRoutes(id, s, pc, true);

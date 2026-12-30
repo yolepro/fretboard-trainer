@@ -78,6 +78,16 @@ export function arpShapePlacements(type: ArpTypeId, shape: number, rootPc: numbe
   return placements(type, shape, rootPc).filter(onNeck);
 }
 
+/** Towards the body: the low E string carries two notes too — the chord tone below is added when it holds a single one. */
+function lowStart(type: ArpTypeId, rootPc: number, route: ArpNote[]): ArpNote[] {
+  if (route.filter((n) => n.loc.string === 5).length !== 1) return route;
+  const pcs = new Set(arpFormula(type).intervals.map((i) => pcOf(rootPc + i.semi)));
+  let midi = route[0].midi - 1;
+  while (!pcs.has(pcOf(midi))) midi--;
+  const fret = midi - TUNING[5];
+  return fret < 0 ? route : [{ midi, loc: { string: 5, fret }, root: pcOf(midi) === pcOf(rootPc) }, ...route];
+}
+
 /**
  * Towards the body (FS-82): as far up the neck as possible with as few notes as possible. From the last root before the
  * high e string, every string carries two notes (the string of that root is played as the shapes have it).
@@ -113,8 +123,8 @@ export function arpRoutes(type: ArpTypeId, shape: number, rootPc: number, toward
       const pivot = shared[shared.length - 1].midi;
       const plain = [...a.filter((x) => x.midi <= pivot), ...b.filter((y) => y.midi > pivot)];
       const far = towardBody ? climb(type, rootPc, plain) : plain;
-      if (onNeck(far)) out.push(far);
-      else if (onNeck(plain)) out.push(plain); // no room at the end of the neck: the neighbour as it is
+      const route = onNeck(far) ? far : plain;
+      if (onNeck(route)) out.push(towardBody ? lowStart(type, rootPc, route) : route); // no room at the end of the neck: the neighbour as it is
     }
   }
   return out.sort((x, y) => Math.min(...x.map((q) => q.loc.fret)) - Math.min(...y.map((q) => q.loc.fret)));
