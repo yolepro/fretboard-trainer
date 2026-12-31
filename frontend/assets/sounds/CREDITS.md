@@ -10,11 +10,13 @@ Changes: the mp3 files are the originals; `scripts/build-pcm.py` trims, fades an
 
 # The jazz band
 
-`src/audio/bandPcm.ts`, built by `scripts/build-band.py`. All three are CC0 (public domain); changes: filtered, levelled,
+`src/audio/bandPcm.ts`, built by `scripts/build-band.py`. All are CC0 (public domain); changes: filtered, levelled,
 trimmed, resampled and compressed.
 
 - Double bass (pizzicato): [Meatbass](https://github.com/sfzinstruments/karoryfer.meatbass), Karoryfer.
 - Guitar, a hollow-body Hofner Club: [Black And Green Guitars](https://github.com/sfzinstruments/karoryfer.black-and-green-guitars), Karoryfer, recorded by Brian Wood.
 - Jazz drums: [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums), Versilian Studios, played by Austin McMahon.
+
+- Classical guitar (bossa nova): [Spanish classical guitar](https://github.com/freepats/spanish-classical-guitar), FreePats, recorded by Roberto (zenvoid.org).
 
 Drums: see `drums/CREDITS.md`.

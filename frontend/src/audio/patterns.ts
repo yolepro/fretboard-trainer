@@ -45,6 +45,7 @@ export type Pattern = {
   arp?: boolean; // the guitar picks the chord one note per step (a ballad) instead of strumming it
   riff?: boolean; // the guitar plays the blues riff on its two low strings (shuffleRiff) instead of the chord
   guitarGain: number;
+  nylon?: boolean; // club: the classical guitar, played with the fingers, instead of the hollow-body
   guitarTone?: Tone; // the guitar's colour in this groove
   guitarMax?: number; // the longest a chord rings, in beats (short stabs)
   strumMs: number; // between two strings of a strummed chord
@@ -76,6 +77,8 @@ export const CLUB: Partial<Record<DrumLane, { sound: (level: Level) => KitName; 
   kickFeather: { sound: () => "kick", gain: { x: 2.9, o: 2.4, g: 1.8 } },
   comp: { sound: () => "snare", gain: { x: 0.9, o: 0.68, g: 0.4 } },
   bomb: { sound: () => "kick", gain: { x: 4, o: 3.4, g: 2.4 } },
+  xstick: { sound: () => "stick", gain: { x: 0.36, o: 0.3, g: 0.18 } },
+  hat: { sound: () => "hat", gain: { x: 0.9, o: 0.7, g: 0.28 } },
 };
 
 // Rock: kick on 1, 3 and the « and » of 3 (and of 2 every other bar); snare on 2 and 4, a ghost note before the next 1;
@@ -101,10 +104,20 @@ export function clubBar(k: number): Bar {
   return { ...swingBar(comp.join("")), ride };
 }
 
-// Bossa nova (2 bars, eighths): cross-stick in the bossa clave, shaker on every eighth (the « and » stronger), the
-// kick under the bass, hi-hat (foot) softly on 2 and 4; bass: root (1), 5th below (the « and » of 2 and the 3), the next
-// root on the last eighth; guitar: João Gilberto's « batida », short chords.
-const bossaBar = (xstick: string, guitar: string): Bar => ({ xstick, shaker: "gogogogo", kickFeather: "o..go..g", hatFoot: "..g...g.", bass: "o..oo..o", guitar });
+// Bossa nova (2 bars, eighths; the user's reference tracks of 31/12/2026): cross-stick in the bossa clave (3 strokes,
+// then 2), closed hi-hat on every eighth (the beats stronger), its foot on 2 and 4, the kick with the bass — 1, the
+// « and » of 2, 3, the « and » of 4. Bass: root (1), root or 5th, then the 5th. The guitar has its own phrases
+// (bossaStrokes, phrasing.ts); the lane here is for the screens that keep their own chords.
+const bossaBar = (xstick: string, guitar: string): Bar => ({ xstick, hat: "ogogogog", kickFeather: "o..go..g", hatFoot: "..g...g.", bass: "x..oo..o", guitar });
+const BOSSA = [bossaBar("x..x..o.", "o..o.o.."), bossaBar("..x..o..", ".oo..o..")];
+/** The bossa drums, bar `k`: the clave never moves; a soft eighth of the hi-hat comes and goes, or two push the end of 8 bars. */
+export function bossaDrums(k: number): Bar {
+  const rnd = seeded(k * 6151 + 3);
+  const bar = BOSSA[k % 2];
+  const hat = bar.hat!.split("").map((c) => (c === "g" && rnd() < 0.14 ? "." : c));
+  if (k % 8 === 7) [hat[5], hat[7]] = ["o", "o"];
+  return { ...bar, hat: hat.join("") };
+}
 // Funk (sixteenths): a paradiddle groove — right hand on the hi-hat, left hand on the snare (ghost notes, accents on 2
 // and 4), kick syncopated, the hi-hat opened at the end of every other bar; slap bass (thumb on the roots, the octave
 // popped); guitar « chicken scratch »: short bright chords and muted strokes (g).
@@ -164,15 +177,17 @@ export const PATTERNS: Record<GrooveId, Pattern> = {
     beatsPerBar: 4,
     swing: false,
     drumGain: 1,
-    gains: { kickFeather: { x: 0.36, o: 0.26, g: 0.12 } },
-    bars: [bossaBar("x..o..o.", "o.oo.o.."), bossaBar("..o..o..", ".oo.oo.o")],
+    kit: "club",
+    gains: { kickFeather: { x: 3.4, o: 2.9, g: 2.2 } },
+    bars: BOSSA,
+    vary: bossaDrums,
     bass: "bossa",
     bassSound: "upright",
-    guitarGain: 0.42,
-    guitarTone: { lp: 4200 },
-    guitarMax: 0.6,
-    strumMs: 8,
-    feel: { shaker: [0, 7], xstick: [0, 4], guitar: [0, 4] }, // the off-beats lean back a little
+    guitarGain: 1,
+    guitarMax: 2,
+    nylon: true,
+    strumMs: 4, // the fingers, all together
+    feel: { hat: [-3, -3], xstick: [0, 2], bass: [5, 5], guitar: [2, 2] }, // straight; the bass just behind
   },
   funk: {
     id: "funk",

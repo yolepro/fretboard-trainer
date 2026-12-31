@@ -98,10 +98,11 @@ export function phraseVoicings(c: ImproChord): Voicing[] {
 }
 
 /** The voicing that moves least from `prev` and brings the top voice near `top`. */
-function choose(c: ImproChord, prev: number[] | null, top: number, rnd: () => number): number[] {
+function choose(c: ImproChord, prev: number[] | null, top: number, rnd: () => number, most = 5): number[] {
   let best: number[] = [];
   let bestCost = Infinity;
   for (const { notes: v, cost } of phraseVoicings(c)) {
+    if (v.length > most) continue;
     let k = cost + Math.abs(v[v.length - 1] - top) * 0.45 + rnd() * 0.9;
     if (prev) {
       let move = 0;
@@ -204,6 +205,69 @@ export function phraseStrokes(chords: ImproChord[], beats: number[]): Stroke[][]
     const next = hits[i + 1]?.at ?? total;
     const want = touch === "held" ? 1.4 + rnd() * 1.4 : touch === "short" ? 0.42 + rnd() * 0.16 : touch === "approach" ? 0.6 : 0.15;
     out[h.chord].push({ at: h.at - starts[h.chord], len: Math.min(want, next - h.at), touch, notes: n, gain: LEVEL[touch] * (0.9 + rnd() * 0.2), ...(h.soft ? { soft: true } : {}) });
+  });
+  return out;
+}
+
+/**
+ * The bossa guitar: 2 bars in eighths. h: the chord, held to the next stroke · s: a short chord · t: a tap, the
+ * strings muted · « . »: nothing (the chord rings, or silence). Never on the 4 itself.
+ */
+const B_FEW = ["...h...s|........", "h....s..|...h....", "h.......|.....s.h", "...h....|..h..s.t", "h..h....|.....h.."];
+const B_USUAL = ["h..h.s.h|...h.s.t", "stst.h.t|...s.h.h", "h....s.h|tts..h.t", "sststh.t|h..h...h", "...sth.t|st.sth.h", "tsh..s.t|h....h.h", "s.sh.s.h|...sth.t", "h..h...t|sststs.h"];
+const B_PUSH = ["sstsss.h|..ssth.h", "stsssh.t|sstsss.h", "sttssh.h|.tsssh.h"];
+const B_ARC = [B_USUAL, B_FEW, B_USUAL, B_PUSH, B_USUAL, B_USUAL, B_FEW, B_PUSH];
+
+/** The strokes of each chord of a progression, bossa nova: four notes, one a finger, one position per chord (another every 2 bars at most), the
+ * rhythm always on the move, the next chord often struck an eighth early. */
+export function bossaStrokes(chords: ImproChord[], beats: number[]): Stroke[][] {
+  const starts: number[] = [];
+  let total = 0;
+  beats.forEach((b) => {
+    starts.push(total);
+    total += b;
+  });
+  const rnd = seeded(total * 613 + chords.reduce((t, c, i) => t + c.root * (i + 5), 0));
+  const chordAt = (t: number) => {
+    let i = starts.length - 1;
+    while (i > 0 && starts[i] > t + 1e-6) i--;
+    return i;
+  };
+  const all: { at: number; kind: string; chord: number }[] = [];
+  const recent: string[] = [];
+  for (let p = 0; p * 8 < total; p++) {
+    const pool = B_ARC[p % B_ARC.length];
+    const fresh = pool.filter((x) => !recent.slice(-5).includes(x));
+    const from = fresh.length ? fresh : pool.filter((x) => x !== recent[recent.length - 1]);
+    const phrase = from[Math.floor(rnd() * from.length)];
+    recent.push(phrase);
+    phrase.replace("|", "").split("").forEach((kind, e) => {
+      const at = p * 8 + e / 2;
+      if (kind === "." || at >= total) return;
+      all.push({ at, kind, chord: chordAt(e % 2 && at + 0.5 < total ? at + 0.5 : at) });
+    });
+  }
+  starts.forEach((s, chord) => {
+    if (all.some((h) => h.chord === chord && h.kind !== "t")) return;
+    const there = all.find((h) => Math.abs(h.at - s) < 1e-6);
+    if (there) there.kind = "h";
+    else all.push({ at: s, kind: "h", chord });
+  });
+  all.sort((a, b) => a.at - b.at);
+  const out: Stroke[][] = beats.map(() => []);
+  let prev: number[] | null = null;
+  let heldBy = -1; // the chord of `prev`
+  let since = 0;
+  all.forEach((h, i) => {
+    if (h.chord !== heldBy || (h.at - since >= 8 && h.kind !== "t")) {
+      prev = choose(chords[h.chord], prev, 67 + 1.5 * Math.sin((2 * Math.PI * h.at) / 64), rnd, 4);
+      heldBy = h.chord;
+      since = h.at;
+    }
+    const next = all[i + 1]?.at ?? total;
+    const tap = h.kind === "t";
+    const len = Math.min(tap ? 0.15 : h.kind === "s" ? 0.49 : 2.6, next - h.at);
+    out[h.chord].push({ at: h.at - starts[h.chord], len, touch: tap ? "ghost" : h.kind === "s" ? "short" : "held", notes: prev!, gain: (tap ? 0.4 : 0.92) * (0.95 + rnd() * 0.1) });
   });
   return out;
 }

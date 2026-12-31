@@ -1,5 +1,5 @@
 // Improviser, rythmique Jazz : la guitare « Phrasé » — ses accords (jouables, qui bougent) et ses phrases.
-import { APPROACH_BEATS, phraseStrokes, phraseVoicings, type Stroke } from "@/src/audio/phrasing";
+import { APPROACH_BEATS, bossaStrokes, phraseStrokes, phraseVoicings, type Stroke } from "@/src/audio/phrasing";
 import { improChords } from "@/src/music/impro";
 import { barsOf, improFamilyGroups, improProgById } from "@/src/music/improProgs";
 import { TUNING, pcOf } from "@/src/music/theory";
@@ -115,5 +115,51 @@ describe("Les phrases", () => {
   test("la même progression sonne pareil à chaque écoute", () => {
     const chords = improChords(improProgById("251"), 3);
     expect(phraseStrokes(chords, chords.map(() => 4))).toEqual(phraseStrokes(chords, chords.map(() => 4)));
+  });
+});
+
+describe("La guitare de la bossa", () => {
+  const chords = improChords(improProgById("251"), 5);
+  const loop = Array.from({ length: 12 }, () => chords).flat();
+  const all = line(bossaStrokes(loop, loop.map(() => 4)), loop.map(() => 4));
+
+  test("toutes les progressions : chaque accord est joué, en croches droites, sans que deux coups se chevauchent", () => {
+    for (const p of ALL)
+      for (const key of [0, 5, 10])
+        for (const bars of [1, 2, 4]) {
+          const cs = improChords(p, key);
+          const beats = barsOf(p).map((l) => l * bars * 4);
+          const per = bossaStrokes(cs, beats);
+          expect(per.map((s) => s.some((x) => x.touch !== "ghost"))).toEqual(beats.map(() => true));
+          const l = line(per, beats);
+          const total = beats.reduce((a, b) => a + b, 0);
+          l.forEach((s, i) => {
+            expect(s.at).toBeGreaterThanOrEqual(0);
+            expect((s.at * 2) % 1).toBeCloseTo(0);
+            expect(s.notes).toHaveLength(4);
+            expect(s.at + s.len).toBeLessThanOrEqual((l[i + 1]?.at ?? total) + 1e-6);
+          });
+        }
+  });
+
+  test("quatre notes, une par doigt : pouce, index, majeur, annulaire", () => {
+    all.forEach((s) => expect(s.notes).toHaveLength(4));
+  });
+
+  test("la main ne bouge pas pendant un accord d’une mesure : la même position, seul le rythme change", () => {
+    loop.forEach((_, i) => expect(new Set(all.filter((s) => s.chord === i).map((s) => s.notes.join())).size).toBe(1));
+  });
+
+  test("des coups étouffés entre les accords, plus faibles, et l’accord suivant souvent joué une croche avant", () => {
+    const taps = all.filter((s) => s.touch === "ghost");
+    expect(taps.length).toBeGreaterThan(all.length * 0.12);
+    expect(taps.length).toBeLessThan(all.length * 0.45);
+    expect(Math.max(...taps.map((s) => s.gain))).toBeLessThan(0.6);
+    expect(all.filter((s) => s.touch !== "ghost" && s.at % 4 === 3.5).length).toBeGreaterThan(loop.length / 4);
+  });
+
+  test("jamais deux fois la même phrase de deux mesures à la suite", () => {
+    const phrase = (k: number) => all.filter((s) => Math.floor(s.at / 8) === k).map((s) => `${s.at - k * 8}${s.touch}`).join();
+    for (let k = 0; k + 1 < loop.length / 2; k++) expect(phrase(k)).not.toBe(phrase(k + 1));
   });
 });

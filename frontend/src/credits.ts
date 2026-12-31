@@ -16,7 +16,7 @@ export const CREDITS: Credit[] = [
   },
   {
     id: "band",
-    text: "Contrebasse et guitare jazz : Karoryfer (Meatbass, Black And Green Guitars) ; batterie jazz : Virtuosity Drums ; domaine public (CC0), sons modifiés",
+    text: "Contrebasse et guitare jazz : Karoryfer (Meatbass, Black And Green Guitars) ; batterie jazz : Virtuosity Drums ; guitare classique : FreePats ; domaine public (CC0), sons modifiés",
     licence: "https://creativecommons.org/publicdomain/zero/1.0/",
   },
 ];

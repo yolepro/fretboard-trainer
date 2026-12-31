@@ -27,7 +27,7 @@ import { Sheet } from "@/src/components/Sheet";
 import { PlayBar, SheetButton } from "@/src/components/ExerciseFrame";
 import { playNote } from "@/src/audio/sampler";
 import { RATE as PAD_RATE, preparePads, synthPads, type PadPlayback } from "@/src/audio/pad";
-import { phraseStrokes } from "@/src/audio/phrasing";
+import { bossaStrokes, phraseStrokes } from "@/src/audio/phrasing";
 import { COMPINGS, compVoicings, compingHits, compingOf, type CompingId } from "@/src/audio/comping";
 import { useGroove } from "@/src/audio/groove";
 import { handOver, type BarGrid } from "@/src/audio/handover";
@@ -389,7 +389,8 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
       const swing = groove.style === "jazz"; // FS-101: the jazz guitar has its own voicings and rhythms
       const beats = steps.map((i) => lens[i] * beatsPer);
       const hits = swing ? compingHits(comping, beats) : null;
-      const strokes = swing && comping === "phrase" && groove.guitar ? phraseStrokes(steps.map((i) => chords[i]), beats) : null;
+      const phrased = !groove.guitar ? null : swing && comping === "phrase" ? phraseStrokes : groove.style === "bossa" ? bossaStrokes : null;
+      const strokes = phrased?.(steps.map((i) => chords[i]), beats) ?? null;
       g.start(
         steps.map((i, k) => {
           const c = guide[i];

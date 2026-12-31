@@ -55,7 +55,7 @@ export function decodeAdpcm(b64: string, peak: number): Float32Array {
 }
 
 const decoded = new Map<string, Float32Array>();
-function sound(kind: "BASS" | "GUITAR" | "KIT", name: string): Float32Array {
+function sound(kind: "BASS" | "GUITAR" | "NYLON" | "KIT", name: string): Float32Array {
   const key = kind + name;
   let s = decoded.get(key);
   if (!s) {
@@ -81,11 +81,29 @@ export type Pluck = {
   wrap?: number; // what rings past the end goes on from that sample (the start of the loop)
 };
 
-/** Adds a note of the bass or the guitar. */
-export function pluck(mix: Float32Array, rate: number, who: "bass" | "guitar", midi: number, o: Pluck) {
-  const guitar = who === "guitar";
-  const base = guitar ? Math.max(40, Math.min(78, midi - (midi % 2))) : BASS_NOTES.reduce((a, b) => (Math.abs(b - midi) < Math.abs(a - midi) ? b : a));
-  const src = sound(guitar ? "GUITAR" : "BASS", `${base}${o.firm ? (guitar ? "m" : "f") : "p"}${o.take % 2}`);
+export type PluckedBy = "bass" | "guitar" | "nylon";
+let nylonNotes: number[] | null = null;
+/** The recording to play a note from: its name and its pitch. */
+function recording(who: PluckedBy, midi: number, firm: boolean, take: number): { src: Float32Array; base: number } {
+  if (who === "guitar") {
+    const base = Math.max(40, Math.min(78, midi - (midi % 2)));
+    return { src: sound("GUITAR", `${base}${firm ? "m" : "p"}${take % 2}`), base };
+  }
+  if (who === "nylon") {
+    // One recording a note: every other time, the neighbour's, shifted — never the same sound twice in a row.
+    nylonNotes ??= Object.keys(B().NYLON).map(Number);
+    const near = nylonNotes.slice().sort((a, b) => Math.abs(a - midi) - Math.abs(b - midi) || a - b);
+    const base = take % 2 && Math.abs(near[1] - midi) <= 1 ? near[1] : near[0];
+    return { src: sound("NYLON", `${base}`), base };
+  }
+  const base = BASS_NOTES.reduce((a, b) => (Math.abs(b - midi) < Math.abs(a - midi) ? b : a));
+  return { src: sound("BASS", `${base}${firm ? "f" : "p"}${take % 2}`), base };
+}
+
+/** Adds a note of the bass or of a guitar. */
+export function pluck(mix: Float32Array, rate: number, who: PluckedBy, midi: number, o: Pluck) {
+  const guitar = who !== "bass";
+  const { src, base } = recording(who, midi, o.firm, o.take);
   const k = (Math.pow(2, (midi - base) / 12) * B().STRING_RATE) / rate;
   const held = Math.max(0, o.end - o.at);
   const n = Math.min(Math.floor((src.length - 3) / k), held + Math.round((guitar ? ROOM_SEC * 4 : o.tau * 7) * rate));
@@ -118,8 +136,8 @@ export function pluck(mix: Float32Array, rate: number, who: "bass" | "guitar", m
   }
 }
 
-export type KitName = "ride" | "rideHard" | "foot" | "kick" | "snare";
-const TAKES: Record<KitName, number> = { ride: 4, rideHard: 4, foot: 4, kick: 4, snare: 3 };
+export type KitName = "ride" | "rideHard" | "foot" | "kick" | "snare" | "hat" | "stick";
+const TAKES: Record<KitName, number> = { ride: 4, rideHard: 4, foot: 4, kick: 4, snare: 3, hat: 4, stick: 3 };
 /** Adds a hit of the jazz kit. */
 export function kitHit(mix: Float32Array, rate: number, name: KitName, take: number, at: number, gain: number, wrap?: number) {
   const src = sound("KIT", `${name}${take % TAKES[name]}`);
@@ -137,9 +155,9 @@ export function kitHit(mix: Float32Array, rate: number, name: KitName, take: num
   }
 }
 
-export type StrumNote = { at: number; nextAt: number; lenMs: number; notes: number[]; gain: number; touch: "short" | "held" | "ghost" | "approach"; soft?: boolean };
+export type StrumNote = { at: number; nextAt: number; lenMs: number; notes: number[]; gain: number; touch: "short" | "held" | "ghost" | "approach"; soft?: boolean; spreadMs?: number; nylon?: boolean };
 /**
- * Adds a chord of the guitar: its strings a few ms apart, then all stopped by one gesture — always before the next
+ * Adds a chord of the guitar — `nylon`: the classical guitar, its strings plucked together by the fingers. Its strings a few ms apart, then all stopped by one gesture — always before the next
  * chord (`nextAt`), never one note cut while another rings over it. `take`: grows by one each time a note is played.
  */
 export function strum(mix: Float32Array, rate: number, s: StrumNote, rnd: () => number, take: (midi: number) => number, wrap?: number) {
@@ -147,15 +165,18 @@ export function strum(mix: Float32Array, rate: number, s: StrumNote, rnd: () => 
   const ghost = s.touch === "ghost";
   const free = s.at + (s.lenMs + 50) * ms < s.nextAt;
   const end = Math.round(free ? s.at + s.lenMs * ms : Math.max(s.at + 20 * ms, s.nextAt - 30 * ms));
-  const tau = Math.min(free ? { short: 0.03, held: 0.05, ghost: 0.012, approach: 0.02 }[s.touch] : 0.017, Math.max(0.006, (s.nextAt - end) / rate / 1.75));
-  const spread = ghost ? 4 : [6, 14, 14, 22][Math.floor(rnd() * 4)];
+  const tau = Math.min(free ? { short: 0.03, held: 0.05, ghost: 0.012, approach: 0.02 }[s.touch] * (s.nylon ? 1.45 : 1) : 0.017, Math.max(0.006, (s.nextAt - end) / rate / 1.75));
+  const spread = ghost ? 4 : ([6, 14, 14, 22][Math.floor(rnd() * 4)] * (s.spreadMs ?? 14)) / 14; // first string to last
+  const fingers = s.nylon;
   const n = s.notes.length;
   const at0 = ghost ? 0 : s.at;
   const to = ghost ? new Float32Array(Math.round(0.3 * rate)) : mix;
   s.notes.forEach((midi, i) => {
-    const voice = i === n - 1 ? 1.1 : i === 0 ? 0.9 : 0.72 + rnd() * 0.16; // the melody on top
-    pluck(to, rate, "guitar", midi, {
-      at: at0 + Math.round((n > 1 ? (spread * i) / (n - 1) : 0) * ms),
+    // The melody on top; the fingers weigh the strings more evenly.
+    const voice = fingers ? (i === n - 1 ? 1.05 : i === 0 ? 0.98 : 0.8 + rnd() * 0.12) : i === n - 1 ? 1.1 : i === 0 ? 0.9 : 0.72 + rnd() * 0.16;
+    const late = fingers ? rnd() * 3.5 : n > 1 ? (spread * i) / (n - 1) : 0;
+    pluck(to, rate, fingers ? "nylon" : "guitar", midi, {
+      at: at0 + Math.round(late * ms),
       end: at0 + end - s.at,
       tau,
       gain: s.gain * voice,
