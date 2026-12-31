@@ -36,6 +36,8 @@ export const W = {
   again: { fr: "Rejouer", en: "Play again" },
   skip: { fr: "Je sais déjà faire, passer", en: "I can do this already, skip" },
   ok: { fr: "C’est vu, étape suivante", en: "Seen, next step" },
+  current: { fr: "Étape en cours", en: "Current step" },
+  seenHere: { fr: "C’est vu", en: "Seen" },
   undo: { fr: "Marquer comme à refaire", en: "Mark as to do again" },
   yourNote: { fr: "Ce que tu avais trouvé", en: "What you had found" },
   stepDone: { fr: "Étape faite", en: "Step done" },

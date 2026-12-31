@@ -16,16 +16,18 @@ test("choisir Intermédiaire, voir la gamme sur une corde, puis jouer la gamme :
   await page.getByTestId("path-level-string").click();
   await page.waitForTimeout(300);
   await page.screenshot({ path: "/tmp/q2.png" });
-  // Étape 1 : elle ouvre la vraie carte d'Explorer ; de retour, « C'est vu ».
+  // Étape 1 : elle ouvre la vraie carte d'Explorer ; « C'est vu » se dit sur la carte même.
   await page.getByTestId("path-step-see-string").click();
   await page.getByTestId("path-start").click();
   await skipTour(page);
   await expect(page.getByTestId("path-screen")).toHaveCount(0);
   await expect(page.getByText("Gammes corde par corde").filter({ visible: true }).first()).toBeVisible();
-  await page.getByTestId("tab-home").click();
-  await expect(page.getByTestId("home-path")).toContainText("Suivre une corde");
-  await page.getByTestId("path-continue").click();
-  await page.getByTestId("path-skip").click();
+  await expect(page.getByTestId("path-see")).toContainText("Vois la gamme sur une corde");
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: "/tmp/q1.png" });
+  await page.getByTestId("path-see-ok").click();
+  await expect(page.getByTestId("path-screen").getByText("1 étape sur 6")).toBeVisible();
+  await page.getByTestId("path-next").click();
   await expect(page.getByTestId("path-screen").getByText("Monte et descends la corde")).toBeVisible();
   await page.screenshot({ path: "/tmp/q3.png" });
   // Étape 2 : jouée jusqu'au bout à 80, elle est faite.
@@ -66,3 +68,19 @@ test("« deux notes » ouvre l’impro dorienne sur une corde, avec sa consigne 
   await page.waitForTimeout(1200);
   await page.screenshot({ path: "/tmp/q8.png" });
 });
+
+for (const [level, id, card] of [["start", "open-chords", "Accords ouverts"], ["link", "caged", "CAGED"]]) {
+  test(`${card} : « C’est vu » est sur la carte, sans cacher ses commandes`, async ({ page }) => {
+    await page.getByTestId("path-choose").click();
+    await page.getByTestId(`path-level-${level}`).click();
+    await page.getByTestId(`path-step-${id}`).click();
+    await page.getByTestId("path-start").click();
+    await skipTour(page);
+    await expect(page.getByTestId("path-see-ok")).toBeInViewport({ ratio: 1 });
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: `/tmp/q-${id}.png` });
+    await page.getByTestId("path-see-ok").click();
+    await expect(page.getByText("Étape faite").filter({ visible: true }).first()).toBeVisible();
+    await expect(page.getByTestId("path-see")).toHaveCount(0);
+  });
+}

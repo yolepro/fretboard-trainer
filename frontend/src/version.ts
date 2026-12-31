@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.173.1 — Mon parcours : sur une carte d’Explorer, une barre en bas rappelle l’étape en cours, et « C’est vu » la valide sans quitter la carte.
 // 1.173.0 — Accueil › Mon parcours : quatre niveaux (poser tes repères, suivre une corde, relier les positions, les couleurs et les voix), 23 étapes. Chaque étape ouvre une carte déjà réglée et se coche quand elle est jouée ; rien n’est verrouillé, l’improvisation n’est jamais notée.
 // 1.172.0 — Rythmique Jazz : un vrai groupe enregistré. Contrebasse en pizzicato (aussi en Bossa, Valse et Ballade), batterie jazz et guitare à caisse creuse (aussi en Valse). La batterie varie d’une mesure à l’autre, la walking bass relance. Improviser, Guitare d’accompagnement : nouveau choix « Phrasé », au départ, qui joue comme un guitariste (accords qui bougent, anticipations, silences). (La 1.171.0 était un essai de basse électrique, abandonné.)
 // 1.170.1 — Réglages, tout en bas : les sons de guitare sont crédités (tonejs-instruments, University of Iowa, CC BY 3.0), comme la batterie ; toucher un crédit ouvre sa licence.
@@ -385,4 +386,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.173.0";
+export const APP_VERSION = "1.173.1";

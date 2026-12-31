@@ -30,17 +30,13 @@ const setFinished = (id: string | null) => {
   finished = id;
   listeners.forEach((fn) => fn());
 };
-export const useFinishedStep = () =>
-  useSyncExternalStore(
-    (fn) => {
-      listeners.add(fn);
-      return () => {
-        listeners.delete(fn);
-      };
-    },
-    () => finished,
-    () => null,
-  );
+const subscribe = (fn: () => void) => {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+};
+export const useFinishedStep = () => useSyncExternalStore(subscribe, () => finished, () => null);
 export const closeFinished = () => setFinished(null);
 
 const goalMs = () => (step?.goal.kind === "minutes" ? step.goal.n * 60000 : null);
@@ -84,6 +80,7 @@ export const stepIdea = () => (onCard ? step?.open?.idea : undefined);
 
 export function cardOpened(tab: string, id: string) {
   onCard = !!step && step.open?.tab === tab && step.open.id === id;
+  listeners.forEach((fn) => fn());
   clock();
 }
 export function playingChanged(on: boolean) {
@@ -97,4 +94,18 @@ export function passPlayed(bpm: number) {
 /** A challenge was finished. */
 export function gameFinished(id: string) {
   if (step?.goal.kind === "game" && step.open?.tab === "ear" && step.open.id === id) complete();
+}
+
+/** A card to look at (Explorer): the step to confirm, while its card is open. */
+export const seeStep = () => (step?.goal.kind === "see" && onCard ? step : null);
+export const useSeeStep = () => useSyncExternalStore(subscribe, seeStep, () => null);
+/** « C’est vu », said on the card itself. */
+export function stepSeen() {
+  if (seeStep()) complete();
+}
+/** The step is left as it is: nothing is asked any more. */
+export function leaveStep() {
+  stopClock(true);
+  step = null;
+  listeners.forEach((fn) => fn());
 }

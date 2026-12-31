@@ -16,6 +16,7 @@ import { ExplorerScreen } from "@/src/screens/ExplorerScreen";
 import { ChordShapeScreen } from "@/src/screens/ChordShapeScreen";
 import { HarmonyScreen } from "@/src/screens/HarmonyScreen";
 import { ProgressionScreen } from "@/src/screens/ProgressionScreen";
+import { SeeBar } from "@/src/path/SeeBar";
 import { usesNativeTabs } from "@/src/navigation";
 import { useSettings } from "@/src/settings";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
@@ -25,7 +26,19 @@ import { noteOpened, useOpenRequest } from "@/src/resume";
 import { EXPLORER_FILTERS, EXPLORER_ITEMS, type ExplorerFilter, type ExplorerItem, type ExplorerView } from "@/src/library/explorer";
 import { groupBySection } from "@/src/library/sections";
 
+/** The tab: the list or the open card, and under it the step of Mon parcours to confirm. */
 export default function ExplorerTab() {
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={{ flex: 1 }}>
+        <Explorer />
+      </View>
+      <SeeBar />
+    </View>
+  );
+}
+
+function Explorer() {
   useSettings(); // re-render when the language changes
   const styles = useStyles();
   const { colors } = useTheme();

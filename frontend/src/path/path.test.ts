@@ -8,7 +8,7 @@ import type { Family } from "@/src/music/progressions";
 import { SCALES } from "@/src/music/theory";
 import { PATH } from "@/src/path/levels";
 import { countOf, levelById, nextStep, stepById, withDone, NO_PATH } from "@/src/path/progress";
-import { cardOpened, gameFinished, passPlayed, playingChanged, readPath, startStep, stepIdea, writePath } from "@/src/path/session";
+import { cardOpened, gameFinished, leaveStep, passPlayed, playingChanged, readPath, seeStep, startStep, stepIdea, stepSeen, writePath } from "@/src/path/session";
 
 const steps = PATH.flatMap((l) => l.steps);
 const MIN = 60000;
@@ -140,6 +140,32 @@ describe("Une étape en cours", () => {
     expect(isDone("find-notes")).toBe(false);
     gameFinished("board");
     expect(isDone("find-notes")).toBe(true);
+  });
+
+  test("une carte d’Explorer : l’étape est à valider sur la carte même, et elle est faite quand on le dit", () => {
+    startStep("open-chords");
+    expect(seeStep()).toBeNull(); // la carte n'est pas encore ouverte
+    cardOpened("manche", "open");
+    expect(seeStep()!.id).toBe("open-chords");
+    listen(60 * MIN); // le temps n'y fait rien
+    expect(isDone("open-chords")).toBe(false);
+    stepSeen();
+    expect(isDone("open-chords")).toBe(true);
+    expect(seeStep()).toBeNull();
+  });
+
+  test("à valider : seulement sur la carte de l’étape, et pas pour un exercice ou une impro ; on peut fermer la barre", () => {
+    startStep("open-chords");
+    cardOpened("manche", "barre");
+    expect(seeStep()).toBeNull();
+    cardOpened("manche", "open");
+    expect(seeStep()).not.toBeNull();
+    leaveStep();
+    expect(seeStep()).toBeNull();
+    expect(isDone("open-chords")).toBe(false);
+    startStep("impro-one-string");
+    cardOpened("improviser", "modal");
+    expect(seeStep()).toBeNull();
   });
 
   test("« Une idée » s’affiche toute seule pour l’étape qui la demande, et seulement là", () => {
