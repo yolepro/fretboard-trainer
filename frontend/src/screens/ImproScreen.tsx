@@ -54,6 +54,7 @@ import {
 } from "@/src/music/impro";
 import { boxVariant, cellKey, hasFullSecond, pcOf, scaleBoxes, SCALES, TUNING, type BoxWindow, type DegreeKey } from "@/src/music/theory";
 import { useSettings, useKeyNames, useChordSym } from "@/src/settings";
+import { stepIdea } from "@/src/path/session";
 import { SHARED, usePref, okPc, oneOf } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
@@ -443,8 +444,8 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   const focus = gridFull && !landscapeNow && !held;
   // « Une idée » (FS-103): a playing instruction, kept until another one is asked for or it is closed.
   const ideaCtx: IdeaContext = { strings: stringCount, modal: !!prog.modal && mode === "chord" };
-  const [ideas, setIdeas] = useState<string[]>([]);
-  const [ideaOn, setIdeaOn] = useState(false);
+  const [ideas, setIdeas] = useState<string[]>(() => [stepIdea()].filter((x) => x !== undefined)); // the one a step of Mon parcours asks for
+  const [ideaOn, setIdeaOn] = useState(ideas.length > 0);
   const idea = ideaOn ? ideaById(ideas[ideas.length - 1]) : undefined;
   const ideaShown = idea && ideasFor(ideaCtx).includes(idea) ? idea : undefined; // one that no longer fits (strings changed) goes
   const drawIdea = () => {

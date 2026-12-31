@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -19,6 +19,8 @@ import { useSettings } from "@/src/settings";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { CaretLeft, ChartBar } from "phosphor-react-native";
 import { tr } from "@/src/i18n";
+import { gameFinished } from "@/src/path/session";
+import { useOpenRequest } from "@/src/resume";
 import { useTabReset } from "@/src/tabNav";
 import { useMicGame } from "@/src/ear/useMicGame";
 
@@ -78,6 +80,17 @@ export default function EarScreen() {
     start();
   };
 
+
+  // Mon parcours: opens the card of a game, ready to start; a game finished may finish a step.
+  useOpenRequest("ear", (id) => {
+    setTab("play");
+    setLastDefi(null);
+    setOpenGame(id);
+  });
+  const doneGame = phase === "done" ? curGame.id : chordPhase === "done" ? chordGame?.game.id : undefined;
+  useEffect(() => {
+    if (doneGame) gameFinished(doneGame);
+  }, [doneGame]);
 
   // FS-36: the Défis tab always opens on the games; a game in progress is paused and confirmed before leaving.
   useTabReset("ear", () => {

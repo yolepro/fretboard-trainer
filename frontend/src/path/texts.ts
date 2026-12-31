@@ -1,0 +1,53 @@
+/** Mon parcours: the words of its screens, in both languages (the steps' own texts are in levels.ts). */
+import type { L } from "@/src/help/theory";
+import { getLang } from "@/src/i18n";
+
+export const t = (l: L, n?: Record<string, string | number>) =>
+  Object.entries(n ?? {}).reduce((s, [k, v]) => s.replace(`{${k}}`, String(v)), getLang() === "en" ? l.en : l.fr);
+
+export const W = {
+  title: { fr: "Mon parcours", en: "My path" },
+  pitch: { fr: "Quatre niveaux, étape par étape. Chaque étape ouvre une carte déjà réglée.", en: "Four levels, step by step. Each step opens a card already set up." },
+  choose: { fr: "Choisir mon niveau", en: "Choose my level" },
+  change: { fr: "Changer de niveau", en: "Change level" },
+  next: { fr: "Prochaine étape", en: "Next step" },
+  go: { fr: "Continuer", en: "Continue" },
+  see: { fr: "Voir les étapes", en: "See the steps" },
+  finished: { fr: "Niveau terminé", en: "Level finished" },
+  count: { fr: "{level} · {done} étapes sur {total}", en: "{level} · {done} of {total} steps" },
+  count1: { fr: "{level} · {done} étape sur {total}", en: "{level} · {done} of {total} steps" },
+  where: { fr: "Où en es-tu ?", en: "Where are you?" },
+  free: { fr: "Choisis ton point de départ. Rien n’est verrouillé : tu peux changer de niveau quand tu veux, ta progression reste.", en: "Choose where to start. Nothing is locked: change level whenever you like, your progress stays." },
+  credit: { fr: "Les niveaux 2 à 4 s’inspirent d’une idée de Mick Goodrick : une corde, puis deux, puis les positions.", en: "Levels 2 to 4 follow an idea of Mick Goodrick’s: one string, then two, then the positions." },
+  steps: { fr: "{n} étapes", en: "{n} steps" },
+  stepsDone: { fr: "{n} étapes · {done} faites", en: "{n} steps · {done} done" },
+  done: { fr: "Fait", en: "Done" },
+  soon: { fr: "Bientôt", en: "Soon" },
+  stepOf: { fr: "{name} · étape {i} sur {n}", en: "{name} · step {i} of {n}" },
+  todo: { fr: "Ce que tu fais", en: "What you do" },
+  opens: { fr: "Tu ouvres", en: "You open" },
+  doneAfter: { fr: "L’étape est faite", en: "The step is done" },
+  minutes: { fr: "après {n} minutes de jeu", en: "after {n} minutes of playing" },
+  minutesSome: { fr: "après {n} minutes de jeu ({k} déjà)", en: "after {n} minutes of playing ({k} so far)" },
+  tempo: { fr: "jouée jusqu’au bout au tempo {n}", en: "played through at tempo {n}" },
+  game: { fr: "après une partie", en: "after one game" },
+  seen: { fr: "quand tu le dis", en: "when you say so" },
+  start: { fr: "Commencer", en: "Start" },
+  again: { fr: "Rejouer", en: "Play again" },
+  skip: { fr: "Je sais déjà faire, passer", en: "I can do this already, skip" },
+  ok: { fr: "C’est vu, étape suivante", en: "Seen, next step" },
+  undo: { fr: "Marquer comme à refaire", en: "Mark as to do again" },
+  yourNote: { fr: "Ce que tu avais trouvé", en: "What you had found" },
+  stepDone: { fr: "Étape faite", en: "Step done" },
+  found: { fr: "Qu’est-ce que tu as trouvé ?", en: "What did you find?" },
+  foundHint: { fr: "Une phrase, une note qui sonne, une difficulté…", en: "A phrase, a note that rings, a difficulty…" },
+  foundSmall: { fr: "Facultatif, et pour toi seulement. L’improvisation n’est jamais notée.", en: "Optional, and for you only. Improvising is never scored." },
+  then: { fr: "Ensuite", en: "Next" },
+  nextStep: { fr: "Étape suivante", en: "Next step" },
+  nextLevel: { fr: "Niveau suivant : {name}", en: "Next level: {name}" },
+  stop: { fr: "Terminer pour aujourd’hui", en: "Finish for today" },
+  all: { fr: "Tu as fait toutes les étapes de ce niveau.", en: "You have done every step of this level." },
+  toast: { fr: "Touche ici pour la suite", en: "Tap here for what is next" },
+  back: { fr: "Retour", en: "Back" },
+  close: { fr: "Fermer", en: "Close" },
+} satisfies Record<string, L>;

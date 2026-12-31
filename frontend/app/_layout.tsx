@@ -8,6 +8,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { useBusyHost } from "@/src/busy";
 import { BusyOverlay } from "@/src/components/GuitarLoader";
 import { ErrorBoundary } from "@/src/components/error-boundary";
+import { StepBanner } from "@/src/path/StepBanner";
 import { SettingsProvider } from "@/src/settings";
 import { useTheme } from "@/src/theme";
 
@@ -38,6 +39,7 @@ export default function RootLayout() {
             ) : (
               <View style={styles.root} />
             )}
+            <StepBanner />
             <Busy />
           </SettingsProvider>
         </KeyboardProvider>

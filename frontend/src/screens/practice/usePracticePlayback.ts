@@ -9,6 +9,7 @@ import { initAudio, playClick, playNote, preloadClicks, preloadNotes } from "@/s
 import { runSequence } from "@/src/audio/sequencer";
 import { resumeWebAudio, stopWebNotes, webAudioScheduling } from "@/src/audio/webAudio";
 import { useKeepAwakeWhile } from "@/src/keepAwake";
+import { passPlayed } from "@/src/path/session";
 import { beatStart, nextPassTempo, tapTarget } from "@/src/music/practicePlan";
 import type { PathStep } from "@/src/music/theory";
 
@@ -183,6 +184,7 @@ export function usePracticePlayback(o: {
           onNote: (n) => {
             setBeat(null);
             showStep(n, true);
+            if (n === sequence.length - 1) passPlayed(passBpm.current); // Mon parcours: played to its last note
           },
           onEnd: finish,
           cancelled: () => cancelled,
@@ -240,6 +242,7 @@ export function usePracticePlayback(o: {
       onNote: (n) => {
         setBeat(null);
         showStep(n, webAudioScheduling);
+        if (n === sequence.length - 1) passPlayed(passBpm.current); // Mon parcours: played to its last note
       },
       onClick: metronome ? (k) => playClick(k % pulse.barPulses, volume) : undefined,
       // Web: sounds scheduled ahead on the audio clock (notes, count-in and metronome stay exactly together).

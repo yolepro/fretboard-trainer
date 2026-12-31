@@ -11,6 +11,7 @@ import { Glass } from "@/src/components/Glass";
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { HomeTour } from "@/src/help/Tour";
 import { tourRef } from "@/src/help/tourTargets";
+import { HomePathCard } from "@/src/path/HomePathCard";
 import { usesNativeTabs } from "@/src/navigation";
 import { useKeyName, useSettings } from "@/src/settings";
 import { SHARED, okPc, usePref } from "@/src/prefs";
@@ -129,6 +130,7 @@ export default function HomeScreen() {
             ))}
           </Glass>
         ) : null}
+        <HomePathCard style={styles.card} />
         <Glass style={styles.card} testID="home-description">
           {FEATURES.map((f) => (
             <View key={f.title} style={styles.feature}>

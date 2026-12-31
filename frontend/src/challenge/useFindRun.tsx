@@ -2,6 +2,7 @@
 // screen (pause). Taken out of FindChallenge (1.135); every decision of the game is in findRules.ts (tested).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
+import { gameFinished } from "@/src/path/session";
 import { AppState, Platform, useWindowDimensions } from "react-native";
 import * as Haptics from "expo-haptics";
 import { getRecordingPermissionsAsync, requestRecordingPermissionsAsync } from "expo-audio";
@@ -215,6 +216,7 @@ export function useFindRun({ kind, play, variant, onBack, autoStart }: Args) {
     setScore(done);
     setSuspended(false);
     setPhase("done");
+    gameFinished(`find-${kind}`); // Mon parcours
     saveSession({ t: Date.now(), s: challengeSection(kind), count: o.sprintSec > 0 ? done : o.rounds, score: errs, ms });
     const better = isNewRecord(best, { sprint: o.sprintSec > 0, ms, errors: errs, done, failed: failedRef.current });
     setIsRecord(better);

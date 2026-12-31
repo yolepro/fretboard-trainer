@@ -1,0 +1,163 @@
+// Mon parcours (FS-110) : 4 niveaux, des étapes qui ouvrent de vraies cartes, faites quand on les a jouées.
+import { EAR_GAMES } from "@/src/ear/games";
+import { EXPLORER_ITEMS } from "@/src/library/explorer";
+import { PRESETS } from "@/src/library/exercises";
+import { ideaById, ideasFor } from "@/src/music/ideas";
+import { improFamilyGroups } from "@/src/music/improProgs";
+import type { Family } from "@/src/music/progressions";
+import { SCALES } from "@/src/music/theory";
+import { PATH } from "@/src/path/levels";
+import { countOf, levelById, nextStep, stepById, withDone, NO_PATH } from "@/src/path/progress";
+import { cardOpened, gameFinished, passPlayed, playingChanged, readPath, startStep, stepIdea, writePath } from "@/src/path/session";
+
+const steps = PATH.flatMap((l) => l.steps);
+const MIN = 60000;
+
+describe("Les étapes", () => {
+  test("4 niveaux, 23 étapes, chacune son nom ; seuls les cycles de triades sont « Bientôt »", () => {
+    expect(PATH.map((l) => l.steps.length)).toEqual([5, 6, 6, 6]);
+    expect(new Set(steps.map((s) => s.id)).size).toBe(23);
+    expect(steps.filter((s) => !s.open).map((s) => s.id)).toEqual(["voices"]);
+  });
+
+  test("chaque étape ouvre une carte qui existe et qu’on peut jouer", () => {
+    for (const { id, open } of steps) {
+      if (!open) continue;
+      const found =
+        open.tab === "manche"
+          ? EXPLORER_ITEMS.some((x) => x.id === open.id && x.open && !x.soon)
+          : open.tab === "doigte"
+            ? PRESETS.some((x) => x.id === open.id)
+            : open.tab === "ear"
+              ? EAR_GAMES.some((x) => x.id === open.id && !x.off)
+              : improFamilyGroups(open.id as Family).length > 0;
+      expect([id, found]).toEqual([id, true]);
+    }
+  });
+
+  test("les réglages d’une étape sont connus de l’appli : la gamme, la grille, la consigne", () => {
+    for (const { id, open } of steps) {
+      for (const p of open?.prefs ?? []) {
+        if (p.key === "scale" && p.screen === "shared") expect([id, SCALES.some((s) => s.id === p.value)]).toEqual([id, true]);
+        if (p.key.startsWith("prog.")) {
+          expect(p.key).toBe(`prog.${open!.id}`);
+          expect([id, improFamilyGroups(open!.id as Family).some((g) => g.items.some((x) => x.id === p.value))]).toEqual([id, true]);
+        }
+      }
+      if (open?.idea) {
+        const strings = open.prefs!.find((p) => p.key.startsWith("strings"))!.value as 0 | 1 | 2;
+        expect(ideasFor({ strings, modal: open.id === "modal" })).toContain(ideaById(open.idea));
+      }
+    }
+  });
+
+  test("aucune étape n’impose de tonalité : une forme est la même partout", () => {
+    expect(steps.flatMap((s) => s.open?.prefs ?? []).filter((p) => p.key === "key")).toEqual([]);
+  });
+
+  test("tous les textes sont là, en français et en anglais ; une impro se compte en minutes, sans note", () => {
+    for (const s of steps) {
+      for (const l of [s.title, s.where, s.why, ...s.todo]) expect([s.id, !!l.fr && !!l.en && l.fr !== l.en]).toEqual([s.id, true]);
+      if (s.open) expect(s.todo).toHaveLength(2);
+      expect(!!s.ask).toBe(s.open?.tab === "improviser");
+      if (s.ask) expect(s.goal.kind).toBe("minutes");
+    }
+  });
+});
+
+describe("L’avancement", () => {
+  const string = levelById("string")!;
+  test("la suite : l’étape d’après, puis celles qu’on a passées, puis plus rien", () => {
+    let p = withDone(withDone(NO_PATH, "see-string", 1), "impro-one-string", 1);
+    expect(countOf(string, p)).toEqual({ done: 2, total: 6 });
+    expect(nextStep(string, p)!.id).toBe("play-string");
+    expect(nextStep(string, p, "impro-one-string")!.id).toBe("two-notes");
+    for (const s of string.steps) if (s.id !== "play-string") p = withDone(p, s.id, 1);
+    expect(nextStep(string, p, "impro-two-strings")!.id).toBe("play-string");
+    expect(nextStep(string, withDone(p, "play-string", 1))).toBeUndefined();
+  });
+  test("une étape « Bientôt » n’empêche pas de finir le niveau", () => {
+    const l = levelById("colours")!;
+    const p = l.steps.filter((s) => s.open).reduce((acc, s) => withDone(acc, s.id, 1), NO_PATH);
+    expect(countOf(l, p)).toEqual({ done: 5, total: 5 });
+    expect(nextStep(l, p)).toBeUndefined();
+  });
+});
+
+describe("Une étape en cours", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    writePath(NO_PATH);
+  });
+  afterEach(() => jest.useRealTimers());
+  const isDone = (id: string) => !!readPath().done[id];
+  const listen = (ms: number) => {
+    playingChanged(true);
+    jest.advanceTimersByTime(ms);
+    playingChanged(false);
+  };
+
+  test("impro sur une corde : faite après 5 minutes de jeu, en plusieurs fois, les pauses ne comptent pas", () => {
+    startStep("impro-one-string");
+    cardOpened("improviser", "modal");
+    listen(3 * MIN);
+    jest.advanceTimersByTime(20 * MIN);
+    expect(isDone("impro-one-string")).toBe(false);
+    expect(readPath().ms["impro-one-string"]).toBe(3 * MIN);
+    startStep("impro-one-string"); // repris le lendemain
+    cardOpened("improviser", "modal");
+    listen(2 * MIN - 1000);
+    expect(isDone("impro-one-string")).toBe(false);
+    listen(1000);
+    expect(isDone("impro-one-string")).toBe(true);
+  });
+
+  test("une autre carte ouverte entre-temps ne compte pas ; revenir à la bonne, si", () => {
+    startStep("impro-one-string");
+    cardOpened("improviser", "modal");
+    listen(MIN);
+    cardOpened("doigte", "scale");
+    listen(30 * MIN);
+    expect(isDone("impro-one-string")).toBe(false);
+    cardOpened("improviser", "modal");
+    listen(4 * MIN);
+    expect(isDone("impro-one-string")).toBe(true);
+  });
+
+  test("un exercice : fait quand il est joué jusqu’au bout au tempo demandé, pas avant", () => {
+    startStep("play-string");
+    cardOpened("doigte", "string");
+    listen(10 * MIN);
+    passPlayed(76);
+    expect(isDone("play-string")).toBe(false);
+    passPlayed(80);
+    expect(isDone("play-string")).toBe(true);
+  });
+
+  test("un défi : fait quand la partie est finie, et c’est le bon défi", () => {
+    startStep("find-notes");
+    gameFinished("listen");
+    expect(isDone("find-notes")).toBe(false);
+    gameFinished("board");
+    expect(isDone("find-notes")).toBe(true);
+  });
+
+  test("« Une idée » s’affiche toute seule pour l’étape qui la demande, et seulement là", () => {
+    startStep("two-notes");
+    expect(stepIdea()).toBeUndefined();
+    cardOpened("improviser", "modal");
+    expect(stepIdea()).toBe("two-notes");
+    cardOpened("improviser", "cadence");
+    expect(stepIdea()).toBeUndefined();
+  });
+
+  test("sans étape en cours, jouer ne change rien", () => {
+    startStep("rien");
+    cardOpened("improviser", "modal");
+    listen(60 * MIN);
+    passPlayed(200);
+    expect(readPath()).toEqual(NO_PATH);
+  });
+});
+
+test("les étapes se retrouvent par leur nom", () => expect(stepById("zigzag")!.open!.id).toBe("zigzag"));
