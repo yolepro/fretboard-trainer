@@ -136,9 +136,14 @@ describe("La guitare de la bossa", () => {
           l.forEach((s, i) => {
             expect(s.at).toBeGreaterThanOrEqual(0);
             expect((s.at * 2) % 1).toBeCloseTo(0);
+            expect(s.notes).toHaveLength(4);
             expect(s.at + s.len).toBeLessThanOrEqual((l[i + 1]?.at ?? total) + 1e-6);
           });
         }
+  });
+
+  test("quatre notes, une par doigt : pouce, index, majeur, annulaire", () => {
+    all.forEach((s) => expect(s.notes).toHaveLength(4));
   });
 
   test("la main ne bouge pas pendant un accord d’une mesure : la même position, seul le rythme change", () => {

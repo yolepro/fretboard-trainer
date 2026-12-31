@@ -1,7 +1,7 @@
 // Le groupe jazz enregistré : contrebasse et guitare justes, sur le temps, et des accords étouffés d'un seul geste.
 jest.mock("expo-audio", () => ({ createAudioPlayer: jest.fn(), setAudioModeAsync: jest.fn() }));
 jest.mock("@/src/audio/sampler", () => ({ initAudio: jest.fn() }));
-import { decodeAdpcm, kitHit, pluck, softPeaks, strum } from "@/src/audio/band";
+import { decodeAdpcm, kitHit, pluck, softPeaks, strum, type PluckedBy } from "@/src/audio/band";
 import { renderSwing, skipAt } from "@/src/audio/backing";
 import { CLUB, PATTERNS, barOf, bossaDrums, clubBar, hitsOf } from "@/src/audio/patterns";
 
@@ -13,7 +13,7 @@ const rms = (s: Float32Array, from: number, sec: number) => {
   for (let i = a; i < a + n; i++) t += s[i] * s[i];
   return Math.sqrt(t / n);
 };
-const note = (who: "bass" | "guitar", midi: number, firm: boolean, take: number, sec = 1) => {
+const note = (who: PluckedBy, midi: number, firm: boolean, take: number, sec = 1) => {
   const mix = new Float32Array(RATE * 2);
   pluck(mix, RATE, who, midi, { at: 0, end: Math.round(sec * RATE), tau: 0.02, gain: 1, firm, take });
   return mix;
@@ -36,17 +36,17 @@ const cents = (s: Float32Array, midi: number) => {
 };
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 
-test("la contrebasse de E1 à G3 et la guitare de E2 à C5 : justes à 20 centièmes de demi-ton près, douces ou fermes", () => {
-  for (const [who, notes] of [["bass", range(28, 55)], ["guitar", range(40, 72)]] as const)
+test("la contrebasse de E1 à G3 et les guitares de E2 à C5 : justes à 20 centièmes de demi-ton près, douces ou fermes", () => {
+  for (const [who, notes] of [["bass", range(28, 55)], ["guitar", range(40, 72)], ["nylon", range(40, 72)]] as const)
     for (const m of notes)
       for (const firm of [true, false]) {
-        const off = Math.abs(cents(note(who, m, firm, 0), m));
+        const off = Math.abs(cents(note(who, m, firm, firm ? 0 : 1), m));
         expect([who, m, firm, off < 20 || off]).toEqual([who, m, firm, true]);
       }
 });
 
 test("chaque note sonne dans les 20 premières millisecondes : elle tombe sur le temps", () => {
-  for (const [who, notes] of [["bass", range(28, 55)], ["guitar", range(40, 72)]] as const)
+  for (const [who, notes] of [["bass", range(28, 55)], ["guitar", range(40, 72)], ["nylon", range(40, 72)]] as const)
     for (const m of notes) {
       const s = note(who, m, true, 0);
       const top = s.reduce((t, x) => Math.max(t, Math.abs(x)), 0);

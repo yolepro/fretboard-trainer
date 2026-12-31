@@ -98,10 +98,11 @@ export function phraseVoicings(c: ImproChord): Voicing[] {
 }
 
 /** The voicing that moves least from `prev` and brings the top voice near `top`. */
-function choose(c: ImproChord, prev: number[] | null, top: number, rnd: () => number): number[] {
+function choose(c: ImproChord, prev: number[] | null, top: number, rnd: () => number, most = 5): number[] {
   let best: number[] = [];
   let bestCost = Infinity;
   for (const { notes: v, cost } of phraseVoicings(c)) {
+    if (v.length > most) continue;
     let k = cost + Math.abs(v[v.length - 1] - top) * 0.45 + rnd() * 0.9;
     if (prev) {
       let move = 0;
@@ -217,7 +218,7 @@ const B_USUAL = ["h..h.s.h|...h.s.t", "stst.h.t|...s.h.h", "h....s.h|tts..h.t", 
 const B_PUSH = ["sstsss.h|..ssth.h", "stsssh.t|sstsss.h", "sttssh.h|.tsssh.h"];
 const B_ARC = [B_USUAL, B_FEW, B_USUAL, B_PUSH, B_USUAL, B_USUAL, B_FEW, B_PUSH];
 
-/** The strokes of each chord of a progression, bossa nova: one position per chord (another every 2 bars at most), the
+/** The strokes of each chord of a progression, bossa nova: four notes, one a finger, one position per chord (another every 2 bars at most), the
  * rhythm always on the move, the next chord often struck an eighth early. */
 export function bossaStrokes(chords: ImproChord[], beats: number[]): Stroke[][] {
   const starts: number[] = [];
@@ -259,7 +260,7 @@ export function bossaStrokes(chords: ImproChord[], beats: number[]): Stroke[][] 
   let since = 0;
   all.forEach((h, i) => {
     if (h.chord !== heldBy || (h.at - since >= 8 && h.kind !== "t")) {
-      prev = choose(chords[h.chord], prev, 67 + 1.5 * Math.sin((2 * Math.PI * h.at) / 64), rnd);
+      prev = choose(chords[h.chord], prev, 67 + 1.5 * Math.sin((2 * Math.PI * h.at) / 64), rnd, 4);
       heldBy = h.chord;
       since = h.at;
     }

@@ -364,7 +364,7 @@ export function renderSwing(spec: SwingSpec): { mix: Float32Array; rate: number;
           : [];
       strokes.forEach((s) => {
         const t = t0 + s.at * beatMs + feelOf(pat, "guitar", 0) + jitter(3);
-        strums.push({ at: at(t), nextAt: 0, lenMs: s.len * beatMs, notes: s.notes, gain: human(s.gain, 0.08) * vg * BAND, touch: s.touch, soft: s.soft, spreadMs: pat.strumMs });
+        strums.push({ at: at(t), nextAt: 0, lenMs: s.len * beatMs, notes: s.notes, gain: human(s.gain, 0.08) * vg * BAND, touch: s.touch, soft: s.soft, spreadMs: pat.strumMs, nylon: pat.nylon });
       });
     } else if (c.comp && pat.riff) {
       // Blues: the riff on the two low strings (root + 5th / 6th / ♭7), one dyad per shuffled eighth, palm-muted.

@@ -45,6 +45,7 @@ export type Pattern = {
   arp?: boolean; // the guitar picks the chord one note per step (a ballad) instead of strumming it
   riff?: boolean; // the guitar plays the blues riff on its two low strings (shuffleRiff) instead of the chord
   guitarGain: number;
+  nylon?: boolean; // club: the classical guitar, played with the fingers, instead of the hollow-body
   guitarTone?: Tone; // the guitar's colour in this groove
   guitarMax?: number; // the longest a chord rings, in beats (short stabs)
   strumMs: number; // between two strings of a strummed chord
@@ -184,7 +185,8 @@ export const PATTERNS: Record<GrooveId, Pattern> = {
     bassSound: "upright",
     guitarGain: 1,
     guitarMax: 2,
-    strumMs: 24, // the thumb rolls over the strings
+    nylon: true,
+    strumMs: 4, // the fingers, all together
     feel: { hat: [-3, -3], xstick: [0, 2], bass: [5, 5], guitar: [2, 2] }, // straight; the bass just behind
   },
   funk: {
