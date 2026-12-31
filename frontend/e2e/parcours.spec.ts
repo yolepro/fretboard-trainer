@@ -1,9 +1,26 @@
 // Accueil › Mon parcours (FS-110) : choisir un niveau, ouvrir une étape, la finir en jouant.
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { openApp, skipTour } from "./helpers";
 
+// Les notes lancées, par Web Audio ou par un lecteur : le son d'une étape finie, d'un niveau fini.
+const notes = (page: Page) => page.evaluate(() => (window as unknown as { __notes: number }).__notes);
+
 test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __notes: number };
+    w.__notes = 0;
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...a: Parameters<typeof start>) {
+      w.__notes++;
+      return start.apply(this, a);
+    };
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      w.__notes++;
+      return play.apply(this);
+    };
+  });
   await page.setViewportSize({ width: 390, height: 778 });
   await openApp(page);
   await page.getByTestId("tab-home").click(); // la présentation finit sur un exercice
@@ -79,8 +96,37 @@ for (const [level, id, card] of [["start", "open-chords", "Accords ouverts"], ["
     await expect(page.getByTestId("path-see-ok")).toBeInViewport({ ratio: 1 });
     await page.waitForTimeout(1200);
     await page.screenshot({ path: `/tmp/q-${id}.png` });
+    const before = await notes(page);
     await page.getByTestId("path-see-ok").click();
+    await expect.poll(async () => (await notes(page)) - before).toBe(4); // les quatre notes de l'étape finie
     await expect(page.getByText("Étape faite").filter({ visible: true }).first()).toBeVisible();
     await expect(page.getByTestId("path-see")).toHaveCount(0);
   });
 }
+
+test("la dernière étape du niveau Débutant : la page de félicitations, qu’on retrouve depuis l’Accueil et la liste", async ({ page }) => {
+  await page.getByTestId("path-choose").click();
+  await page.getByTestId("path-level-start").click();
+  await page.getByTestId("path-step-find-notes").click();
+  for (let i = 0; i < 5; i++) {
+    await expect(page.getByTestId("path-party-page")).toHaveCount(0);
+    await page.getByTestId("path-skip").click();
+  }
+  await expect(page.getByTestId("path-party-page")).toContainText("Bravo, tes repères sont posés !");
+  await expect(page.getByTestId("confetti")).toHaveCount(1);
+  await expect.poll(() => notes(page)).toBe(10); // l'arpège puis l'accord ; les étapes passées à la main sont restées muettes
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: "/tmp/fete1.png" });
+  await page.getByTestId("path-stop").click();
+  await expect(page.getByTestId("home-path")).toContainText("Niveau terminé");
+  await page.getByTestId("home-path").getByTestId("path-party").click();
+  await expect(page.getByTestId("path-party-page")).toBeVisible();
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: "/tmp/fete2.png" });
+  await page.getByTestId("path-next-level").click();
+  await page.getByTestId("path-tab-start").click();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: "/tmp/fete3.png" });
+  await page.getByTestId("path-screen").getByTestId("path-party").click();
+  await expect(page.getByTestId("path-party-page")).toBeVisible();
+});

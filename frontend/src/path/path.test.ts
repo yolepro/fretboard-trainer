@@ -7,8 +7,8 @@ import { improFamilyGroups } from "@/src/music/improProgs";
 import type { Family } from "@/src/music/progressions";
 import { SCALES } from "@/src/music/theory";
 import { PATH } from "@/src/path/levels";
-import { countOf, levelById, nextStep, stepById, withDone, NO_PATH } from "@/src/path/progress";
-import { cardOpened, gameFinished, leaveStep, passPlayed, playingChanged, readPath, seeStep, startStep, stepIdea, stepSeen, writePath } from "@/src/path/session";
+import { countOf, finishedAt, levelById, nextStep, stepById, withDone, NO_PATH } from "@/src/path/progress";
+import { cardOpened, gameFinished, leaveStep, passPlayed, playingChanged, readPath, seeStep, startStep, stepIdea, stepSeen, whenStepDone, writePath } from "@/src/path/session";
 
 const steps = PATH.flatMap((l) => l.steps);
 const MIN = 60000;
@@ -187,3 +187,39 @@ describe("Une étape en cours", () => {
 });
 
 test("les étapes se retrouvent par leur nom", () => expect(stepById("zigzag")!.open!.id).toBe("zigzag"));
+
+describe("La fin d’un niveau", () => {
+  const all = (id: string, but?: string) => levelById(id)!.steps.filter((s) => s.open && s.id !== but).reduce((p, s, i) => withDone(p, s.id, 1000 + i), NO_PATH);
+
+  test("un niveau est fini quand toutes ses étapes sont faites, à la date de la dernière ; « Bientôt » n’empêche pas de le finir", () => {
+    for (const l of PATH) {
+      const open = l.steps.filter((s) => s.open);
+      expect([l.id, finishedAt(l, all(l.id))]).toEqual([l.id, 1000 + open.length - 1]);
+      for (const s of open) expect([s.id, finishedAt(l, all(l.id, s.id))]).toEqual([s.id, null]);
+    }
+  });
+
+  test("une étape remise « à refaire » : le niveau n’est plus fini", () => {
+    expect(finishedAt(levelById("start")!, withDone(all("start"), "open-chords", null))).toBeNull();
+  });
+
+  test("chaque niveau a ses propres félicitations, dans les deux langues", () => {
+    for (const k of ["title", "text"] as const) for (const lang of ["fr", "en"] as const) {
+      const texts = PATH.map((l) => l.cheer[k][lang]);
+      expect(texts.every((x) => x.length > 10)).toBe(true);
+      expect(new Set(texts).size).toBe(4);
+    }
+  });
+});
+
+test("une étape finie prévient une fois, avec l’étape : c’est là que part son son ; la passer à la main ne sonne pas", () => {
+  writePath(NO_PATH);
+  const heard: string[] = [];
+  const off = whenStepDone((s) => heard.push(s.id));
+  startStep("open-chords");
+  cardOpened("manche", stepById("open-chords")!.open!.id);
+  stepSeen();
+  stepSeen();
+  off();
+  expect(heard).toEqual(["open-chords"]);
+});

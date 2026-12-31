@@ -3,7 +3,7 @@ import type { L } from "@/src/help/theory";
 import { getLang } from "@/src/i18n";
 
 export const t = (l: L, n?: Record<string, string | number>) =>
-  Object.entries(n ?? {}).reduce((s, [k, v]) => s.replace(`{${k}}`, String(v)), getLang() === "en" ? l.en : l.fr);
+  Object.entries(n ?? {}).reduce((s, [k, v]) => s.split(`{${k}}`).join(String(v)), getLang() === "en" ? l.en : l.fr);
 
 export const W = {
   title: { fr: "Mon parcours", en: "My path" },
@@ -49,6 +49,12 @@ export const W = {
   nextLevel: { fr: "Niveau suivant : {name}", en: "Next level: {name}" },
   stop: { fr: "Terminer pour aujourd’hui", en: "Finish for today" },
   all: { fr: "Tu as fait toutes les étapes de ce niveau.", en: "You have done every step of this level." },
+  levelDone: { fr: "Niveau terminé !", en: "Level finished!" },
+  partyToast: { fr: "Touche ici, tu l’as bien mérité", en: "Tap here, you have earned it" },
+  party: { fr: "Mes félicitations", en: "My celebration" },
+  badge: { fr: "Niveau {name} terminé", en: "{name} level finished" },
+  recap: { fr: "{n} étapes sur {n} · {date}", en: "{n} of {n} steps · {date}" },
+  allLevels: { fr: "Et ce n’est pas tout : tes quatre niveaux sont terminés.", en: "And there is more: all four of your levels are finished." },
   toast: { fr: "Touche ici pour la suite", en: "Tap here for what is next" },
   back: { fr: "Retour", en: "Back" },
   close: { fr: "Fermer", en: "Close" },

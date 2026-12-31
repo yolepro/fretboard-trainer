@@ -15,6 +15,11 @@ export const levelOfStep = (id: string): PathLevel => PATH.find((l) => l.steps.s
 /** The steps that count: those « Bientôt » do not keep a level from being finished. */
 const live = (l: PathLevel) => l.steps.filter((s) => s.open);
 export const countOf = (l: PathLevel, p: PathState) => ({ done: live(l).filter((s) => p.done[s.id]).length, total: live(l).length });
+/** When the level was finished (its last step done), or null while a step is left. */
+export function finishedAt(l: PathLevel, p: PathState): number | null {
+  const at = live(l).map((s) => p.done[s.id] ?? 0);
+  return at.length && at.every(Boolean) ? Math.max(...at) : null;
+}
 /** The next step to do in a level: after `from` first, else the first one left; none when the level is finished. */
 export function nextStep(l: PathLevel, p: PathState, from?: string): PathStep | undefined {
   const steps = live(l);

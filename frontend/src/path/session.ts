@@ -36,6 +36,14 @@ const subscribe = (fn: () => void) => {
     listeners.delete(fn);
   };
 };
+/** Called each time a step gets done by playing or by « C’est vu » (its sound). */
+let onDone: ((s: PathStep) => void) | null = null;
+export const whenStepDone = (fn: (s: PathStep) => void) => {
+  onDone = fn;
+  return () => {
+    if (onDone === fn) onDone = null;
+  };
+};
 export const useFinishedStep = () => useSyncExternalStore(subscribe, () => finished, () => null);
 export const closeFinished = () => setFinished(null);
 
@@ -58,11 +66,13 @@ function stopClock(keep: boolean) {
 }
 function complete() {
   if (!step) return;
-  const { id } = step;
+  const was = step;
+  const { id } = was;
   stopClock(false);
   step = null;
   writePath(withDone(readPath(), id, Date.now()));
   setFinished(id);
+  onDone?.(was);
 }
 
 /** By hand: « C’est vu », « Je sais déjà faire », « à refaire ». */

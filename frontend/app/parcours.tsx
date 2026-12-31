@@ -2,14 +2,15 @@
 import React, { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { CaretLeft, CaretRight, Check } from "phosphor-react-native";
+import { CaretLeft, CaretRight, Check, Trophy } from "phosphor-react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { StudioBackground } from "@/src/components/StudioBackground";
-import { PATH, type PathStep } from "@/src/path/levels";
+import { PATH, type PathLevel, type PathStep } from "@/src/path/levels";
+import { Confetti, Party } from "@/src/path/Party";
 import { LevelBars, StepDashes } from "@/src/path/parts";
-import { countOf, levelAfter, levelById, levelOfStep, nextStep, stepById, withNote } from "@/src/path/progress";
+import { countOf, finishedAt, levelAfter, levelById, levelOfStep, nextStep, stepById, withNote } from "@/src/path/progress";
 import { markStep, readPath, writePath } from "@/src/path/session";
 import { W, t } from "@/src/path/texts";
 import { usePathNav, usePathState } from "@/src/path/usePath";
@@ -17,7 +18,7 @@ import { goToTab } from "@/src/tabNav";
 import { useSettings } from "@/src/settings";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 
-type Shown = { kind: "levels" } | { kind: "steps"; level: string } | { kind: "step" | "done"; step: PathStep };
+type Shown = { kind: "levels" } | { kind: "steps"; level: string } | { kind: "step" | "done"; step: PathStep } | { kind: "party"; level: string };
 
 export default function PathScreen() {
   useSettings(); // drawn again when the language changes
@@ -32,6 +33,7 @@ export default function PathScreen() {
     const step = stepById(params.step);
     if (step) return { kind: params.view === "done" ? "done" : "step", step };
     const level = levelById(readPath().level);
+    if (level && params.view === "party" && finishedAt(level, readPath())) return { kind: "party", level: level.id };
     return level && params.view !== "levels" ? { kind: "steps", level: level.id } : { kind: "levels" };
   });
   const [note, setNote] = useState("");
@@ -44,6 +46,7 @@ export default function PathScreen() {
   const openStep = (step: PathStep) => setShown({ kind: "step", step });
   const back = () => {
     if (shown.kind === "step" || shown.kind === "done") setShown({ kind: "steps", level: levelOfStep(shown.step.id).id });
+    else if (shown.kind === "party") setShown({ kind: "steps", level: shown.level });
     else home();
   };
   /** After a step: the next one, or the end of the level. */
@@ -140,6 +143,16 @@ export default function PathScreen() {
           <Text style={styles.levelName}>{t(level.name)}</Text>
           <Text style={styles.lead}>{t(level.goal)}</Text>
         </View>
+        {finishedAt(level, p) ? (
+          <Pressable testID="path-party" onPress={() => setShown({ kind: "party", level: id })} accessibilityRole="button" style={({ pressed }) => [styles.step, styles.stepWon, pressed && styles.pressed]}>
+            <Trophy size={28} color={colors.brandText} weight="fill" />
+            <View style={styles.flex}>
+              <Text style={styles.stepTitle}>{t(W.levelDone)}</Text>
+              <Text style={styles.small}>{t(W.party)}</Text>
+            </View>
+            <CaretRight size={16} color={colors.onSurfaceTertiary} weight="bold" />
+          </Pressable>
+        ) : null}
         {level.steps.map((s, i) => {
           const done = !!p.done[s.id];
           const on = s === next;
@@ -216,58 +229,76 @@ export default function PathScreen() {
     );
   };
 
+  const question = (s: PathStep) =>
+    s.ask ? (
+      <View style={styles.block}>
+        <Text style={styles.cardTitle}>{t(W.found)}</Text>
+        <TextInput
+          testID="path-note"
+          value={note}
+          onChangeText={setNote}
+          multiline
+          placeholder={t(W.foundHint)}
+          placeholderTextColor={colors.onSurfaceTertiary}
+          accessibilityLabel={t(W.found)}
+          style={styles.input}
+        />
+        <Text style={styles.small}>{t(W.foundSmall)}</Text>
+      </View>
+    ) : null;
+
+  /** The level is finished: congratulations. `s`: the step just done, when one was. */
+  const party = (level: PathLevel, s?: PathStep) => {
+    const after = levelAfter(level);
+    const leave = () => s && keepNote(s);
+    return (
+      <>
+        <Party level={level} at={finishedAt(level, p)} all={PATH.every((l) => finishedAt(l, p))} />
+        {s ? question(s) : null}
+        <View style={styles.actions}>
+          {after
+            ? main("path-next-level", t(W.nextLevel, { name: t(after.name) }), () => {
+                leave();
+                pickLevel(after.id);
+              })
+            : null}
+          {second("path-stop", t(W.stop), () => {
+            leave();
+            goToTab(router, "index");
+          })}
+        </View>
+      </>
+    );
+  };
+
   const end = (s: PathStep) => {
     const level = levelOfStep(s.id);
     const count = countOf(level, p);
     const next = nextStep(level, p, s.id);
-    const after = levelAfter(level);
+    if (!next) return party(level, s);
     return (
       <>
         <View style={[styles.block, { paddingTop: spacing.xxl }]}>
           <View style={styles.check}>
             <Check size={30} color={colors.surface} weight="bold" />
           </View>
-          <Text style={styles.big}>{next ? t(W.stepDone) : t(W.finished)}</Text>
-          <Text style={styles.why}>{next ? t(s.title) : t(W.all)}</Text>
+          <Text style={styles.big}>{t(W.stepDone)}</Text>
+          <Text style={styles.why}>{t(s.title)}</Text>
         </View>
         <View style={styles.block}>
           <StepDashes {...count} />
           <Text style={styles.cardText}>{t(count.done > 1 ? W.count : W.count1, { level: t(level.name), ...count })}</Text>
         </View>
-        {s.ask ? (
-          <View style={styles.block}>
-            <Text style={styles.cardTitle}>{t(W.found)}</Text>
-            <TextInput
-              testID="path-note"
-              value={note}
-              onChangeText={setNote}
-              multiline
-              placeholder={t(W.foundHint)}
-              placeholderTextColor={colors.onSurfaceTertiary}
-              accessibilityLabel={t(W.found)}
-              style={styles.input}
-            />
-            <Text style={styles.small}>{t(W.foundSmall)}</Text>
-          </View>
-        ) : null}
+        {question(s)}
         <View style={styles.actions}>
-          {next ? (
-            <>
-              <View style={styles.facts}>
-                <Text style={styles.small}>{t(W.then)}</Text>
-                <Text style={styles.stepTitle}>{t(next.title)}</Text>
-              </View>
-              {main("path-next", t(W.nextStep), () => {
-                keepNote(s);
-                openStep(next);
-              })}
-            </>
-          ) : after ? (
-            main("path-next-level", t(W.nextLevel, { name: t(after.name) }), () => {
-              keepNote(s);
-              pickLevel(after.id);
-            })
-          ) : null}
+          <View style={styles.facts}>
+            <Text style={styles.small}>{t(W.then)}</Text>
+            <Text style={styles.stepTitle}>{t(next.title)}</Text>
+          </View>
+          {main("path-next", t(W.nextStep), () => {
+            keepNote(s);
+            openStep(next);
+          })}
           {second("path-stop", t(W.stop), () => {
             keepNote(s);
             goToTab(router, "index");
@@ -277,18 +308,21 @@ export default function PathScreen() {
     );
   };
 
+  const won = shown.kind === "party" || (shown.kind === "done" && !nextStep(levelOfStep(shown.step.id), p, shown.step.id));
+
   return (
     <View style={[styles.screen, { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]} testID="path-screen">
       <StudioBackground />
       <KeyboardAwareScrollView
-        key={shown.kind === "steps" ? "steps" : shown.kind === "levels" ? "levels" : `${shown.kind}-${shown.step.id}`} // each page from its top
+        key={shown.kind === "steps" ? "steps" : shown.kind === "levels" ? "levels" : shown.kind === "party" ? "party" : `${shown.kind}-${shown.step.id}`} // each page from its top
         bottomOffset={spacing.xl}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + spacing.xl }]}
         showsVerticalScrollIndicator={false}
       >
-        {shown.kind === "levels" ? levels() : shown.kind === "steps" ? steps(shown.level) : shown.kind === "step" ? step(shown.step) : end(shown.step)}
+        {shown.kind === "levels" ? levels() : shown.kind === "steps" ? steps(shown.level) : shown.kind === "party" ? party(levelById(shown.level)!) : shown.kind === "step" ? step(shown.step) : end(shown.step)}
       </KeyboardAwareScrollView>
+      {won ? <Confetti /> : null}
     </View>
   );
 }
@@ -317,6 +351,7 @@ const useStyles = makeStyles((c) => ({
   tabTextOn: { color: c.brandText },
   levelName: { fontFamily: fonts.display, fontSize: 20, fontWeight: "700", color: c.onSurface },
   step: { minHeight: 72, flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderRadius: 16, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary },
+  stepWon: { borderColor: c.amberTintBorder, backgroundColor: c.amberTint },
   stepOn: { borderColor: c.brandPrimary, backgroundColor: c.brandTertiary },
   dot: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: c.surfaceTertiary },
   dotDone: { backgroundColor: c.success },

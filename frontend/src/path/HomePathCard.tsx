@@ -55,7 +55,8 @@ export function HomePathCard({ style }: { style?: object }) {
       </View>
       <View style={styles.row}>
         {next ? button("path-continue", t(W.go), () => go(`?step=${next.id}`), true) : null}
-        {button("path-steps", t(W.see), () => go(), !next)}
+        {next ? null : button("path-party", t(W.party), () => go("?view=party"), true)}
+        {button("path-steps", t(W.see), () => go())}
       </View>
     </Glass>
   );

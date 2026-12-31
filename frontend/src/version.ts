@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.175.0 — Mon parcours : à la fin d’un niveau, une page de félicitations (la guitare qui danse, des confettis, un mot propre à chaque niveau), qu’on retrouve depuis l’Accueil et la liste des étapes. Chaque étape finie se fait entendre : quelques notes de guitare dans la tonalité jouée, un accord entier pour un niveau.
 // 1.174.0 — Rythmique Bossa : le groupe enregistré, comme en Jazz. Guitare classique jouée aux doigts (dans Improviser, un rythme qui change sans cesse, des coups étouffés, l’accord suivant souvent une croche en avance), contrebasse, cross-stick en clave, charley en croches ; plus de shaker.
 // 1.173.1 — Mon parcours : sur une carte d’Explorer, une barre en bas rappelle l’étape en cours, et « C’est vu » la valide sans quitter la carte.
 // 1.173.0 — Accueil › Mon parcours : quatre niveaux (poser tes repères, suivre une corde, relier les positions, les couleurs et les voix), 23 étapes. Chaque étape ouvre une carte déjà réglée et se coche quand elle est jouée ; rien n’est verrouillé, l’improvisation n’est jamais notée.
@@ -387,4 +388,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.174.0";
+export const APP_VERSION = "1.175.0";

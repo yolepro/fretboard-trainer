@@ -12,7 +12,7 @@ export type StepTab = "manche" | "doigte" | "improviser" | "ear";
 /** What the step opens: a card of a tab (Improviser: a family). `prefs`: the choices set before it opens. */
 export type StepOpen = { tab: StepTab; id: string; prefs?: { screen: string; key: string; value: unknown }[]; idea?: string };
 export type PathStep = { id: string; title: L; where: L; why: L; todo: L[]; goal: StepGoal; open?: StepOpen; ask?: boolean }; // no `open`: « Bientôt »
-export type PathLevel = { id: string; level: L; name: L; who: L; goal: L; steps: PathStep[] };
+export type PathLevel = { id: string; level: L; name: L; who: L; goal: L; cheer: { title: L; text: L }; steps: PathStep[] }; // cheer: said once the level is finished
 
 const impro = (key: string, value: unknown) => ({ screen: "impro", key, value });
 const shared = (key: string, value: unknown) => ({ screen: "shared", key, value });
@@ -36,6 +36,10 @@ export const PATH: PathLevel[] = [
     name: { fr: "Poser tes repères", en: "Find your bearings" },
     who: { fr: "Tu joues des accords, mais le manche reste flou au-delà de la case 5.", en: "You play chords, but the neck stays a blur past the 5th fret." },
     goal: { fr: "Savoir où sont les notes, et jouer un premier solo dans une position.", en: "Know where the notes are, and play a first solo in one position." },
+    cheer: {
+      title: { fr: "Bravo, tes repères sont posés !", en: "Well done, you have found your bearings!" },
+      text: { fr: "Les notes des cordes graves, l’intérieur des accords ouverts, une gamme sans bouger la main, puis ton premier solo sur un blues : tu as fait tout le chemin.", en: "The notes on the low strings, the inside of open chords, a scale without moving your hand, then your first solo over a blues: you have come all the way." },
+    },
     steps: [
       {
         id: "find-notes",
@@ -105,6 +109,10 @@ export const PATH: PathLevel[] = [
     name: { fr: "Suivre une corde", en: "Follow a string" },
     who: { fr: "Tu connais une ou deux positions et tu tournes dedans.", en: "You know one or two positions and go round in them." },
     goal: { fr: "Sortir des positions : une corde, puis deux, d’un bout à l’autre du manche.", en: "Leave the positions: one string, then two, from one end of the neck to the other." },
+    cheer: {
+      title: { fr: "Bravo, la corde te mène loin !", en: "Well done, one string takes you far!" },
+      text: { fr: "Une seule corde, deux notes, puis deux cordes en tierces : tu as fait de la musique avec très peu, sur toute la longueur du manche.", en: "A single string, two notes, then two strings in thirds: you have made music with very little, all along the neck." },
+    },
     steps: [
       {
         id: "see-string",
@@ -187,6 +195,10 @@ export const PATH: PathLevel[] = [
     name: { fr: "Relier les positions", en: "Link the positions" },
     who: { fr: "Tu connais tes gammes, mais chaque position est une île.", en: "You know your scales, but each position is an island." },
     goal: { fr: "Traverser le manche sans couture, avec les gammes puis avec les arpèges.", en: "Cross the neck without a seam, with scales, then with arpeggios." },
+    cheer: {
+      title: { fr: "Bravo, le manche est relié !", en: "Well done, the neck is connected!" },
+      text: { fr: "Les cinq formes, les passages, le zigzag, les triades et les arpèges : tu as traversé le manche de bout en bout, jusqu’à improviser partout.", en: "The five shapes, the slides, the zigzag, triads and arpeggios: you have crossed the neck from end to end, and improvised all over it." },
+    },
     steps: [
       {
         id: "caged",
@@ -265,6 +277,10 @@ export const PATH: PathLevel[] = [
     name: { fr: "Les couleurs et les voix", en: "Colours and voices" },
     who: { fr: "Tu te déplaces librement et tu veux faire entendre l’harmonie.", en: "You move freely and want the harmony to be heard." },
     goal: { fr: "Faire entendre l’accord, le mode et le mouvement des voix.", en: "Let the chord, the mode and the moving voices be heard." },
+    cheer: {
+      title: { fr: "Bravo, tu joues avec les couleurs !", en: "Well done, you are playing with colours!" },
+      text: { fr: "Les modes, les notes guides, les enclosures, puis deux standards : tu es au bout du dernier niveau. La suite, c’est ta musique.", en: "The modes, the guide tones, enclosures, then two standards: you have reached the end of the last level. What comes next is your own music." },
+    },
     steps: [
       {
         id: "modes",
