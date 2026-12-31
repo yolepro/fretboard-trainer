@@ -344,7 +344,7 @@ export function renderSwing(spec: SwingSpec): { mix: Float32Array; rate: number;
       });
     else laneBass(pat, c, next, beat, spec.tempo).forEach(({ at: b, midi, beats: l, level, step }) => {
       const t = t0 + b * beatMs + feelOf(pat, "bass", step) + jitter(3);
-      const g = gb * (level === "x" ? 1.2 : level === "g" ? 0.55 : 1);
+      const g = gb * (level === "x" ? 1.15 : level === "g" ? 0.55 : 1);
       // a dead note for "g"; the classic bass short (as in Rock), the upright held to the next note
       const l2 = level === "g" ? 0.12 : classic ? Math.min(l * 0.85, 0.42) : Math.min(l, 2) * 0.95;
       if (classic) add(mix, bassSound(rate, midi), at(t), human(g * vb, 0.06), len(l2 * beatMs), rate);
@@ -364,7 +364,7 @@ export function renderSwing(spec: SwingSpec): { mix: Float32Array; rate: number;
           : [];
       strokes.forEach((s) => {
         const t = t0 + s.at * beatMs + feelOf(pat, "guitar", 0) + jitter(3);
-        strums.push({ at: at(t), nextAt: 0, lenMs: s.len * beatMs, notes: s.notes, gain: human(s.gain, 0.08) * vg * BAND, touch: s.touch, soft: s.soft });
+        strums.push({ at: at(t), nextAt: 0, lenMs: s.len * beatMs, notes: s.notes, gain: human(s.gain, 0.08) * vg * BAND, touch: s.touch, soft: s.soft, spreadMs: pat.strumMs });
       });
     } else if (c.comp && pat.riff) {
       // Blues: the riff on the two low strings (root + 5th / 6th / ♭7), one dyad per shuffled eighth, palm-muted.
@@ -457,7 +457,7 @@ export function renderSwing(spec: SwingSpec): { mix: Float32Array; rate: number;
 
 /**
  * The bass of a chord from the pattern's bass lane (bossa, funk): its rhythm bar after bar from the chord's start, its
- * notes by rule — bossa: the root, the 5th below from the « and » of 2, the next root on the last eighth of the chord ·
+ * notes by rule — bossa: the root, the root or the 5th on the « and » of 2, the 5th on the 3 and the « and » of 4 ·
  * funk: the root, the octave, the 3rd, 4th, 5th and 7th leading back to the 1 · ballad (12/8): the root, the 5th, the
  * octave, the 5th, then a half step into the next root.
  */
@@ -481,7 +481,11 @@ function laneBass(p: Pattern, c: SwingChord, next: SwingChord, startBeat: number
     } else if (p.bass === "ballad") {
       if (last && c.beats - h.at <= 1 && nextRoot !== root) midi = nextRoot > root ? nextRoot - 1 : nextRoot + 1;
       else midi = root + (({ 5: fifth, 6: 12, 9: fifth } as Record<number, number>)[h.step % 12] ?? 0);
-    } else midi = pos >= 3.5 ? (last && c.beats - h.at <= 0.5 ? nextRoot : root) : pos < 1.5 ? root : inRange(root + fifth - 12);
+    } else {
+      // Bossa: the root, held; the « and » of 2, the root or the 5th; then the 5th, up to the next bar.
+      const five = inRange(root + fifth - 12);
+      midi = pos < 1.5 ? root : pos < 2 ? ((first + Math.floor(h.at / B)) % 3 === 2 ? five : root) : five;
+    }
     const end = i + 1 < hits.length ? hits[i + 1].at : c.beats;
     return { at: h.at, midi: inRange(midi), beats: end - h.at, level: h.level, step: h.step };
   });

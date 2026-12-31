@@ -3,7 +3,7 @@ jest.mock("expo-audio", () => ({ createAudioPlayer: jest.fn(), setAudioModeAsync
 jest.mock("@/src/audio/sampler", () => ({ initAudio: jest.fn() }));
 import { decodeAdpcm, kitHit, pluck, softPeaks, strum } from "@/src/audio/band";
 import { renderSwing, skipAt } from "@/src/audio/backing";
-import { CLUB, PATTERNS, barOf, clubBar, hitsOf } from "@/src/audio/patterns";
+import { CLUB, PATTERNS, barOf, bossaDrums, clubBar, hitsOf } from "@/src/audio/patterns";
 
 const RATE = 22050;
 const rms = (s: Float32Array, from: number, sec: number) => {
@@ -117,4 +117,15 @@ test("softPeaks : le son normal n’est pas touché, les pointes sont arrondies"
 test("decodeAdpcm : deux échantillons par octet", () => {
   expect(decodeAdpcm("AAAA", 1)).toHaveLength(6);
   expect(decodeAdpcm("AA==", 1)).toHaveLength(2);
+});
+
+test("bossa : la clave au cross-stick (3 coups puis 2) ne change jamais, la grosse caisse suit la basse", () => {
+  const at = (cells?: string) => hitsOf(PATTERNS.bossa, cells, 140).map((h) => h.beat);
+  range(0, 31).forEach((k) => {
+    const b = bossaDrums(k);
+    expect(at(b.xstick)).toEqual(k % 2 ? [1, 2.5] : [0, 1.5, 3]);
+    expect(at(b.kickFeather)).toEqual(at(b.bass));
+    expect(at(b.bass)).toEqual([0, 1.5, 2, 3.5]);
+    expect(at(b.hat)).toEqual(expect.arrayContaining([0, 1, 2, 3]));
+  });
 });

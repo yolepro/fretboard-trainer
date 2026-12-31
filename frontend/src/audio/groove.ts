@@ -55,7 +55,7 @@ export type GrooveChord = {
   tones: number[]; // 3rd, 5th, 7th (semitones above the root)
   beats: number;
   comp: number[]; // the guitar chord (midis)
-  strokes?: Stroke[]; // « Phrasé » (phrasing.ts), jazz only: instead of comp and hits
+  strokes?: Stroke[]; // phrasing.ts, jazz and bossa: instead of comp and hits
   hits?: GuitarHit[]; // the screen's own attacks (else the groove's; Bossa and Funk always play their own)
 };
 export type GrooveOptions = {
@@ -133,7 +133,7 @@ export function useGroove() {
         // A chord struck just before its bar (comping.ts): on the 1 when nothing comes before it.
         hits: c.hits && own ? (o.style === "jazz" ? swingHits(k ? c.hits : c.hits.map((h) => (h[0] < 0 ? ([0, h[1], h[2] ?? "o"] as GuitarHit) : h)), o.tempo) : c.hits) : grooveHits(o.style, c.beats, o.tempo, starts[k]),
         comp: o.guitar ? c.comp.slice().sort((a, b) => a - b) : null,
-        strokes: o.guitar && o.style === "jazz" ? (k ? c.strokes : fromTheOne(c.strokes)) : undefined,
+        strokes: o.guitar && (o.style === "jazz" || o.style === "bossa") ? (k ? c.strokes : fromTheOne(c.strokes)) : undefined,
       }));
       return renderSwing({ style: o.style, chords: part, tempo: o.tempo, metronome: !!o.metronome, volume: o.volume, countIn, guitarLevel: o.guitarLevel });
     };

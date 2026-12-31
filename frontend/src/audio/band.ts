@@ -118,8 +118,8 @@ export function pluck(mix: Float32Array, rate: number, who: "bass" | "guitar", m
   }
 }
 
-export type KitName = "ride" | "rideHard" | "foot" | "kick" | "snare";
-const TAKES: Record<KitName, number> = { ride: 4, rideHard: 4, foot: 4, kick: 4, snare: 3 };
+export type KitName = "ride" | "rideHard" | "foot" | "kick" | "snare" | "hat" | "stick";
+const TAKES: Record<KitName, number> = { ride: 4, rideHard: 4, foot: 4, kick: 4, snare: 3, hat: 4, stick: 3 };
 /** Adds a hit of the jazz kit. */
 export function kitHit(mix: Float32Array, rate: number, name: KitName, take: number, at: number, gain: number, wrap?: number) {
   const src = sound("KIT", `${name}${take % TAKES[name]}`);
@@ -137,7 +137,7 @@ export function kitHit(mix: Float32Array, rate: number, name: KitName, take: num
   }
 }
 
-export type StrumNote = { at: number; nextAt: number; lenMs: number; notes: number[]; gain: number; touch: "short" | "held" | "ghost" | "approach"; soft?: boolean };
+export type StrumNote = { at: number; nextAt: number; lenMs: number; notes: number[]; gain: number; touch: "short" | "held" | "ghost" | "approach"; soft?: boolean; spreadMs?: number };
 /**
  * Adds a chord of the guitar: its strings a few ms apart, then all stopped by one gesture — always before the next
  * chord (`nextAt`), never one note cut while another rings over it. `take`: grows by one each time a note is played.
@@ -148,7 +148,7 @@ export function strum(mix: Float32Array, rate: number, s: StrumNote, rnd: () => 
   const free = s.at + (s.lenMs + 50) * ms < s.nextAt;
   const end = Math.round(free ? s.at + s.lenMs * ms : Math.max(s.at + 20 * ms, s.nextAt - 30 * ms));
   const tau = Math.min(free ? { short: 0.03, held: 0.05, ghost: 0.012, approach: 0.02 }[s.touch] : 0.017, Math.max(0.006, (s.nextAt - end) / rate / 1.75));
-  const spread = ghost ? 4 : [6, 14, 14, 22][Math.floor(rnd() * 4)];
+  const spread = ghost ? 4 : ([6, 14, 14, 22][Math.floor(rnd() * 4)] * (s.spreadMs ?? 14)) / 14; // first string to last
   const n = s.notes.length;
   const at0 = ghost ? 0 : s.at;
   const to = ghost ? new Float32Array(Math.round(0.3 * rate)) : mix;
