@@ -8,4 +8,13 @@ https://github.com/nbrosowsky/tonejs-instruments, licensed under
 Changes: the mp3 files are the originals; `scripts/build-pcm.py` trims, fades and resamples them to 22 050 Hz
 (`src/audio/pcm.native.ts`).
 
+# The jazz band
+
+`src/audio/bandPcm.ts`, built by `scripts/build-band.py`. All three are CC0 (public domain); changes: filtered, levelled,
+trimmed, resampled and compressed.
+
+- Double bass (pizzicato): [Meatbass](https://github.com/sfzinstruments/karoryfer.meatbass), Karoryfer.
+- Guitar, a hollow-body Hofner Club: [Black And Green Guitars](https://github.com/sfzinstruments/karoryfer.black-and-green-guitars), Karoryfer, recorded by Brian Wood.
+- Jazz drums: [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums), Versilian Studios, played by Austin McMahon.
+
 Drums: see `drums/CREDITS.md`.

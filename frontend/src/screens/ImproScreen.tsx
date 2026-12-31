@@ -27,6 +27,7 @@ import { Sheet } from "@/src/components/Sheet";
 import { PlayBar, SheetButton } from "@/src/components/ExerciseFrame";
 import { playNote } from "@/src/audio/sampler";
 import { RATE as PAD_RATE, preparePads, synthPads, type PadPlayback } from "@/src/audio/pad";
+import { phraseStrokes } from "@/src/audio/phrasing";
 import { COMPINGS, compVoicings, compingHits, compingOf, type CompingId } from "@/src/audio/comping";
 import { useGroove } from "@/src/audio/groove";
 import { handOver, type BarGrid } from "@/src/audio/handover";
@@ -122,7 +123,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
     tweak({ groove: v.style });
   };
   const [metronome, setMetronome] = useSharedMetronome();
-  const [comping, setComping] = usePref<CompingId>("impro", "comping", "charleston", oneOf<CompingId>(COMPINGS.map((c) => c.id))); // FS-101: the jazz guitar
+  const [comping, setComping] = usePref<CompingId>("impro", "comping", "phrase", oneOf<CompingId>(COMPINGS.map((c) => c.id))); // FS-101: the jazz guitar
   const [count, setCount] = useState<number | null>(null);
   const [posStep, setPosStep] = useState<number | null>(null);
 
@@ -244,7 +245,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   const maxFret = Math.min(settings.fretCount, 17);
   const voicesOf = (p: Progression) => {
     const guide = guideChords(p, keyPc);
-    return { guide, comps: twoStringVoicings(guide, 7, maxFret), jazz: compVoicings(improChords(p, keyPc), maxFret) };
+    return { guide, comps: twoStringVoicings(guide, 7, maxFret), jazz: compVoicings(improChords(p, keyPc), maxFret), chords: improChords(p, keyPc) };
   };
   const voices = useMemo(() => voicesOf(prog), [prog, keyPc, maxFret]); // eslint-disable-line react-hooks/exhaustive-deps
   const pad = useRef<PadPlayback | null>(null);
@@ -291,7 +292,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   useEffect(() => setAt(0), [prog.id]);
 
   /** `onTakeOver`: it takes over from the pad heard at the end of its bar (called then). */
-  const startPad = async (from: number, first = true, noCount = false, { guide, comps, jazz } = voices, onTakeOver?: () => void) => {
+  const startPad = async (from: number, first = true, noCount = false, { guide, comps, jazz, chords } = voices, onTakeOver?: () => void) => {
     const my = ++token.current;
     const beatMs = 60000 / tempo;
     const old = onTakeOver ? pad.current : null;
@@ -325,7 +326,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
       () => {
         if (my !== token.current) return;
         if (!loop) return loopNow.current ? startNow.current(0, true) : stop();
-        startPad(0, false, false, { guide, comps, jazz }); // only when the phone could not load the loop's second player
+        startPad(0, false, false, { guide, comps, jazz, chords }); // only when the phone could not load the loop's second player
       },
       PAD_RATE,
       loop ? introMs : 0,
@@ -372,7 +373,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
    * over at the end of the bar heard; the screen follows then.
    */
   const start = (from: number, resume: boolean, to?: Progression) => {
-    const { guide, comps, jazz } = to ? voicesOf(to) : voices;
+    const { guide, comps, jazz, chords } = to ? voicesOf(to) : voices;
     const onTakeOver = to
       ? () => {
           tookOver.current = to.id !== prog.id;
@@ -385,11 +386,13 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
     if (groove.style !== "none") {
       const steps = grooveSteps(n, lens); // an even number of bars for the groove's phrases
       const swing = groove.style === "jazz"; // FS-101: the jazz guitar has its own voicings and rhythms
-      const hits = swing ? compingHits(comping, steps.map((i) => lens[i] * beatsPer)) : null;
+      const beats = steps.map((i) => lens[i] * beatsPer);
+      const hits = swing ? compingHits(comping, beats) : null;
+      const strokes = swing && comping === "phrase" && groove.guitar ? phraseStrokes(steps.map((i) => chords[i]), beats) : null;
       g.start(
         steps.map((i, k) => {
           const c = guide[i];
-          return { root: c.root, tones: [pcOf(c.third - c.root), c.quality === "ø" || c.quality === "°7" ? 6 : 7, pcOf(c.seventh - c.root)], beats: lens[i] * beatsPer, comp: swing ? jazz[i] : comps[i].map((x) => x.midi), hits: hits?.[k] };
+          return { root: c.root, tones: [pcOf(c.third - c.root), c.quality === "ø" || c.quality === "°7" ? 6 : 7, pcOf(c.seventh - c.root)], beats: lens[i] * beatsPer, comp: swing ? jazz[i] : comps[i].map((x) => x.midi), hits: hits?.[k], strokes: strokes?.[k] };
         }),
         from,
         { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume, metronome, countIn: resume ? 0 : settings.countIn, leadMs: SCALE_LEAD_MS, onTakeOver, guitarLevel: swing ? compingOf(comping).level : undefined },
@@ -402,7 +405,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
       );
       return;
     }
-    startPad(from, true, resume, { guide, comps, jazz }, onTakeOver);
+    startPad(from, true, resume, { guide, comps, jazz, chords }, onTakeOver);
   };
   const startNow = useRef(start); // the current one, for the end of a pass started earlier
   startNow.current = start;

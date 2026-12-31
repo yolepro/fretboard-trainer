@@ -9,11 +9,12 @@
  * leading back to the 1).
  *
  * Swing: in a pattern with `swing`, the last step of each beat (3 steps per beat) is the swung « da »: it falls on
- * swingRatio(tempo) of the beat — 2/3 (a triplet) up to 140 bpm, then closer to the middle of the beat as the tempo
- * rises (0,60 at 220 bpm), as drummers play it: a triplet swing sounds heavy and jumpy when it goes fast.
+ * swingRatio(tempo) of the beat — 2/3 (a triplet) up to 140 bpm, 0,69 around 180, then closer to the middle of the
+ * beat as the tempo rises (0,60 at 260 bpm): a triplet swing sounds heavy and jumpy when it goes very fast.
  */
 import type { DrumName } from "@/src/audio/drums";
-import type { Tone } from "@/src/audio/dsp";
+import type { KitName } from "@/src/audio/band";
+import { seeded, type Tone } from "@/src/audio/dsp";
 
 export type Level = "x" | "o" | "g";
 export type GrooveId = "rock" | "jazz" | "bossa" | "funk" | "valse" | "ballade" | "blues";
@@ -27,6 +28,11 @@ export type Pattern = {
   stepsPerBeat: number; // 4: sixteenths · 3: eighth-note triplets (swing, 12/8) · 2: eighths
   beatsPerBar: number; // 4, or 3 (a waltz): the progression's bars of 4 beats are then played as bars of 3
   swing: boolean;
+  /** club: the recorded jazz band — its drums (CLUB) and its hollow-body guitar (band.ts). */
+  kit?: "club";
+  /** The bar played as bar `k`, instead of the cycle `bars`: a part that keeps changing (the jazz drums). */
+  vary?: (k: number) => Bar;
+  skips?: number; // walking bass: how many bars in 1 have a swung eighth leading to the 2 or the 4
   drumGain: number; // the whole kit, against the bass and the guitar
   gains?: Partial<Record<DrumLane, Partial<Record<Level, number>>>>; // this groove's levels, instead of LANES' ones
   bars: Bar[];
@@ -34,7 +40,7 @@ export type Pattern = {
   fill?: Bar;
   /** eighths: rockLine() · walking: walkOf() (backing.ts) · bossa / funk / ballad: the rhythm of the bass lane, its notes by rule. */
   bass: "eighths" | "walking" | "bossa" | "funk" | "ballad" | "boogie"; // boogie: boogieLine(), in shuffled eighths
-  /** classic: the bass the app always had (3 sine partials, round and short) · upright: modal synthesis (FS-77). */
+  /** classic: the bass the app always had (3 sine partials, round and short) · upright: a recorded double bass (band.ts). */
   bassSound: "classic" | "upright";
   arp?: boolean; // the guitar picks the chord one note per step (a ballad) instead of strumming it
   riff?: boolean; // the guitar plays the blues riff on its two low strings (shuffleRiff) instead of the chord
@@ -63,6 +69,15 @@ export const LANES: Record<DrumLane, { sound: (level: Level, bar: number, i: num
   bomb: { sound: () => "kick_bomb", gain: { x: 0.4, o: 0.3, g: 0.2 } },
 };
 
+/** The jazz kit's sounds and levels, for the lanes it plays (1: as recorded for the mock-up). */
+export const CLUB: Partial<Record<DrumLane, { sound: (level: Level) => KitName; gain: Record<Level, number> }>> = {
+  ride: { sound: (l) => (l === "x" ? "rideHard" : "ride"), gain: { x: 0.68, o: 0.85, g: 0.55 } },
+  hatFoot: { sound: () => "foot", gain: { x: 1.25, o: 1.1, g: 0.7 } },
+  kickFeather: { sound: () => "kick", gain: { x: 2.9, o: 2.4, g: 1.8 } },
+  comp: { sound: () => "snare", gain: { x: 0.9, o: 0.68, g: 0.4 } },
+  bomb: { sound: () => "kick", gain: { x: 4, o: 3.4, g: 2.4 } },
+};
+
 // Rock: kick on 1, 3 and the « and » of 3 (and of 2 every other bar); snare on 2 and 4, a ghost note before the next 1;
 // closed hi-hat on every eighth, opened on the last one every other bar; a crash every 4 bars; a short snare fill at the
 // end of a loop of 4 bars or more. Guitar: « 1, 2, 2-and, 3-and, 4 ».
@@ -72,6 +87,19 @@ const rockB: Bar = { ...rockA, kick: "x.....o.x.x.....", hat: "o.o.o.o.o.o.o..."
 // on every beat, a few soft snare hits answering the ride (a figure over 4 bars); a kick on the « and » of 4 at the end
 // of a loop of 4 bars or more. Guitar: the Charleston (the 1 and the « and » of 2).
 const swingBar = (comp: string): Bar => ({ ride: "o..x.go..x.g", hatFoot: "...o.....o..", kickFeather: "o..o..o..o..", comp, guitar: "o....o......" });
+
+/**
+ * The jazz drums, bar `k`: the ride's « da » after the 2 and the 4 comes and goes, the snare answers now and then
+ * (mostly on the « and » of 4), so no two bars in a row need sound alike — the same each time (seeded by the bar).
+ */
+export function clubBar(k: number): Bar {
+  const rnd = seeded(k * 7919 + 11);
+  const da = (p: number) => (rnd() < p ? "g" : ".");
+  const ride = `o.${da(0.15)}x.${da(0.72)}o..x.${da(0.62)}`;
+  const comp = Array.from({ length: 12 }, () => ".");
+  for (const [step, p] of [[5, 0.13], [6, 0.13], [8, 0.13], [11, 0.26]]) if (rnd() < p) comp[step] = rnd() < 0.5 ? "o" : "g";
+  return { ...swingBar(comp.join("")), ride };
+}
 
 // Bossa nova (2 bars, eighths): cross-stick in the bossa clave, shaker on every eighth (the « and » stronger), the
 // kick under the bass, hi-hat (foot) softly on 2 and 4; bass: root (1), 5th below (the « and » of 2 and the 3), the next
@@ -121,12 +149,14 @@ export const PATTERNS: Record<GrooveId, Pattern> = {
     drumGain: 1,
     bars: [swingBar("........o..."), swingBar(".....o.....o"), swingBar("............"), swingBar("..o...o.....")],
     fill: { bomb: "...........o" },
+    kit: "club",
+    vary: clubBar,
+    skips: 0.45,
     bass: "walking",
     bassSound: "upright",
-    guitarGain: 0.55,
-    guitarTone: { lp: 3400 }, // a jazz box: warm, no glare
-    strumMs: 18,
-    feel: { ride: [-7, -7, -7], bass: [3, 3, 3] }, // the ride pushes, the bass sits just behind
+    guitarGain: 1, // the recorded guitar carries its level and its tone
+    strumMs: 14,
+    feel: { ride: [-2, -2, -2], bass: [4, 4, 4], guitar: [4, 4, 4] }, // the ride just ahead, the bass and the guitar just behind
   },
   bossa: {
     id: "bossa",
@@ -176,7 +206,7 @@ export const PATTERNS: Record<GrooveId, Pattern> = {
     beatsPerBar: 3,
     swing: true,
     drumGain: 1,
-    gains: { kickFeather: { x: 0.2, o: 0.16, g: 0.12 } },
+    kit: "club",
     bars: [
       valseBar(".ggggg...", "...o..x.."),
       valseBar(".........", "...o....."),
@@ -189,11 +219,10 @@ export const PATTERNS: Record<GrooveId, Pattern> = {
     ],
     bass: "walking",
     bassSound: "upright",
-    guitarGain: 0.42,
-    guitarTone: { lp: 3400 },
+    guitarGain: 1,
     guitarMax: 1.6,
-    strumMs: 10,
-    feel: { ride: [-7, -7, -7], bass: [3, 3, 3] },
+    strumMs: 14,
+    feel: { ride: [-2, -2, -2], bass: [4, 4, 4], guitar: [4, 4, 4] },
   },
   blues: {
     id: "blues",
@@ -234,13 +263,18 @@ export const PATTERNS: Record<GrooveId, Pattern> = {
 };
 
 /** A lane's level in a groove: the pattern's own, else the lane's. */
-export const gainOf = (p: Pattern, lane: DrumLane, level: Level) => p.gains?.[lane]?.[level] ?? LANES[lane].gain[level];
+export const gainOf = (p: Pattern, lane: DrumLane, level: Level) => p.gains?.[lane]?.[level] ?? ((p.kit === "club" && CLUB[lane]) || LANES[lane]).gain[level];
 /** How late (ms) a hit of this lane falls at this step of its beat. */
 export const feelOf = (p: Pattern, lane: Lane, step: number) => p.feel?.[lane]?.[step % p.stepsPerBeat] ?? 0;
 
-/** Where the swung « da » falls in the beat (0…1) at this tempo (quarter notes per minute). */
+/**
+ * Where the swung « da » falls in the beat (0…1) at this tempo (quarter notes per minute): a triplet up to 140, a
+ * little later at 180 (0,69: measured on the user's reference tracks, and chosen by ear), then closer to the middle.
+ */
 export function swingRatio(tempo: number): number {
-  return tempo <= 140 ? 2 / 3 : Math.max(0.54, 2 / 3 - ((tempo - 140) * (2 / 3 - 0.6)) / 80);
+  if (tempo <= 140) return 2 / 3;
+  if (tempo <= 190) return Math.min(0.69, 2 / 3 + ((tempo - 140) * (0.69 - 2 / 3)) / 40);
+  return Math.max(0.54, 0.69 - ((tempo - 190) * 0.09) / 70);
 }
 
 /** The step's place in its bar, in beats. */
@@ -253,7 +287,7 @@ export function stepBeat(p: Pattern, step: number, tempo: number): number {
 
 /** The lanes of bar `k` of a loop of `total` bars: the cycle, then the first bar's and the fill's changes. */
 export function barOf(p: Pattern, k: number, total: number): Bar {
-  let bar = p.bars[k % p.bars.length];
+  let bar = p.vary ? p.vary(k) : p.bars[k % p.bars.length];
   if (k === 0 && p.first) bar = { ...bar, ...p.first };
   if (p.fill && total >= 4 && k === total - 1) bar = { ...bar, ...p.fill };
   return bar;

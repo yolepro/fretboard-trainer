@@ -48,12 +48,13 @@ describe("Rythmiques : les grilles", () => {
 });
 
 describe("Swing", () => {
-  test("jusqu'à 140 à la noire, le « da » tombe au triolet (2/3 du temps), puis se rapproche du milieu (0,60 à 220)", () => {
+  test("jusqu'à 140 à la noire, le « da » tombe au triolet (2/3 du temps), un peu plus tard à 180 (0,69), puis se rapproche du milieu (0,60 à 260)", () => {
     expect(swingRatio(100)).toBe(2 / 3);
     expect(swingRatio(140)).toBe(2 / 3);
-    expect(swingRatio(220)).toBeCloseTo(0.6);
+    expect(swingRatio(180)).toBeCloseTo(0.69);
+    expect(swingRatio(260)).toBeCloseTo(0.6);
     expect(swingRatio(300)).toBeGreaterThanOrEqual(0.54);
-    for (let t = 140; t < 300; t += 10) expect(swingRatio(t + 10)).toBeLessThanOrEqual(swingRatio(t));
+    for (let t = 190; t < 300; t += 10) expect(swingRatio(t + 10)).toBeLessThanOrEqual(swingRatio(t));
   });
 
   test("le 3e pas d'un temps swingué tombe sur le « da », les autres pas sont droits", () => {

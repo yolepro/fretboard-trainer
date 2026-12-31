@@ -9,7 +9,7 @@ import { twoStringVoicings } from "@/src/music/guides";
 import type { ImproChord } from "@/src/music/impro";
 import { TUNING, pcOf } from "@/src/music/theory";
 
-export type CompingId = "charleston" | "four" | "syncopated" | "held";
+export type CompingId = "phrase" | "charleston" | "four" | "syncopated" | "held";
 type Comping = {
   id: CompingId;
   name: string;
@@ -19,6 +19,8 @@ type Comping = {
   level: number; // the guitar's level in the band: soft when it plays a lot
 };
 export const COMPINGS: Comping[] = [
+  // Its strokes and its chords come from phrasing.ts; the bar here is only what a screen without them would play.
+  { id: "phrase", name: "Phrasé", hint: "Comme un guitariste de jazz : des accords qui bougent, des anticipations, des silences et des relances. Jamais deux phrases pareilles à la suite.", bars: ["o....o......"], level: 1 },
   { id: "charleston", name: "Charleston", hint: "Le 1, puis le « et » du 2 : le rythme de base.", bars: ["o....o......"], level: 0.85 },
   { id: "four", name: "Quatre temps", hint: "Un accord court et doux sur chaque temps, le 2 et le 4 un peu plus forts : la guitare des big bands.", bars: ["o..x..o..x.."], max: 0.6, level: 0.5 },
   { id: "syncopated", name: "Syncopé", hint: "Quatre mesures différentes, l’accord suivant parfois joué juste avant sa mesure : le plus proche d’un vrai guitariste.", bars: ["o....o......", "..o......o..", "...o....o...", "o..o.......o"], max: 1.5, level: 0.85 },

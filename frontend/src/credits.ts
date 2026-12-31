@@ -1,5 +1,5 @@
 /**
- * The recorded sounds made by others, credited at the bottom of Réglages (their CC BY licences ask for it: the author,
+ * The recorded sounds made by others, credited at the bottom of Réglages (the CC BY licences ask for it: the author,
  * the licence and its link, and that the sounds were changed). Where they come from: assets/sounds/CREDITS.md.
  */
 export type Credit = { id: string; text: string; licence: string };
@@ -13,5 +13,10 @@ export const CREDITS: Credit[] = [
     id: "drums",
     text: "Batterie : DRS Kit de DrumGizmo, licence CC BY 4.0, sons modifiés",
     licence: "https://creativecommons.org/licenses/by/4.0/",
+  },
+  {
+    id: "band",
+    text: "Contrebasse et guitare jazz : Karoryfer (Meatbass, Black And Green Guitars) ; batterie jazz : Virtuosity Drums ; domaine public (CC0), sons modifiés",
+    licence: "https://creativecommons.org/publicdomain/zero/1.0/",
   },
 ];

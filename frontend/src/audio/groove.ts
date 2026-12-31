@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { renderSwing } from "@/src/audio/backing";
 import { PATTERNS, guitarHits, swingHits, type GrooveId, type GuitarHit } from "@/src/audio/patterns";
+import { fromTheOne, type Stroke } from "@/src/audio/phrasing";
 import { handOver, type BarGrid } from "@/src/audio/handover";
 import { preparePads, type PadPlayback } from "@/src/audio/pad";
 import { playChordNotes, stopChordNotes } from "@/src/audio/sampler";
@@ -20,7 +21,7 @@ export type GrooveStyle = GrooveId;
 export type GrooveChoice = GrooveStyle | "none";
 /** The grooves, as the rhythm panel shows them (name, then style · time signature). */
 export const GROOVES: { id: GrooveChoice; name: string; meta: string; hint: string }[] = [
-  { id: "jazz", name: "Jazz", meta: "swing · 4/4", hint: "En swing : walking bass, ride (« ding, ding-da ding »), charley sur 2 et 4 ; la guitare en Charleston (le 1 et le « et » du 2)." },
+  { id: "jazz", name: "Jazz", meta: "swing · 4/4", hint: "En swing : walking bass, ride (« ding, ding-da ding »), charley sur 2 et 4 ; vraie contrebasse, batterie jazz et guitare à caisse creuse." },
   { id: "blues", name: "Blues", meta: "shuffle · 4/4", hint: "Le shuffle : chaque temps « long-court », charley en shuffle, caisse claire sur 2 et 4 ; basse boogie (1 3 5 6 ♭7 6 5 3), la guitare en riff 5-6 sur les cordes graves, étouffée." },
   { id: "bossa", name: "Bossa nova", meta: "latin · 4/4", hint: "Contrebasse sur la fondamentale et la quinte, cross-stick en clave bossa, shaker en croches ; la guitare en « batida » de João Gilberto, accords courts." },
   { id: "valse", name: "Valse", meta: "jazz · 3/4", hint: "Valse jazz : chaque mesure de la progression devient une mesure à 3 temps ; ride « ding, ding-da, ding », walking bass, la guitare sur le 2 et le 3." },
@@ -54,6 +55,7 @@ export type GrooveChord = {
   tones: number[]; // 3rd, 5th, 7th (semitones above the root)
   beats: number;
   comp: number[]; // the guitar chord (midis)
+  strokes?: Stroke[]; // « Phrasé » (phrasing.ts), jazz only: instead of comp and hits
   hits?: GuitarHit[]; // the screen's own attacks (else the groove's; Bossa and Funk always play their own)
 };
 export type GrooveOptions = {
@@ -131,6 +133,7 @@ export function useGroove() {
         // A chord struck just before its bar (comping.ts): on the 1 when nothing comes before it.
         hits: c.hits && own ? (o.style === "jazz" ? swingHits(k ? c.hits : c.hits.map((h) => (h[0] < 0 ? ([0, h[1], h[2] ?? "o"] as GuitarHit) : h)), o.tempo) : c.hits) : grooveHits(o.style, c.beats, o.tempo, starts[k]),
         comp: o.guitar ? c.comp.slice().sort((a, b) => a - b) : null,
+        strokes: o.guitar && o.style === "jazz" ? (k ? c.strokes : fromTheOne(c.strokes)) : undefined,
       }));
       return renderSwing({ style: o.style, chords: part, tempo: o.tempo, metronome: !!o.metronome, volume: o.volume, countIn, guitarLevel: o.guitarLevel });
     };
