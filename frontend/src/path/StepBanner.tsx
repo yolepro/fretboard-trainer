@@ -29,7 +29,7 @@ export function StepBanner() {
         <Pressable testID="path-banner" onPress={() => showDone(step)} accessibilityRole="button" style={({ pressed }) => [styles.main, pressed && styles.pressed]}>
           <CheckCircle size={28} color={colors.success} weight="fill" />
           <View style={styles.flex}>
-            <Text style={styles.title} numberOfLines={1}>{last ? t(W.levelDone) : `${t(W.stepDone)} · ${t(step.title)}`}</Text>
+            <Text style={styles.title} numberOfLines={1}>{last ? t(levelOfStep(step.id).aside ? W.pathDone : W.levelDone) : `${t(W.stepDone)} · ${t(step.title)}`}</Text>
             <Text style={styles.text}>{t(last ? W.partyToast : W.toast)}</Text>
           </View>
         </Pressable>

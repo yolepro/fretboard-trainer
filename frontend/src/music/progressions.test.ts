@@ -106,3 +106,12 @@ describe("Le bouton de tonalité d’une progression", () => {
     expect(label("dorian-i-iii", 0)).toBe("A dorien");
   });
 });
+
+test("cycle des quintes : les 7 accords de la tonalité, chacun une quinte plus bas que le précédent, et retour au I", () => {
+  const cycle = progressionById("cycle");
+  expect(cycle.steps.map((s) => s[3])).toEqual(["I", "IV", "vii", "iii", "vi", "ii", "V", "I"]); // en C : C F Bø Em Am Dm G7 C
+  cycle.steps.slice(1).forEach((s, i) => {
+    const down = (cycle.steps[i][0] - s[0] + 12) % 12;
+    expect(down).toBe(i === 1 ? 6 : 7); // IV → vii : la quinte diminuée, seule de la gamme
+  });
+});

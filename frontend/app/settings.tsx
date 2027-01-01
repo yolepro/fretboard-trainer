@@ -28,7 +28,6 @@ import {
 } from "phosphor-react-native";
 import { CREDITS } from "@/src/credits";
 import { clearPrefs, okPc, SHARED, usePref, writePref } from "@/src/prefs";
-import { requestOpen } from "@/src/resume";
 import { KeyButton } from "@/src/components/KeyWheel";
 import { Slider } from "@/src/components/Slider";
 
@@ -44,7 +43,7 @@ import { Sheet } from "@/src/components/Sheet";
 import { APP_VERSION } from "@/src/version";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { tr } from "@/src/i18n";
-import { SCREEN_CLOSE_MS, goToTab } from "@/src/tabNav";
+import { SCREEN_CLOSE_MS, goToTab, openInTab } from "@/src/tabNav";
 
 const FAMILY_NAMES: Record<Family, string> = { ear: "Défis au micro", challenges: "Trouve le degré, la gamme, l’accord de la tonalité", chords: "Reconnais l’accord" };
 
@@ -473,8 +472,7 @@ export default function SettingsScreen() {
             testID="help-tour"
             onPress={() => {
               writePref(SHARED, "tourPending", true);
-              requestOpen({ tab: "doigte", id: "scale", name: "Montée & descente de gamme" });
-              goToTab(router, "doigte");
+              openInTab(router, { tab: "doigte", id: "scale" });
             }}
             style={({ pressed }) => [styles.row, pressed && styles.pressed]}
             accessibilityRole="button"

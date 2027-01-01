@@ -14,6 +14,7 @@ import { IntervalQuiz } from "@/src/ear/IntervalQuiz";
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { DEFAULT_OPTIONS, type Options } from "@/src/ear/questions";
 import { usesNativeTabs } from "@/src/navigation";
+import { SettingsGear } from "@/src/components/SettingsGear";
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { useSettings } from "@/src/settings";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
@@ -159,6 +160,7 @@ export default function EarScreen() {
                   <ChartBar size={20} color={colors.onSurface} />
                 </Pressable>
               ) : null}
+              {tab === "play" && !showingDone ? <SettingsGear testID="ear-settings" /> : null}
             </View>
           ) : null}
           {phase !== "done" && tab === "results" ? (

@@ -130,7 +130,7 @@ export const PROGRESSION_GROUPS: ProgressionGroup[] = [
     family: "tonal",
     items: [
       { id: "turn", name: "Turnaround", roman: "I – vi – ii – V", jazz: true, meta: "La fin de grille qui relance le morceau", steps: [[0, "", "∆7", "I"], [9, "m", "m7", "vi"], [2, "m", "m7", "ii"], [7, "", "7", "V"]] },
-      { id: "cycle", name: "Cycle des quintes", roman: "iii – vi – ii – V – I", jazz: true, meta: "Autumn Leaves, Fly Me to the Moon", steps: [[4, "m", "m7", "iii"], [9, "m", "m7", "vi"], [2, "m", "m7", "ii"], [7, "", "7", "V"], [0, "", "∆7", "I"]] },
+      { id: "cycle", name: "Cycle des quintes", roman: "I – IV – vii – iii – vi – ii – V – I", jazz: true, meta: "Les 7 accords de la tonalité, de quinte en quinte · Autumn Leaves, Fly Me to the Moon", steps: [[0, "", "∆7", "I"], [5, "", "∆7", "IV"], [11, "°", "ø", "vii"], [4, "m", "m7", "iii"], [9, "m", "m7", "vi"], [2, "m", "m7", "ii"], [7, "", "7", "V"], [0, "", "∆7", "I"]] },
     ],
   },
   {

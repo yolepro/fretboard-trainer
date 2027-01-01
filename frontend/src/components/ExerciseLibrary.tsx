@@ -9,6 +9,7 @@ import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { Chip, ChipRow } from "@/src/components/Chip";
 import { currentCard } from "@/src/components/currentCard";
 import { SectionHeader } from "@/src/components/SectionHeader";
+import { SettingsGear } from "@/src/components/SettingsGear";
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { useRevealOnOpen } from "@/src/components/useRevealOnOpen";
 import { tr } from "@/src/i18n";
@@ -35,7 +36,10 @@ export function ExerciseLibrary({ currentId, onPick }: Props) {
     <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="exercise-library">
       <StudioBackground />
       <View style={[styles.header, { paddingTop: insets.top + (landscape ? spacing.xs : spacing.lg) }, landscape && { paddingRight: LANDSCAPE_NAV_W + spacing.md }]}>
-        <Text style={styles.title}>{tr("S’exercer")}</Text>
+        <View style={styles.titleRow}>
+          <Text style={[styles.title, styles.titleText]}>{tr("S’exercer")}</Text>
+          <SettingsGear testID="library-settings" />
+        </View>
       </View>
       <ChipRow testID="library-filters">
         <Chip testID="library-filter-all" label={tr("Tout")} selected={filter === null} onPress={() => setFilter(null)} />
@@ -93,6 +97,8 @@ export function ExerciseLibrary({ currentId, onPick }: Props) {
 const useStyles = makeStyles((c) => ({
   screen: { flex: 1, backgroundColor: c.surface },
   header: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xs, minHeight: 48, justifyContent: "center" },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  titleText: { flex: 1 },
   title: { fontFamily: fonts.display, fontSize: 26, fontWeight: "700", color: c.onSurface },
   list: { paddingHorizontal: spacing.lg, gap: spacing.lg, paddingTop: spacing.sm },
   section: { gap: spacing.sm },

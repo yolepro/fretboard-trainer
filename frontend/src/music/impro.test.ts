@@ -99,7 +99,7 @@ describe("Impro — chaque accord dans la position de sa propre gamme (1.133)", 
             });
           }
       }
-    expect(cases).toBe(59052); // 13 000 + les positions ouvertes (1.134) + les 7 cadences courtes (1.139) + Anatole et Christophe (1.141) + les grilles d’Impro : blues jazz, Blue Bossa (1.142) + Autumn Leaves, Satin Doll, All of Me, blues mineur (1.143)
+    expect(cases).toBe(59736); // 13 000 + les positions ouvertes (1.134) + les 7 cadences courtes (1.139) + Anatole et Christophe (1.141) + les grilles d’Impro : blues jazz, Blue Bossa (1.142) + Autumn Leaves, Satin Doll, All of Me, blues mineur (1.143) + le cycle des quintes complet, 8 accords (1.176)
     expect(problems).toEqual([]);
   });
 

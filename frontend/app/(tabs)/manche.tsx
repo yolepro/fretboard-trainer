@@ -8,6 +8,7 @@ import { Chip, ChipRow } from "@/src/components/Chip";
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { currentCard } from "@/src/components/currentCard";
 import { SectionHeader } from "@/src/components/SectionHeader";
+import { SettingsGear } from "@/src/components/SettingsGear";
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { useRevealOnOpen } from "@/src/components/useRevealOnOpen";
 import { ChordTonesScreen } from "@/src/screens/ChordTonesScreen";
@@ -76,7 +77,10 @@ function Explorer() {
     <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="explorer-library">
       <StudioBackground />
       <View style={[styles.header, { paddingTop: insets.top + (landscape ? spacing.xs : spacing.lg) }, landscape && { paddingRight: LANDSCAPE_NAV_W + spacing.md }]}>
-        <Text style={styles.title}>{tr("Explorer")}</Text>
+        <View style={styles.titleRow}>
+          <Text style={[styles.title, styles.titleText]}>{tr("Explorer")}</Text>
+          <SettingsGear testID="explorer-settings" />
+        </View>
       </View>
       <ChipRow testID="explorer-filters">
         <Chip testID="explorer-filter-all" label={tr("Tout")} selected={filter === null} onPress={() => setFilter(null)} />
@@ -133,6 +137,8 @@ function Explorer() {
 const useStyles = makeStyles((c) => ({
   screen: { flex: 1, backgroundColor: c.surface },
   header: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xs, minHeight: 48, justifyContent: "center" },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  titleText: { flex: 1 },
   title: { fontFamily: fonts.display, fontSize: 26, fontWeight: "700", color: c.onSurface },
   list: { paddingHorizontal: spacing.lg, gap: spacing.lg, paddingTop: spacing.sm },
   section: { gap: spacing.sm },

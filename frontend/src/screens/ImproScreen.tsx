@@ -107,7 +107,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   const [at, setAt] = useState(0);
   const [left, setLeft] = useState(99); // the beats left in the chord heard (this one included)
   const [playing, setPlaying] = useState(false);
-  // Pause: stopped on a chord, Play goes on from the start of that chord at once (no count-in); Stop: back to the start.
+  // Pause: stopped on a chord, Play goes on from the start of that chord, after a bar of clicks; Stop: back to the start.
   const pz = usePause(() => stop(), () => setAt(0)); // shared with the other playback screens
   const paused = pz.paused;
   const [passage, setPassage] = useState(true); // paused: the next chord shown with this one (the way across)
@@ -293,7 +293,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   useEffect(() => setAt(0), [prog.id]);
 
   /** `onTakeOver`: it takes over from the pad heard at the end of its bar (called then). */
-  const startPad = async (from: number, first = true, noCount = false, { guide, comps, jazz, chords } = voices, onTakeOver?: () => void) => {
+  const startPad = async (from: number, count: number, { guide, comps, jazz, chords } = voices, onTakeOver?: () => void) => {
     const my = ++token.current;
     const beatMs = 60000 / tempo;
     const old = onTakeOver ? pad.current : null;
@@ -311,7 +311,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
       if (metronome) addMetronome(pads, PAD_RATE, beatMs, settings.volume);
       return pads;
     };
-    const { mix: firstMix, preMs } = first && !noCount ? withCountIn(padsFrom(from), PAD_RATE, beatMs, settings.countIn, settings.volume) : { mix: padsFrom(from), preMs: 0 };
+    const { mix: firstMix, preMs } = count ? withCountIn(padsFrom(from), PAD_RATE, beatMs, count, settings.volume) : { mix: padsFrom(from), preMs: 0 };
     // FS-97: the count-in — and a start in the middle of the grid — heard once, then the whole grid loops with no gap.
     const whole = loop && from > 0 ? padsFrom(0) : null;
     let mix = firstMix;
@@ -327,7 +327,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
       () => {
         if (my !== token.current) return;
         if (!loop) return loopNow.current ? startNow.current(0, true) : stop();
-        startPad(0, false, false, { guide, comps, jazz, chords }); // only when the phone could not load the loop's second player
+        startPad(0, 0, { guide, comps, jazz, chords }); // only when the phone could not load the loop's second player
       },
       PAD_RATE,
       loop ? introMs : 0,
@@ -367,13 +367,13 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
       setLeft(keep);
       return;
     }
-    start(Math.min(at, n - 1), pz.resume());
+    start(Math.min(at, n - 1), pz.resume(), undefined, Math.max(1, settings.countIn)); // always a bar of clicks at least, after a pause too
   };
   /**
    * The sound from chord `from`; `resume`: at once, without the count-in. `to`: another mode (one chord too) that takes
    * over at the end of the bar heard; the screen follows then.
    */
-  const start = (from: number, resume: boolean, to?: Progression) => {
+  const start = (from: number, resume: boolean, to?: Progression, count = 0) => {
     const { guide, comps, jazz, chords } = to ? voicesOf(to) : voices;
     const onTakeOver = to
       ? () => {
@@ -397,7 +397,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
           return { root: c.root, tones: [pcOf(c.third - c.root), c.quality === "ø" || c.quality === "°7" ? 6 : 7, pcOf(c.seventh - c.root)], beats: lens[i] * beatsPer, comp: swing ? jazz[i] : comps[i].map((x) => x.midi), hits: hits?.[k], strokes: strokes?.[k] };
         }),
         from,
-        { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume, metronome, countIn: resume ? 0 : settings.countIn, leadMs: SCALE_LEAD_MS, onTakeOver, guitarLevel: swing ? compingOf(comping).level : undefined },
+        { style: groove.style, guitar: groove.guitar, tempo, loop, volume: settings.volume, metronome, countIn: count, leadMs: SCALE_LEAD_MS, onTakeOver, guitarLevel: swing ? compingOf(comping).level : undefined },
         (k, b) => {
           setAt(steps[k]);
           setLeft(beatsLeftFromGroove(k, b, steps, n, heards));
@@ -407,7 +407,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
       );
       return;
     }
-    startPad(from, true, resume, { guide, comps, jazz, chords }, onTakeOver);
+    startPad(from, count, { guide, comps, jazz, chords }, onTakeOver);
   };
   const startNow = useRef(start); // the current one, for the end of a pass started earlier
   startNow.current = start;
@@ -516,7 +516,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
       <View
         key={b}
         testID={`impro-bar-${b}`}
-        style={[styles.bar, big && styles.barBig, width !== undefined && { width, flex: 0 }, st === "cur" && styles.barCur, st === "next" && styles.barNext, st === "next" && anticipating && styles.barNextOn]}
+        style={[styles.bar, big && styles.barBig, width !== undefined && { width, flex: undefined, flexGrow: 0, flexShrink: 0, flexBasis: width }, st === "cur" && styles.barCur, st === "next" && styles.barNext, st === "next" && anticipating && styles.barNextOn]}
       >
         {width !== undefined && sec ? <Text style={[styles.stripSec, st === "cur" && styles.onCur]}>{sec}</Text> : null}
         {bar.chords.map((ci, k) => {
@@ -617,6 +617,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
     comping: { value: comping, onChange: setComping },
     grooveOnly,
     noneName: "Nappe",
+    minCount: 1,
     playing,
     onPlay: play,
     pause: { paused, onStop: pz.stopAll },
@@ -628,12 +629,12 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
         <CaretLeft size={18} color={colors.onSurface} weight="bold" />
       </Pressable>
       {land ? nowLine(true) : null}
-      <Pressable testID="pill-impro-prog" onPress={() => setSheet("prog")} style={({ pressed }) => [styles.titleBtn, land && styles.titleBtnLand, pressed && styles.pressed]} accessibilityRole="button">
-        <Text style={[styles.title, land && styles.titleLand]} numberOfLines={1}>
+      {land ? progPill : <Pressable testID="pill-impro-prog" onPress={() => setSheet("prog")} style={({ pressed }) => [styles.titleBtn, pressed && styles.pressed]} accessibilityRole="button">
+        <Text style={styles.title} numberOfLines={1}>
           {tr(prog.name)}
         </Text>
         <CaretDown size={14} color={colors.onSurfaceTertiary} weight="bold" />
-      </Pressable>
+      </Pressable>}
       {keyPill}
       {land ? <IdeaButton round on={!!ideaShown} onPress={ideaShown ? () => setIdeaOn(false) : drawIdea} /> : null}
       {settingsPill}
@@ -809,9 +810,7 @@ const useStyles = makeStyles((c) => ({
   header: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.xs },
   back: { width: 36, height: 36, borderRadius: radius.sm, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center" },
   titleBtn: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 4 },
-  titleBtnLand: { flexGrow: 0, flexShrink: 1, flexBasis: "auto", maxWidth: 180 },
   title: { flexShrink: 1, fontFamily: fonts.display, fontSize: 16, fontWeight: "700", color: c.onSurface },
-  titleLand: { fontSize: 14, color: c.onSurfaceSecondary },
   now: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xs, flexDirection: "row", alignItems: "baseline", gap: spacing.sm },
   nowCompact: { flex: 1, minWidth: 0, paddingHorizontal: 0, paddingBottom: 0 },
   nowLine: { flex: 1, minWidth: 0 },

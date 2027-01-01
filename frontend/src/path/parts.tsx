@@ -1,17 +1,21 @@
 /** Mon parcours: the small drawings shared by its card on the Accueil and its screens. */
 import React from "react";
 import { View } from "react-native";
+import { MusicNotesPlus } from "phosphor-react-native";
 
 import { PATH } from "@/src/path/levels";
-import { makeStyles } from "@/src/theme";
+import { makeStyles, useTheme } from "@/src/theme";
 
-/** The level as four bars. */
+/** The level as four bars; the path on the modes, as notes. */
 export function LevelBars({ level }: { level: string }) {
   const styles = useStyles();
-  const n = PATH.findIndex((l) => l.id === level);
+  const { colors } = useTheme();
+  const ranks = PATH.filter((l) => !l.aside);
+  const n = ranks.findIndex((l) => l.id === level);
+  if (n < 0) return <MusicNotesPlus size={28} color={colors.brandText} weight="fill" />; // a path of its own
   return (
     <View style={styles.bars} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {PATH.map((l, i) => (
+      {ranks.map((l, i) => (
         <View key={l.id} style={[styles.bar, { height: 8 + i * 6 }, i <= n && styles.on]} />
       ))}
     </View>

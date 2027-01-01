@@ -13,7 +13,7 @@ import { W, t } from "@/src/path/texts";
 import { useSettings } from "@/src/settings";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 
-/** `at`: when the level was finished. `all`: the four levels are. */
+/** `at`: when the level was finished. `all`: every path is. */
 export function Party({ level, at, all }: { level: PathLevel; at: number | null; all: boolean }) {
   const styles = useStyles();
   const { settings } = useSettings();
@@ -32,7 +32,7 @@ export function Party({ level, at, all }: { level: PathLevel; at: number | null;
       </View>
       <View style={styles.badge}>
         <LevelBars level={level.id} />
-        <Text style={styles.badgeText}>{t(W.badge, { name: t(level.level) })}</Text>
+        <Text style={styles.badgeText}>{t(level.aside ? W.badgeAside : W.badge, { name: t(level.level) })}</Text>
       </View>
       <Animated.View entering={FadeInDown.duration(450)} style={styles.words}>
         <Text style={styles.title} accessibilityRole="header">

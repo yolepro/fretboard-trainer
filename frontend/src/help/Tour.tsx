@@ -16,11 +16,11 @@ import { GROOVES } from "@/src/audio/groove";
 import { tourNode, type TourTarget } from "@/src/help/tourTargets";
 import type { ScrollViewRef, ViewRef } from "@/src/types/refs";
 import { tr } from "@/src/i18n";
-import { requestOpen, type Recent } from "@/src/resume";
+import type { Recent } from "@/src/resume";
 import { useFocusEffect, useRouter } from "expo-router";
 import { SHARED, usePref } from "@/src/prefs";
 import { fonts, makeStyles, spacing, useTheme } from "@/src/theme";
-import { goToTab } from "@/src/tabNav";
+import { goToTab, openInTab } from "@/src/tabNav";
 
 /** `lit`: the part opened in the dim (all of them, framed together); `blink`: the buttons that blink in it. */
 /** `ex`: the exercise the step is shown on — the fingering « scale », « impro » (Improviser) for the backing (its Rythmique button), « home » (the Accueil) for Réglages (its gear). */
@@ -43,9 +43,9 @@ const steps = (): Step[] => [
     blink: ["pos-prev", "pos-next"],
     title: tr("Les positions"),
     body: [
-      tr("À quoi ça sert : une gamme couvre tout le manche. On l’apprend par zones de 4 à 5 cases, où la main ne bouge pas : un doigt par case. Il en faut 5 pour couvrir le manche."),
-      tr("Comment ça marche : la zone éclairée est la position. Les flèches ‹ › passent à la voisine ; la tonique (en rouge) sert de repère. « 1/2 » : la même position existe aussi une octave plus haut ; « 2/2 » la montre."),
-      tr("Touche une note pour l’entendre."),
+      tr("Une gamme couvre tout le manche. On l’apprend par zones de 4 à 5 cases, où la main ne bouge pas. La zone éclairée est la position ; les flèches ‹ › passent à la voisine, et la tonique (en rouge) sert de repère."),
+      tr("« 1/2 » : la même position existe aussi une octave plus haut ; « 2/2 » la montre."),
+      tr("Le long des cordes et Relier les positions, dans S’exercer, t’apprennent ensuite à en sortir. Touche une note pour l’entendre."),
     ],
   },
   {
@@ -55,7 +55,9 @@ const steps = (): Step[] => [
     whole: true,
     rotate: true,
     title: tr("Le mode paysage"),
-    body: [tr("En paysage, le manche s’affiche presque entier avec la partition dessous : idéal pour jouer guitare en main. Tout se commande depuis le haut : tonalité, tempo, lecture. Le bouton aux curseurs ouvre la fiche de l’exercice et ses réglages.")],
+    body: [
+      tr("Tourne ton téléphone : le manche s’affiche presque en entier, avec la partition dessous. Idéal pour les exercices le long des cordes."),
+    ],
   },
   {
     ex: "scale",
@@ -74,13 +76,11 @@ const steps = (): Step[] => [
     ex: "impro",
     lit: ["groove"],
     blink: ["groove"],
-    title: tr("L’accompagnement"),
+    title: tr("Improviser"),
     body: [
-      tr("Dans les exercices d’harmonie et dans Improviser (ici, Sur une cadence), la rythmique, choisie dans le panneau du tempo, décide qui joue avec toi :"),
-      `${GROOVES.filter((g) => g.id !== "none").map((g) => tr(g.name)).join(" · ")}.`,
-      tr("Chaque style a sa basse et sa batterie ; la Valse se compte à 3 temps, la Ballade en 12/8."),
-      tr("Sans rythmique · les accords seuls, pour entendre l’harmonie."),
-      tr("Il suit le tempo et les accords de l’exercice ; la guitare d’accompagnement se coupe pour laisser la place à la tienne."),
+      tr("La grille défile, un groupe joue les accords et le manche te montre leurs notes. Une mesure de clics te lance."),
+      `${tr("La rythmique choisit le style :")} ${GROOVES.filter((g) => g.id !== "none").map((g) => tr(g.name)).join(" · ")}. ${tr("Ou les accords seuls.")}`,
+      tr("« Cordes jouées » et « Une idée » te donnent une contrainte quand tu tournes en rond."),
     ],
   },
   {
@@ -94,14 +94,11 @@ const steps = (): Step[] => [
     ex: "home",
     lit: ["home-gear"],
     blink: ["home-gear"],
-    title: tr("Tout se règle une fois, dans Réglages"),
+    title: tr("L’Accueil et les Réglages"),
     body: [
-      tr("C’est ici, en haut de l’Accueil : la roue dentée ouvre Réglages."),
-      tr("Exercices · la tonalité de travail, le tempo de départ, le métronome au départ, le décompte, le sens du médiator, les explications sous le manche."),
-      tr("Audio · le volume, et le mixage : guitare, accompagnement, métronome."),
-      tr("Étiquettes · les noms des notes, les degrés ou les doigtés."),
-      tr("Notation · les accords en jazz (C∆7) ou en classique (Cmaj7)."),
-      tr("Aide · revoir l’accueil et ce tour."),
+      tr("La roue dentée ouvre Réglages : tonalité de travail, volume, étiquettes, notation. Elle est aussi en haut de chaque rubrique."),
+      tr("Tu ne sais pas par où commencer ? « Mon parcours », ici sur l’Accueil, te propose une étape à la fois."),
+      tr("Pour revoir ce tour : Réglages, puis Aide."),
     ],
   },
 ];
@@ -198,8 +195,8 @@ export function Tour({ on }: { on: Ex }) {
     if (!ready) return; // not before the step is restored (the first render of a new mount is still on step 1)
     saved.k = k;
     if (pending && ready && away) {
-      if (s.ex !== "home") requestOpen(EX_OPEN[s.ex]);
-      goToTab(router, s.ex === "home" ? "index" : EX_OPEN[s.ex].tab); // the other exercise may be in another tab
+      if (s.ex === "home") goToTab(router, "index");
+      else openInTab(router, EX_OPEN[s.ex]); // the other exercise may be in another tab
     }
   }, [pending, ready, away, k, s.ex]);
 

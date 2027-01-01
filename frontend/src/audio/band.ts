@@ -4,7 +4,7 @@
  * is the mock-up's level. Each sound is decoded on first use; the strings are read straight into the mix at the pitch
  * asked, so nothing is kept per note.
  */
-import { biquad } from "@/src/audio/dsp";
+import { applyTone, biquad, type Tone } from "@/src/audio/dsp";
 
 type Bank = typeof import("@/src/audio/bandPcm");
 let bank: Bank | null = null;
@@ -55,12 +55,28 @@ export function decodeAdpcm(b64: string, peak: number): Float32Array {
 }
 
 const decoded = new Map<string, Float32Array>();
+/**
+ * The guitars of the jazz and the bossa, clearer: fewer lows (the bass has them), more of the middle where the chord is
+ * heard. Done once, when a recording is first read, and brought back to the same loudness (the
+ * middle is heard better than the lows: a little less energy sounds as loud).
+ */
+const CLEAR: Tone = { hp: 130, peaks: [[200, -9, 0.7], [950, 4, 0.8], [2400, 4, 0.8]] };
+export function clearTone(x: Float32Array): Float32Array {
+  const before = rms(x);
+  applyTone(x, CLEAR, B().STRING_RATE);
+  const g = (0.9 * before) / Math.max(1e-9, rms(x));
+  for (let i = 0; i < x.length; i++) x[i] *= g;
+  return x;
+}
+const rms = (x: Float32Array) => Math.sqrt(x.reduce((s, v) => s + v * v, 0) / Math.max(1, x.length));
+
 function sound(kind: "BASS" | "GUITAR" | "NYLON" | "KIT", name: string): Float32Array {
   const key = kind + name;
   let s = decoded.get(key);
   if (!s) {
     const [peak, data] = B()[kind][name];
     s = decodeAdpcm(data, peak);
+    if (kind === "GUITAR" || kind === "NYLON") clearTone(s);
     decoded.set(key, s);
   }
   return s;

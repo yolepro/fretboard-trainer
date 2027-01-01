@@ -1,5 +1,5 @@
 /**
- * Mon parcours (FS-110): four levels, step by step, each step opening an exercise of the app already set. The order is
+ * Mon parcours (FS-110): four levels, then a path on the modes, step by step, each step opening an exercise of the app already set. The order is
  * ours; levels 2 to 4 follow an idea of Mick Goodrick's (one string, then two, then the positions). Our own texts, in
  * both languages here, like the Théorie pages. The key is never set: a shape is the same in every key.
  */
@@ -12,9 +12,10 @@ export type StepTab = "manche" | "doigte" | "improviser" | "ear";
 /** What the step opens: a card of a tab (Improviser: a family). `prefs`: the choices set before it opens. */
 export type StepOpen = { tab: StepTab; id: string; prefs?: { screen: string; key: string; value: unknown }[]; idea?: string };
 export type PathStep = { id: string; title: L; where: L; why: L; todo: L[]; goal: StepGoal; open?: StepOpen; ask?: boolean }; // no `open`: « Bientôt »
-export type PathLevel = { id: string; level: L; name: L; who: L; goal: L; cheer: { title: L; text: L }; steps: PathStep[] }; // cheer: said once the level is finished
+export type PathLevel = { id: string; level: L; name: L; who: L; goal: L; cheer: { title: L; text: L }; steps: PathStep[]; aside?: boolean }; // cheer: said once the level is finished; aside: a path of its own, not a level
 
 const impro = (key: string, value: unknown) => ({ screen: "impro", key, value });
+const modes = (key: string, value: unknown) => ({ screen: "modes", key, value });
 const shared = (key: string, value: unknown) => ({ screen: "shared", key, value });
 /** An improvisation: the family, its progression, and how many strings are played (0: all). */
 const play = (family: "modal" | "grid", prog: string, strings: 0 | 1 | 2, more: Partial<StepOpen> = {}): StepOpen => ({
@@ -146,7 +147,7 @@ export const PATH: PathLevel[] = [
           { fr: "L’accord tourne, le mode est dorien : fais entendre la note violette, c’est sa couleur.", en: "The chord goes round, the mode is Dorian: let the violet note be heard, it is its colour." },
           { fr: "Laisse du silence entre tes phrases.", en: "Leave silence between your phrases." },
         ],
-        goal: { kind: "minutes", n: 5 },
+        goal: { kind: "minutes", n: 3 },
         open: play("modal", "one-dorian", 1),
         ask: true,
       },
@@ -350,6 +351,44 @@ export const PATH: PathLevel[] = [
         goal: { kind: "minutes", n: 5 },
         open: play("grid", "allofme", 0, { idea: "third" }),
         ask: true,
+      },
+    ],
+  },
+  {
+    id: "modes",
+    aside: true,
+    level: { fr: "Modes", en: "Modes" },
+    name: { fr: "Une gamme, sept couleurs", en: "One scale, seven colours" },
+    who: { fr: "Tu as entendu parler du dorien ou du lydien et tu veux enfin les entendre.", en: "You have heard of Dorian or Lydian and want to hear them at last." },
+    goal: { fr: "Entendre les sept modes de deux façons : sur la même tonique, puis en suivant les degrés.", en: "Hear the seven modes in two ways: on the same tonic, then following the degrees." },
+    cheer: {
+      title: { fr: "Bravo, tu entends les sept couleurs !", en: "Well done, you can hear the seven colours!" },
+      text: { fr: "La même tonique dont la lumière change, puis les mêmes notes dont le centre se déplace : ce sont les deux façons de comprendre un mode, et tu as joué les deux.", en: "The same tonic in a changing light, then the same notes around a moving centre: the two ways to understand a mode, and you have played both." },
+    },
+    steps: [
+      {
+        id: "modes-tonic",
+        title: { fr: "Sept modes, une seule tonique", en: "Seven modes, a single tonic" },
+        where: { fr: "S’exercer · Les modes sur une tonique · tonique fixe", en: "Practise · The modes on one tonic · fixed tonic" },
+        why: { fr: "La tonique ne bouge pas : d’un mode au suivant, tu entends exactement la note qui change.", en: "The tonic stays put: from one mode to the next, you hear exactly which note changes." },
+        todo: [
+          { fr: "La guitare joue la position depuis la tonique : écoute un mode, puis joue avec elle.", en: "The guitar plays the position from the tonic: listen to a mode, then play along." },
+          { fr: "Arrête-toi sur la note entourée : c’est elle qui vient de changer.", en: "Stop on the ringed note: it is the one that has just changed." },
+        ],
+        goal: { kind: "minutes", n: 3 },
+        open: { tab: "doigte", id: "modes", prefs: [modes("tonic", "fixed"), modes("guitar", true), modes("order", "bright")] },
+      },
+      {
+        id: "modes-degrees",
+        title: { fr: "Sept modes, les mêmes notes", en: "Seven modes, the same notes" },
+        where: { fr: "S’exercer · Les modes sur une tonique · suit les degrés", en: "Practise · The modes on one tonic · follows the degrees" },
+        why: { fr: "Cette fois les notes restent et c’est le centre qui se déplace, degré par degré : C ionien, D dorien, E phrygien…", en: "This time the notes stay and the centre moves, degree by degree: C Ionian, D Dorian, E Phrygian…" },
+        todo: [
+          { fr: "La main ne change pas de position : repère seulement la nouvelle tonique.", en: "The hand keeps its position: just find the new tonic." },
+          { fr: "Compare avec l’étape d’avant : mêmes noms de modes, une autre façon de les entendre.", en: "Compare with the step before: the same mode names, another way to hear them." },
+        ],
+        goal: { kind: "minutes", n: 3 },
+        open: { tab: "doigte", id: "modes", prefs: [modes("tonic", "relative"), modes("guitar", true), modes("order", "scale")] },
       },
     ],
   },

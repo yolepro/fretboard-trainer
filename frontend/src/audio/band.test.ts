@@ -1,8 +1,10 @@
 // Le groupe jazz enregistré : contrebasse et guitare justes, sur le temps, et des accords étouffés d'un seul geste.
 jest.mock("expo-audio", () => ({ createAudioPlayer: jest.fn(), setAudioModeAsync: jest.fn() }));
 jest.mock("@/src/audio/sampler", () => ({ initAudio: jest.fn() }));
-import { decodeAdpcm, kitHit, pluck, softPeaks, strum, type PluckedBy } from "@/src/audio/band";
+import { clearTone, decodeAdpcm, kitHit, pluck, softPeaks, strum, type PluckedBy } from "@/src/audio/band";
+import * as B from "@/src/audio/bandPcm";
 import { renderSwing, skipAt } from "@/src/audio/backing";
+import { biquad } from "@/src/audio/dsp";
 import { CLUB, PATTERNS, barOf, bossaDrums, clubBar, hitsOf } from "@/src/audio/patterns";
 
 const RATE = 22050;
@@ -128,4 +130,20 @@ test("bossa : la clave au cross-stick (3 coups puis 2) ne change jamais, la gros
     expect(at(b.bass)).toEqual([0, 1.5, 2, 3.5]);
     expect(at(b.hat)).toEqual(expect.arrayContaining([0, 1, 2, 3]));
   });
+});
+
+test("les guitares jazz et bossa sont claires : nettement moins de grave, plus de médium, et pas plus fortes", () => {
+  const share = (x: Float32Array, from: number, to: number) => {
+    const y = biquad(biquad(Float32Array.from(x), "hp", from, 0.7, B.STRING_RATE), "lp", to, 0.7, B.STRING_RATE);
+    return y.reduce((s, v) => s + v * v, 0) / x.reduce((s, v) => s + v * v, 0);
+  };
+  const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
+  for (const kind of ["GUITAR", "NYLON"] as const) {
+    const raw = Object.values(B[kind]).map(([peak, data]) => decodeAdpcm(data, peak));
+    const clear = raw.map((x) => clearTone(Float32Array.from(x)));
+    // Le médium (700 Hz à 3,5 kHz) face au grave (sous 200 Hz) : au moins 4 dB de plus qu'à l'enregistrement.
+    const balance = (x: Float32Array) => 10 * Math.log10(share(x, 700, 3500) / share(x, 20, 200));
+    expect(mean(clear.map(balance)) - mean(raw.map(balance))).toBeGreaterThan(4);
+    clear.forEach((x, i) => expect(x.reduce((s, v) => s + v * v, 0)).toBeLessThan(raw[i].reduce((s, v) => s + v * v, 0)));
+  }
 });

@@ -4,6 +4,7 @@
 import { useEffect, useRef } from "react";
 
 import { useKeepAwakeWhile } from "@/src/keepAwake";
+import { requestOpen } from "@/src/resume";
 
 export type TabRoute = "index" | "manche" | "doigte" | "improviser" | "ear"; // Réglages: a screen over the tabs (FS-87)
 export type LeaveGuard = { pause: () => void; resume: () => void; quit: () => void };
@@ -33,6 +34,14 @@ type Router = { canDismiss: () => boolean; dismissAll: () => void; navigate: (hr
 export function goToTab(router: Router, route: TabRoute) {
   if (router.canDismiss()) router.dismissAll();
   router.navigate((route === "index" ? "/" : `/${route}`) as never);
+}
+/**
+ * Opens a card from another tab. The tab first, then the card: asked for before, an improvisation (a screen over the
+ * tabs) opened at once, and going to its tab closed it again when that tab had already been visited.
+ */
+export function openInTab(router: Router, r: { tab: Exclude<TabRoute, "index">; id: string; name?: string }) {
+  goToTab(router, r.tab);
+  requestOpen(r);
 }
 /** The time a screen over the tabs takes to close: on iOS a window (Modal) opened before that does not show. */
 export const SCREEN_CLOSE_MS = 500;

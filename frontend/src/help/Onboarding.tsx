@@ -1,20 +1,20 @@
 /**
- * The welcome screens (aide): 4 screens the first time the app opens — what it is, the colours of the neck, the three
- * tabs, the working key — then the first exercise, with the guided tour. « Passer » goes to the key. Shown again from
+ * The welcome screens (aide): 4 screens the first time the app opens — what it is, the path and the four
+ * tabs, the colours of the neck, the working key — then the first exercise, with the guided tour. « Passer » goes to the key. Shown again from
  * Réglages › Aide (SHARED « onboarded » set back to false).
  */
 import React, { useEffect, useState } from "react";
 import { Image, Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { Compass, MusicNotes, Play, Trophy } from "phosphor-react-native";
+import { Compass, Guitar, MusicNotes, Signpost, Play, Trophy } from "phosphor-react-native";
 
 import { tr } from "@/src/i18n";
 import { SHARED, usePref, usePrefsReady, writePref, okPc } from "@/src/prefs";
-import { requestOpen } from "@/src/resume";
 import { useKeyName } from "@/src/settings";
 import { fonts, makeStyles, spacing, useTheme } from "@/src/theme";
-import { goToTab } from "@/src/tabNav";
+import { countTexts } from "@/src/library/counts";
+import { openInTab } from "@/src/tabNav";
 
 // The logo: the pick on its dark disc; the light theme shows the pick alone (1.117.4).
 const LOGO = require("@/assets/images/logo.png");
@@ -39,12 +39,12 @@ export function Onboarding() {
     if (visible) setStep(0);
   }, [visible]);
 
+  const counts = countTexts();
   const finish = (start: boolean) => {
     writePref(SHARED, "onboarded", true);
     if (!start) return;
     writePref(SHARED, "tourPending", true); // the guided tour, in the first exercise
-    requestOpen({ tab: "doigte", id: "scale", name: "Montée & descente de gamme" });
-    goToTab(router, "doigte");
+    openInTab(router, { tab: "doigte", id: "scale" });
   };
 
   const dots = (
@@ -76,9 +76,9 @@ export function Onboarding() {
     <View key="0" style={styles.page}>
       <Image source={scheme === "light" ? LOGO_LIGHT : LOGO} style={styles.logo} accessibilityLabel="FretStudio" />
       <Text style={styles.h1}>{tr("Bienvenue dans FretStudio")}</Text>
-      <Text style={styles.lead}>{tr("Connais ton manche par cœur : notes, gammes, accords, avec le son et la partition.")}</Text>
+      <Text style={styles.lead}>{tr("Tu connais des formes. Ici, tu apprends ce qui les relie : les notes, les gammes, les accords, avec le son et la partition.")}</Text>
       <Text style={styles.label}>{tr("En 4 écrans")}</Text>
-      {[tr("Comprendre, jouer, te mesurer"), tr("Les couleurs du manche"), tr("Ta tonalité, et c’est parti")].map((s, k) => (
+      {[tr("Être guidé, ou te promener"), tr("Les couleurs du manche"), tr("Ta tonalité, et c’est parti")].map((s, k) => (
         <View key={k} style={styles.listRow}>
           <View style={styles.num}>
             <Text style={styles.numText}>{k + 1}</Text>
@@ -88,11 +88,13 @@ export function Onboarding() {
       ))}
     </View>,
     <View key="1" style={styles.page}>
-      <Text style={styles.h1}>{tr("Trois façons d’avancer")}</Text>
-      <Text style={styles.lead}>{tr("Un onglet pour chacune, en bas de l’écran.")}</Text>
-      {tab(<Compass size={22} color={colors.brandText} weight="bold" />, tr("Explorer · comprendre"), tr("Formes d’accords, gammes, arpèges et harmonie, sur tout le manche."))}
-      {tab(<MusicNotes size={22} color={colors.brandText} weight="bold" />, tr("S’exercer · jouer"), tr("Gammes, arpèges et impro en boucle, à ton tempo, avec une rythmique."))}
-      {tab(<Trophy size={22} color={colors.brandText} weight="bold" />, tr("Défis · te mesurer"), tr("Trouve notes et gammes au chrono, reconnais intervalles et accords."))}
+      <Text style={styles.h1}>{tr("Cinq façons d’avancer")}</Text>
+      <Text style={styles.lead}>{tr("Le parcours est sur l’Accueil ; les autres ont chacune leur onglet.")}</Text>
+      {tab(<Signpost size={22} color={colors.brandText} weight="bold" />, tr("Mon parcours · être guidé"), tr("Quatre niveaux et un parcours sur les modes : {steps} étapes déjà réglées.", counts))}
+      {tab(<Compass size={22} color={colors.brandText} weight="bold" />, tr("Explorer · comprendre"), tr("{explore} pages pour voir et entendre d’où viennent les gammes et les accords.", counts))}
+      {tab(<MusicNotes size={22} color={colors.brandText} weight="bold" />, tr("S’exercer · jouer"), tr("{exercises} exercices, {versions} versions dans les 12 tonalités.", counts))}
+      {tab(<Guitar size={22} color={colors.brandText} weight="bold" />, tr("Improviser · faire de la musique"), tr("{progressions} progressions, {grids} grilles avec un groupe qui t’accompagne.", counts))}
+      {tab(<Trophy size={22} color={colors.brandText} weight="bold" />, tr("Défis · te mesurer"), tr("{games} défis au chrono, avec les yeux puis à l’oreille.", counts))}
       <View style={styles.tip}>
         <View style={styles.iCircle}>
           <Text style={styles.iText}>i</Text>
@@ -109,6 +111,7 @@ export function Onboarding() {
         {role(colors.degree5th, "5", tr("la quinte, la solidité"))}
         {role(colors.degree7th, "7", tr("la septième, la couleur"))}
       </View>
+      <Text style={styles.note}>{tr("En violet dans Improviser : la note qui donne sa couleur au mode.")}</Text>
       <Text style={styles.note}>{tr("En gris, les autres notes de la gamme (2, 4, 6 — ou 9, 11, 13 sur un accord). Noms des notes ou degrés : à toi de choisir dans Réglages.")}</Text>
     </View>,
     <View key="3" style={styles.page}>

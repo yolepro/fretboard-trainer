@@ -31,8 +31,8 @@ test("la note entourée, pour le manche : pendant C A A♯, c’est B ; dès B, 
   expect([0, 1, 2, 3, 4].map(goal)).toEqual([11, 11, 11, 9, 9]);
 });
 
-test("toutes les gammes à 7 notes, tonalités et positions : on arrive toujours sur la cible par un demi-ton, une note de la gamme de chaque côté", () => {
-  expect(enclosureScales().length).toBeGreaterThanOrEqual(9);
+test("les trois gammes, toutes les tonalités et positions : on arrive toujours sur la cible par un demi-ton, une note de la gamme de chaque côté", () => {
+  expect(enclosureScales()).toEqual(["major", "harmonic", "melodic"]); // pas de modes : ils ont les mêmes enclosures que leur majeure
   for (const id of enclosureScales()) for (const pc of KEYS) for (const b of scaleBoxes(pc, scale(id), true)) {
     const l = enclosureLine(positionLadder(pc, scale(id), b), b);
     const notes = positionLadder(pc, scale(id), b).map((s) => s.midi).reverse();

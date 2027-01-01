@@ -3,14 +3,15 @@
  * one: come down to a half step above it, skip to the next scale note under it, climb back to it by half steps.
  * After an exercise by Jared (Sound Guitar Lessons), https://youtu.be/-T-wnZUjP2g — our own code and texts.
  */
+import { INTERVAL_SCALES } from "./exercises";
 import { spellFormula, type Spelled } from "./score";
-import { SCALES, TUNING, pcOf, type BoxWindow, type FretLoc, type Formula, type PathStep } from "./theory";
+import { TUNING, pcOf, type BoxWindow, type FretLoc, type Formula, type PathStep } from "./theory";
 
 /** `targets`: the steps that land on a surrounded note. */
 export type EnclosureLine = { steps: PathStep[]; targets: number[] };
 
-/** The scales it makes sense for: seven notes (a pentatonic has gaps too wide to be surrounded). */
-export const enclosureScales = () => SCALES.filter((s) => s.intervals.length === 7 && !s.special).map((s) => s.id);
+/** Major, harmonic and melodic minor: a mode is its major scale from another note, with the very same enclosures. */
+export const enclosureScales = () => INTERVAL_SCALES;
 
 /** A note outside the scale: on the string it comes from or on the one it goes to, wherever the hand moves the least. */
 function between(midi: number, from: FretLoc, to: FretLoc, w: BoxWindow): PathStep {

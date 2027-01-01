@@ -135,6 +135,8 @@ describe("Les degrés de la tonalité (Harmonie)", () => {
 });
 
 describe("Notes guides (3ce et 7e)", () => {
+  // These go down chord after chord (seven fifths in a row, for the cycle): the hand has to climb back once a turn.
+  const climbs = (id: string) => id === "andalusian" || id === "cycle";
   const all = () => GUIDE_PROGS.flatMap((p) => KEYS.map((k) => ({ p, k, chords: guideChords(p, k) })));
 
   test("la 3ce et la 7e de chaque accord : ∆7 = 3 et 7, m7 = ♭3 et ♭7, 7 = 3 et ♭7, ø = ♭3 et ♭7", () => {
@@ -168,11 +170,11 @@ describe("Notes guides (3ce et 7e)", () => {
       });
   });
 
-  test("sur 2 cordes : d'un accord au suivant (retour au début compris), la main bouge de 3 cases au plus — 5 pour la cadence andalouse, qui descend puis remonte", () => {
+  test("sur 2 cordes : d'un accord au suivant (retour au début compris), la main bouge de 3 cases au plus — 5 pour la cadence andalouse et le cycle des quintes, qui descendent puis remontent", () => {
     for (const { p, k, chords } of all())
       for (const centre of [5, 7]) {
         const v = twoStringVoicings(chords, centre, 12);
-        const limit = p.id === "andalusian" ? 5 : 3;
+        const limit = climbs(p.id) ? 5 : 3;
         v.forEach((pair, i) => {
           const prev = v[(i + v.length - 1) % v.length];
           const move = Math.max(...pair.map((n, j) => Math.abs(n.fret - prev[j].fret)));
@@ -205,13 +207,13 @@ describe("Notes guides (3ce et 7e)", () => {
     }
   });
 
-  test("sur 2 cordes, dans chaque zone la main bouge de 3 cases au plus (5 pour la cadence andalouse)", () => {
+  test("sur 2 cordes, dans chaque zone la main bouge de 3 cases au plus (5 pour la cadence andalouse et le cycle des quintes)", () => {
     for (const { p, k, chords } of all())
       twoStringZones(chords, 17).forEach((z, zi) =>
         z.voicings.forEach((pair, i) => {
           const prev = z.voicings[(i + z.voicings.length - 1) % z.voicings.length];
           const move = Math.max(...pair.map((n, j) => Math.abs(n.fret - prev[j].fret)));
-          if (move > (p.id === "andalusian" ? 5 : 3)) throw new Error(`${p.id} en ${k}, zone ${zi + 1} : la main bouge de ${move} cases`);
+          if (move > (climbs(p.id) ? 5 : 3)) throw new Error(`${p.id} en ${k}, zone ${zi + 1} : la main bouge de ${move} cases`);
         }),
       );
   });

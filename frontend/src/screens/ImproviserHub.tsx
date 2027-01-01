@@ -6,6 +6,7 @@ import { ArrowBendDownRight, CaretRight, GridFour, Repeat, Waves } from "phospho
 
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
 import { currentCard } from "@/src/components/currentCard";
+import { SettingsGear } from "@/src/components/SettingsGear";
 import { StudioBackground } from "@/src/components/StudioBackground";
 import { tr } from "@/src/i18n";
 import { improFamilyGroups } from "@/src/music/improProgs";
@@ -28,7 +29,10 @@ export function ImproviserHub({ current, onPick }: { current: Family | null; onP
     <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]} testID="improviser-hub">
       <StudioBackground />
       <View style={[styles.header, { paddingTop: insets.top + (landscape ? spacing.xs : spacing.lg) }, landscape && { paddingRight: LANDSCAPE_NAV_W + spacing.md }]}>
-        <Text style={styles.title}>{tr("Improviser")}</Text>
+        <View style={styles.titleRow}>
+          <Text style={[styles.title, styles.titleText]}>{tr("Improviser")}</Text>
+          <SettingsGear testID="improviser-settings" />
+        </View>
         <Text style={styles.lead}>{tr("Les accords tournent avec la rythmique ; le manche montre la gamme de chaque accord et ses notes cibles.")}</Text>
       </View>
       <ScrollView contentContainerStyle={[styles.list, landscape && styles.listWide, { paddingBottom: bottom + spacing.xl }]} showsVerticalScrollIndicator={false}>
@@ -65,6 +69,8 @@ export function ImproviserHub({ current, onPick }: { current: Family | null; onP
 const useStyles = makeStyles((c) => ({
   screen: { flex: 1, backgroundColor: c.surface },
   header: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.xs },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  titleText: { flex: 1 },
   title: { fontFamily: fonts.display, fontSize: 26, fontWeight: "700", color: c.onSurface },
   lead: { fontFamily: fonts.text, fontSize: 13, lineHeight: 18, color: c.onSurfaceTertiary },
   list: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm },

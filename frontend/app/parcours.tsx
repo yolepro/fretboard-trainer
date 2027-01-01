@@ -1,8 +1,8 @@
 // Mon parcours (FS-110), par-dessus les onglets : choisir son niveau, voir les étapes, en ouvrir une, finir une étape.
-import React, { useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import React, { useRef, useState } from "react";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { CaretLeft, CaretRight, Check, Trophy } from "phosphor-react-native";
+import { CaretLeft, CaretRight, Check, CheckCircle, Trophy } from "phosphor-react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -16,6 +16,7 @@ import { W, t } from "@/src/path/texts";
 import { usePathNav, usePathState } from "@/src/path/usePath";
 import { goToTab } from "@/src/tabNav";
 import { useSettings } from "@/src/settings";
+import type { ScrollViewRef } from "@/src/types/refs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 
 type Shown = { kind: "levels" } | { kind: "steps"; level: string } | { kind: "step" | "done"; step: PathStep } | { kind: "party"; level: string };
@@ -23,6 +24,7 @@ type Shown = { kind: "levels" } | { kind: "steps"; level: string } | { kind: "st
 export default function PathScreen() {
   useSettings(); // drawn again when the language changes
   const styles = useStyles();
+  const tabsRow = useRef<ScrollViewRef>(null);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -94,22 +96,23 @@ export default function PathScreen() {
       <Text style={styles.lead}>{t(W.free)}</Text>
       {PATH.map((l) => {
         const c = countOf(l, p);
+        const won = finishedAt(l, p) !== null;
         return (
           <Pressable
             key={l.id}
             testID={`path-level-${l.id}`}
             onPress={() => pickLevel(l.id)}
             accessibilityRole="button"
-            style={({ pressed }) => [styles.card, l.id === p.level && styles.cardOn, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.card, l.id === p.level && styles.cardOn, won && styles.won, pressed && styles.pressed]}
           >
             <LevelBars level={l.id} />
             <View style={styles.flex}>
               <Text style={styles.over}>{t(l.level)}</Text>
               <Text style={styles.cardTitle}>{t(l.name)}</Text>
               <Text style={styles.cardText}>{t(l.who)}</Text>
-              <Text style={styles.small}>{t(c.done ? W.stepsDone : W.steps, { n: l.steps.length, done: c.done })}</Text>
+              <Text style={[styles.small, won && styles.tagDone]}>{won ? t(l.aside ? W.pathDone : W.finished) : t(c.done ? W.stepsDone : W.steps, { n: l.steps.length, done: c.done })}</Text>
             </View>
-            <CaretRight size={16} color={colors.onSurfaceTertiary} weight="bold" />
+            {won ? <CheckCircle size={24} color={colors.success} weight="fill" /> : <CaretRight size={16} color={colors.onSurfaceTertiary} weight="bold" />}
           </Pressable>
         );
       })}
@@ -123,22 +126,31 @@ export default function PathScreen() {
     return (
       <>
         {header(t(W.title))}
-        <View style={styles.tabs}>
-          {PATH.map((l) => (
-            <Pressable
-              key={l.id}
-              testID={`path-tab-${l.id}`}
-              onPress={() => pickLevel(l.id)}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: l.id === id }}
-              style={[styles.tab, l.id === "string" && styles.tabWide, l.id === id && styles.tabOn]}
-            >
-              <Text style={[styles.tabText, l.id === id && styles.tabTextOn]} numberOfLines={1} adjustsFontSizeToFit>
-                {t(l.level)}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+        <ScrollView
+          ref={tabsRow}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          onContentSizeChange={() => PATH.findIndex((l) => l.id === id) >= 3 && tabsRow.current?.scrollToEnd({ animated: false })} // the level shown is in view
+          style={styles.tabsScroll} contentContainerStyle={styles.tabs}>
+          {PATH.map((l) => {
+            const won = finishedAt(l, p) !== null;
+            return (
+              <Pressable
+                key={l.id}
+                testID={`path-tab-${l.id}`}
+                onPress={() => pickLevel(l.id)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: l.id === id }}
+                style={[styles.tab, won && styles.won, l.id === id && styles.tabOn]}
+              >
+                {won ? <Check size={13} color={colors.success} weight="bold" /> : null}
+                <Text style={[styles.tabText, won && styles.tagDone, l.id === id && styles.tabTextOn]} numberOfLines={1}>
+                  {t(l.level)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
         <View style={styles.block}>
           <Text style={styles.levelName}>{t(level.name)}</Text>
           <Text style={styles.lead}>{t(level.goal)}</Text>
@@ -147,7 +159,7 @@ export default function PathScreen() {
           <Pressable testID="path-party" onPress={() => setShown({ kind: "party", level: id })} accessibilityRole="button" style={({ pressed }) => [styles.step, styles.stepWon, pressed && styles.pressed]}>
             <Trophy size={28} color={colors.brandText} weight="fill" />
             <View style={styles.flex}>
-              <Text style={styles.stepTitle}>{t(W.levelDone)}</Text>
+              <Text style={styles.stepTitle}>{t(level.aside ? W.pathDone : W.levelDone)}</Text>
               <Text style={styles.small}>{t(W.party)}</Text>
             </View>
             <CaretRight size={16} color={colors.onSurfaceTertiary} weight="bold" />
@@ -257,7 +269,7 @@ export default function PathScreen() {
         {s ? question(s) : null}
         <View style={styles.actions}>
           {after
-            ? main("path-next-level", t(W.nextLevel, { name: t(after.name) }), () => {
+            ? main("path-next-level", t(after.aside ? W.nextPath : W.nextLevel, { name: t(after.name) }), () => {
                 leave();
                 pickLevel(after.id);
               })
@@ -343,9 +355,10 @@ const useStyles = makeStyles((c) => ({
   cardTitle: { fontFamily: fonts.display, fontSize: 18, fontWeight: "700", color: c.onSurface },
   cardText: { fontFamily: fonts.text, fontSize: 13, lineHeight: 18, color: c.onSurfaceSecondary },
   small: { fontFamily: fonts.text, fontSize: 12, lineHeight: 17, color: c.onSurfaceTertiary },
-  tabs: { flexDirection: "row", gap: 6 },
-  tab: { flex: 1, height: 44, borderRadius: radius.pill, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
-  tabWide: { flex: 1.35 },
+  tabsScroll: { flexGrow: 0, marginHorizontal: -spacing.lg },
+  tabs: { flexDirection: "row", gap: 6, paddingHorizontal: spacing.lg },
+  won: { borderColor: c.success },
+  tab: { flexDirection: "row", gap: 5, height: 44, borderRadius: radius.pill, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceSecondary, alignItems: "center", justifyContent: "center", paddingHorizontal: 14 },
   tabOn: { borderColor: c.brandPrimary, backgroundColor: c.brandTertiary },
   tabText: { fontFamily: fonts.text, fontSize: 13, fontWeight: "600", color: c.onSurfaceSecondary },
   tabTextOn: { color: c.brandText },

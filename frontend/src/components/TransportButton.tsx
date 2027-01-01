@@ -23,6 +23,7 @@ import type { ViewRef } from "@/src/types/refs";
 
 type Props = {
   testID: string;
+  minCount?: number; // Improviser: a bar of count-in at least, whatever Réglages says
   bpm: number;
   min: number;
   max: number;
@@ -91,6 +92,7 @@ export function TransportButton(p: Props) {
   const styles = useStyles();
   const { colors } = useTheme();
   const { settings } = useSettings();
+  const countIn = Math.max(p.minCount ?? 0, settings.countIn);
   const win = useWindowDimensions();
   const anchor = useRef<ViewRef>(null);
   const PANEL_W = 320;
@@ -136,7 +138,7 @@ export function TransportButton(p: Props) {
       >
         {p.variant === "bar" ? (
           p.count != null ? (
-            <Text style={styles.countBar}>{p.count}</Text>
+            <Text style={styles.countBar} testID={`${p.testID}-count`}>{p.count}</Text>
           ) : (
             <>
               <View style={styles.barTop}>
@@ -293,7 +295,7 @@ export function TransportButton(p: Props) {
               ) : null}
 
               <Text style={styles.hint}>
-                {settings.countIn === 0 ? tr("Pas de décompte (Réglages › Exercices).") : settings.countIn === 1 ? tr("Décompte : 1 mesure (Réglages › Exercices).") : tr("Décompte : 2 mesures (Réglages › Exercices).")}
+                {countIn === 0 ? tr("Pas de décompte (Réglages › Exercices).") : countIn === 1 ? tr("Décompte : 1 mesure (Réglages › Exercices).") : tr("Décompte : 2 mesures (Réglages › Exercices).")}
               </Text>
             </ScrollView>
           </View>

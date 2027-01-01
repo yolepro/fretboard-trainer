@@ -14,9 +14,9 @@ const steps = PATH.flatMap((l) => l.steps);
 const MIN = 60000;
 
 describe("Les étapes", () => {
-  test("4 niveaux, 23 étapes, chacune son nom ; seuls les cycles de triades sont « Bientôt »", () => {
-    expect(PATH.map((l) => l.steps.length)).toEqual([5, 6, 6, 6]);
-    expect(new Set(steps.map((s) => s.id)).size).toBe(23);
+  test("4 niveaux et un parcours sur les modes, 25 étapes, chacune son nom ; seuls les cycles de triades sont « Bientôt »", () => {
+    expect(PATH.map((l) => l.steps.length)).toEqual([5, 6, 6, 6, 2]);
+    expect(new Set(steps.map((s) => s.id)).size).toBe(25);
     expect(steps.filter((s) => !s.open).map((s) => s.id)).toEqual(["voices"]);
   });
 
@@ -97,16 +97,16 @@ describe("Une étape en cours", () => {
     playingChanged(false);
   };
 
-  test("impro sur une corde : faite après 5 minutes de jeu, en plusieurs fois, les pauses ne comptent pas", () => {
+  test("impro sur une corde : faite après 3 minutes de jeu, en plusieurs fois, les pauses ne comptent pas", () => {
     startStep("impro-one-string");
     cardOpened("improviser", "modal");
-    listen(3 * MIN);
+    listen(2 * MIN);
     jest.advanceTimersByTime(20 * MIN);
     expect(isDone("impro-one-string")).toBe(false);
-    expect(readPath().ms["impro-one-string"]).toBe(3 * MIN);
+    expect(readPath().ms["impro-one-string"]).toBe(2 * MIN);
     startStep("impro-one-string"); // repris le lendemain
     cardOpened("improviser", "modal");
-    listen(2 * MIN - 1000);
+    listen(MIN - 1000);
     expect(isDone("impro-one-string")).toBe(false);
     listen(1000);
     expect(isDone("impro-one-string")).toBe(true);
@@ -120,7 +120,7 @@ describe("Une étape en cours", () => {
     listen(30 * MIN);
     expect(isDone("impro-one-string")).toBe(false);
     cardOpened("improviser", "modal");
-    listen(4 * MIN);
+    listen(2 * MIN);
     expect(isDone("impro-one-string")).toBe(true);
   });
 
@@ -207,7 +207,7 @@ describe("La fin d’un niveau", () => {
     for (const k of ["title", "text"] as const) for (const lang of ["fr", "en"] as const) {
       const texts = PATH.map((l) => l.cheer[k][lang]);
       expect(texts.every((x) => x.length > 10)).toBe(true);
-      expect(new Set(texts).size).toBe(4);
+      expect(new Set(texts).size).toBe(PATH.length);
     }
   });
 });

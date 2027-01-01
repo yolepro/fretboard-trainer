@@ -4,6 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 
 import { Glass } from "@/src/components/Glass";
+import { countTexts } from "@/src/library/counts";
 import { countOf, levelById, nextStep } from "@/src/path/progress";
 import { LevelBars, StepDashes } from "@/src/path/parts";
 import { W, t } from "@/src/path/texts";
@@ -27,7 +28,7 @@ export function HomePathCard({ style }: { style?: object }) {
     return (
       <Glass style={style} testID="home-path">
         <Text style={styles.head}>{t(W.title)}</Text>
-        <Text style={styles.text}>{t(W.pitch)}</Text>
+        <Text style={styles.text}>{t(W.pitch, { steps: countTexts().steps })}</Text>
         <View style={styles.row}>{button("path-choose", t(W.choose), () => go(), true)}</View>
       </Glass>
     );
@@ -50,7 +51,7 @@ export function HomePathCard({ style }: { style?: object }) {
       </View>
       <StepDashes {...count} />
       <View>
-        <Text style={styles.small}>{next ? t(W.next) : t(W.finished)}</Text>
+        <Text style={styles.small}>{next ? t(W.next) : t(level.aside ? W.pathDone : W.finished)}</Text>
         <Text style={styles.next}>{next ? t(next.title) : t(W.all)}</Text>
       </View>
       <View style={styles.row}>

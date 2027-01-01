@@ -14,6 +14,8 @@ const RISE = {
   "30%": { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] },
   "100%": { opacity: 0, transform: [{ translateY: -22 }, { scale: 1 }] },
 };
+const INK = "#2B1B0E"; // the outline and the sound hole, dark brown in both themes
+const NECK = "#8A5A2B";
 const NOTES = [
   { sign: "♪", left: "8%", delay: "0ms" },
   { sign: "♫", left: "70%", delay: "500ms" },
@@ -24,18 +26,19 @@ const NOTES = [
 export function GuitarLoader({ size, ink }: { size: number; ink?: string }) {
   const { colors } = useTheme();
   const wood = ink ?? colors.brandPrimary;
-  const dark = ink ? colors.brandPrimary : colors.surface;
+  const dark = ink ? colors.brandPrimary : INK;
+  const edge = ink ? {} : { stroke: INK, strokeWidth: 1.8, strokeLinejoin: "round" as const }; // an outline: it stands out on a light page too
   return (
     <View style={{ width: size, height: size }}>
       <Animated.View style={{ animationName: ROCK, animationDuration: "430ms", animationIterationCount: "infinite", animationDirection: "alternate", animationTimingFunction: "ease-in-out" }}>
         <Svg width={size} height={size} viewBox="0 0 64 64">
           <G rotation={40} origin="32,32">
-            <Rect x={29.5} y={2} width={5} height={30} rx={1.5} fill={wood} opacity={ink ? 1 : 0.85} />
-            <Rect x={27.5} y={-4} width={9} height={9} rx={2.5} fill={wood} />
-            <Path d="M32 25 C39 25 42 28.5 41 33 C40.3 36 42 37.5 44 40 C48.5 46 45.5 60 32 60 C18.5 60 15.5 46 20 40 C22 37.5 23.7 36 23 33 C22 28.5 25 25 32 25 Z" fill={wood} />
+            <Rect x={29.5} y={2} width={5} height={30} rx={1.5} fill={ink ? wood : NECK} {...edge} />
+            <Rect x={27.5} y={-4} width={9} height={9} rx={2.5} fill={ink ? wood : NECK} {...edge} />
+            <Path d="M32 25 C39 25 42 28.5 41 33 C40.3 36 42 37.5 44 40 C48.5 46 45.5 60 32 60 C18.5 60 15.5 46 20 40 C22 37.5 23.7 36 23 33 C22 28.5 25 25 32 25 Z" fill={wood} {...edge} />
             <Circle cx={32} cy={41} r={5} fill={dark} />
             <Rect x={26.5} y={51} width={11} height={2.8} rx={1.2} fill={dark} />
-            {ink ? null : [30.6, 32, 33.4].map((x) => <Line key={x} x1={x} y1={-1} x2={x} y2={52} stroke={colors.onSurface} strokeWidth={0.6} opacity={0.8} />)}
+            {ink ? null : [30.6, 32, 33.4].map((x) => <Line key={x} x1={x} y1={-1} x2={x} y2={52} stroke="#FFF7E6" strokeWidth={0.6} opacity={0.9} />)}
           </G>
         </Svg>
       </Animated.View>

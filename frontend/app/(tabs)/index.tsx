@@ -1,7 +1,7 @@
-import React from "react";
+import React, { useState } from "react";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
-import { CaretRight, GearSix, Play } from "phosphor-react-native";
+import { CaretRight, GearSix, Minus, Play, Plus } from "phosphor-react-native";
 import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -15,7 +15,9 @@ import { HomePathCard } from "@/src/path/HomePathCard";
 import { usesNativeTabs } from "@/src/navigation";
 import { useKeyName, useSettings } from "@/src/settings";
 import { SHARED, okPc, usePref } from "@/src/prefs";
-import { okRecent, requestOpen, type Recent } from "@/src/resume";
+import { okRecent, type Recent } from "@/src/resume";
+import { countTexts } from "@/src/library/counts";
+import { openInTab } from "@/src/tabNav";
 import { bestRecord } from "@/src/records";
 import { liveRecent, tabLabel } from "@/src/recent";
 import { APP_VERSION } from "@/src/version";
@@ -26,26 +28,27 @@ import { tr } from "@/src/i18n";
 const LOGO = require("@/assets/images/logo.png");
 const LOGO_LIGHT = require("@/assets/images/logo-light.png");
 
+// What each part is for, then how much it holds: the numbers come from the app's own lists (library/counts).
 const FEATURES = [
   {
     title: "Explorer",
-    text: "Les accords : les formes à jouer (accords ouverts, barrés, power chords, système CAGED) avec les doigts, et les progressions d’accords (Les bases du rock, Pop 4 accords, II–V–I…). Les arpèges de n’importe quel accord sur tout le manche. L’harmonie : les 7 degrés d’une tonalité, leur fonction et les accords qui se remplacent. Puis les gammes et modes sur tout le manche, 5 positions dans toutes les tonalités, avec partition et écoute.",
+    text: "Vois et entends comment le manche est construit. {explore} pages : gammes, accords, arpèges et harmonie, en position ou le long des cordes.",
   },
   {
     title: "S’exercer",
-    text: "Gammes par intervalles, triades ou arpèges, sur une position ou le long du manche, arpèges à 4 sons, paires de triades, avec partition, tempo, métronome et boucle.",
+    text: "Fais-le passer dans les doigts. {exercises} exercices, soit {versions} versions en comptant les gammes, les accords et les 12 tonalités, avec partition, tempo et rythmique.",
   },
   {
     title: "Improviser",
-    text: "Sur une cadence (parfaite, plagale, rompue, II–V–I…), une progression tonale ou modale, une grille de blues : les accords en boucle avec la rythmique, la gamme de chaque accord et ses notes cibles.",
+    text: "Joue de la musique. {progressions} progressions dans les 12 tonalités, soit {grids} grilles : un groupe t’accompagne et le manche te montre les notes de chaque accord.",
   },
   {
     title: "Défis",
-    text: "Mesure-toi au chrono. Connaître le manche : trouve la note, le degré, la gamme, le degré de l’accord. Entraîner l’oreille : rejoue la note, reconnais l’intervalle ou l’accord. Records, résultats et points faibles.",
+    text: "Vérifie ce que tu sais. {games} défis au chrono, avec les yeux puis à l’oreille. Tes points faibles te disent quoi travailler.",
   },
   {
     title: "Réglages (la roue dentée, en haut)",
-    text: "Langue (français / anglais), notation (Do Ré Mi / C D E), dièses ou bémols, 5 styles de manche, nombre de cases (20 à 24), étiquettes, volume, diapason, test du micro, tes résultats.",
+    text: "À ta façon : langue, notation, style de manche, volume, diapason. La roue dentée est aussi en haut de chaque rubrique.",
   },
 ];
 
@@ -64,9 +67,10 @@ export default function HomeScreen() {
   const [records] = usePref<Record<string, number>>(SHARED, "records", {}, (r) => typeof r === "object" && !Array.isArray(r));
   const recordOf = (r: Recent) => (r.tab === "doigte" ? bestRecord(records, r.id, workKey) : null);
   const resume = (r: Recent) => {
-    requestOpen(r);
-    router.navigate(`/${r.tab}` as never);
+    openInTab(router, r);
   };
+  const [unfolded, setUnfolded] = useState(false); // « Reprendre »: the last one; « + » shows those before
+  const counts = countTexts();
   const { width, height } = useWindowDimensions();
   const logoSize = Math.min(width, height) * 0.5;
   const landscape = !usesNativeTabs && width > height; // the tab bar is then a menu at the top right (AppTabBar)
@@ -106,11 +110,26 @@ export default function HomeScreen() {
         <Text style={styles.version} testID="app-version">
           {tr("Version")} {APP_VERSION}
         </Text>
-        <Text style={styles.tagline}>{tr("Maîtrisez votre manche de guitare")}</Text>
+        <Text style={styles.tagline}>{tr("Ton manche, enfin sans zones d’ombre")}</Text>
         {recent.length ? (
           <Glass style={styles.card} testID="home-resume">
-            <Text style={styles.featureTitle}>{tr("Reprendre")}</Text>
-            {recent.map((r, i) => (
+            <View style={styles.resumeHead}>
+              <Text style={styles.featureTitle}>{tr("Reprendre")}</Text>
+              {recent.length > 1 ? (
+                <Pressable
+                  testID="home-resume-more"
+                  onPress={() => setUnfolded(!unfolded)}
+                  style={({ pressed }) => [styles.resumeMore, pressed && styles.pressed]}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: unfolded }}
+                  accessibilityLabel={tr(unfolded ? "Masquer les précédents" : "Voir les précédents")}
+                  hitSlop={8}
+                >
+                  {unfolded ? <Minus size={16} color={colors.onSurface} weight="bold" /> : <Plus size={16} color={colors.onSurface} weight="bold" />}
+                </Pressable>
+              ) : null}
+            </View>
+            {(unfolded ? recent : recent.slice(0, 1)).map((r, i) => (
               <Pressable key={`${r.tab}-${r.id}`} testID={`home-resume-${r.id}`} onPress={() => busily(() => resume(r))} style={({ pressed }) => [styles.resumeRow, i === 0 && styles.resumeFirst, pressed && styles.pressed]} accessibilityRole="button">
                 {i === 0 ? (
                   <View style={styles.resumePlay}>
@@ -135,7 +154,7 @@ export default function HomeScreen() {
           {FEATURES.map((f) => (
             <View key={f.title} style={styles.feature}>
               <Text style={styles.featureTitle}>{tr(f.title)}</Text>
-              <Text style={styles.featureText}>{tr(f.text)}</Text>
+              <Text style={styles.featureText}>{tr(f.text, counts)}</Text>
             </View>
           ))}
         </Glass>
@@ -153,6 +172,8 @@ const useStyles = makeStyles((c) => ({
   feature: { gap: 2, alignItems: "flex-start" },
   featureTitle: { fontFamily: fonts.display, fontSize: 14, fontWeight: "700", color: c.brandText, textAlign: "left" },
   featureText: { fontFamily: fonts.text, fontSize: 13, lineHeight: 18, color: c.onSurfaceSecondary, textAlign: "left" },
+  resumeHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 28 },
+  resumeMore: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: c.surfaceTertiary },
   resumeRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm, paddingHorizontal: spacing.sm, borderRadius: radius.md },
   resumeFirst: { backgroundColor: c.surfaceTertiary },
   resumePlay: { width: 32, height: 32, borderRadius: 16, backgroundColor: c.brandPrimary, alignItems: "center", justifyContent: "center" },

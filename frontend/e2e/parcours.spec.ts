@@ -98,7 +98,7 @@ for (const [level, id, card] of [["start", "open-chords", "Accords ouverts"], ["
     await page.screenshot({ path: `/tmp/q-${id}.png` });
     const before = await notes(page);
     await page.getByTestId("path-see-ok").click();
-    await expect.poll(async () => (await notes(page)) - before).toBe(4); // les quatre notes de l'étape finie
+    await expect.poll(async () => (await notes(page)) - before).toBe(1); // la musique de l'étape finie, mélangée en un seul son
     await expect(page.getByText("Étape faite").filter({ visible: true }).first()).toBeVisible();
     await expect(page.getByTestId("path-see")).toHaveCount(0);
   });
@@ -114,7 +114,7 @@ test("la dernière étape du niveau Débutant : la page de félicitations, qu’
   }
   await expect(page.getByTestId("path-party-page")).toContainText("Bravo, tes repères sont posés !");
   await expect(page.getByTestId("confetti")).toHaveCount(1);
-  await expect.poll(() => notes(page)).toBe(10); // l'arpège puis l'accord ; les étapes passées à la main sont restées muettes
+  await expect.poll(() => notes(page)).toBe(1); // une seule musique, celle du niveau ; les étapes passées à la main sont restées muettes
   await page.waitForTimeout(1500);
   await page.screenshot({ path: "/tmp/fete1.png" });
   await page.getByTestId("path-stop").click();
@@ -129,4 +129,37 @@ test("la dernière étape du niveau Débutant : la page de félicitations, qu’
   await page.screenshot({ path: "/tmp/fete3.png" });
   await page.getByTestId("path-screen").getByTestId("path-party").click();
   await expect(page.getByTestId("path-party-page")).toBeVisible();
+});
+
+test("parcours Modes : la même tonique, puis les degrés, guitare allumée ; une fois terminé, il s’affiche en vert", async ({ page }) => {
+  await page.getByTestId("path-choose").click();
+  await page.getByTestId("path-level-modes").click();
+  const open = async (id: string, said: string) => {
+    await page.getByTestId(`path-step-${id}`).click();
+    await page.getByTestId("path-start").click();
+    await skipTour(page);
+    await expect(page.getByTestId("path-screen")).toHaveCount(0);
+    await page.waitForTimeout(2500);
+    await page.screenshot({ path: `/tmp/shots/${id}.png` });
+    await expect(page.getByText(said).filter({ visible: true }).first()).toBeVisible();
+    await page.getByTestId("tab-home").click();
+    await page.getByTestId("path-steps").click();
+  };
+  await open("modes-tonic", "Lydien");
+  await open("modes-degrees", "Ionien");
+  await page.getByTestId("path-step-modes-tonic").click();
+  await page.getByTestId("path-skip").click();
+  await page.getByTestId("path-skip").click();
+  await expect(page.getByTestId("path-party-page")).toContainText("sept couleurs");
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: "/tmp/shots/modes-fete.png" });
+  await page.getByTestId("path-stop").click();
+  await page.getByTestId("path-change").click();
+  await expect(page.getByTestId("path-level-modes")).toContainText("Parcours terminé");
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: "/tmp/shots/parcours-liste.png", fullPage: true });
+  await page.getByTestId("path-level-modes").click();
+  await page.waitForTimeout(500);
+  await expect(page.getByTestId("path-tab-modes")).toBeInViewport({ ratio: 0.9 }); // l’onglet choisi est à l’écran
+  await page.screenshot({ path: "/tmp/shots/parcours-modes.png" });
 });

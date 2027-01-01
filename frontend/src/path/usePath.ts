@@ -6,8 +6,7 @@ import type { PathStep } from "@/src/path/levels";
 import { NO_PATH, okPath, type PathState } from "@/src/path/progress";
 import { PATH_KEY, closeFinished, startStep } from "@/src/path/session";
 import { SHARED, usePref, writePref } from "@/src/prefs";
-import { requestOpen } from "@/src/resume";
-import { goToTab, resetTab } from "@/src/tabNav";
+import { openInTab, resetTab } from "@/src/tabNav";
 
 export const usePathState = () => usePref<PathState>(SHARED, PATH_KEY, NO_PATH, okPath)[0];
 
@@ -21,8 +20,7 @@ export function usePathNav() {
       busily(() => {
         startStep(s.id);
         open.prefs?.forEach((p) => writePref(p.screen, p.key, p.value));
-        goToTab(router, open.tab); // first: it closes the path's own screen, not the one about to open
-        requestOpen({ tab: open.tab, id: open.id });
+        openInTab(router, open);
       });
     },
     /** From the banner: the exercise stops, and what comes next is shown. */
