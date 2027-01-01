@@ -5,6 +5,7 @@ import { LogBox, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
+import { AmbianceHost } from "@/src/audio/ambiance";
 import { useBusyHost } from "@/src/busy";
 import { BusyOverlay } from "@/src/components/GuitarLoader";
 import { ErrorBoundary } from "@/src/components/error-boundary";
@@ -39,6 +40,7 @@ export default function RootLayout() {
             ) : (
               <View style={styles.root} />
             )}
+            <AmbianceHost />
             <StepBanner />
             <Busy />
           </SettingsProvider>

@@ -45,7 +45,7 @@ export type Settings = {
   /** The pick strokes (⊓ down, V up) under the score of the scale up and down — whatever the labels (FS-85). */
   showPicks: boolean;
   /** E7 — the mix: guitar, bass (and the synth pads), drums, clicks (metronome, count-in); 0…1, on top of `volume`. */
-  /** FS-119: a quiet piece on the Accueil; off until it is asked for. */
+  /** FS-119: the background music, in the menus (audio/ambiance.tsx); off until it is asked for. */
   homeMusic: boolean;
   mixGuitar: number;
   mixBass: number;

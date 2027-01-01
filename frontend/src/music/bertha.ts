@@ -23,6 +23,14 @@ const EACH = 8; // notes of a scale before the other takes over
 /** Whether note `i` belongs to Bertha. */
 export const berthaAt = (i: number) => Math.floor(i / EACH) % 2 === 1;
 
+/** The scale about to come is shown this many notes before it is played. */
+export const AHEAD = 4;
+/** Whether the other scale comes within the next notes (`length`: of the line; looping, the first bar follows the last). */
+export function berthaSoon(i: number, length: number, loop: boolean): boolean {
+  const to = i + AHEAD < length ? i + AHEAD : loop ? (i + AHEAD) % length : i;
+  return berthaAt(to) !== berthaAt(i);
+}
+
 /** `major`, `bertha`: the notes of each scale in this position, for the neck. */
 export type BerthaLine = { steps: PathStep[]; major: PathStep[]; bertha: PathStep[] };
 

@@ -8,6 +8,7 @@ import { usePitchDetector } from "@/src/audio/usePitchDetector";
 import { MIN_RMS, type PitchFrame } from "@/src/music/yin";
 import { freqToMidiFloat, octaveOf, pcOf } from "@/src/music/theory";
 import { useSettings } from "@/src/settings";
+import { useQuiet } from "@/src/audio/ambiance";
 import { tr } from "@/src/i18n";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 
@@ -29,6 +30,7 @@ export function MicTester() {
   const { colors } = useTheme();
   const { settings, nameOf } = useSettings();
   const [on, setOn] = useState(false);
+  useQuiet(on); // the mic must not hear the background music
   const [denied, setDenied] = useState(false);
   const [level, setLevel] = useState(0);
   const [peak, setPeak] = useState(0);

@@ -156,6 +156,7 @@ export const PRACTICE: Record<string, TheoryPage> = {
         t: "steps",
         items: [
           { fr: "Joue d’abord la position en majeur, puis arrête-toi au premier changement et cherche les notes violettes.", en: "First play the position in major, then stop at the first change and find the violet notes." },
+          { fr: "Quatre notes avant le changement, la gamme qui vient apparaît en **pointillés** : regarde déjà où tu vas.", en: "Four notes before the change, the coming scale shows in **dashes**: look ahead to where you are going." },
           { fr: "Très lentement, chante la note qui suit le changement avant de la jouer.", en: "Very slowly, sing the note after the change before you play it." },
           { fr: "Passe de **G7 → C** à **C°7 → C** dans la pastille, et compare les deux tensions.", en: "Switch from **G7 → C** to **C°7 → C** in the pill, and compare the two tensions." },
           { fr: "Enchaîne avec l’arpège **°7** : ses quatre notes sont une note de Bertha sur deux.", en: "Follow with the **°7** arpeggio: its four notes are every other note of this scale." },

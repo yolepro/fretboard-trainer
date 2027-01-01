@@ -1,6 +1,6 @@
 // S'exercer › Majeure et Bertha (FS-118) : passer de la gamme majeure à la gamme diminuée (le mode de Bertha) et revenir,
 // sans quitter la position ni sauter de note.
-import { BERTHA_FORMS, berthaAt, berthaLine, berthaRoot, berthaFormula, berthaSpelling, type BerthaForm } from "./bertha";
+import { BERTHA_FORMS, berthaAt, berthaLine, berthaRoot, berthaFormula, berthaSoon, berthaSpelling, type BerthaForm } from "./bertha";
 import { noteName } from "./score";
 import { SCALES, TUNING, boxVariant, hasFullSecond, pcOf, scaleBoxes } from "./theory";
 
@@ -68,4 +68,10 @@ test("l’écriture reste simple : jamais de double altération, et les notes co
 
 test("en boucle aussi, on part toujours de la tonique", () => {
   for (const pc of KEYS) for (const form of FORMS) for (let i = 0; i < 5; i++) expect([pc, form, i, pcOf(berthaLine(pc, form, box(pc, i), true).steps[0].midi)]).toEqual([pc, form, i, pc]);
+});
+
+test("la gamme qui vient s’annonce pendant les quatre dernières notes, dans les deux sens ; à la fin de la boucle aussi, mais pas à la fin de l’exercice", () => {
+  const soon = (len: number, loop: boolean) => Array.from({ length: len }, (_, i) => (berthaSoon(i, len, loop) ? "x" : ".")).join("");
+  expect(soon(32, true)).toBe("....xxxx".repeat(4));
+  expect(soon(32, false)).toBe("....xxxx".repeat(3) + "........");
 });

@@ -18,8 +18,6 @@ import { SHARED, okPc, usePref } from "@/src/prefs";
 import { okRecent, type Recent } from "@/src/resume";
 import { countTexts } from "@/src/library/counts";
 import { openInTab } from "@/src/tabNav";
-import { useHomeMusic } from "@/src/audio/homeMusic";
-import { resumeWebAudio } from "@/src/audio/webAudio";
 import { bestRecord } from "@/src/records";
 import { liveRecent, tabLabel } from "@/src/recent";
 import { APP_VERSION } from "@/src/version";
@@ -58,7 +56,6 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const styles = useStyles();
   const { settings, update } = useSettings();
-  const music = useHomeMusic(settings.homeMusic, settings.volume);
   const { colors, scheme } = useTheme();
   const router = useRouter();
   const keyName = useKeyName();
@@ -106,10 +103,7 @@ export default function HomeScreen() {
       {/* The quiet piece of the Accueil (FS-119): on the other side of the gear. */}
       <Pressable
         testID="home-music"
-        onPress={() => {
-          resumeWebAudio();
-          update({ homeMusic: !settings.homeMusic });
-        }}
+        onPress={() => update({ homeMusic: !settings.homeMusic })}
         style={({ pressed }) => [
           styles.gear,
           landscape
@@ -119,7 +113,7 @@ export default function HomeScreen() {
           pressed && styles.pressed,
         ]}
         accessibilityRole="switch"
-        accessibilityState={{ checked: settings.homeMusic, busy: music === "preparing" }}
+        aria-checked={settings.homeMusic}
         accessibilityLabel={tr("Musique d’ambiance")}
         hitSlop={8}
       >

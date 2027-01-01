@@ -159,13 +159,13 @@ const NoteColumn = memo(function NoteColumn({
               <View style={big}>
               <TonicWrap on={!!m?.tonic} color={colors.onSurface}>
               {m && meta && m.kind === "played" ? (
-                <View style={[styles.node, { backgroundColor: m.plain ? colors.degreeUniform : colors[meta.color], width: node, height: node, borderRadius: node / 2 }, m.ring && styles.movedNode, m.colour && styles.colourRing, m.next && styles.nextNode, activeString === s && styles.activeNode]}>
+                <View style={[styles.node, { backgroundColor: m.plain ? colors.degreeUniform : colors[meta.color], width: node, height: node, borderRadius: node / 2 }, m.ring && styles.movedNode, m.colour && styles.colourRing, m.next && styles.nextNode, m.fade && activeString !== s && styles.faded, activeString === s && styles.activeNode]}>
                   <Text style={[styles.nodeText, { color: m.plain ? colors.onDegreeUniform : colors[meta.on] }]} numberOfLines={1}>
                     {m.label}
                   </Text>
                 </View>
               ) : m && m.kind === "scale" ? (
-                <View style={[styles.neutral, m.avoid && styles.avoidNode, m.colour && [styles.colourNode, { width: node, height: node, borderRadius: node / 2 }], m.next && styles.nextScale, m.fade && styles.faded, activeString === s && styles.activeNode]}>
+                <View style={[styles.neutral, m.avoid && styles.avoidNode, m.colour && [styles.colourNode, { width: node, height: node, borderRadius: node / 2 }], m.next && styles.nextScale, m.fade && activeString !== s && styles.faded, activeString === s && styles.activeNode]}>
                   <Text style={[styles.neutralText, m.avoid && styles.avoidText, m.colour && styles.colourText]} numberOfLines={1}>
                     {m.label}
                   </Text>

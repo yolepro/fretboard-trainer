@@ -9,7 +9,7 @@ import { KeyButton, KeySplit, KeyWheel, KeyWheelView, useSheetWheelSize } from "
 import { RotateHint } from "@/src/components/RotateHint";
 import { useStringsLabel } from "@/src/components/useStringsLabel";
 import { INTERVALS, intervalTitle } from "@/src/ear/intervals";
-import { BERTHA_FORMS, berthaAt, berthaFormula, berthaRoot, berthaSpelling } from "@/src/music/bertha";
+import { BERTHA_FORMS, berthaAt, berthaFormula, berthaRoot, berthaSoon, berthaSpelling } from "@/src/music/bertha";
 import { enclosureAt, enclosureMoves, enclosureScales, enclosureSpelling, enclosureView } from "@/src/music/enclosures";
 import { ZIGZAG_COUNTS, zigzagView } from "@/src/music/zigzag";
 import { NECK_ROUTES, lineSlides, passagesUp, sameSlide, squares, type NeckRouteId } from "@/src/music/passages";
@@ -259,22 +259,36 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   }, [enclosure, spelling, formula, rootPc, goalFrom, goalAt, settings.labelMode, settings.notation]);
   // Majeure et Bertha: the scale of the moment, alone on the neck: the tonic of the key in red, and in violet what Bertha
   // changes (her notes outside the key).
-  const inBertha = !!bertha && berthaAt(stepIdx ?? pausedAt ?? 0);
+  const berthaI = stepIdx ?? pausedAt ?? 0;
+  const inBertha = !!bertha && berthaAt(berthaI);
+  // Four notes before the change, the other scale shows itself: what comes in dashed amber, what goes pale (as in Improviser).
+  const scaleSoon = !!bertha && berthaSoon(berthaI, sequence.length, repeat);
   const berthaMarks = useMemo(() => {
     if (!bertha) return null;
-    const notes = inBertha ? bertha.bertha : bertha.major;
-    const names = berthaSpelling({ steps: notes }, rootPc, berthaForm, settings.accidental);
     const own = new Set(MAJOR.intervals.map((iv) => pcOf(rootPc + iv.semi)));
-    const root = inBertha ? berthaRoot(rootPc, berthaForm) : rootPc;
-    const degrees = new Map((inBertha ? berthaFormula(berthaForm) : MAJOR).intervals.map((iv) => [pcOf(root + iv.semi), iv.label]));
-    return new Map<string, ChordMark>(
-      notes.map((n, i) => {
-        const pc = pcOf(n.midi);
-        const label = settings.labelMode === "degree" ? degrees.get(pc)! : spelledName(names[i], settings.notation);
-        return [cellKey(n.loc!.string, n.loc!.fret), own.has(pc) ? { kind: "played", degree: "root", label, plain: pc !== root } : { kind: "scale", degree: "root", label, colour: true }];
-      }),
-    );
-  }, [bertha, inBertha, berthaForm, rootPc, settings.labelMode, settings.notation, settings.accidental]);
+    const scale = (b: boolean) => {
+      const notes = b ? bertha.bertha : bertha.major;
+      const names = berthaSpelling({ steps: notes }, rootPc, berthaForm, settings.accidental);
+      const root = b ? berthaRoot(rootPc, berthaForm) : rootPc;
+      const degrees = new Map((b ? berthaFormula(berthaForm) : MAJOR).intervals.map((iv) => [pcOf(root + iv.semi), iv.label]));
+      return new Map(
+        notes.map((n, i) => {
+          const pc = pcOf(n.midi);
+          const label = settings.labelMode === "degree" ? degrees.get(pc)! : spelledName(names[i], settings.notation);
+          return [cellKey(n.loc!.string, n.loc!.fret), { label, pc, root: pc === root }] as const;
+        }),
+      );
+    };
+    const now = scale(inBertha);
+    const next = scaleSoon ? scale(!inBertha) : null;
+    const out = new Map<string, ChordMark>();
+    now.forEach(({ label, pc, root }, key) => {
+      const fade = !!next && !next.has(key);
+      out.set(key, own.has(pc) ? { kind: "played", degree: "root", label, plain: !root, fade } : { kind: "scale", degree: "root", label, colour: true, fade });
+    });
+    next?.forEach(({ label }, key) => now.has(key) || out.set(key, { kind: "incoming", degree: "root", label }));
+    return out;
+  }, [bertha, inBertha, scaleSoon, berthaForm, rootPc, settings.labelMode, settings.notation, settings.accidental]);
   const enclosureArcs = useMemo(() => (enclosure ? enclosureMoves(enclosure, goalFrom) : null), [enclosure, goalFrom]);
   // Trouver les passages (FS-114): the position the hand is in is lit, with its squares and its slides to the next one;
   // up the whole neck, the whole way is lit at once.
@@ -380,7 +394,8 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   const zigBadge = zig ? (stepIdx ?? pausedAt) !== null ? `Pos. ${zig.box.pos + 1} ${zig.up ? "↑" : "↓"}` : tr("Départ pos. {n}", { n: zig.box.pos + 1 }) : "";
   // Majeure et Bertha: the scale being played, by its chord.
   const berthaChord = (id: typeof berthaForm) => { const root = berthaRoot(rootPc, id); return `${nameOf(root)}${sym(BERTHA_FORMS.find((x) => x.id === id)!.symbol)}`; };
-  const positionBadge = bertha ? `Pos. ${pos + 1}${hasSecond[pos] ? ` · ${variant + 1}/2` : ""} · ${inBertha ? `${berthaChord(berthaForm)} · Bertha` : `${nameOf(rootPc)} ${tr("majeure")}`}` : zigzag ? zigBadge : passages ? pairBadge : intervals ? tr("Case {n}", { n: intervalFret }) : arp ? arpBadge : horizontal ? (nStrings === 1 ? stringSetName(stringSets[setI]) : tr("Horizontal · {strings}", { strings: stringSetName(stringSets[setI]) })) : (hasSecond[pos] ? `Pos. ${pos + 1} · ${variant + 1}/2` : `Pos. ${pos + 1}`);
+  const scaleLabel = (b: boolean) => (b ? `${berthaChord(berthaForm)} · Bertha` : `${nameOf(rootPc)} ${tr("majeure")}`);
+  const positionBadge = bertha ? `${scaleLabel(inBertha)}${scaleSoon ? ` → ${scaleLabel(!inBertha)}` : ` · Pos. ${pos + 1}${hasSecond[pos] ? ` · ${variant + 1}/2` : ""}`}` : zigzag ? zigBadge : passages ? pairBadge : intervals ? tr("Case {n}", { n: intervalFret }) : arp ? arpBadge : horizontal ? (nStrings === 1 ? stringSetName(stringSets[setI]) : tr("Horizontal · {strings}", { strings: stringSetName(stringSets[setI]) })) : (hasSecond[pos] ? `Pos. ${pos + 1} · ${variant + 1}/2` : `Pos. ${pos + 1}`);
   const scaleExercise = defOf(exerciseId, brokenOffsets);
   const preset = PRESETS.find((p) => p.id === presetId);
   const brokenLabel = brokenOffsets ? `${tr("Gamme brisée")} ${brokenOffsets.map((o) => o + 1).join("")}` : null;
@@ -401,7 +416,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
       : horizontal
         ? stringSetName(stringSets[setI])
         : (hasSecond[pos] ? `Pos. ${pos + 1} · ${variant + 1}/2` : `Pos. ${pos + 1}`);
-  const modeLabel = line ? tr("Relier les positions") : !pairs ? (horizontal ? tr("Horizontal") : tr("Sur une position")) : null;
+  const modeLabel = line || bertha ? tr("Relier les positions") : !pairs ? (horizontal ? tr("Horizontal") : tr("Sur une position")) : null;
   const keyLabel = `${nameOf(rootPc)}${arp ? arpSymbol : ""}`;
   // FS-42: one button for the key and the colour (scale or arpeggio type); the pairs exercises only have a key.
   // Arpeggios: the chord symbol says it all (G∆7, not « G∆7 · Majeur 7 »).
@@ -475,7 +490,7 @@ export function PracticeScreen({ s, onBack }: { s: PracticeSettings; onBack: () 
   const exerciseHint = (
     <>
         {bertha
-          ? tr("Huit notes de la gamme majeure, puis huit notes de Bertha, et ainsi de suite. La ligne ne saute jamais : au changement, va sur la note voisine. En violet, les notes que Bertha ajoute.")
+          ? tr("Huit notes de la gamme majeure, puis huit notes de Bertha, et ainsi de suite. La ligne ne saute jamais : au changement, va sur la note voisine. En violet, les notes que Bertha ajoute. Quatre notes avant le changement, la gamme qui vient apparaît en pointillés et ce qui part s’efface.")
           : enclosure
           ? tr("Descends jusqu’à une case au-dessus de la note visée, saute sur la note de la gamme juste en dessous, et remonte case par case. Puis passe à la note suivante.")
           : zigzag

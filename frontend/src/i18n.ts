@@ -1575,12 +1575,12 @@ const EN: Record<string, string> = {
   "Passer de la gamme majeure à la gamme diminuée (ton / demi-ton) et revenir, sans quitter la position": "From the major scale to the diminished scale (whole / half) and back, without leaving the position",
   "5 schémas · ∆7, 7, m7, Ø · le °7 de Bertha": "5 shapes · ∆7, 7, m7, Ø · the °7 of the diminished scale",
   "Bertha": "Diminished",
-  "Huit notes de la gamme majeure, puis huit notes de Bertha, et ainsi de suite. La ligne ne saute jamais : au changement, va sur la note voisine. En violet, les notes que Bertha ajoute.": "Eight notes of the major scale, then eight of the diminished scale, and so on. The line never leaps: at the change, go to the neighbouring note. In violet, the notes the diminished scale adds.",
+  "Huit notes de la gamme majeure, puis huit notes de Bertha, et ainsi de suite. La ligne ne saute jamais : au changement, va sur la note voisine. En violet, les notes que Bertha ajoute. Quatre notes avant le changement, la gamme qui vient apparaît en pointillés et ce qui part s’efface.": "Eight notes of the major scale, then eight of the diminished scale, and so on. The line never leaps: at the change, go to the neighbouring note. In violet, the notes the diminished scale adds. Four notes before the change, the coming scale shows in dashes and what goes fades.",
   "Sur l’accord de dominante : demi-ton / ton. Elle ajoute la ♭9, la ♯9 et la ♯11.": "Over the dominant chord: half / whole. It adds the ♭9, the ♯9 and the ♯11.",
   "Sur la tonique : ton / demi-ton. C’est la gamme de l’accord diminué qui se résout sur place.": "Over the tonic: whole / half. It is the scale of the diminished chord that resolves on the spot.",
   "Où placer Bertha": "Where to play it",
   "Musique d’ambiance": "Background music",
-  "Une bossa douce sur l’Accueil ; elle s’arrête dès que tu ouvres une carte": "A soft bossa on the Home screen; it stops as soon as you open a card",
+  "Une bossa dans les menus ; elle se tait dès que tu ouvres une carte": "A bossa in the menus; it goes quiet as soon as you open a card",
 };
 
 /** Translate a French source string to the current language, filling `{name}` placeholders. */

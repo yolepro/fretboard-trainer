@@ -3,11 +3,13 @@
 import React from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
+import { useQuiet } from "@/src/audio/ambiance";
 import { Tour } from "@/src/help/Tour";
 import { FAMILIES } from "@/src/music/progressions";
 import { ImproScreen } from "@/src/screens/ImproScreen";
 
 export default function ImproRoute() {
+  useQuiet(true); // no background music over an improvisation
   const router = useRouter();
   const { family } = useLocalSearchParams<{ family?: string }>();
   const f = FAMILIES.find((x) => x.id === family)?.id ?? "cadence";

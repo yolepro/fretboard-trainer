@@ -4,6 +4,7 @@ import { Text, View, useWindowDimensions } from "react-native";
 import * as Haptics from "expo-haptics";
 import Animated, { FadeInDown, useReducedMotion } from "react-native-reanimated";
 
+import { useQuiet } from "@/src/audio/ambiance";
 import { GuitarLoader } from "@/src/components/GuitarLoader";
 import { getLang } from "@/src/i18n";
 import { playLevelJingle } from "@/src/path/jingle";
@@ -20,6 +21,7 @@ export function Party({ level, at, all }: { level: PathLevel; at: number | null;
   const volume = useRef(settings.volume); // once, at the volume it opened with
   const n = level.steps.filter((s) => s.open).length;
   const date = at === null ? null : new Date(at).toLocaleDateString(getLang() === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  useQuiet(true); // its own music is heard alone
   useEffect(() => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     const t0 = setTimeout(() => playLevelJingle(level.steps[level.steps.length - 1], volume.current), 250); // the page first

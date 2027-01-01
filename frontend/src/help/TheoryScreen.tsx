@@ -4,6 +4,7 @@
  */
 import React, { useEffect } from "react";
 import {Linking, Modal, Pressable, ScrollView, Text, View} from "react-native";
+import { useQuiet } from "@/src/audio/ambiance";
 import { PassageDiagrams } from "@/src/help/PassageDiagrams";
 import { passageScale } from "@/src/music/passages";
 import { useSharedScale } from "@/src/playPrefs";
@@ -34,6 +35,7 @@ type Props = { id: string | null; onClose: () => void; onStart?: () => void };
 
 export function TheoryScreen({ id, onClose, onStart }: Props) {
   const page = id ? THEORY[id] : undefined;
+  useQuiet(!!page); // its examples are to be listened to
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
