@@ -6,10 +6,11 @@
 #   build  → version compilée (react-native-audio-api, la boucle sans coupure — 1.146.0) : compile et installe l'appli
 #            sur un iPhone, un simulateur, un téléphone ou un émulateur Android (Xcode / Android Studio requis)
 #   dev    → serveur local pour la version compilée (au lieu d'Expo Go) : ouvrir l'appli FretStudio installée
+#   web    → la version web en local, ouverte dans le navigateur de cette machine (http://localhost:<port>)
 #
 # Usage, depuis n'importe quel dossier :
 #   ./frontend/scripts/deploy.sh [expo|local|both] [branche]   (sans argument : un menu demande le choix)
-#   yarn deploy [expo|local|both|build|dev] [branche]           (depuis frontend/)
+#   yarn deploy [expo|local|both|build|dev|web] [branche]       (depuis frontend/)
 #   ./frontend/scripts/deploy-dev.sh [expo|local|both]          (= la branche des évolutions « harmonisation »)
 #   yarn deploy:dev [expo|local|both]
 #
@@ -53,9 +54,9 @@ fail() { printf '\n✖ %s\n' "$*" >&2; exit 1; }
 MODE="${1:-}"
 if [ -z "$MODE" ]; then
   if [ -t 0 ]; then
-    printf 'Où déployer ?\n  1) Expo Go (publication EAS Update, iPhone + Android, organisation yolepros-team)\n  2) En local (serveur Expo sur cette machine, pour Expo Go)\n  3) Les deux\n  4) Version compilée : compiler et installer l’appli sur un appareil (boucle audio sans coupure)\n  5) En local pour la version compilée (ouvrir l’appli FretStudio installée)\n'
-    read -r -p 'Choix [1-5] : ' c
-    case "$c" in 1) MODE=expo ;; 2) MODE=local ;; 3) MODE=both ;; 4) MODE=build ;; 5) MODE=dev ;; *) fail "Choix inconnu : $c" ;; esac
+    printf 'Où déployer ?\n  1) Expo Go (publication EAS Update, iPhone + Android, organisation yolepros-team)\n  2) En local (serveur Expo sur cette machine, pour Expo Go)\n  3) Les deux\n  4) Version compilée : compiler et installer l’appli sur un appareil (boucle audio sans coupure)\n  5) En local pour la version compilée (ouvrir l’appli FretStudio installée)\n  6) Web en local (ouvre le navigateur de cette machine)\n'
+    read -r -p 'Choix [1-6] : ' c
+    case "$c" in 1) MODE=expo ;; 2) MODE=local ;; 3) MODE=both ;; 4) MODE=build ;; 5) MODE=dev ;; 6) MODE=web ;; *) fail "Choix inconnu : $c" ;; esac
   else
     MODE=expo
   fi
@@ -66,7 +67,8 @@ case "$MODE" in
   both | les-deux | all) MODE=both ;;
   build | compile | natif | native) MODE=build ;;
   dev | dev-client) MODE=dev ;;
-  *) fail "Mode inconnu : $MODE (expo, local, both, build ou dev)." ;;
+  web | navigateur) MODE=web ;;
+  *) fail "Mode inconnu : $MODE (expo, local, both, build, dev ou web)." ;;
 esac
 TARGET="${2:-${BRANCH:-}}"
 PUBLISH=0
@@ -79,6 +81,7 @@ case "$MODE" in
   both) PUBLISH=1; LOCAL=1 ;;
   build) BUILD=1 ;;
   dev) LOCAL=1; DEV_CLIENT=1 ;;
+  web) LOCAL=1; OPEN=web ;;
 esac
 
 # 1. Prérequis
@@ -229,7 +232,9 @@ if [ "$LOCAL" = 1 ]; then
     ARGS+=(--lan)
     printf '\nAdresse pour Expo Go : exp://%s:%s\n' "$HOST" "$PORT"
   fi
-  if [ "$DEV_CLIENT" = 1 ]; then
+  if [ "$MODE" = web ]; then
+    say "Version web v$VERSION ($BRANCH, $COMMIT) : le navigateur s’ouvre sur http://localhost:$PORT (sinon, ouvre cette adresse, ou appuie sur « w »). Ctrl-C pour l’arrêter"
+  elif [ "$DEV_CLIENT" = 1 ]; then
     say "Serveur local de la v$VERSION ($BRANCH, $COMMIT) pour la version compilée — ouvre l’appli FretStudio (pas Expo Go). Ctrl-C pour l’arrêter"
   else
     say "Serveur local de la v$VERSION ($BRANCH, $COMMIT) — Ctrl-C pour l’arrêter"

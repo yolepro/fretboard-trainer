@@ -16,6 +16,7 @@
     "start:local": "./scripts/deploy.sh local",
     "build:device": "./scripts/deploy.sh build",
     "start:dev-client": "./scripts/deploy.sh dev",
+    "start:web": "./scripts/deploy.sh web",
     "github:login": "./scripts/github-login.sh",
     "test": "jest",
     "test:watch": "jest --watch",
