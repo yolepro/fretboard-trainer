@@ -32,7 +32,8 @@ export function GuitarLoader({ size, ink }: { size: number; ink?: string }) {
     <View style={{ width: size, height: size }}>
       <Animated.View style={{ animationName: ROCK, animationDuration: "430ms", animationIterationCount: "infinite", animationDirection: "alternate", animationTimingFunction: "ease-in-out" }}>
         <Svg width={size} height={size} viewBox="0 0 64 64">
-          <G rotation={40} origin="32,32">
+          {/* An SVG transform: rotation / origin become an invalid « transform-origin » attribute on the web. */}
+          <G transform="rotate(40 32 32)">
             <Rect x={29.5} y={2} width={5} height={30} rx={1.5} fill={ink ? wood : NECK} {...edge} />
             <Rect x={27.5} y={-4} width={9} height={9} rx={2.5} fill={ink ? wood : NECK} {...edge} />
             <Path d="M32 25 C39 25 42 28.5 41 33 C40.3 36 42 37.5 44 40 C48.5 46 45.5 60 32 60 C18.5 60 15.5 46 20 40 C22 37.5 23.7 36 23 33 C22 28.5 25 25 32 25 Z" fill={wood} {...edge} />
