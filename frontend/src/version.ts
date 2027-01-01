@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.177.0 — S’exercer : « Majeure et Bertha », pour passer de la gamme majeure à la gamme diminuée et revenir sans quitter la position ; l’arpège °7 rejoint les Arpèges à 4 sons et l’Enchaînement d’arpèges. Accueil : une musique d’ambiance, à allumer avec les notes en haut à gauche.
 // 1.176.2 — Réglages : faire défiler la page en posant le doigt sur un curseur (Volume, Mixage) ne change plus sa valeur ; la guitare pouvait se retrouver coupée sans qu’on s’en aperçoive.
 // 1.176.1 — Dans Expo Go, plus de message d’erreur « Failed to install react-native-audio-api » en ouvrant « Mes félicitations » ou en lançant un accompagnement.
 // 1.176.0 — Mon parcours : un parcours sur les modes (même tonique, puis les degrés), les niveaux terminés en vert, l’étape Impro sur une corde à 3 minutes, et une musique de réussite en rythme, plus jolie. Réglages s’ouvre en haut de chaque rubrique. Improviser : une mesure de clics avant chaque départ, et la grille se change aussi en paysage. Guitares jazz et bossa plus claires. Accueil et bienvenue réécrits, « Reprendre » plus court, le tour guidé ouvre toujours la bonne page. Cycle des quintes complet (8 accords) ; Gamme en enclosures sans les modes ; la guitare d’attente a un contour.
@@ -391,4 +392,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.176.2";
+export const APP_VERSION = "1.177.0";

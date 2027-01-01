@@ -28,3 +28,9 @@ export async function skipTour(page: Page) {
   const skip = page.getByText("Passer le tour");
   if (await skip.count()) await skip.first().click();
 }
+
+export async function openCard(page: Page, id: string) {
+  await page.getByTestId(`library-card-${id}`).click();
+  await skipTour(page);
+  await expect(page.getByTestId("fingering-screen")).toBeVisible();
+}

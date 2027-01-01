@@ -3,6 +3,7 @@ import { EAR_GAMES } from "@/src/ear/games";
 import { EXPLORER_ITEMS } from "@/src/library/explorer";
 import { PRESETS, type ExercisePreset } from "@/src/library/exercises";
 import { ARP_TYPES, TRIAD_TYPES, arpChains, triadChains } from "@/src/music/arpeggios";
+import { BERTHA_FORMS } from "@/src/music/bertha";
 import { enclosureScales } from "@/src/music/enclosures";
 import { BROKEN_PATTERNS, INTERVAL_IDS, INTERVAL_SCALES, exerciseAllowed } from "@/src/music/exercises";
 import { improFamilyGroups } from "@/src/music/improProgs";
@@ -20,6 +21,7 @@ export function versionsOf(p: ExercisePreset): number {
   if (p.gaps) return INTERVAL_IDS.length * INTERVAL_SCALES.length;
   if (p.subject === "intervals") return 12;
   if (p.subject === "enclosures") return enclosureScales().length;
+  if (p.subject === "bertha") return BERTHA_FORMS.length;
   if (p.subject === "modes") return MODES_BRIGHT.length * TONICS.length;
   if (p.subject === "zigzag") return SCALES.length;
   if (p.subject === "arp") {

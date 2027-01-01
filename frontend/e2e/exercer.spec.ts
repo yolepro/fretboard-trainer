@@ -1,13 +1,7 @@
 // S'exercer : la bibliothèque, un exercice (positions, lecture, pause), les réglages qui restent d'une visite à l'autre.
 import { expect, test, type Page } from "@playwright/test";
 
-import { openApp, skipTour } from "./helpers";
-
-async function openCard(page: Page, id: string) {
-  await page.getByTestId(`library-card-${id}`).click();
-  await skipTour(page);
-  await expect(page.getByTestId("fingering-screen")).toBeVisible();
-}
+import { openApp, openCard, skipTour } from "./helpers";
 
 async function back(page: Page) {
   await page.getByTestId("back-to-library").first().click();

@@ -5,20 +5,32 @@ import { CHORDS, FRET_COUNT, TUNING, cellKey, pcOf, type BoxWindow, type Formula
  * user's chart "Arpèges 4 sons". A shape is a list of [string, row, isRoot]: string 0 = high e … 5 = low E, row = fret
  * row of the diagram (only relative frets matter). The shapes are placed on the neck from the root, in any key.
  */
-export type ArpTypeId = "maj7" | "dom7" | "m7" | "m7b5";
+export type ArpTypeId = "maj7" | "dom7" | "m7" | "m7b5" | "dim7";
 
 export const ARP_TYPES: { id: ArpTypeId; symbol: string }[] = [
   { id: "maj7", symbol: "∆" },
   { id: "dom7", symbol: "7" },
   { id: "m7", symbol: "m7" },
   { id: "m7b5", symbol: "Ø" },
+  { id: "dim7", symbol: "°7" }, // every other note of the diminished scale (« Bertha »)
 ];
 
 /** Shape names, in the order they follow each other up the neck (towards the body): Do, La, Sol, Fa, Ré, Do… */
 export const ARP_SHAPES = ["Do", "La", "Sol", "Fa", "Ré"];
 
 type Dot = [number, number, number];
+/**
+ * °7: its notes are all three frets apart, so one shape does for every position; only the place of the root in it
+ * changes, and the four of them follow each other every three frets. Strings from the low E up.
+ */
+const DIM_SHAPE: [number, number][] = [[5, 0], [5, 3], [4, 1], [4, 4], [3, 2], [2, 0], [2, 3], [1, 2], [0, 0], [0, 3]];
+const DIM7: Dot[][] = [0, 1, 2, 3].map((first) => DIM_SHAPE.map(([s, f], i) => [s, f, (first + i) % 4 ? 0 : 1]));
+/** The shapes of an arpeggio; a °7 has no CAGED name: it says the degree it starts on. */
+export const arpShapesOf = (type: ArpTypeId): { name?: string; start?: { num: number; label: string } }[] =>
+  type === "dim7" ? DIM7.map((_, i) => ({ start: { num: [1, 3, 5, 7][i], label: ["1", "b3", "b5", "bb7"][i] } })) : ARP_SHAPES.map((name) => ({ name }));
+
 const SHAPES: Record<ArpTypeId, Dot[][]> = {
+  dim7: DIM7,
   maj7: [
     [[0, 2, 0], [1, 4, 0], [2, 3, 0], [2, 4, 1], [3, 1, 0], [3, 4, 0], [4, 1, 0], [4, 2, 1], [5, 2, 0]], // Do
     [[0, 3, 0], [0, 4, 1], [1, 1, 0], [1, 4, 0], [2, 0, 0], [2, 1, 1], [3, 1, 0], [4, 3, 0], [5, 3, 0], [5, 4, 1]], // La

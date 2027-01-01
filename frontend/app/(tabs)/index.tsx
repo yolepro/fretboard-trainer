@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
-import { CaretRight, GearSix, Minus, Play, Plus } from "phosphor-react-native";
+import { CaretRight, GearSix, Minus, MusicNotes, Play, Plus } from "phosphor-react-native";
 import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -18,6 +18,8 @@ import { SHARED, okPc, usePref } from "@/src/prefs";
 import { okRecent, type Recent } from "@/src/resume";
 import { countTexts } from "@/src/library/counts";
 import { openInTab } from "@/src/tabNav";
+import { useHomeMusic } from "@/src/audio/homeMusic";
+import { resumeWebAudio } from "@/src/audio/webAudio";
 import { bestRecord } from "@/src/records";
 import { liveRecent, tabLabel } from "@/src/recent";
 import { APP_VERSION } from "@/src/version";
@@ -55,7 +57,8 @@ const FEATURES = [
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const styles = useStyles();
-  useSettings(); // re-render when the language changes
+  const { settings, update } = useSettings();
+  const music = useHomeMusic(settings.homeMusic, settings.volume);
   const { colors, scheme } = useTheme();
   const router = useRouter();
   const keyName = useKeyName();
@@ -99,6 +102,28 @@ export default function HomeScreen() {
         hitSlop={8}
       >
         <GearSix size={26} color={colors.onSurfaceSecondary} weight="regular" />
+      </Pressable>
+      {/* The quiet piece of the Accueil (FS-119): on the other side of the gear. */}
+      <Pressable
+        testID="home-music"
+        onPress={() => {
+          resumeWebAudio();
+          update({ homeMusic: !settings.homeMusic });
+        }}
+        style={({ pressed }) => [
+          styles.gear,
+          landscape
+            ? { top: insets.top + spacing.xs, right: Math.max(insets.right, spacing.lg) + LANDSCAPE_NAV_W + spacing.sm + 44 + spacing.sm }
+            : { top: insets.top + spacing.sm, left: insets.left + spacing.md },
+          settings.homeMusic && styles.musicOn,
+          pressed && styles.pressed,
+        ]}
+        accessibilityRole="switch"
+        accessibilityState={{ checked: settings.homeMusic, busy: music === "preparing" }}
+        accessibilityLabel={tr("Musique d’ambiance")}
+        hitSlop={8}
+      >
+        <MusicNotes size={22} color={settings.homeMusic ? colors.onBrandTertiary : colors.onSurfaceTertiary} weight={settings.homeMusic ? "fill" : "regular"} />
       </Pressable>
       <ScrollView contentContainerStyle={styles.center} showsVerticalScrollIndicator={false}>
         <Image
@@ -181,5 +206,6 @@ const useStyles = makeStyles((c) => ({
   resumeSub: { fontFamily: fonts.text, fontSize: 12, color: c.onSurfaceTertiary },
   pressed: { opacity: 0.85 },
   gear: { position: "absolute", zIndex: 2, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: c.surfaceSecondary },
+  musicOn: { backgroundColor: c.brandTertiary },
   version: { fontFamily: fonts.display, fontSize: 13, letterSpacing: 2, color: c.onSurfaceTertiary, textAlign: "center" },
 }));

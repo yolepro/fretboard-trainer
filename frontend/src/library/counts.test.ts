@@ -6,9 +6,9 @@ import { appCounts, countTexts, versionsOf } from "@/src/library/counts";
 
 const preset = (id: string) => PRESETS.find((p) => p.id === id)!;
 
-test("Triade en octaves : 3 triades × 3 départs ; Enchaînement d’arpèges : 4 accords × 4 départs ; Enclosures : 3 gammes", () => {
+test("Triade en octaves : 3 triades × 3 départs ; Enchaînement d’arpèges : 5 accords × 4 départs ; Enclosures : 3 gammes", () => {
   expect(versionsOf(preset("arp-2"))).toBe(9);
-  expect(versionsOf(preset("arp-h"))).toBe(16);
+  expect(versionsOf(preset("arp-h"))).toBe(20);
   expect(versionsOf(preset("enclosures"))).toBe(3);
 });
 

@@ -196,6 +196,14 @@ export default function SettingsScreen() {
             right={sw(settings.soundOnTap, (v) => update({ soundOnTap: v }), "switch-sound-on-tap")}
           />
           <View style={styles.sep} />
+          <Row
+            testID="setting-home-music"
+            icon={MusicNotes}
+            title={tr("Musique d’ambiance")}
+            subtitle={tr("Une bossa douce sur l’Accueil ; elle s’arrête dès que tu ouvres une carte")}
+            right={sw(settings.homeMusic, (v) => update({ homeMusic: v }), "switch-home-music")}
+          />
+          <View style={styles.sep} />
           <Row testID="setting-volume" icon={Waveform} title={tr("Volume")} subtitle={tr("Le volume général de l’application")} />
           <View style={styles.mixRow}>
             <Slider testID="volume-slider" value={settings.volume} onChange={(v) => update({ volume: v })} accessibilityLabel={tr("Volume")} />

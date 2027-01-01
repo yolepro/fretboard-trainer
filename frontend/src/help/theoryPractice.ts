@@ -131,6 +131,41 @@ export const PRACTICE: Record<string, TheoryPage> = {
   },
 
   // ---------------------------------------------------------------------------------------------------------------
+  bertha: {
+    minutes: 4,
+    tag: { fr: "jazz", en: "jazz" },
+    title: { fr: "Majeure et Bertha", en: "Major and diminished" },
+    summary: { fr: "Entrer dans la tension et en sortir : la gamme majeure, puis la gamme diminuée, sans rupture.", en: "Into the tension and out of it: the major scale, then the diminished scale, without a break." },
+    example: { label: { fr: "C majeur, G7 Bertha, C", en: "C major, G7 diminished, C" }, play: { steps: one([0, 2, 4, 5, 7, 9, 11, 12, 13, 14, 16, 17, 19, 20, 22, 23, 24]), ms: 240 } },
+    blocks: [
+      { t: "h", text: { fr: "Qui est Bertha ?", en: "The diminished scale" } },
+      { t: "p", text: { fr: "Le **mode de Bertha** est le nom français de la **gamme diminuée** : huit notes, un ton et un demi-ton en alternance. Selon l’intervalle par lequel on commence, elle a deux visages.", en: "French jazz players call the **diminished scale** the **Bertha mode**: eight notes, whole and half steps in turn. It has two faces, depending on the step it starts with." } },
+      {
+        t: "cards",
+        items: [
+          { title: { fr: "Demi-ton / ton, sur G7", en: "Half / whole, over G7" }, big: { fr: "G A♭ B♭ B C♯ D E F", en: "G A♭ B♭ B C♯ D E F" }, sub: { fr: "l’accord 7, avec ♭9, ♯9 et ♯11", en: "the 7 chord, with ♭9, ♯9 and ♯11" }, accent: true },
+          { title: { fr: "Ton / demi-ton, sur C°7", en: "Whole / half, over C°7" }, big: { fr: "C D E♭ F G♭ A♭ A B", en: "C D E♭ F G♭ A♭ A B" }, sub: { fr: "l’accord diminué, avant de revenir à C", en: "the diminished chord, before coming back to C" } },
+        ],
+      },
+      { t: "h", text: idea },
+      { t: "p", text: { fr: "Sur G7, cinq notes de Bertha sont déjà dans C majeur : **D E F G B**. Il n’y a donc que deux choses à changer : **A** s’ouvre en A♭ et B♭, **C** monte en C♯. Ce sont les notes en **violet** sur le manche.", en: "Over G7, five of its notes are already in C major: **D E F G B**. So only two things change: **A** opens into A♭ and B♭, **C** rises to C♯. They are the notes in **violet** on the neck." } },
+      { t: "p", text: { fr: "La règle de l’exercice : huit notes de l’une, huit notes de l’autre, et **jamais de saut** au passage. C’est ce demi-ton ou ce ton de raccord qui fait entendre la résolution.", en: "The rule here: eight notes of one, eight of the other, and **never a leap** in between. That half or whole step is what makes the resolution heard." } },
+      { t: "small", text: { fr: "La forme se répète toutes les 3 cases : il n’existe que trois gammes de Bertha différentes.", en: "The shape repeats every 3 frets: there are only three different diminished scales." } },
+      { t: "h", text: practise },
+      {
+        t: "steps",
+        items: [
+          { fr: "Joue d’abord la position en majeur, puis arrête-toi au premier changement et cherche les notes violettes.", en: "First play the position in major, then stop at the first change and find the violet notes." },
+          { fr: "Très lentement, chante la note qui suit le changement avant de la jouer.", en: "Very slowly, sing the note after the change before you play it." },
+          { fr: "Passe de **G7 → C** à **C°7 → C** dans la pastille, et compare les deux tensions.", en: "Switch from **G7 → C** to **C°7 → C** in the pill, and compare the two tensions." },
+          { fr: "Enchaîne avec l’arpège **°7** : ses quatre notes sont une note de Bertha sur deux.", en: "Follow with the **°7** arpeggio: its four notes are every other note of this scale." },
+        ],
+      },
+      { t: "keep", text: { fr: "Majeure, Bertha, majeure : deux notes changent, et on passe toujours par la voisine.", en: "Major, diminished, major: two notes change, and you always go through the neighbour." } },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------------------------------------------
   enclosures: {
     minutes: 4,
     tag: { fr: "jazz", en: "jazz" },
@@ -465,8 +500,8 @@ export const PRACTICE: Record<string, TheoryPage> = {
     minutes: 4,
     title: { fr: "Arpèges à 4 sons", en: "Four-note arpeggios" },
     summary: {
-      fr: "Jouer un accord note par note : les 4 couleurs de septième, dans les 5 schémas du manche.",
-      en: "Playing a chord note by note: the 4 seventh colours, in the 5 shapes of the neck.",
+      fr: "Jouer un accord note par note : les couleurs de septième, schéma par schéma.",
+      en: "Playing a chord note by note: the seventh colours, shape by shape.",
     },
     example: { label: { fr: "Les 4 couleurs", en: "The 4 colours" }, play: { steps: [[0, 4, 7, 11], [0, 4, 7, 10], [0, 3, 7, 10], [0, 3, 6, 10]], ms: 1000 } },
     blocks: [
@@ -486,12 +521,13 @@ export const PRACTICE: Record<string, TheoryPage> = {
           { title: { fr: "m7 · mineur 7", en: "m7 · minor 7" }, big: { fr: "1 ♭3 5 ♭7", en: "1 ♭3 5 ♭7" }, sub: { fr: "sombre, posé", en: "dark, settled" } },
         ],
       },
-      { t: "cards", items: [{ title: { fr: "ø · demi-diminué", en: "ø · half-diminished" }, big: { fr: "1 ♭3 ♭5 ♭7", en: "1 ♭3 ♭5 ♭7" }, sub: { fr: "instable, le II des cadences mineures", en: "unstable, the II of minor cadences" } }] },
+      { t: "cards", items: [{ title: { fr: "ø · demi-diminué", en: "ø · half-diminished" }, big: { fr: "1 ♭3 ♭5 ♭7", en: "1 ♭3 ♭5 ♭7" }, sub: { fr: "instable, le II des cadences mineures", en: "unstable, the II of minor cadences" } }, { title: { fr: "°7 · diminué", en: "°7 · diminished" }, big: { fr: "1 ♭3 ♭5 ♭♭7", en: "1 ♭3 ♭5 ♭♭7" }, sub: { fr: "trois cases entre chaque note", en: "three frets between notes" } }] },
+      { t: "p", text: { fr: "Le **°7** sort de la gamme diminuée, que les jazzmen français appellent **Bertha**. Ses quatre notes sont à égale distance : une seule forme, à déplacer de 3 cases en 3 cases. Joué une case au-dessus de la basse d’un accord 7, il donne ses 3, 5, ♭7 et **♭9** : A♭°7 sur G7.", en: "The **°7** comes from the diminished scale, which French jazz players call **Bertha**. Its four notes are evenly spaced: a single shape, moved 3 frets at a time. Played one fret above the bass of a 7 chord, it gives its 3, 5, ♭7 and **♭9**: A♭°7 over G7." } },
       { t: "h", text: neck },
       { t: "p", text: { fr: "Chaque arpège a **5 schémas**, comme la gamme a 5 positions. Change la couleur sans bouger la main : seule une ou deux notes se déplacent d’une case.", en: "Each arpeggio has **5 shapes**, just as the scale has 5 positions. Change colour without moving the hand: only one or two notes move by a fret." } },
       { t: "small", text: { fr: "Le sens du médiator se choisit dans la pastille **Réglages** de l’exercice : aller-retour strict, sweep (un coup qui balaie les cordes) ou économie (le plus court chemin).", en: "Pick strokes are chosen in the exercise’s **Settings** pill: strict alternate, sweep (one stroke across the strings) or economy (the shortest path)." } },
       { t: "h", text: { fr: "Rythme et options", en: "Rhythm and options" } },
-      { t: "p", text: { fr: "L’arpège monte du grave à l’aigu dans le schéma, puis redescend, en **doubles croches** (4 notes par temps). La couleur (∆7, 7, m7, ø) et le schéma (1 à 5) se choisissent dans les pastilles.", en: "The arpeggio climbs from low to high in the shape, then comes back down, in **sixteenths** (4 notes per beat). The colour (∆7, 7, m7, ø) and the shape (1 to 5) are chosen in the pills." } },
+      { t: "p", text: { fr: "L’arpège monte du grave à l’aigu dans le schéma, puis redescend, en **doubles croches** (4 notes par temps). La couleur (∆7, 7, m7, ø, °7) se choisit dans la pastille, le schéma avec les flèches.", en: "The arpeggio climbs from low to high in the shape, then comes back down, in **sixteenths** (4 notes per beat). The colour (∆7, 7, m7, ø, °7) is chosen in the pill, the shape with the arrows." } },
       { t: "h", text: practise },
       {
         t: "steps",

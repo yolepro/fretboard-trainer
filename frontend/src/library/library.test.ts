@@ -13,7 +13,7 @@ describe("Les 4 sections de S’exercer et d’Explorer", () => {
       position: ["scale", "intervals", "scale-intervals", "triads", "sevenths", "broken-3", "broken-4", "arp", "pairs"],
       strings: ["string", "intervals-h", "triads-h", "sevenths-h"],
       link: ["zigzag", "passages", "arp-h", "arp-2"],
-      colours: ["enclosures", "modes", "guides", "shells"],
+      colours: ["enclosures", "bertha", "modes", "guides", "shells"],
     });
   });
 

@@ -1,6 +1,7 @@
 import {
   ARP_SHAPES,
   ARP_TYPES,
+  arpShapesOf,
   arpFormula,
   arpShapePlacements,
   arpUpDown,
@@ -9,7 +10,7 @@ import {
   triadFormula,
   type ArpTypeId,
 } from "@/src/music/arpeggios";
-import { MIN_FRETS, TUNING, pcOf } from "@/src/music/theory";
+import { MIN_FRETS, SCALES, TUNING, pcOf } from "@/src/music/theory";
 
 const KEYS = [...Array(12).keys()];
 const tones = (type: ArpTypeId, root: number) => new Set(arpFormula(type).intervals.map((i) => pcOf(root + i.semi)));
@@ -18,7 +19,7 @@ const C = 0;
 describe("Arpèges 4 sons : 5 formes (Do La Sol Fa Ré) × ∆ 7 m7 ø", () => {
   test("chaque point est une note de l'accord, les toniques sont marquées comme telles, et les 4 notes sont présentes", () => {
     for (const { id } of ARP_TYPES)
-      for (let shape = 0; shape < 5; shape++)
+      for (let shape = 0; shape < arpShapesOf(id).length; shape++)
         for (const k of KEYS) {
           const pl = arpShapePlacements(id, shape, k);
           expect(pl.length).toBeGreaterThan(0); // la forme tient sur le manche dans toutes les tonalités
@@ -36,7 +37,7 @@ describe("Arpèges 4 sons : 5 formes (Do La Sol Fa Ré) × ∆ 7 m7 ø", () => {
 
   test("une forme est jouable : 6 cases au plus d'écart, et 1 à 3 notes par corde", () => {
     for (const { id } of ARP_TYPES)
-      for (let shape = 0; shape < 5; shape++) {
+      for (let shape = 0; shape < arpShapesOf(id).length; shape++) {
         const notes = arpShapePlacements(id, shape, C)[0];
         const frets = notes.map((n) => n.loc.fret);
         expect(Math.max(...frets) - Math.min(...frets)).toBeLessThanOrEqual(6);
@@ -68,8 +69,23 @@ describe("Arpèges 4 sons : 5 formes (Do La Sol Fa Ré) × ∆ 7 m7 ø", () => {
         rows.push([5, 4, 3, 2, 1, 0].map((s) => { const n = notes.find((x) => x.loc.string === s && x.loc.fret === f); return n ? (n.root ? "R" : "o") : "|"; }).join(" "));
       return rows.join("\n");
     };
-    const all = ARP_TYPES.map(({ id, symbol }) => ARP_SHAPES.map((name, shape) => `${symbol} — forme de ${name}\n${draw(id, shape)}`).join("\n\n")).join("\n\n");
+    const all = ARP_TYPES.filter((t) => t.id !== "dim7").map(({ id, symbol }) => ARP_SHAPES.map((name, shape) => `${symbol} — forme de ${name}\n${draw(id, shape)}`).join("\n\n")).join("\n\n");
     expect(all).toMatchSnapshot();
+  });
+});
+
+describe("Arpège °7 : il sort de la gamme de Bertha", () => {
+  test("C°7 : la même forme tous les 3 cases, quatre départs (1, ♭3, ♭5, ♭♭7)", () => {
+    const shape = (i: number) => arpShapePlacements("dim7", i, C)[0];
+    const form = (i: number) => { const n = shape(i); const min = Math.min(...n.map((x) => x.loc.fret)); return n.map((x) => `${x.loc.string}:${x.loc.fret - min}`).join(" "); };
+    expect([0, 1, 2, 3].map(form)).toEqual(Array(4).fill(form(0)));
+    expect([0, 1, 2, 3].map((i) => pcOf(shape(i)[0].midi))).toEqual([0, 3, 6, 9]);
+    expect(shape(0).map((x) => `${x.loc.string}:${x.loc.fret}`).join(" ")).toBe("5:8 5:11 4:9 4:12 3:10 2:8 2:11 1:10 0:8 0:11");
+  });
+  test("ses notes sont une note sur deux de la gamme ton / demi-ton, et, une case plus haut que la basse, l’accord 7(♭9) sans sa fondamentale", () => {
+    const wh = SCALES.find((s) => s.id === "wholehalf")!.intervals.map((i) => i.semi);
+    expect(arpFormula("dim7").intervals.map((i) => i.semi)).toEqual(wh.filter((_, i) => i % 2 === 0));
+    expect([...tones("dim7", 8)].sort((a, b) => a - b)).toEqual([2, 5, 8, 11]); // A♭°7 = B D F A♭ : 3, 5, ♭7, ♭9 de G7
   });
 });
 

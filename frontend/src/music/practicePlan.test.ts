@@ -32,6 +32,7 @@ function choice(over: Partial<PracticeChoice> = {}): PracticeChoice {
     stringCount: null,
     extent: "octave",
     pairStyle: "up",
+    berthaForm: "dominant",
     arpType: "maj7",
     arpShape: 0,
     arpVariant: 0,
@@ -160,7 +161,7 @@ describe("Arpèges, paires de triades, triade sur 2 cordes", () => {
     expect(p.sequence).toHaveLength(24);
     expect(p.sequence.map((s) => s.midi)).toEqual(p.sequence.map((s) => s.midi).reverse());
     expect(p.rhythmId).toBe("sevenths");
-    for (const arpType of ["maj7", "dom7", "m7", "m7b5"] as const) for (let rootPc = 0; rootPc < 12; rootPc++) for (const num of [1, 3, 5, 7]) {
+    for (const arpType of ["maj7", "dom7", "m7", "m7b5", "dim7"] as const) for (let rootPc = 0; rootPc < 12; rootPc++) for (const num of [1, 3, 5, 7]) {
       const q = chain({ arpType, rootPc, chainFrom: num });
       expect(q.chains[q.chainI].num).toBe(num);
       expect(chain({ arpType, rootPc, chainFrom: num + 10 }).chainI).toBeGreaterThanOrEqual(q.chainI);

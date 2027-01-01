@@ -8,6 +8,7 @@ import { BROKEN_PATTERNS, exerciseAllowed, fittingExercise, intervalScale, isInt
 import { NECK_ROUTES, passageScale } from "@/src/music/passages";
 import { brokenMotif, type PassageMode, type PracticeSubject } from "@/src/music/practicePlan";
 import { SCALES } from "@/src/music/theory";
+import { BERTHA_FORMS, type BerthaForm } from "@/src/music/bertha";
 import { enclosureScales } from "@/src/music/enclosures";
 import { ZIGZAG_COUNTS } from "@/src/music/zigzag";
 import type { PairStyle } from "@/src/music/triadPairs";
@@ -22,7 +23,7 @@ export function usePracticeSettings() {
   // Gamme par intervalles: three scales only, D dorian plays as C major. The app keeps D dorian until something is chosen
   // here — then the key and the scale go together (G from C major is G major, not G dorian).
   const gaps = !!preset?.gaps;
-  const majorOnly = preset?.subject === "passages"; // Trouver les passages: the major scale (its modes have the same passages)
+  const majorOnly = preset?.subject === "passages" || preset?.subject === "bertha"; // Trouver les passages: the major scale (its modes have the same passages)
   // Enclosures: seven notes; on another scale kept by the app, the major scale of the same key.
   const sevenOnly = preset?.subject === "enclosures" && !enclosureScales().includes(keptScale);
   const { rootPc, scaleId } = useMemo(() => (sevenOnly ? { rootPc: keptPc, scaleId: "major" } : majorOnly ? { rootPc: passageScale(keptPc, keptScale), scaleId: "major" } : gaps ? intervalScale(keptPc, keptScale) : { rootPc: keptPc, scaleId: keptScale }), [gaps, majorOnly, sevenOnly, keptPc, keptScale]);
@@ -55,6 +56,7 @@ export function usePracticeSettings() {
   // Gamme en zigzag: the first position (placeKey), and how many positions (0: the whole neck).
   const [zigzagFrom, setZigzagFrom] = useState(0);
   const [zigzagCount, setZigzagCount] = usePref<number>("practice", "zigzagCount", 0, (n) => ZIGZAG_COUNTS.includes(n));
+  const [berthaForm, setBerthaForm] = usePref<BerthaForm>("practice", "bertha", "dominant", (f) => BERTHA_FORMS.some((x) => x.id === f));
   const [startOnRoot, setStartOnRoot] = useState(false);
   // Gammes brisées: two cards (motifs of 3 and of 4 notes); the motif is one of BROKEN_PATTERNS of that size, or
   // « custom », built in the exercise sheet (as many notes as the card's size).
@@ -128,7 +130,7 @@ export function usePracticeSettings() {
 
   return {
     rootPc, setRootPc, scaleId, setScaleId, formula,
-    position, setPosition, variants, setVariants, exerciseId, gaps, gap, setGap, interval, setInterval, intervalFret, setIntervalFret, passage, setPassage, passageFrom, setPassageFrom, zigzagFrom, setZigzagFrom, zigzagCount, setZigzagCount, startOnRoot, setStartOnRoot,
+    position, setPosition, variants, setVariants, exerciseId, gaps, gap, setGap, interval, setInterval, intervalFret, setIntervalFret, passage, setPassage, passageFrom, setPassageFrom, zigzagFrom, setZigzagFrom, zigzagCount, setZigzagCount, berthaForm, setBerthaForm, startOnRoot, setStartOnRoot,
     brokenId, setBrokenId, brokenSize, customs, setCustoms, draft, setDraft, custom, brokenOffsets,
     horizontal, setIdx, setSetIdx, stringCount, setStringCount, extent, setExtent,
     subject, arp, pairs, presetId, pairStyle, setPairStyle,
