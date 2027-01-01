@@ -12,6 +12,8 @@ import { makeStyles } from "@/src/theme";
 type Props = { value: number; onChange: (v: number) => void; step?: number; testID?: string; accessibilityLabel?: string };
 
 const THUMB = 22;
+const SLOP = 6; // px: less than that, the finger has not moved
+const sideways = (g: { dx: number; dy: number }) => Math.abs(g.dx) >= SLOP && Math.abs(g.dx) > Math.abs(g.dy);
 
 export function Slider({ value, onChange, step = 0.05, testID, accessibilityLabel }: Props) {
   const styles = useStyles();
@@ -32,18 +34,31 @@ export function Slider({ value, onChange, step = 0.05, testID, accessibilityLabe
       setDrag(r);
       send.current(r);
     };
+    // A finger put down may be about to scroll the page: the value changes only once it slides sideways, or is lifted
+    // where it was put (a tap). Before, scrolling Réglages from a slider changed it — the guitar could be cut that way.
+    let sliding = false;
     return PanResponder.create({
       onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderTerminationRequest: () => false, // the page does not scroll while the thumb is dragged
+      onMoveShouldSetPanResponder: (_, g) => sideways(g),
+      onPanResponderTerminationRequest: () => !sliding, // the page does not scroll while the thumb is dragged
       onPanResponderGrant: (e) => {
         last = -1;
+        sliding = false;
         start.current = at(e);
-        set(start.current);
       },
-      onPanResponderMove: (_, g) => set(start.current + g.dx / Math.max(1, width.current - THUMB)),
-      onPanResponderRelease: () => setDrag(null),
-      onPanResponderTerminate: () => setDrag(null),
+      onPanResponderMove: (_, g) => {
+        sliding ||= sideways(g);
+        if (sliding) set(start.current + g.dx / Math.max(1, width.current - THUMB));
+      },
+      onPanResponderRelease: (_, g) => {
+        if (!sliding && Math.hypot(g.dx, g.dy) < SLOP) set(start.current);
+        sliding = false;
+        setDrag(null);
+      },
+      onPanResponderTerminate: () => {
+        sliding = false;
+        setDrag(null);
+      },
     });
   }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
 
