@@ -36,6 +36,7 @@
 #   KEEP_CACHE=1                                         local : ne pas vider le cache de Metro
 #   TARGET_OS=ios|android                                build : la plateforme (sinon demandée)
 #   DEVICE="iPhone de Yoann" | DEVICE=simulator          build : l'appareil (sinon la liste est proposée)
+#   FORCE_PREBUILD=1                                     build : régénérer le projet natif même sans changement
 #   RELEASE=1                                            build : version autonome (le code embarqué, sans le Mac ;
 #                                                        à recompiler à chaque nouvelle version) — sinon version de
 #                                                        développement, qui charge le code depuis ce Mac
@@ -207,6 +208,16 @@ if [ "$BUILD" = 1 ]; then
     [ "$REL" = 1 ] && RUN+=(--variant release)
   fi
   RUN+=(--port "$PORT")
+  # Le dossier natif (ios/ ou android/) est généré depuis app.json et les dépendances : régénéré à neuf quand elles
+  # ont changé depuis la dernière compilation (sinon Expo et React Native ne se correspondent plus et l'appli plante
+  # au lancement : « Symbol not found … RCTStatusBarAppearance »). FORCE_PREBUILD=1 : le régénérer dans tous les cas.
+  NATIVE_STAMP="$FRONT/$OS/.fretstudio-lock"
+  NATIVE_HASH="$LOCK_HASH $(git hash-object app.json)" # les dépendances et la configuration (plugins, icône…)
+  if [ "${FORCE_PREBUILD:-0}" = 1 ] || [ ! -d "$FRONT/$OS" ] || [ "$(cat "$NATIVE_STAMP" 2>/dev/null)" != "$NATIVE_HASH" ]; then
+    say "Régénération du projet natif ($OS) : les dépendances ont changé depuis la dernière compilation"
+    npx expo prebuild --clean --platform "$OS" || fail "expo prebuild a échoué (voir ci-dessus)."
+    echo "$NATIVE_HASH" > "$NATIVE_STAMP"
+  fi
   say "Compilation de la v$VERSION ($BRANCH, $COMMIT) pour $OS — la première fois, compter plusieurs minutes"
   printf '  %s\n' "${RUN[*]}"
   [ "$REL" = 1 ] || printf '  Ensuite, au quotidien : ./frontend/scripts/deploy.sh dev (sans recompiler, tant qu’aucun module natif n’est ajouté).\n'
