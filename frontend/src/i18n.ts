@@ -1581,6 +1581,7 @@ const EN: Record<string, string> = {
   "Où placer Bertha": "Where to play it",
   "Musique d’ambiance": "Background music",
   "Une bossa dans les menus, un blues rapide dans Défis ; elle se tait dès que tu ouvres une carte": "A bossa in the menus, a fast blues in Challenges; it goes quiet as soon as you open a card",
+  "Musique des Défis : saxophone Weresax de Karoryfer (CC0) ; piano Splendid Grand Piano d’Akai (domaine public), sons modifiés": "Challenges music: Weresax saxophone by Karoryfer (CC0); Splendid Grand Piano by Akai (public domain), sounds modified",
 };
 
 /** Translate a French source string to the current language, filling `{name}` placeholders. */

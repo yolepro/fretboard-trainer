@@ -20,3 +20,11 @@ trimmed, resampled and compressed.
 - Classical guitar (bossa nova): [Spanish classical guitar](https://github.com/freepats/spanish-classical-guitar), FreePats, recorded by Roberto (zenvoid.org).
 
 Drums: see `drums/CREDITS.md`.
+
+# The Défis music
+
+`defis.mp3`, written for the app and built by `scripts/build-ambiance.sh`. The sax and the piano are only mixed into it:
+their recordings are not shipped.
+
+- Alto sax: [Weresax](https://github.com/sfzinstruments/karoryfer.weresax), Karoryfer, CC0.
+- Piano: [Splendid Grand Piano](https://github.com/sfzinstruments/SplendidGrandPiano), Akai, public domain.

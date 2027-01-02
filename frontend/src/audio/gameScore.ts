@@ -1,9 +1,11 @@
 /**
- * The music of the Défis tab (FS-125), written for it: a fast jazz blues in B♭, at 200. Four choruses of twelve bars —
- * the riff, the riff in octaves, a solo, the band alone — and round again. scripts/build-ambiance.sh makes
+ * The music of the Défis tab (FS-125), written for it: a fast jazz blues in B♭, at 200. Eight choruses of twelve
+ * bars — the riff, the riff in octaves, a guitar solo, two of alto sax, two of piano, the band alone — and round again.
+ * The sax and the piano are not the app's: scripts/mix-solos.py plays them over the band, from public domain recordings. scripts/build-ambiance.sh makes
  * assets/sounds/defis.mp3 of it. Pure: gameScore.test.ts.
  */
-import { renderPiece, type Note, type Piece, type Step } from "@/src/audio/piece";
+import { pieceChords, renderPiece, type Note, type Piece, type Step } from "@/src/audio/piece";
+import { pcOf } from "@/src/music/theory";
 
 const [I, IV, sharpIV, VI, ii, V]: Step[] = [
   [0, "", "7", "I"], [5, "", "7", "IV"], [6, "°", "°7", "♯IV"], [9, "", "7", "VI"], [2, "m", "m7", "ii"], [7, "", "7", "V"],
@@ -42,15 +44,98 @@ const SOLO: Note[] = [
   [11, 0.5, 0.5, 72], [11, 1, 0.5, 69], [11, 1.5, 0.5, 65], [11, 2, 0.9, 63],
 ];
 
+/** Two choruses of alto sax: the blues first, leaving room; then higher, on a riff, and down again. */
+const SAX: Note[] = [
+  [0, 1, 0.5, 65], [0, 1.5, 0.5, 68], [0, 2, 0.5, 70], [0, 2.5, 1.5, 73],
+  [1, 0.5, 0.5, 70], [1, 1, 0.5, 68], [1, 1.5, 1.9, 70],
+  [2, 1, 0.5, 65], [2, 1.5, 0.5, 68], [2, 2, 0.5, 70], [2, 2.5, 0.5, 73], [2, 3, 0.5, 74], [2, 3.5, 0.5, 70],
+  [3, 0, 2.4, 77], [3, 3, 0.5, 75], [3, 3.5, 0.5, 73],
+  [4, 0, 0.5, 70], [4, 0.5, 0.5, 67], [4, 1, 0.5, 70], [4, 1.5, 0.5, 73], [4, 2, 1.4, 75], [4, 3.5, 0.5, 73],
+  [5, 0, 0.5, 76], [5, 0.5, 0.5, 73], [5, 1, 0.5, 70], [5, 1.5, 0.5, 67], [5, 2, 0.5, 64], [5, 2.5, 0.5, 67], [5, 3, 0.5, 70], [5, 3.5, 0.5, 73],
+  [6, 0, 1.9, 74], [6, 2.5, 0.5, 72], [6, 3, 0.5, 70], [6, 3.5, 0.5, 68],
+  [7, 0, 0.5, 67], [7, 0.5, 0.5, 71], [7, 1, 0.5, 74], [7, 1.5, 0.5, 77], [7, 2, 0.5, 80], [7, 2.5, 0.5, 77], [7, 3, 0.5, 74], [7, 3.5, 0.5, 71],
+  [8, 0, 1.4, 72], [8, 2, 0.5, 70], [8, 2.5, 0.5, 67], [8, 3, 0.5, 70], [8, 3.5, 0.5, 72],
+  [9, 0, 0.5, 75], [9, 0.5, 0.5, 72], [9, 1, 0.5, 69], [9, 1.5, 1.4, 72], [9, 3.5, 0.5, 69],
+  [10, 0, 0.5, 70], [10, 0.5, 0.5, 74], [10, 1, 1.9, 77],
+  [11, 1.5, 0.5, 63], [11, 2, 0.5, 65], [11, 2.5, 0.5, 69], [11, 3, 0.5, 72], [11, 3.5, 0.5, 75],
+  [12, 0, 0.9, 77], [12, 1, 0.5, 74], [12, 1.5, 0.5, 70], [12, 2.5, 0.5, 77], [12, 3, 0.9, 74],
+  [13, 0, 0.9, 79], [13, 1, 0.5, 75], [13, 1.5, 0.5, 70], [13, 2.5, 0.5, 79], [13, 3, 0.9, 75],
+  [14, 0, 0.9, 77], [14, 1, 0.5, 74], [14, 1.5, 0.5, 70], [14, 2.5, 0.5, 73], [14, 3, 0.5, 74], [14, 3.5, 0.5, 77],
+  [15, 0, 2.9, 80], [15, 3.5, 0.5, 77],
+  [16, 0, 0.5, 79], [16, 0.5, 0.5, 75], [16, 1, 0.5, 73], [16, 1.5, 0.5, 70], [16, 2, 0.5, 72], [16, 2.5, 0.5, 73], [16, 3, 0.5, 75], [16, 3.5, 0.5, 73],
+  [17, 0, 0.5, 76], [17, 0.5, 0.5, 73], [17, 1, 0.5, 70], [17, 1.5, 1.9, 67],
+  [18, 0.5, 0.5, 65], [18, 1, 0.5, 67], [18, 1.5, 0.5, 68], [18, 2, 0.5, 70], [18, 2.5, 0.5, 72], [18, 3, 0.5, 74], [18, 3.5, 0.5, 75],
+  [19, 0, 0.5, 77], [19, 0.5, 0.5, 74], [19, 1, 0.5, 71], [19, 1.5, 0.5, 68], [19, 2, 1.4, 67], [19, 3.5, 0.5, 71],
+  [20, 0, 0.5, 72], [20, 0.5, 0.5, 75], [20, 1, 0.5, 79], [20, 1.5, 0.5, 75], [20, 2, 0.5, 74], [20, 2.5, 0.5, 72], [20, 3, 0.5, 70], [20, 3.5, 0.5, 67],
+  [21, 0, 0.5, 69], [21, 0.5, 0.5, 72], [21, 1, 0.5, 75], [21, 1.5, 0.5, 79], [21, 2, 0.5, 78], [21, 2.5, 0.5, 75], [21, 3, 0.5, 72], [21, 3.5, 0.5, 69],
+  [22, 0, 0.5, 70], [22, 0.5, 0.5, 68], [22, 1, 0.5, 65], [22, 1.5, 1.4, 70], [22, 3.5, 0.5, 73],
+  [23, 0, 2.9, 72],
+];
+/** Two choruses of piano: lines, then a riff in chords (BLOCKS), then lines again. */
+const PIANO: Note[] = [
+  [0, 0.5, 0.5, 77], [0, 1, 0.5, 74], [0, 1.5, 0.5, 70], [0, 2, 0.5, 72], [0, 2.5, 0.5, 74], [0, 3, 0.5, 77], [0, 3.5, 0.5, 80],
+  [1, 0, 0.5, 82], [1, 0.5, 0.5, 79], [1, 1, 0.5, 75], [1, 1.5, 0.5, 73], [1, 2, 0.5, 72], [1, 2.5, 0.5, 70], [1, 3, 0.9, 75],
+  [2, 0.5, 0.5, 80], [2, 1, 0.5, 82], [2, 1.5, 0.5, 80], [2, 2, 0.5, 77], [2, 2.5, 0.5, 76], [2, 3, 0.5, 75], [2, 3.5, 0.5, 73],
+  [3, 0, 0.5, 74], [3, 0.5, 0.5, 70], [3, 1, 1.4, 68], [3, 3, 0.5, 70], [3, 3.5, 0.5, 73],
+  [4, 0, 0.5, 75], [4, 0.5, 0.5, 79], [4, 1, 0.5, 82], [4, 1.5, 0.5, 85], [4, 2, 0.5, 84], [4, 2.5, 0.5, 82], [4, 3, 0.5, 79], [4, 3.5, 0.5, 75],
+  [5, 0, 0.5, 76], [5, 0.5, 0.5, 79], [5, 1, 0.5, 82], [5, 1.5, 0.5, 85], [5, 2, 1.4, 88],
+  [6, 0, 0.5, 86], [6, 0.5, 0.5, 82], [6, 1, 0.5, 80], [6, 1.5, 0.5, 77], [6, 2, 0.5, 79], [6, 2.5, 0.5, 77], [6, 3, 0.5, 74], [6, 3.5, 0.5, 70],
+  [7, 0, 0.5, 71], [7, 0.5, 0.5, 74], [7, 1, 0.5, 77], [7, 1.5, 0.5, 80], [7, 2, 0.5, 79], [7, 2.5, 0.5, 77], [7, 3, 0.5, 75], [7, 3.5, 0.5, 74],
+  [8, 0, 0.5, 75], [8, 0.5, 0.5, 79], [8, 1, 0.5, 82], [8, 1.5, 0.5, 79], [8, 2, 0.9, 84], [8, 3, 0.5, 82], [8, 3.5, 0.5, 79],
+  [9, 0, 0.5, 81], [9, 0.5, 0.5, 78], [9, 1, 0.5, 75], [9, 1.5, 0.5, 72], [9, 2, 0.5, 74], [9, 2.5, 0.5, 72], [9, 3, 0.5, 69], [9, 3.5, 0.5, 72],
+  [10, 0, 1.4, 74], [10, 2.5, 0.5, 70], [10, 3, 0.9, 74],
+  [11, 2, 0.5, 72], [11, 2.5, 0.5, 75], [11, 3, 0.5, 77], [11, 3.5, 0.5, 81],
+  [12, 0, 0.9, 82], [12, 1.5, 0.5, 82], [12, 2.5, 0.5, 80], [12, 3, 0.5, 82],
+  [13, 0, 0.9, 82], [13, 1.5, 0.5, 82], [13, 2.5, 0.5, 79], [13, 3, 0.5, 82],
+  [14, 0, 0.9, 82], [14, 1.5, 0.5, 82], [14, 2.5, 0.5, 80], [14, 3, 0.5, 82],
+  [15, 0, 0.5, 86], [15, 0.5, 0.5, 82], [15, 1.5, 1.4, 80],
+  [16, 0, 0.9, 84], [16, 1.5, 0.5, 84], [16, 2.5, 0.5, 82], [16, 3, 0.5, 84],
+  [17, 0, 0.9, 85], [17, 1.5, 0.5, 82], [17, 2.5, 0.5, 79], [17, 3, 0.9, 76],
+  [18, 0.5, 0.5, 70], [18, 1, 0.5, 74], [18, 1.5, 0.5, 77], [18, 2, 0.5, 80], [18, 2.5, 0.5, 84], [18, 3, 0.5, 82], [18, 3.5, 0.5, 80],
+  [19, 0, 0.5, 79], [19, 0.5, 0.5, 77], [19, 1, 0.5, 75], [19, 1.5, 0.5, 74], [19, 2, 0.5, 71], [19, 2.5, 0.5, 74], [19, 3, 0.5, 77], [19, 3.5, 0.5, 80],
+  [20, 0, 1.4, 79], [20, 2, 0.5, 75], [20, 2.5, 0.5, 79], [20, 3, 0.5, 82], [20, 3.5, 0.5, 84],
+  [21, 0, 0.5, 87], [21, 0.5, 0.5, 84], [21, 1, 0.5, 81], [21, 1.5, 0.5, 78], [21, 2, 0.5, 77], [21, 2.5, 0.5, 75], [21, 3, 0.5, 72], [21, 3.5, 0.5, 69],
+  [22, 0, 0.5, 70], [22, 1.5, 1.9, 82],
+];
+const BLOCKS = [12, 13, 14, 15, 16, 17, 22]; // bars of the piano solo whose melody is thickened with the chord
+
+const SAX_FROM = CHORUS_BARS * 3;
+const PIANO_FROM = CHORUS_BARS * 5;
+const ALONE_FROM = CHORUS_BARS * 7;
+export const SECTIONS = { sax: SAX_FROM, piano: PIANO_FROM, alone: ALONE_FROM };
+
 export const DEFIS: Piece = {
   style: "jazz",
   tempo: 200,
   key: 10,
-  steps: [...BLUES, ...BLUES, ...BLUES, ...BLUES],
-  // The last note of the solo lands on the first bar of the band alone.
-  theme: [...THEME, ...at(CHORUS_BARS, THEME), ...at(CHORUS_BARS * 2, SOLO), [CHORUS_BARS * 3, 0, 1.9, 62]],
+  steps: Array.from({ length: 8 }, () => BLUES).flat(),
+  // The last note of the guitar solo lands on the first bar of the sax.
+  theme: [...THEME, ...at(CHORUS_BARS, THEME), ...at(CHORUS_BARS * 2, SOLO), [SAX_FROM, 0, 0.9, 62]],
   octaves: (bar) => bar >= CHORUS_BARS && bar < CHORUS_BARS * 2,
   drums: 0.6,
   lead: 2.2,
+  guitarOut: (bar) => bar >= PIANO_FROM && bar < ALONE_FROM, // the pianist comps for himself
 };
+export const saxSolo = (): Note[] => at(SAX_FROM, SAX);
+export const pianoSolo = (): Note[] => at(PIANO_FROM, PIANO);
+
+/** The pianist's other notes: the chord under the riff, and the 3rd and 7th in the left hand, off the beat. */
+export function pianoChords(): { right: Note[]; left: Note[] } {
+  const chords = pieceChords(DEFIS);
+  const right: Note[] = PIANO.filter(([bar]) => BLOCKS.includes(bar)).flatMap(([bar, beat, len, top]) => {
+    const c = chords[bar + PIANO_FROM];
+    const tones = [c.third, c.fifth, c.seventh];
+    const under: Note[] = [];
+    for (let m = top - 3; m >= Math.max(64, top - 11) && under.length < 2; m--) if (tones.includes(pcOf(m))) under.push([bar + PIANO_FROM, beat, len, m]);
+    return under;
+  });
+  const left: Note[] = [];
+  for (let bar = PIANO_FROM; bar < ALONE_FROM; bar++) {
+    const c = chords[bar];
+    const low = (pc: number) => 52 + pcOf(pc - 52); // E3 to E♭4
+    const hits: [number, number][] = bar % 4 === 0 ? [[0, 0.9], [2.5, 0.5]] : bar % 2 ? [[1.5, 0.5]] : [[1, 0.5], [3.5, 0.4]];
+    for (const [beat, len] of hits) left.push([bar, beat, len, low(c.third)], [bar, beat, len, low(c.seventh)]);
+  }
+  return { right, left };
+}
 export const renderGameMusic = (lead = true) => renderPiece(DEFIS, lead);

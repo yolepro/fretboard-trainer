@@ -19,4 +19,9 @@ export const CREDITS: Credit[] = [
     text: "Contrebasse et guitare jazz : Karoryfer (Meatbass, Black And Green Guitars) ; batterie jazz : Virtuosity Drums ; guitare classique : FreePats ; domaine public (CC0), sons modifiés",
     licence: "https://creativecommons.org/publicdomain/zero/1.0/",
   },
+  {
+    id: "solos",
+    text: "Musique des Défis : saxophone Weresax de Karoryfer (CC0) ; piano Splendid Grand Piano d’Akai (domaine public), sons modifiés",
+    licence: "https://creativecommons.org/publicdomain/zero/1.0/",
+  },
 ];

@@ -24,9 +24,22 @@ export type Piece = {
   octaves: (bar: number) => boolean; // the bars where the theme is doubled an octave below
   drums: number;
   lead: number; // how loud the theme is
+  guitarOut?: (bar: number) => boolean; // the bars where the guitar stops comping
 };
 
 export const pieceChords = (p: Piece): ImproChord[] => improChords({ ...progressionById("cycle"), id: "piece", steps: p.steps } as Progression, p.key);
+
+/** Where a beat falls, the second eighths late when the band swings. */
+export function swungBeat(p: Piece, b: number): number {
+  const ratio = p.style === "jazz" ? swingRatio(p.tempo) : 0.5;
+  return Math.abs((b % 1) - 0.5) < 0.01 ? Math.floor(b) + ratio : b;
+}
+/** The notes of a solo in seconds, for the instruments mixed afterwards (scripts/mix-solos.py). */
+export const inSeconds = (p: Piece, notes: Note[]) =>
+  notes.map(([bar, at, len, midi]) => {
+    const from = bar * 4 + swungBeat(p, at);
+    return { t: (from * 60) / p.tempo, d: ((bar * 4 + swungBeat(p, at + len) - from) * 60) / p.tempo, midi, off: at % 1 !== 0 };
+  });
 
 /**
  * The whole piece. Its last bar is a break — the band stops after the first beat and leaves a silence — so that the
@@ -47,13 +60,12 @@ export function renderPiece(p: Piece, lead = true): { mix: Float32Array; rate: n
       beats: 4,
       hits: grooveHits(p.style, 4, p.tempo, i * 4),
       comp: null,
-      strokes: i ? strokes[i] : fromTheOne(strokes[i]),
+      strokes: p.guitarOut?.(i) ? [] : i ? strokes[i] : fromTheOne(strokes[i]),
     })),
   });
   const beat = (60 / p.tempo) * r.rate;
   const sec = (s: number) => Math.round(s * r.rate);
-  const ratio = p.style === "jazz" ? swingRatio(p.tempo) : 0.5;
-  const swung = (b: number) => (Math.abs((b % 1) - 0.5) < 0.01 ? Math.floor(b) + ratio : b);
+  const swung = (b: number) => swungBeat(p, b);
   if (lead)
     p.theme.forEach(([bar, at, len, midi], i) => {
       const late = sec(0.012); // laid back, a hair behind the band
