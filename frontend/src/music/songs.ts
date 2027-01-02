@@ -18,6 +18,8 @@ export const SONG_DEFAULTS: Record<string, SongDefaults> = {
   satindoll: { key: 0, tempo: 130, groove: "jazz" }, // C
   allofme: { key: 0, tempo: 160, groove: "jazz" }, // C
   bluesmin: { key: 3, tempo: 140, groove: "jazz" }, // Cm
+  ipanema: { key: 5, tempo: 130, groove: "bossa" }, // F
+  atrain: { key: 0, tempo: 180, groove: "jazz" }, // C, Medium Up Swing
 };
 
 export const isSong = (id: string) => id in SONG_DEFAULTS;

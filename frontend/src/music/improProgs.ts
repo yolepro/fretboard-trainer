@@ -172,10 +172,45 @@ export const oneModeGroups = () =>
 /** The major key whose notes and positions the neck shows: the key chosen, or the mode's parent (C dorian: B♭). */
 export const homeKey = (p: Progression, keyPc: number) => pcOf(keyPc + (p.modal?.parent ?? 0));
 
+/**
+ * The Girl from Ipanema (Jobim), 40 bars AABA in F, as in iReal Pro: the A on F∆7 and G7♯11, the bridge of 16 bars
+ * that starts a half step up (F♯∆7) and comes back by ii–Vs. The ♯11 and altered (♭9♭5) chords are played as 7.
+ */
+const IPA_A: Step[] = [Q(0, "∆7", "I∆7"), Q(0, "∆7", "I∆7"), Q(2, "7", "II7♯11"), Q(2, "7", "II7♯11"), Q(2, "m7", "ii"), Q(1, "7", "♭II7♯11"), Q(0, "∆7", "I∆7")];
+const IPANEMA: Progression = {
+  id: "ipanema",
+  name: "The Girl from Ipanema",
+  roman: "I∆7 II7 · ii ♭II7 · ♭II∆7 (pont)",
+  meta: "Bossa, 40 mesures AABA · A. C. Jobim",
+  sections: [["A", 0], ["A", 8], ["B", 16], ["A", 32]],
+  steps: [
+    ...IPA_A, Q(1, "7", "♭II7"),
+    ...IPA_A, Q(0, "∆7", "I∆7"),
+    Q(1, "∆7", "♭II∆7"), Q(1, "∆7", "♭II∆7"), Q(6, "7", "V7/♭II"), Q(6, "7", "V7/♭II"), Q(1, "m7", "♭ii"), Q(1, "m7", "♭ii"), Q(9, "7", "V7/ii"), Q(9, "7", "V7/ii"),
+    Q(2, "m7", "ii"), Q(2, "m7", "ii"), Q(10, "7", "♭VII7"), Q(10, "7", "♭VII7"), Q(4, "m7", "iii"), Q(9, "7", "VI7alt"), Q(2, "m7", "ii"), Q(7, "7", "V7alt"),
+    ...IPA_A, Q(1, "7", "♭II7"),
+  ],
+};
+/** Take the A Train (Strayhorn), 32 bars AABA in C, as in iReal Pro: C6 and D7♯11, the bridge on F∆7 (Gm7 C7 leading to it). */
+const ATR_A: Step[] = [Q(0, "6", "I6"), Q(0, "6", "I6"), Q(2, "7", "II7♯11"), Q(2, "7", "II7♯11"), Q(2, "m7", "ii"), Q(7, "7", "V7")];
+const A_TRAIN: Progression = {
+  id: "atrain",
+  name: "Take the A Train",
+  roman: "I6 II7♯11 ii V · IV∆7 (pont)",
+  meta: "Swing, 32 mesures AABA · Billy Strayhorn",
+  sections: [["A", 0], ["A", 8], ["B", 16], ["A", 24]],
+  steps: [
+    ...ATR_A, Q(0, "6", "I6"), ...ii_V(2, "ii", "V7"),
+    ...ATR_A, Q(0, "6", "I6"), ...ii_V(7, "v", "I7"),
+    Q(5, "∆7", "IV∆7"), Q(5, "∆7", "IV∆7"), Q(5, "∆7", "IV∆7"), Q(5, "∆7", "IV∆7"), Q(2, "7", "II7"), Q(2, "7", "II7"), Q(2, "m7", "ii"), Q(7, "7", "V7"),
+    ...ATR_A, Q(0, "6", "I6"), ...ii_V(2, "ii", "V7"),
+  ],
+};
+
 export const IMPRO_GROUPS: ProgressionGroup[] = [
   ...PROGRESSION_GROUPS.map((g) => (g.id === "blues" ? { ...g, items: [BLUES, BLUES_JAZZ] } : { ...g, items: g.items.map(guideProgression) })),
   ONE_MODE_GROUP,
-  { id: "standards", name: "Standards de jazz", family: "grid", items: [AUTUMN, BLUE_BOSSA, SATIN_DOLL, ALL_OF_ME, BLUES_MIN] },
+  { id: "standards", name: "Standards de jazz", family: "grid", items: [AUTUMN, BLUE_BOSSA, SATIN_DOLL, ALL_OF_ME, BLUES_MIN, IPANEMA, A_TRAIN] },
 ];
 const ALL = IMPRO_GROUPS.flatMap((g) => g.items);
 export const improProgById = (id: string): Progression => ALL.find((c) => c.id === id) ?? ALL.find((c) => c.id === "251")!;

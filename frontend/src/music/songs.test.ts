@@ -10,7 +10,8 @@ describe("Les réglages d’origine de chaque morceau", () => {
     for (const p of grids) {
       const d = SONG_DEFAULTS[p.id];
       expect(d).toBeDefined();
-      expect(groovesForBars(barsOf(p))).toContain(d.groove);
+      const offered = groovesForBars(barsOf(p)); // undefined : toutes (pas de demi-mesure)
+      expect(!offered || offered.includes(d.groove)).toBe(true);
       expect(d.tempo >= 60 && d.tempo <= 220).toBe(true);
       expect(d.key >= 0 && d.key < 12).toBe(true);
     }
@@ -23,6 +24,8 @@ describe("Les réglages d’origine de chaque morceau", () => {
     expect(SONG_DEFAULTS.satindoll.key).toBe(0);
     expect(SONG_DEFAULTS.allofme.key).toBe(0);
     expect(SONG_DEFAULTS.blues.groove).toBe("blues");
+    expect(SONG_DEFAULTS.ipanema).toMatchObject({ key: 5, groove: "bossa" }); // F, comme dans iReal Pro
+    expect(SONG_DEFAULTS.atrain).toMatchObject({ key: 0, groove: "jazz" }); // C, Medium Up Swing
   });
 });
 

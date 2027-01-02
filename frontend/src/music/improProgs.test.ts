@@ -92,7 +92,7 @@ describe("Improviser : les 4 familles (FS-87)", () => {
   });
 
   test("Grilles : le blues 12 mesures, le blues jazz, puis les standards", () => {
-    expect(idsOf("grid")).toEqual(["blues", "bluesjazz", "autumn", "bluebossa", "satindoll", "allofme", "bluesmin"]);
+    expect(idsOf("grid")).toEqual(["blues", "bluesjazz", "autumn", "bluebossa", "satindoll", "allofme", "bluesmin", "ipanema", "atrain"]);
   });
 
   test("chaque progression d’Impro est dans une famille, et une seule", () => {

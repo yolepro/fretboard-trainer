@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.185.0 — Deux standards de plus dans Improviser › Grilles, d’après tes grilles iReal Pro : The Girl from Ipanema (bossa, 40 mesures AABA, en F) et Take the A Train (swing, 32 mesures AABA, en C). Les accords 7♯11 et 7♭9♭5 sont joués en 7.
 // 1.184.2 — Téléphone, version compilée : le décompte du métronome s’entend de nouveau avant chaque rythmique en boucle, y compris après une pause ou un changement d’accompagnement. Une lecture reprise au milieu de la grille joue bien la suite avant de boucler.
 // 1.184.1 — iPhone, version compilée : les rythmiques ne restent plus muettes avec le métronome bloqué sur 1. Le moteur audio est vérifié avant de jouer, réveillé s’il se fige, et remplacé par les lecteurs habituels s’il ne repart pas.
 // 1.184.0 — Son : tout est mixé en 44,1 kHz, 16 bits (avant : 22 et 16 kHz), avec des enregistrements gardés sans perte. Les cymbales retrouvent leurs aigus, le groupe jazz et bossa n’a plus le grain de la compression, et la musique de fond est en haute qualité. Équilibre et volumes inchangés.
@@ -404,4 +405,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.184.2";
+export const APP_VERSION = "1.185.0";

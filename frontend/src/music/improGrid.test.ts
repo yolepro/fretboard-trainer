@@ -183,3 +183,28 @@ describe("Les cadences à nombre impair de mesures (FS-106)", () => {
     expect(barAt(bars, 2, 8, 8)).toBe(3); // 2 mesures par accord
   });
 });
+
+describe("Les standards d’après les grilles iReal Pro (The Girl from Ipanema, Take the A Train)", () => {
+  const NAMES = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"];
+  const names = (id: string, key: number) => improProgById(id).steps.map((s) => NAMES[(key + s[0]) % 12] + s[2]);
+  const shape = (id: string) => {
+    const p = improProgById(id);
+    return { bars: gridBars(barsOf(p)).length, sections: (p.sections ?? []).map(([n, at]) => `${n}${at}`) };
+  };
+
+  test("The Girl from Ipanema en F : 40 mesures AABA — le pont de 16 mesures part en G♭∆7 (F♯∆7)", () => {
+    expect(shape("ipanema")).toEqual({ bars: 40, sections: ["A0", "A8", "B16", "A32"] });
+    expect(names("ipanema", 5).slice(0, 8)).toEqual(["F∆7", "F∆7", "G7", "G7", "Gm7", "G♭7", "F∆7", "G♭7"]);
+    expect(names("ipanema", 5).slice(14, 16)).toEqual(["F∆7", "F∆7"]); // le 2e A finit sur la tonique
+    expect(names("ipanema", 5).slice(16, 32)).toEqual([
+      "G♭∆7", "G♭∆7", "B7", "B7", "G♭m7", "G♭m7", "D7", "D7", "Gm7", "Gm7", "E♭7", "E♭7", "Am7", "D7", "Gm7", "C7",
+    ]);
+  });
+
+  test("Take the A Train en C : 32 mesures AABA ; A = C6 | % | D7 | % | Dm7 | G7 | C6 | Dm7 G7, le pont sur F∆7", () => {
+    expect(shape("atrain")).toEqual({ bars: 32, sections: ["A0", "A8", "B16", "A24"] });
+    expect(names("atrain", 0).slice(0, 9)).toEqual(["C6", "C6", "D7", "D7", "Dm7", "G7", "C6", "Dm7", "G7"]);
+    expect(names("atrain", 0).slice(15, 18)).toEqual(["C6", "Gm7", "C7"]); // le 2e A relance vers le pont (ii V de IV)
+    expect(names("atrain", 0).slice(18, 26)).toEqual(["F∆7", "F∆7", "F∆7", "F∆7", "D7", "D7", "Dm7", "G7"]);
+  });
+});
