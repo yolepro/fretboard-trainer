@@ -99,7 +99,7 @@ test("musique d’ambiance : éteinte au départ ; allumée, elle continue dans 
   await expect.poll(on, { timeout: 5000 }).toBe(false);
 });
 
-test("l’onglet Défis a sa musique, plus rapide : un seul morceau à la fois, et la bossa revient dans les autres onglets", async ({ page }) => {
+test("les Défis et Mon parcours ont leur musique, plus rapide : un seul morceau à la fois, et la bossa revient dans les autres onglets", async ({ page }) => {
   await page.addInitScript(() => {
     const all = new Set<HTMLMediaElement>();
     (window as unknown as { __all: Set<HTMLMediaElement> }).__all = all;
@@ -121,5 +121,11 @@ test("l’onglet Défis a sa musique, plus rapide : un seul morceau à la fois, 
   expect(await heard()).toBe("defis");
   await page.goBack();
   await page.getByTestId("tab-explore").click();
+  await expect.poll(heard, { timeout: 5000 }).toBe("ambiance");
+  // Mon parcours : le blues aussi, puis la bossa de retour sur l’Accueil.
+  await page.getByTestId("tab-home").click();
+  await page.getByTestId("path-choose").click();
+  await expect.poll(heard, { timeout: 5000 }).toBe("defis");
+  await page.goBack();
   await expect.poll(heard, { timeout: 5000 }).toBe("ambiance");
 });

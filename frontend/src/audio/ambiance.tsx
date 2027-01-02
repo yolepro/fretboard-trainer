@@ -12,7 +12,7 @@ import { AppState, Platform } from "react-native";
 import { initAudio } from "@/src/audio/sampler";
 import { useSettings } from "@/src/settings";
 
-/** « menus »: the bossa, everywhere; « defis »: the fast blues of the Défis tab (gameScore.ts). */
+/** « menus »: the bossa, everywhere; « defis »: the fast blues of the Défis tab and of Mon parcours (gameScore.ts). */
 export type Track = "menus" | "defis";
 const SOUNDS: Record<Track, number> = { menus: require("../../assets/sounds/ambiance.mp3"), defis: require("../../assets/sounds/defis.mp3") };
 const TRACKS: Track[] = ["menus", "defis"];

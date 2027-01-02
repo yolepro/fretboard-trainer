@@ -7,6 +7,7 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { StudioBackground } from "@/src/components/StudioBackground";
+import { useTrack } from "@/src/audio/ambiance";
 import { PATH, type PathLevel, type PathStep } from "@/src/path/levels";
 import { Confetti, Party } from "@/src/path/Party";
 import { LevelBars, StepDashes } from "@/src/path/parts";
@@ -22,6 +23,7 @@ import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 type Shown = { kind: "levels" } | { kind: "steps"; level: string } | { kind: "step" | "done"; step: PathStep } | { kind: "party"; level: string };
 
 export default function PathScreen() {
+  useTrack("defis"); // the same fast blues as the Défis
   useSettings(); // drawn again when the language changes
   const styles = useStyles();
   const tabsRow = useRef<ScrollViewRef>(null);

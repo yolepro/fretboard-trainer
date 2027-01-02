@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.183.0 — Musique de fond : Mon parcours joue aussi le blues des Défis ; la bossa revient en le quittant.
 // 1.182.1 — deploy.sh : un nouveau numéro de version ne fait plus régénérer tout le projet natif (compilation plus courte), et « En local pour la version compilée » dit s’il faut recompiler.
 // 1.182.0 — Musique des Défis : après la guitare, 24 mesures de saxophone puis 24 mesures de piano ; le morceau dure près de 2 minutes.
 // 1.181.0 — Musique de fond : l’onglet Défis a son propre morceau, un blues jazz rapide ; la bossa revient en douceur dans les autres onglets.
@@ -400,4 +401,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.182.1";
+export const APP_VERSION = "1.183.0";
