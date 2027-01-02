@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SCALE_LEAD_MS, anticFor, anticipating as isAnticipating, beatsLeftFromGroove, chordAt, chordBeats, chordTiming, grooveSteps } from "@/src/music/improTiming";
 import { barsOf, grooveForBars, groovesForBars, homeKey, improFamilyGroups, improProgById, improProgIn, improProgKey, isOneMode, oneModeGroups } from "@/src/music/improProgs";
 import { STRING_SETS, stringView, type StringCount } from "@/src/music/strings";
@@ -42,7 +42,8 @@ import { guideChords, twoStringVoicings } from "@/src/music/guides";
 import {
   ANTICIPATIONS,
   IMPRO_BARS,
-  degreeOver,
+  labelOver,
+  thirdIsSharp,
   improCells,
   improFrames,
   improChords,
@@ -52,11 +53,12 @@ import {
   type ImproScaleMode,
   type ImproTargets,
 } from "@/src/music/impro";
-import { boxVariant, cellKey, hasFullSecond, pcOf, scaleBoxes, SCALES, TUNING, type BoxWindow, type DegreeKey } from "@/src/music/theory";
+import { boxVariant, cellKey, hasFullSecond, noteName, pcOf, scaleBoxes, SCALES, TUNING, type BoxWindow, type DegreeKey } from "@/src/music/theory";
 import { useSettings, useKeyNames, useChordSym } from "@/src/settings";
 import { stepIdea } from "@/src/path/session";
 import { SHARED, usePref, okPc, oneOf } from "@/src/prefs";
 import { fonts, makeStyles, radius, spacing, useTheme } from "@/src/theme";
+import { useTheory } from "@/src/help/useTheory";
 import { tr } from "@/src/i18n";
 
 const MAJOR = SCALES.find((f) => f.id === "major")!;
@@ -98,7 +100,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   const famName = FAMILIES.find((f) => f.id === family)!.name;
   const win = useWindowDimensions();
   const landscapeNow = win.width > win.height;
-  const [modePref, setMode] = usePref<ImproScaleMode>("impro", "scale", "chord", oneOf<ImproScaleMode>(["chord", "parent", "penta"]));
+  const [modePref, setMode] = usePref<ImproScaleMode>("impro", "scale", "chord", oneOf<ImproScaleMode>(["chord", "parent", "penta", "minor"]));
   const [targets, setTargets] = usePref<ImproTargets>("impro", "targets", "arp", oneOf<ImproTargets>(["arp", "guides"]));
   const [antic, setAntic] = usePref<number>("impro", "antic", 1, (n) => (ANTICIPATIONS as readonly number[]).includes(n));
   const [bars, setBars] = usePref<number>("impro", "bars", 2, (n) => IMPRO_BARS.includes(n));
@@ -227,20 +229,21 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
       }),
     [cur, shownNext, mode, targets, lo, hi, whole, strings, pos, at, n, nextIdx],
   );
+  const thirdName = useCallback((c: ImproChord) => (thirdIsSharp(c) ? noteName(c.third, settings.notation, "sharp") : nameOf(c.third)), [settings.notation, nameOf]);
   const marks = useMemo(() => {
     const m = new Map<string, ChordMark>();
     cells.forEach((c) => {
       const over = c.incoming && shownNext ? shownNext : cur;
       // The mode's note under its own name (♯4, not ♯11) over the mode's tonic chord.
       const ownName = c.colour && !c.role && !c.incoming && cur.root === cur.scale.root;
-      const label = show === "note" ? nameOf(c.pc) : ownName ? cur.colour!.label : degreeOver(over, c.pc);
+      const label = show === "note" ? (c.chordThird ? thirdName(cur) : c.incoming && mode === "minor" && c.pc === over.third ? thirdName(over) : nameOf(c.pc)) : ownName ? cur.colour!.label : labelOver(over, c.pc, mode);
       const k = cellKey(c.string, c.fret);
-      if (c.role) m.set(k, { kind: "played", degree: c.role, label, next: !!c.nextRole, tonic: c.tonic, colour: c.colour });
-      else if (c.inScale) m.set(k, { kind: "scale", degree: "root", label, next: !!c.nextRole, fade: c.leaving, avoid: c.avoid, tonic: c.tonic, colour: c.colour });
+      if (c.role) m.set(k, { kind: "played", degree: c.role, label, next: !!c.nextRole, tonic: c.tonic, colour: c.colour || c.chordThird });
+      else if (c.inScale) m.set(k, { kind: "scale", degree: "root", label, next: !!c.nextRole, fade: c.leaving, avoid: c.avoid, tonic: c.tonic, colour: c.colour || c.chordThird });
       else m.set(k, { kind: "incoming", degree: c.nextRole ?? "root", label, next: !!c.nextRole });
     });
     return m;
-  }, [cells, cur, shownNext, show, nameOf]);
+  }, [cells, cur, shownNext, show, nameOf, thirdName, mode]);
 
   // ---------- sound: groove (Rock / Jazz, the guitar on the 3rd and the 7th) or pad (bass + 3rd + 7th) ----------
   const maxFret = Math.min(settings.fretCount, 17);
@@ -429,10 +432,13 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
   const keyLabel = progressionKeyLabel(prog, keyPc, nameOf, tr);
   const keyPill = <Pill testID="pill-key" label={keyLabel} accent onPress={() => setKeyOpen(true)} />;
   const progPill = <Pill testID="pill-impro-prog" label={tr(prog.name)} onPress={() => setSheet("prog")} />;
-  const modeLabel = (m: ImproScaleMode) => (m === "penta" ? tr("Penta") : m === "parent" ? tr("Gamme parente") : prog.modal ? tr(prog.modal.name) : tr("Par accord"));
+  const modeLabel = (m: ImproScaleMode) => (m === "penta" ? tr("Penta") : m === "parent" ? tr("Gamme parente") : m === "minor" ? tr("En mineur") : prog.modal ? tr(prog.modal.name) : tr("Par accord"));
   // Its settings (targets, bars…): the round sliders button of the scale exercises, no label — the pills keep their room (FS-87).
   const settingsPill = <SheetButton onPress={() => setSheet("settings")} testID="pill-impro-settings" />;
-  const scaleName = (c: ImproChord) => `${nameOf(scaleOf(c).root)} ${tr(scaleOf(c).name)}`;
+  // « En mineur »: the minor to think over the chord (« pense Gm »), none over a °7.
+  const thoughtOf = (c: ImproChord) => (mode === "minor" && c.minor ? `${nameOf(c.minor.root)}${sym("m")}` : null);
+  const scaleName = (c: ImproChord) => (thoughtOf(c) ? tr("pense {c}", { c: thoughtOf(c)! }) : `${nameOf(scaleOf(c).root)} ${tr(scaleOf(c).name)}`);
+  const minorTheory = useTheory("minorway");
 
   // ---------- expert mode (FS-87 → grids): full screen, the neck and the grid, nothing else ----------
   const insets = useSafeAreaInsets();
@@ -587,7 +593,13 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
     <View style={[styles.now, compact && styles.nowCompact]}>
       <Text testID="impro-current" style={styles.nowLine} numberOfLines={1}>
         <Text style={[styles.nowChord, compact && styles.nowChordSmall]}>{chordName(cur)}</Text>
-        <Text style={styles.nowScale}>{"  "}{scaleName(cur)}</Text>
+        <Text testID="impro-scale-name" style={[styles.nowScale, thoughtOf(cur) !== null && styles.nowThought]}>{"  "}{scaleName(cur)}</Text>
+        {thoughtOf(cur) ? (
+          <Text testID="impro-third" style={styles.nowColour}>
+            {"  "}
+            {compact ? thirdName(cur) : `${tr("3ce")} · ${thirdName(cur)}`}
+          </Text>
+        ) : null}
         {cur.colour && scaleOf(cur).pcs.includes(cur.colour.pc) ? (
           <Text testID="impro-colour" style={styles.nowColour}>
             {"  "}
@@ -598,6 +610,7 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
       {n > 1 ? (
         <Text testID="impro-next" style={[styles.nowNext, anticipating && styles.nowNextOn]} numberOfLines={1}>
           {tr("puis")} <Text style={styles.nowNextChord}>{chordName(next)}</Text>
+          {thoughtOf(next) && !compact ? ` (${thoughtOf(next)})` : ""}
         </Text>
       ) : null}
     </View>
@@ -674,17 +687,38 @@ export function ImproScreen({ family, onBack }: { family: Family; onBack: () => 
             <Chip key={m} testID={`impro-scale-${m}`} label={modeLabel(m)} selected={mode === m} onPress={() => setMode(m)} />
           ))}
         </ChipRow>
+        {mode === "minor" ? (
+          <>
+            <Text testID="impro-minor-help" style={styles.songLine}>
+              {tr("Une seule couleur mineure pour plusieurs accords. En couleur : 1, ♭3 et 5 du mineur à penser. En violet : la tierce de l’accord, où atterrir.")}
+            </Text>
+            <ChipRow>
+              <Chip
+                testID="impro-minor-theory"
+                label={tr("Comprendre « En mineur »")}
+                selected={false}
+                onPress={() => minorTheory.onTitle?.()}
+              />
+            </ChipRow>
+            {/* Inside the sheet: iOS does not open a window while another one is closing. */}
+            {minorTheory.page}
+          </>
+        ) : null}
         <SectionLabel>{tr("Cordes jouées")}</SectionLabel>
         <ChipRow testID="impro-strings">
           <Chip testID="impro-strings-0" label={tr("Toutes")} selected={stringCount === 0} onPress={() => setStringCount(0)} />
           <Chip testID="impro-strings-2" label={tr("2 cordes")} selected={stringCount === 2} onPress={() => setStringCount(2)} />
           <Chip testID="impro-strings-1" label={tr("1 corde")} selected={stringCount === 1} onPress={() => setStringCount(1)} />
         </ChipRow>
-        <SectionLabel>{tr("Notes cibles")}</SectionLabel>
-        <ChipRow testID="impro-targets">
-          <Chip testID="impro-targets-arp" label={tr("Arpège 1 – 3 – 5 – 7")} selected={targets === "arp"} onPress={() => setTargets("arp")} />
-          <Chip testID="impro-targets-guides" label={tr("Notes guides 3 – 7")} selected={targets === "guides"} onPress={() => setTargets("guides")} />
-        </ChipRow>
+        {mode === "minor" ? null : (
+          <>
+            <SectionLabel>{tr("Notes cibles")}</SectionLabel>
+            <ChipRow testID="impro-targets">
+              <Chip testID="impro-targets-arp" label={tr("Arpège 1 – 3 – 5 – 7")} selected={targets === "arp"} onPress={() => setTargets("arp")} />
+              <Chip testID="impro-targets-guides" label={tr("Notes guides 3 – 7")} selected={targets === "guides"} onPress={() => setTargets("guides")} />
+            </ChipRow>
+          </>
+        )}
         {held ? null : (
           <>
             <SectionLabel>{tr("Anticipation du changement")}</SectionLabel>
@@ -817,6 +851,7 @@ const useStyles = makeStyles((c) => ({
   nowChord: { fontFamily: fonts.display, fontSize: 28, fontWeight: "700", color: c.brandText },
   nowChordSmall: { fontSize: 22 },
   nowScale: { fontFamily: fonts.text, fontSize: 13, fontWeight: "500", color: c.onSurfaceSecondary },
+  nowThought: { fontWeight: "700", color: c.onSurface },
   nowColour: { fontFamily: fonts.text, fontSize: 13, fontWeight: "700", color: c.violet },
   nowNext: { fontFamily: fonts.text, fontSize: 13, color: c.onSurfaceTertiary },
   nowNextOn: { color: c.nextText },

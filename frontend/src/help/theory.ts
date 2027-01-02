@@ -228,6 +228,93 @@ export const THEORY: Record<string, TheoryPage> = {
       },
     ],
   },
+
+  // ---------------------------------------------------------------------------------------------------------------
+  minorway: {
+    minutes: 3,
+    tag: { fr: "jazz", en: "jazz" },
+    title: { fr: "Improviser en mineur", en: "Improvising in minor" },
+    summary: {
+      fr: "Au lieu d’une gamme par accord, une seule couleur mineure pour plusieurs accords. Moins à penser, plus de place pour la phrase.",
+      en: "Instead of one scale per chord, a single minor colour for several chords. Less to think about, more room for the phrase.",
+    },
+    blocks: [
+      { t: "h", text: { fr: "L’idée", en: "The idea" } },
+      {
+        t: "p",
+        text: {
+          fr: "Eø contient les notes de **Gm6** : E G B♭ D. Seule la basse change. Penser Gm sur Eø, c’est donc jouer l’accord avec des repères que tu connais déjà. La même idée s’étend à tous les accords de la grille.",
+          en: "Eø holds the notes of **Gm6**: E G B♭ D. Only the bass changes. So thinking Gm over Eø is playing the chord with landmarks you already know. The same idea extends to every chord of the grid.",
+        },
+      },
+      {
+        t: "small",
+        text: {
+          fr: "Inspiré de l’approche du guitariste Pat Martino, la « conversion en mineur ».",
+          en: "Inspired by the approach of guitarist Pat Martino, “minor conversion”.",
+        },
+      },
+      { t: "h", text: { fr: "Quel mineur sur quel accord", en: "Which minor over which chord" } },
+      {
+        t: "steps",
+        items: [
+          { fr: "**Mineur** (m7, m6) : le même. Dm7 → Dm.", en: "**Minor** (m7, m6): the same one. Dm7 → Dm." },
+          { fr: "**Demi-diminué** (ø) : une tierce mineure au-dessus. Eø → Gm.", en: "**Half-diminished** (ø): a minor third up. Eø → Gm." },
+          { fr: "**Dominante** (7) : le mineur de sa quinte. C7 → Gm.", en: "**Dominant** (7): the minor of its fifth. C7 → Gm." },
+          { fr: "**Dominante vers un accord mineur** : un ton en dessous. A7 → Gm, avant Dm.", en: "**Dominant going to a minor chord**: a whole step down. A7 → Gm, before Dm." },
+          { fr: "**Majeur** (∆7, 6) : son relatif mineur. F∆7 → Dm.", en: "**Major** (∆7, 6): its relative minor. F∆7 → Dm." },
+        ],
+      },
+      {
+        t: "small",
+        text: {
+          fr: "L’accord diminué (°7) garde sa propre gamme.",
+          en: "The diminished chord (°7) keeps its own scale.",
+        },
+      },
+      { t: "h", text: { fr: "Deux cadences, un seul chemin", en: "Two cadences, one path" } },
+      {
+        t: "cards",
+        items: [
+          { title: { fr: "II–V–I en F", en: "II–V–I in F" }, big: { fr: "Gm → Dm", en: "Gm → Dm" }, sub: { fr: "Gm7 et C7, puis F∆7", en: "Gm7 and C7, then F∆7" } },
+          { title: { fr: "II–V–I en D mineur", en: "II–V–I in D minor" }, big: { fr: "Gm → Dm", en: "Gm → Dm" }, sub: { fr: "Eø et A7, puis Dm7", en: "Eø and A7, then Dm7" }, accent: true },
+        ],
+      },
+      {
+        t: "p",
+        text: {
+          fr: "Une phrase en Gm qui arrive sur Dm marche donc dans les deux tonalités.",
+          en: "So a phrase in Gm that lands on Dm works in both keys.",
+        },
+      },
+      { t: "h", text: { fr: "Sur le manche", en: "On the neck" } },
+      {
+        t: "steps",
+        items: [
+          { fr: "En couleur : **1, ♭3 et 5 du mineur à penser**. Les autres notes sont en gris. Les degrés affichés sont ceux du mineur, pas de l’accord.", en: "In colour: **1, ♭3 and 5 of the minor to think**. The other notes are grey. The degrees shown are the minor’s, not the chord’s." },
+          { fr: "En violet : **la tierce de l’accord**, la note qui le fait entendre. Un cercle violet quand elle est déjà en couleur.", en: "In violet: **the chord’s third**, the note that makes it heard. A violet ring when it is already in colour." },
+          { fr: "Sur A7 pensé Gm, cette tierce (C♯) n’est pas dans la gamme : c’est elle qui crée la tension avant Dm.", en: "Over A7 thought as Gm, that third (C♯) is not in the scale: it creates the tension before Dm." },
+        ],
+      },
+      { t: "h", text: { fr: "Comment t’exercer", en: "How to practise" } },
+      {
+        t: "steps",
+        items: [
+          { fr: "Sur un II–V–I lent, ne joue que 1, ♭3 et 5 du mineur affiché.", en: "Over a slow II–V–I, play only 1, ♭3 and 5 of the minor shown." },
+          { fr: "Ajoute les autres notes, sans monter ni descendre toute la gamme : cherche des phrases courtes.", en: "Add the other notes, without running the whole scale up or down: look for short phrases." },
+          { fr: "Relie-les par des demi-tons, et arrive sur une note en couleur ou en violet quand l’accord change.", en: "Connect them with half steps, and land on a coloured or violet note when the chord changes." },
+          { fr: "Passe à Autumn Leaves : sur les huit premières mesures, Cm et Gm suffisent (en G mineur).", en: "Move on to Autumn Leaves: over the first eight bars, Cm and Gm are enough (in G minor)." },
+        ],
+      },
+      {
+        t: "keep",
+        text: {
+          fr: "Pense un seul mineur tant qu’il tient, et vise la tierce de l’accord quand il change.",
+          en: "Think one minor as long as it holds, and aim for the chord’s third when it changes.",
+        },
+      },
+    ],
+  },
 };
 
 export const hasTheory = (id: string | null | undefined) => !!id && Object.prototype.hasOwnProperty.call(THEORY, id);

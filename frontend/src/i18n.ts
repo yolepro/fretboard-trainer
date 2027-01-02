@@ -525,6 +525,11 @@ const EN: Record<string, string> = {
   "Les accords en boucle, la gamme en position : les notes cibles de chaque accord et celles du suivant en avance": "The chords in a loop, the scale in one position: each chord’s target notes, and the next one’s ahead of time",
   "Gamme par accord": "Scale per chord",
   "Gamme parente": "Parent scale",
+  "En mineur": "In minor",
+  "pense {c}": "think {c}",
+  "Comprendre « En mineur »": "Understand “In minor”",
+  "Une seule couleur mineure pour plusieurs accords. En couleur : 1, ♭3 et 5 du mineur à penser. En violet : la tierce de l’accord, où atterrir.":
+    "A single minor colour for several chords. In colour: 1, ♭3 and 5 of the minor to think. In violet: the chord’s third, where to land.",
   "Par accord": "Per chord",
   "Notes guides": "Guide tones",
   "Cibles": "Targets",

@@ -9,13 +9,15 @@
  *   In a major II–V–I the notes stay, only the targets move; in the minor one the scale really changes (G → G♯ → G).
  * - gamme parente: one scale for the whole progression (the major key, the minor key — harmonic when a dominant is
  *   borrowed —, the blues scale for the blues). A target outside it (the 3rd of a borrowed dominant) is still shown.
+ * - en mineur (1.185, after Pat Martino's minor conversion): one minor colour for several chords (`minorRoot`) — Gm over
+ *   Gm7, C7, Eø and A7. Its degrees are the minor's own; the chord's real 3rd is shown apart, even outside the scale.
  */
 import type { Progression } from "@/src/music/progressions";
 import { guideChords, type GuideChord } from "@/src/music/guides";
 import { TUNING, boxVariant, cellKey, pcOf, scaleBoxes, type BoxWindow, type DegreeKey, type Formula } from "@/src/music/theory";
 
-/** chord: the chord-scale; parent: one scale for the progression; penta: each chord's pentatonic (modal progressions). */
-export type ImproScaleMode = "chord" | "parent" | "penta";
+/** chord: the chord-scale; parent: one scale for the progression; penta: each chord's pentatonic (modal progressions); minor: the minor to think over it. */
+export type ImproScaleMode = "chord" | "parent" | "penta" | "minor";
 export type ImproTargets = "arp" | "guides";
 /** Anticipation: how many beats before the change the next chord shows (0: never). */
 export const ANTICIPATIONS = [0, 1, 2, 4] as const;
@@ -46,13 +48,14 @@ export type ImproChord = GuideChord & {
   scale: ImproScale; // its chord-scale
   parent: ImproScale; // the progression's one scale
   penta: ImproScale; // its pentatonic: minor on a minor chord, major otherwise
+  minor: ImproScale | null; // « En mineur »: the minor (Dorian) to think over it; null: none (°7), its chord-scale is kept
   colour?: { pc: number; label: string }; // modal progressions: the characteristic note of its mode (♯4 in Lydian)
 };
 
 /** The scale shown over a chord in a mode. */
-export const scaleIn = (c: ImproChord, mode: ImproScaleMode): ImproScale => (mode === "chord" ? c.scale : mode === "penta" ? c.penta : c.parent);
-/** The modes a progression offers: a modal one, its mode (« Dorien ») and the pentatonics; the others, by chord or one parent scale. */
-export const modesFor = (prog: Progression): ImproScaleMode[] => (prog.modal ? ["chord", "penta"] : ["chord", "parent"]);
+export const scaleIn = (c: ImproChord, mode: ImproScaleMode): ImproScale => (mode === "chord" ? c.scale : mode === "penta" ? c.penta : mode === "minor" ? (c.minor ?? c.scale) : c.parent);
+/** The modes a progression offers: a modal one, its mode (« Dorien ») and the pentatonics; the others, by chord, one parent scale, or « en mineur ». */
+export const modesFor = (prog: Progression): ImproScaleMode[] => (prog.modal ? ["chord", "penta"] : ["chord", "parent", "minor"]);
 const PENTA_MINOR = [0, 3, 5, 7, 10];
 const PENTA_MAJOR = [0, 2, 4, 7, 9];
 
@@ -102,6 +105,27 @@ export function chordAfter<T extends GuideChord>(chords: T[], i: number): T {
   return c;
 }
 
+/**
+ * « En mineur »: the root of the minor to think over chord `i`. A minor chord: its own; ø: the minor a minor third up
+ * (Eø is Gm6 over E); ∆7 and 6: the relative minor; 7: the minor of its fifth (C7: Gm), or a tone below when it goes to
+ * a minor chord or comes from its iiø (A7 → Dm7: Gm too) — so a iiø–V keeps one minor. °7: none.
+ */
+export function minorRoot(chords: GuideChord[], i: number): number | null {
+  const c = chords[i];
+  if (isMinor(c)) return c.root;
+  if (c.quality === "ø") return pcOf(c.root + 3);
+  if (c.quality === "∆7" || c.quality === "6") return pcOf(c.root + 9);
+  if (c.quality !== "7") return null;
+  const next = chordAfter(chords, i);
+  const prev = chords[(i - 1 + chords.length) % chords.length];
+  const toMinor = isMinor(next) && pcOf(next.root - c.root) === 5;
+  const fromHalfDim = prev.quality === "ø" && pcOf(c.root - prev.root) === 5;
+  return pcOf(c.root + (toMinor || fromHalfDim ? 10 : 7));
+}
+
+/** « En mineur »: does the thought change with the next chord? */
+export const minorChanges = (cur: ImproChord, next: ImproChord) => !cur.minor || !next.minor || cur.minor.root !== next.minor.root;
+
 export function improChords(prog: Progression, keyPc: number): ImproChord[] {
   const chords = guideChords(prog, keyPc);
   const parent = parentScale(prog, keyPc);
@@ -111,9 +135,11 @@ export function improChords(prog: Progression, keyPc: number): ImproChord[] {
     const scale = prog.modal ? of(prog.modal.scales[i]) : chordScale(c, chordAfter(chords, i), keyPc);
     const minor = isMinor(c) || flatFive(c.quality);
     const colour = prog.modal ? { pc: pcOf(scale.root + COLOUR_SEMIS[prog.modal.color]), label: prog.modal.color } : undefined;
+    const m = prog.modal ? null : minorRoot(chords, i);
     return {
       ...c,
       colour,
+      minor: m === null ? null : { name: "Mineur", root: m, pcs: MODES[1].steps.map((s) => pcOf(m + s)) },
       fifth: pcOf(c.root + (flatFive(c.quality) ? 6 : 7)),
       scale,
       parent,
@@ -139,6 +165,8 @@ export function targetsOf(c: ImproChord, t: ImproTargets): Map<number, DegreeKey
  * penta: A, C, E — not F); otherwise all of them (a parent scale still shows a target outside it, see the top).
  */
 export function targetsIn(c: ImproChord, t: ImproTargets, mode: ImproScaleMode): Map<number, DegreeKey> {
+  // « En mineur »: 1 ♭3 5 of the minor to think, whatever the targets chosen.
+  if (mode === "minor" && c.minor) return new Map<number, DegreeKey>([[c.minor.root, "root"], [pcOf(c.minor.root + 3), "third"], [pcOf(c.minor.root + 7), "fifth"]]);
   const all = targetsOf(c, t);
   if (mode !== "penta") return all;
   return new Map([...all].filter(([pc]) => c.penta.pcs.includes(pc)));
@@ -155,6 +183,14 @@ export function degreeOver(c: ImproChord, pc: number): string {
   const T: Record<number, string> = { 1: "♭9", 2: "9", 3: minor ? "♭3" : "♯9", 4: "3", 5: "11", 6: "♯11", 7: "5", 8: "♭13", 9: "13", 10: "♭7", 11: "7" };
   return T[i];
 }
+
+/** A major 3rd over D, A, E or B is a sharp (D7: F♯), even in a key of flats. */
+export const thirdIsSharp = (c: ImproChord): boolean => pcOf(c.third - c.root) === 4 && [2, 4, 9, 11].includes(c.root);
+
+const MINOR_DEGREES = ["1", "♭2", "2", "♭3", "3", "4", "♯4", "5", "♭6", "6", "♭7", "7"];
+/** A note's name in the mode shown: « en mineur », its degree in the minor to think; otherwise over the chord. */
+export const labelOver = (c: ImproChord, pc: number, mode: ImproScaleMode): string =>
+  mode === "minor" && c.minor ? MINOR_DEGREES[pcOf(pc - c.minor.root)] : degreeOver(c, pc);
 
 /**
  * The notes to avoid over a chord in its scale: a note that is not in the chord and lies a half step above a chord tone
@@ -188,6 +224,7 @@ export type ImproCell = {
   leaving: boolean; // in the current scale, not in the next one: it is going
   avoid: boolean; // a note to avoid over the current chord (« par accord » only)
   tonic: boolean; // the starting note of the scale shown (the mode's, or the parent scale's)
+  chordThird: boolean; // « en mineur »: the 3rd of the real chord, shown apart (C♯ on A7, outside G minor)
   colour: boolean; // the mode's characteristic note (modal progressions), when the scale shown holds it
 };
 
@@ -259,7 +296,12 @@ export function improCells(
   const curScale = scaleOf(cur);
   const curT = targetsIn(cur, o.targets, o.mode);
   const nextScale = next ? scaleOf(next) : null;
-  const nextT = next ? targetsIn(next, o.targets, o.mode) : null;
+  const thirdOf = (c: ImproChord | null) => (o.mode === "minor" && c?.minor ? c.third : null);
+  const third = thirdOf(cur);
+  const nextThird = thirdOf(next);
+  // « En mineur »: while the minor stays the same, only the next chord's 3rd is announced.
+  const nextT = next ? (nextThird !== null && !minorChanges(cur, next) ? new Map<number, DegreeKey>() : new Map(targetsIn(next, o.targets, o.mode))) : null;
+  if (nextT && nextThird !== null && !nextT.has(nextThird)) nextT.set(nextThird, "third");
   const avoid = o.mode === "chord" ? avoidNotes(cur, cur.scale.pcs) : new Set<number>();
   const tonicPc = scaleIn(cur, o.mode).root;
   // The mode's own note is the one to bring out: never shown as one to avoid (the ♭2 of Phrygian, the ♭6 of Aeolian).
@@ -271,14 +313,16 @@ export function improCells(
       const midi = TUNING[s] + f;
       const pc = pcOf(midi);
       const role = curT.get(pc) ?? null;
-      const inScale = curScale.has(pc) || role !== null;
+      const inScale = curScale.has(pc) || role !== null || pc === third;
       const inNext = !!nextScale && (nextScale.has(pc) || nextT!.has(pc));
       const incoming = !!next && !inScale && inNext;
       if (!inScale && !incoming) continue;
       // In a position: each chord's notes in its own frame (the next chord's notes, coming, in the next one's).
-      if (o.curFrame && inScale && !inFrame(o.curFrame, s, f)) continue;
-      if (o.nextFrame && incoming && !inFrame(o.nextFrame, s, f)) continue;
-      out.push({ string: s, fret: f, midi, pc, role, nextRole: nextT?.get(pc) ?? null, inScale, incoming, leaving: !!next && inScale && role === null && !inNext, avoid: avoid.has(pc) && pc !== colourPc, tonic: inScale && pc === tonicPc, colour: pc === colourPc });
+      // A chord's 3rd outside the minor is in no position of it: taken in the position's frets, where the hand is.
+      const around = (b: BoxWindow, outside: boolean) => (outside ? b.min <= f && f <= b.max && !(s === 1 && f + 4 <= b.max) : inFrame(b, s, f));
+      if (o.curFrame && inScale && !around(o.curFrame, pc === third && !curScale.has(pc))) continue;
+      if (o.nextFrame && incoming && !around(o.nextFrame, pc === nextThird && !nextScale!.has(pc))) continue;
+      out.push({ string: s, fret: f, midi, pc, role, nextRole: nextT?.get(pc) ?? null, inScale, incoming, leaving: !!next && inScale && role === null && pc !== third && !inNext, chordThird: pc === third, avoid: avoid.has(pc) && pc !== colourPc, tonic: inScale && pc === tonicPc, colour: pc === colourPc });
     }
   }
   // G and B are a major third apart: a note outside the major key's positions can fall twice in the frame — on G at

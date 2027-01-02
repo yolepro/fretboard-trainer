@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.185.0 — Improviser : « En mineur », un nouveau choix de gamme (Réglages › Gamme) pour les cadences, les progressions tonales et les grilles. Une seule couleur mineure pour plusieurs accords : Gm sur Gm7, C7, Eø et A7. L’écran dit quel mineur penser, le manche montre ses notes, et la tierce de l’accord est en violet. Page Théorie « Improviser en mineur ».
 // 1.184.2 — Improviser : un accord tenu deux mesures garde la même gamme. Dans All of Me, A7 était en mixolydien puis en mixolydien ♭9 ♭13 ; il est en ♭9 ♭13 du début à la fin, puisqu’il mène à Dm7 (de même pour E7 vers Am7).
 // 1.184.1 — iPhone, version compilée : les rythmiques ne restent plus muettes avec le métronome bloqué sur 1. Le moteur audio est vérifié avant de jouer, réveillé s’il se fige, et remplacé par les lecteurs habituels s’il ne repart pas.
 // 1.184.0 — Son : tout est mixé en 44,1 kHz, 16 bits (avant : 22 et 16 kHz), avec des enregistrements gardés sans perte. Les cymbales retrouvent leurs aigus, le groupe jazz et bossa n’a plus le grain de la compression, et la musique de fond est en haute qualité. Équilibre et volumes inchangés.
@@ -404,4 +405,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.184.2";
+export const APP_VERSION = "1.185.0";

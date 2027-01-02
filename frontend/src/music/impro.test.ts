@@ -88,6 +88,8 @@ describe("Impro — chaque accord dans la position de sa propre gamme (1.133)", 
               cases++;
               const sc = scaleIn(c, mode);
               const cells = shown(c, mode, all, frames[i]);
+              // « En mineur » : la tierce de l'accord s'ajoute à la position quand elle n'est pas dans le mineur (C♯ sur A7 pensé Gm).
+              if (mode === "minor") for (const k of [...cells]) { const [st, f] = k.split(":").map(Number); if (pcOf(TUNING[st] + f) === c.third && !sc.pcs.includes(c.third)) cells.delete(k); }
               const refs = sc.pcs.length === 5 ? pentaShapes(sc.pcs) : sevenShapes(sc.root, sc.pcs);
               const best = refs.reduce<{ r: Set<string>; n: number } | null>((acc, r) => {
                 const n = [...r].filter((k) => cells.has(k)).length;
@@ -99,7 +101,7 @@ describe("Impro — chaque accord dans la position de sa propre gamme (1.133)", 
             });
           }
       }
-    expect(cases).toBe(59736); // 13 000 + les positions ouvertes (1.134) + les 7 cadences courtes (1.139) + Anatole et Christophe (1.141) + les grilles d’Impro : blues jazz, Blue Bossa (1.142) + Autumn Leaves, Satin Doll, All of Me, blues mineur (1.143) + le cycle des quintes complet, 8 accords (1.176)
+    expect(cases).toBe(88008); // 13 000 + les positions ouvertes (1.134) + les 7 cadences courtes (1.139) + Anatole et Christophe (1.141) + les grilles d’Impro : blues jazz, Blue Bossa (1.142) + Autumn Leaves, Satin Doll, All of Me, blues mineur (1.143) + le cycle des quintes complet, 8 accords (1.176) + « En mineur » (1.185)
     expect(problems).toEqual([]);
   });
 
