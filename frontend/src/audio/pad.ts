@@ -170,7 +170,7 @@ async function loadPlayer(mix: Float32Array, rate: number): Promise<{ player: Au
  * Plays a mix (looping or not). Resolves with its controls, or null when the sound could not be loaded.
  *
  * `introMs` (looping only): the first part — the count-in — is heard once, then the rest loops with no gap. On the
- * web, the browser loops the part itself (loopStart); on the phones, a second player holding the rest is loaded
+ * web and in a compiled app, the engine plays both parts (contextPlayback.ts); in Expo Go, a second player holding the rest is loaded
  * while the first plays and started right when it ends. positionMs() then counts the intro once: intro + time in
  * the loop. (Before, the first pass was played alone and the loop started after it: a pause at the end of pass 1.)
  */
@@ -184,7 +184,7 @@ export async function preparePads(mix: Float32Array, loop: boolean, onEnd: () =>
   const durationMs = (mix.length / rate) * 1000;
   const intro = loop ? Math.max(0, Math.min(introMs, durationMs - 50)) : 0;
   if (!renderedPlayback) {
-    // Web: an AudioBuffer, looped by the browser (after the intro: loopStart).
+    // Web: an AudioBuffer, looped by the browser, after the intro.
     const ctx = webCtx();
     if (!ctx) return null;
     return { leadMs: ENGINE_LEAD_MS, begin: prepareOnContext(ctx as unknown as AudioCtxLike, mix, loop, onEnd, rate, introMs), cancel: () => {} };
