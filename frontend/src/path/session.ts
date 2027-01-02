@@ -5,7 +5,7 @@
  */
 import { useSyncExternalStore } from "react";
 
-import { stepById, NO_PATH, okPath, withDone, withTime, type PathState } from "@/src/path/progress";
+import { levelById, seenOf, stepById, NO_PATH, okPath, withDone, withSeen, withTime, type PathState } from "@/src/path/progress";
 import type { PathStep, StepTab } from "@/src/path/levels";
 import { SHARED, readPref, writePref } from "@/src/prefs";
 
@@ -88,7 +88,15 @@ export function startStep(id: string) {
 /** The playing instruction the step asks for (Improviser › Une idée). */
 export const stepIdea = () => (onCard ? step?.open?.idea : undefined);
 
+const looks = (s: PathStep) => s.goal.kind === "see" || s.goal.kind === "chords";
+
 export function cardOpened(tab: string, id: string) {
+  // No step running (the app was restarted, the card was opened from its tab): a card to look at still to do in the
+  // chosen level is that step, as if « Commencer » had been touched.
+  if (!step) {
+    const p = readPath();
+    step = levelById(p.level)?.steps.find((s) => looks(s) && s.open?.tab === tab && s.open.id === id && !p.done[s.id]) ?? null;
+  }
   onCard = !!step && step.open?.tab === tab && step.open.id === id;
   listeners.forEach((fn) => fn());
   clock();
@@ -107,11 +115,20 @@ export function gameFinished(id: string) {
 }
 
 /** A card to look at (Explorer): the step to confirm, while its card is open. */
-export const seeStep = () => (step?.goal.kind === "see" && onCard ? step : null);
+export const seeStep = () => (step && looks(step) && onCard ? step : null);
 export const useSeeStep = () => useSyncExternalStore(subscribe, seeStep, () => null);
 /** « C’est vu », said on the card itself. */
 export function stepSeen() {
-  if (seeStep()) complete();
+  if (seeStep()?.goal.kind === "see") complete();
+}
+/** A chord of the card is shown: the step is done once they all have been. */
+export function chordSeen(i: number) {
+  const s = seeStep();
+  if (s?.goal.kind !== "chords") return;
+  const was = readPath();
+  const p = withSeen(was, s.id, i);
+  if (p !== was) writePath(p);
+  if (seenOf(p, s.id).length >= s.goal.n) complete();
 }
 /** The step is left as it is: nothing is asked any more. */
 export function leaveStep() {

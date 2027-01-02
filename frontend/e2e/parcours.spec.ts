@@ -86,7 +86,7 @@ test("« deux notes » ouvre l’impro dorienne sur une corde, avec sa consigne 
   await page.screenshot({ path: "/tmp/q8.png" });
 });
 
-for (const [level, id, card] of [["start", "open-chords", "Accords ouverts"], ["link", "caged", "CAGED"]]) {
+for (const [level, id, card] of [["link", "caged", "CAGED"]]) {
   test(`${card} : « C’est vu » est sur la carte, sans cacher ses commandes`, async ({ page }) => {
     await page.getByTestId("path-choose").click();
     await page.getByTestId(`path-level-${level}`).click();
@@ -103,6 +103,38 @@ for (const [level, id, card] of [["start", "open-chords", "Accords ouverts"], ["
     await expect(page.getByTestId("path-see")).toHaveCount(0);
   });
 }
+
+test("Accords ouverts : chaque accord affiché compte, même carte rouverte depuis Explorer ; au dernier, l’étape est faite", async ({ page }) => {
+  await page.getByTestId("path-choose").click();
+  await page.getByTestId("path-level-start").click();
+  await page.getByTestId("path-step-open-chords").click();
+  await page.getByTestId("path-start").click();
+  await skipTour(page);
+  await expect(page.getByTestId("path-see-count")).toHaveText("1 / 25");
+  const next = page.getByTestId("shape-arrows-next");
+  for (let i = 0; i < 9; i++) await next.click();
+  await expect(page.getByTestId("path-see-count")).toHaveText("10 / 25");
+  await page.getByTestId("pill-shape").click();
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: "/tmp/acc2.png" });
+  await page.getByTestId("open-10").click();
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: "/tmp/acc1.png" });
+  // L'appli est relancée, et la carte ouverte depuis l'onglet, sans « Commencer ».
+  await page.reload();
+  await page.getByTestId("tab-explore").click();
+  await page.getByTestId("explorer-card-open").click();
+  await expect(page.getByTestId("path-see-count")).toHaveText("11 / 25");
+  await page.getByTestId("shape-arrows-prev").click();
+  for (let i = 0; i < 12; i++) await page.getByTestId("shape-arrows-prev").click();
+  await expect(page.getByTestId("path-see-count")).toHaveText("24 / 25");
+  await expect(page.getByTestId("path-banner")).toHaveCount(0);
+  await page.getByTestId("shape-arrows-prev").click();
+  await expect(page.getByTestId("path-banner")).toBeVisible();
+  await expect(page.getByTestId("path-see")).toHaveCount(0);
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: "/tmp/acc3.png" });
+});
 
 test("la dernière étape du niveau Débutant : la page de félicitations, qu’on retrouve depuis l’Accueil et la liste", async ({ page }) => {
   await page.getByTestId("path-choose").click();

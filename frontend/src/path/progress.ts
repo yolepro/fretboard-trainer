@@ -1,12 +1,12 @@
 /** Mon parcours: what is done, what comes next. Pure; the storage and the running step are in session.ts. */
 import { PATH, type PathLevel, type PathStep } from "@/src/path/levels";
 
-/** `level`: the one chosen (null: none yet). `done`: when, per step. `ms`: the time played so far. `notes`: « Qu’est-ce que tu as trouvé ? ». */
-export type PathState = { level: string | null; done: Record<string, number>; ms: Record<string, number>; notes: Record<string, string> };
+/** `level`: the one chosen (null: none yet). `done`: when, per step. `ms`: the time played so far. `notes`: « Qu’est-ce que tu as trouvé ? ». `seen`: the chords shown so far (absent before 1.180.0). */
+export type PathState = { level: string | null; done: Record<string, number>; ms: Record<string, number>; notes: Record<string, string>; seen?: Record<string, number[]> };
 export const NO_PATH: PathState = { level: null, done: {}, ms: {}, notes: {} };
 
 const isObj = (v: unknown) => !!v && typeof v === "object" && !Array.isArray(v);
-export const okPath = (p: PathState) => isObj(p) && isObj(p.done) && isObj(p.ms) && isObj(p.notes) && (p.level === null || typeof p.level === "string");
+export const okPath = (p: PathState) => isObj(p) && isObj(p.done) && isObj(p.ms) && isObj(p.notes) && (p.seen === undefined || isObj(p.seen)) && (p.level === null || typeof p.level === "string");
 
 export const levelById = (id: string | null): PathLevel | undefined => PATH.find((l) => l.id === id);
 export const stepById = (id: string | null | undefined): PathStep | undefined => PATH.flatMap((l) => l.steps).find((s) => s.id === id);
@@ -33,9 +33,14 @@ export function withDone(p: PathState, id: string, at: number | null): PathState
   const ms = { ...p.ms };
   if (at === null) delete done[id];
   else done[id] = at;
-  delete ms[id]; // done, or to do again: the time starts from 0
-  return { ...p, done, ms };
+  const seen = { ...p.seen };
+  delete ms[id]; // done, or to do again: the time and the chords seen start from 0
+  delete seen[id];
+  return { ...p, done, ms, seen };
 }
+export const seenOf = (p: PathState, id: string): number[] => p.seen?.[id] ?? [];
+export const withSeen = (p: PathState, id: string, chord: number): PathState =>
+  seenOf(p, id).includes(chord) ? p : { ...p, seen: { ...p.seen, [id]: [...seenOf(p, id), chord] } };
 export const withTime = (p: PathState, id: string, ms: number): PathState => ({ ...p, ms: { ...p.ms, [id]: Math.round(ms) } });
 export const withNote = (p: PathState, id: string, text: string): PathState => {
   const notes = { ...p.notes };

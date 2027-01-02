@@ -31,6 +31,9 @@ import {
   type Played,
   type Voicing,
 } from "@/src/music/chordShapes";
+import { seenOf } from "@/src/path/progress";
+import { chordSeen, useSeeStep } from "@/src/path/session";
+import { usePathState } from "@/src/path/usePath";
 import { usesNativeTabs } from "@/src/navigation";
 import { useSettings, useKeyNames, useChordRootName, useChordSym } from "@/src/settings";
 import { usePref, okPc, oneOf } from "@/src/prefs";
@@ -118,6 +121,14 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
   }, [kind, rootPc, typeId, power8, minor]);
   const at = Math.min(idx, list.length - 1);
   const v = list[at];
+  // Mon parcours, the open chords: each chord shown counts, and the list ticks it.
+  const pathStep = useSeeStep();
+  const path = usePathState();
+  const counting = kind === "open" && pathStep?.goal.kind === "chords";
+  useEffect(() => {
+    if (counting) chordSeen(at);
+  }, [counting, at]);
+  const ticked = counting ? seenOf(path, pathStep.id) : [];
   const nameOf = useKeyNames(isMinorSymbol(v.symbol) ? v.rootPc + 3 : v.rootPc); // the chord's notes, spelled in its key (M1)
   const chordName = `${nameOf(v.rootPc)}${sym(v.symbol)}`;
   const [lo, hi] = fretSpan(v);
@@ -263,7 +274,7 @@ export function ChordShapeScreen({ kind, onBack }: { kind: ShapeKind; onBack: ()
               <Text style={styles.sheetLabel}>{tr(t)}</Text>
               <View style={styles.wrap}>
                 {OPEN_CHORDS.map((c, i) =>
-                  c.type === t ? <Chip key={i} testID={`open-${i}`} label={`${rootName(c.root, c.symbol)}${sym(c.symbol)}`} selected={i === at} onPress={() => { select(i); setSheet(null); }} /> : null,
+                  c.type === t ? <Chip key={i} testID={`open-${i}`} label={`${rootName(c.root, c.symbol)}${sym(c.symbol)}${ticked.includes(i) ? " ✓" : ""}`} selected={i === at} onPress={() => { select(i); setSheet(null); }} /> : null,
                 )}
               </View>
             </View>

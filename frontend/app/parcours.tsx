@@ -10,7 +10,7 @@ import { StudioBackground } from "@/src/components/StudioBackground";
 import { PATH, type PathLevel, type PathStep } from "@/src/path/levels";
 import { Confetti, Party } from "@/src/path/Party";
 import { LevelBars, StepDashes } from "@/src/path/parts";
-import { countOf, finishedAt, levelAfter, levelById, levelOfStep, nextStep, stepById, withNote } from "@/src/path/progress";
+import { countOf, finishedAt, levelAfter, levelById, levelOfStep, nextStep, seenOf, stepById, withNote } from "@/src/path/progress";
 import { markStep, readPath, writePath } from "@/src/path/session";
 import { W, t } from "@/src/path/texts";
 import { usePathNav, usePathState } from "@/src/path/usePath";
@@ -65,10 +65,14 @@ export default function PathScreen() {
     if (s.goal.kind === "tempo") return t(W.tempo, { n: s.goal.bpm });
     if (s.goal.kind === "game") return t(W.game);
     if (s.goal.kind === "see") return t(W.seen);
+    if (s.goal.kind === "chords") {
+      const k = seenOf(p, s.id).length;
+      return t(k ? W.chordsSome : W.chords, { n: s.goal.n, k });
+    }
     const k = Math.floor((p.ms[s.id] ?? 0) / 60000);
     return t(k ? W.minutesSome : W.minutes, { n: s.goal.n, k });
   };
-  const tag = (s: PathStep) => (!s.open ? t(W.soon) : p.done[s.id] ? t(W.done) : s.goal.kind === "tempo" ? `Tempo ${s.goal.bpm}` : s.goal.kind === "minutes" ? `${s.goal.n} min` : "");
+  const tag = (s: PathStep) => (!s.open ? t(W.soon) : p.done[s.id] ? t(W.done) : s.goal.kind === "tempo" ? `Tempo ${s.goal.bpm}` : s.goal.kind === "minutes" ? `${s.goal.n} min` : s.goal.kind === "chords" ? t(W.chordsTag, { n: s.goal.n }) : "");
   const main = (id: string, label: string, onPress: () => void) => (
     <Pressable testID={id} onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.main, pressed && styles.pressed]}>
       <Text style={styles.mainText} numberOfLines={1} adjustsFontSizeToFit>

@@ -2,13 +2,14 @@
 import { EAR_GAMES } from "@/src/ear/games";
 import { EXPLORER_ITEMS } from "@/src/library/explorer";
 import { PRESETS } from "@/src/library/exercises";
+import { OPEN_CHORDS } from "@/src/music/chordShapes";
 import { ideaById, ideasFor } from "@/src/music/ideas";
 import { improFamilyGroups } from "@/src/music/improProgs";
 import type { Family } from "@/src/music/progressions";
 import { SCALES } from "@/src/music/theory";
 import { PATH } from "@/src/path/levels";
 import { countOf, finishedAt, levelById, nextStep, stepById, withDone, NO_PATH } from "@/src/path/progress";
-import { cardOpened, gameFinished, leaveStep, passPlayed, playingChanged, readPath, seeStep, startStep, stepIdea, stepSeen, whenStepDone, writePath } from "@/src/path/session";
+import { cardOpened, chordSeen, gameFinished, leaveStep, passPlayed, playingChanged, readPath, seeStep, startStep, stepIdea, stepSeen, whenStepDone, writePath } from "@/src/path/session";
 
 const steps = PATH.flatMap((l) => l.steps);
 const MIN = 60000;
@@ -143,29 +144,81 @@ describe("Une étape en cours", () => {
   });
 
   test("une carte d’Explorer : l’étape est à valider sur la carte même, et elle est faite quand on le dit", () => {
-    startStep("open-chords");
+    startStep("caged");
     expect(seeStep()).toBeNull(); // la carte n'est pas encore ouverte
-    cardOpened("manche", "open");
-    expect(seeStep()!.id).toBe("open-chords");
+    cardOpened("manche", "caged");
+    expect(seeStep()!.id).toBe("caged");
     listen(60 * MIN); // le temps n'y fait rien
-    expect(isDone("open-chords")).toBe(false);
+    expect(isDone("caged")).toBe(false);
     stepSeen();
-    expect(isDone("open-chords")).toBe(true);
+    expect(isDone("caged")).toBe(true);
     expect(seeStep()).toBeNull();
   });
 
   test("à valider : seulement sur la carte de l’étape, et pas pour un exercice ou une impro ; on peut fermer la barre", () => {
-    startStep("open-chords");
+    startStep("caged");
     cardOpened("manche", "barre");
     expect(seeStep()).toBeNull();
-    cardOpened("manche", "open");
+    cardOpened("manche", "caged");
     expect(seeStep()).not.toBeNull();
     leaveStep();
     expect(seeStep()).toBeNull();
-    expect(isDone("open-chords")).toBe(false);
+    expect(isDone("caged")).toBe(false);
     startStep("impro-one-string");
     cardOpened("improviser", "modal");
     expect(seeStep()).toBeNull();
+  });
+
+  const ALL = OPEN_CHORDS.map((_, i) => i);
+  test("les accords ouverts : l’étape se fait toute seule quand tous les accords ont été affichés, dans n’importe quel ordre", () => {
+    startStep("open-chords");
+    chordSeen(3); // la carte n'est pas encore ouverte
+    cardOpened("manche", "open");
+    expect(seeStep()!.id).toBe("open-chords");
+    stepSeen(); // pas de « C'est vu » ici
+    expect(isDone("open-chords")).toBe(false);
+    for (const i of ALL.slice(1).reverse()) {
+      chordSeen(i);
+      chordSeen(i); // revu : compté une fois
+    }
+    expect(readPath().seen!["open-chords"]).toHaveLength(ALL.length - 1);
+    expect(isDone("open-chords")).toBe(false);
+    chordSeen(0);
+    expect(isDone("open-chords")).toBe(true);
+    expect(readPath().seen!["open-chords"]).toBeUndefined(); // rejouée, elle repart de zéro
+  });
+
+  test("les accords déjà vus restent comptés quand on quitte la carte, et sous une autre carte rien ne compte", () => {
+    startStep("open-chords");
+    cardOpened("manche", "open");
+    ALL.slice(0, 10).forEach(chordSeen);
+    cardOpened("manche", "barre");
+    chordSeen(20);
+    leaveStep();
+    startStep("open-chords");
+    cardOpened("manche", "open");
+    expect(readPath().seen!["open-chords"]).toHaveLength(10);
+    ALL.slice(10).forEach(chordSeen);
+    expect(isDone("open-chords")).toBe(true);
+  });
+
+  test("carte ouverte sans « Commencer » (Explorer, Reprendre, appli relancée) : l’étape du niveau choisi reprend, si elle reste à faire", () => {
+    leaveStep();
+    cardOpened("manche", "open");
+    expect(seeStep()).toBeNull(); // aucun niveau choisi
+    writePath({ ...NO_PATH, level: "link" });
+    cardOpened("manche", "open");
+    expect(seeStep()).toBeNull(); // pas une étape de ce niveau
+    cardOpened("manche", "caged");
+    expect(seeStep()!.id).toBe("caged");
+    leaveStep();
+    writePath({ ...NO_PATH, level: "start" });
+    cardOpened("manche", "open");
+    expect(seeStep()!.id).toBe("open-chords");
+    leaveStep();
+    writePath(withDone({ ...NO_PATH, level: "start" }, "open-chords", 1));
+    cardOpened("manche", "open");
+    expect(seeStep()).toBeNull(); // déjà faite
   });
 
   test("« Une idée » s’affiche toute seule pour l’étape qui la demande, et seulement là", () => {
@@ -216,10 +269,10 @@ test("une étape finie prévient une fois, avec l’étape : c’est là que par
   writePath(NO_PATH);
   const heard: string[] = [];
   const off = whenStepDone((s) => heard.push(s.id));
-  startStep("open-chords");
-  cardOpened("manche", stepById("open-chords")!.open!.id);
+  startStep("caged");
+  cardOpened("manche", stepById("caged")!.open!.id);
   stepSeen();
   stepSeen();
   off();
-  expect(heard).toEqual(["open-chords"]);
+  expect(heard).toEqual(["caged"]);
 });

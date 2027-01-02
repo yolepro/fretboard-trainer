@@ -4,10 +4,11 @@
  * both languages here, like the Théorie pages. The key is never set: a shape is the same in every key.
  */
 import type { L } from "@/src/help/theory";
+import { OPEN_CHORDS } from "@/src/music/chordShapes";
 
 /** How a step is done: `tempo`, one pass played through at that tempo at least; `minutes`, that long playing; `game`, one
- * game finished; `see`, the player says so. An improvisation is never scored. */
-export type StepGoal = { kind: "tempo"; bpm: number } | { kind: "minutes"; n: number } | { kind: "game" } | { kind: "see" };
+ * game finished; `see`, the player says so; `chords`, the n chords of the card all shown once. An improvisation is never scored. */
+export type StepGoal = { kind: "tempo"; bpm: number } | { kind: "minutes"; n: number } | { kind: "game" } | { kind: "see" } | { kind: "chords"; n: number };
 export type StepTab = "manche" | "doigte" | "improviser" | "ear";
 /** What the step opens: a card of a tab (Improviser: a family). `prefs`: the choices set before it opens. */
 export type StepOpen = { tab: StepTab; id: string; prefs?: { screen: string; key: string; value: unknown }[]; idea?: string };
@@ -60,10 +61,10 @@ export const PATH: PathLevel[] = [
         where: { fr: "Explorer · Accords ouverts", en: "Explore · Open chords" },
         why: { fr: "Tu connais ces formes avec les doigts. Regarde maintenant quelles notes elles contiennent.", en: "Your fingers know these shapes. Now look at the notes inside them." },
         todo: [
-          { fr: "Choisis trois accords que tu joues souvent.", en: "Pick three chords you often play." },
+          { fr: "Parcours tous les accords de la carte, avec les flèches du manche ou la liste : chacun est compté dès qu’il s’affiche.", en: "Go through every chord of the card, with the arrows on the neck or the list: each one counts as soon as it shows." },
           { fr: "Dans chacun, trouve toutes les fondamentales : elles sont en rouge.", en: "In each one, find every root: they are in red." },
         ],
-        goal: { kind: "see" },
+        goal: { kind: "chords", n: OPEN_CHORDS.length },
         open: { tab: "manche", id: "open" },
       },
       {
