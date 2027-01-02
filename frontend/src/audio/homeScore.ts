@@ -1,5 +1,6 @@
 /**
- * The app's background music (FS-121), written for it: a bossa in G, 34 bars, AABA. The band is the app's — double bass,
+ * The app's background music (FS-121), written for it: a bossa in G, AABA. Once with its theme, once by the
+ * band alone, and round again: 64 bars. The band is the app's — double bass,
  * kit, classical guitar — and a hollow-body guitar plays the theme. Not mixed on the phone: this score is turned into
  * assets/sounds/ambiance.mp3 once, by scripts/build-ambiance.sh. Pure: homeScore.test.ts.
  */
@@ -20,8 +21,10 @@ const [I, IV, vi, ii, V, iii, VI, bVII]: Step[] = [
   [7, "", "7", "V"], [4, "m", "m7", "iii"], [9, "", "7", "VI"], [10, "", "7", "♭VII"],
 ];
 const A = [I, vi, ii, V, iii, VI, ii, V];
-/** One chord a bar; the last two bars hold the tonic. */
-export const STEPS: Step[] = [...A, ...A, IV, bVII, iii, VI, ii, V, I, V, ...A, I, I];
+const CHORUS: Step[] = [...A, ...A, IV, bVII, iii, VI, ii, V, I, V, ...A];
+/** One chord a bar: the chorus with the theme, then the same by the band alone. */
+export const STEPS: Step[] = [...CHORUS, ...CHORUS];
+export const BAND_ALONE_FROM = CHORUS.length;
 
 type Note = [bar: number, beat: number, len: number, midi: number]; // bar: in its section
 // The idea: three notes climbing the chord, the last one held — then the same answer a step higher.
@@ -43,6 +46,7 @@ const B: Note[] = [
 ];
 const A3: Note[] = [
   ...A_HEAD, [6, 0, 1.4, 72], [6, 1.5, 0.9, 76], [6, 2.5, 1.5, 79], [7, 0, 1.4, 78], [7, 1.5, 0.5, 76], [7, 2, 0.9, 74], [7, 3, 0.9, 69],
+  // It lands as the band goes on alone, and lets its last note ring over it.
   [8, 0, 1.4, 71], [8, 1.5, 0.9, 74], [8, 2.5, 5, 78],
 ];
 /** The theme, bar by bar. In the last A it is doubled an octave below. */
@@ -53,7 +57,10 @@ const LEAD = 2;
 
 export const homeChords = () => improChords({ ...progressionById("cycle"), id: "home", steps: STEPS } as Progression, KEY);
 
-/** The whole piece, its last bar fading away. */
+/**
+ * The whole piece. Its last bar is a break — the band stops after the first beat and leaves a silence — so that the
+ * theme comes back in time: a media player cannot loop without a tiny gap, and there it is not heard.
+ */
 export function renderHomeMusic(lead = true): { mix: Float32Array; rate: number } {
   Object.assign(mixLevels, { guitar: 1, bass: 1, drums: 0.45, click: 1 });
   const chords = homeChords();
@@ -87,8 +94,10 @@ export function renderHomeMusic(lead = true): { mix: Float32Array; rate: number 
       pluck(r.mix, r.rate, "guitar", midi, { at: from, end, tau, gain, firm: strong, take: i });
       if (bar >= OCTAVES_FROM) pluck(r.mix, r.rate, "guitar", midi - 12, { at: from + sec(0.006), end, tau, gain: gain * 0.6, firm: false, take: i + 1 });
     });
-  const fade = Math.round(5 * beat);
-  for (let i = 0; i < fade; i++) r.mix[r.mix.length - 1 - i] *= Math.pow(i / fade, 1.5);
+  const silence = r.mix.length - Math.round(1.5 * beat);
+  const fade = Math.round(1.2 * beat);
+  for (let i = 0; i < fade; i++) r.mix[silence - 1 - i] *= Math.pow(i / fade, 1.5);
+  r.mix.fill(0, silence);
   softPeaks(r.mix);
   return { mix: r.mix, rate: r.rate };
 }

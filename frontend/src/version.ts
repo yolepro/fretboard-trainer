@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.179.0 — Musique d’ambiance : après le thème, le groupe rejoue la grille seul, puis le thème revient ; les deux parties s’enchaînent sans s’arrêter.
 // 1.178.1 — La version compilée (iPhone, simulateur) ne plante plus au lancement : le projet est aligné sur le SDK Expo 58 à jour (React Native 0.88.2, Expo 58.1.5).
 // 1.178.0 — Musique d’ambiance : une guitare jazz joue un thème, la musique continue dans tous les menus et les Réglages, se tait dès qu’une carte s’ouvre et reprend où elle en était ; elle démarre aussi toute seule. « Majeure et Bertha » passe dans Relier les positions, et la gamme qui vient s’affiche quatre notes avant le changement.
 // 1.177.1 — Web : plus de message d’erreur « Invalid DOM property transform-origin » quand la guitare de préparation du son s’affiche (Grilles, lecture).
@@ -395,4 +396,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.178.1";
+export const APP_VERSION = "1.179.0";
