@@ -14,7 +14,9 @@ import { nextLead, relayAim } from "@/src/audio/loop";
 import { prepareOnContext, type AudioCtxLike } from "@/src/audio/contextPlayback";
 import { nativeAudioContext } from "@/src/audio/nativeAudio";
 
-export const RATE = 16000; // a pad has little above 4 kHz: enough, and light to compute
+export const RATE = 44100; // the sound is never below CD quality: a guitar and clicks are mixed into the pads
+/** The pads themselves are computed at 16 kHz: they have little above 4 kHz. */
+const PAD_RATE = 16000;
 export type PadChord = { bass: number | null; notes: number[]; ms: number }; // midis; `notes` empty: bass only
 
 const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
@@ -22,8 +24,8 @@ const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
 /**
  * The mix of the whole run (mono, `rate`). The callers mix more into it (guitar, clicks): each call returns its own copy.
  *
- * 1.116.2 — faster (the iPhone took ~8 s before a long run started): all the voices of a chord in one pass, and above
- * 16 kHz the pad is computed at half the rate then interpolated (a pad has nearly nothing above 4 kHz). The last runs
+ * 1.116.2 — faster (the iPhone took ~8 s before a long run started): all the voices of a chord in one pass, and the
+ * pad is computed at 16 kHz then interpolated (a pad has nearly nothing above 4 kHz). The last runs
  * are kept: starting again with the same chords is instant.
  */
 export function synthPads(chords: PadChord[], volume: number, rate = RATE): Float32Array {
@@ -39,7 +41,7 @@ export function synthPads(chords: PadChord[], volume: number, rate = RATE): Floa
 const padCache: { key: string; mix: Float32Array }[] = [];
 
 function synthesize(chords: PadChord[], gain: number, rate: number): Float32Array {
-  const sr = rate > RATE ? rate / 2 : rate; // the rate the pad is computed at
+  const sr = Math.min(rate, PAD_RATE); // the rate the pad is computed at
   const total = chords.reduce((s, c) => s + c.ms, 0);
   const n = Math.ceil((total / 1000) * sr);
   const lo = new Float32Array(n);
@@ -92,17 +94,24 @@ function synthesize(chords: PadChord[], gain: number, rate: number): Float32Arra
     }
     start += len;
   });
-  // To the asked rate (linear interpolation), with a slow swell (0.15 Hz) for a little movement.
+  // To the asked rate (four points: a straight line would leave a hiss above 12 kHz), with a slow swell (0.15 Hz) for a little movement.
   const N = Math.ceil((total / 1000) * rate);
   const out = new Float32Array(N);
   const step = sr / rate;
   const sw = (TWO_PI * 0.15) / rate;
+  let swell = 0.9;
+  let turn = 0;
   for (let i = 0; i < N; i++) {
+    if (!(i & 63)) turn = (0.9 + 0.1 * Math.sin(sw * (i + 64)) - swell) / 64; // the swell, in short straight lines
+    swell += turn;
     const x = i * step;
     const j = x | 0;
-    const a = j < n ? lo[j] : 0;
-    const b = j + 1 < n ? lo[j + 1] : a;
-    out[i] = (a + (b - a) * (x - j)) * (0.9 + 0.1 * Math.sin(sw * i));
+    const f = x - j;
+    const a = j ? lo[j - 1] : 0;
+    const b = j < n ? lo[j] : 0;
+    const c = j + 1 < n ? lo[j + 1] : b;
+    const d = j + 2 < n ? lo[j + 2] : c;
+    out[i] = (b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)))) * swell;
   }
   return out;
 }
@@ -171,7 +180,7 @@ export async function playPads(mix: Float32Array, loop: boolean, onEnd: () => vo
 
 /** The same, loaded only: it starts when begin() is called — on a bar line of the sound it replaces, for instance. */
 export async function preparePads(mix: Float32Array, loop: boolean, onEnd: () => void, rate = RATE, introMs = 0): Promise<PreparedPads | null> {
-  // rate: the pads, 16 kHz; the swing backing (backing.ts), the samples' rate.
+  // rate: 44.1 kHz everywhere (1.184.0).
   const durationMs = (mix.length / rate) * 1000;
   const intro = loop ? Math.max(0, Math.min(introMs, durationMs - 50)) : 0;
   if (!renderedPlayback) {

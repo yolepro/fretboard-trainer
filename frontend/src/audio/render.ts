@@ -11,6 +11,7 @@ import { createAudioPlayer, type AudioPlayer } from "expo-audio";
 
 import { initAudio } from "@/src/audio/sampler";
 import { mixLevels } from "@/src/audio/mix";
+import { openPcm, type Packed } from "@/src/audio/pcmCodec";
 import { runNow, sharedJobs, type Work } from "@/src/audio/slices";
 
 export const renderedPlayback = Platform.OS !== "web";
@@ -69,7 +70,7 @@ type Pcm = { rate: number; notes: Record<number, string> };
 let pcm: Pcm | null = null;
 function samples(): Pcm {
   if (!pcm) {
-    // Loaded on first use only (3 MB of samples): app start is not slowed down.
+    // Loaded on first use only (2 MB of samples): app start is not slowed down.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const P = require("@/src/audio/pcm") as typeof import("@/src/audio/pcm");
     pcm = { rate: P.PCM_RATE, notes: P.NOTES };
@@ -77,33 +78,8 @@ function samples(): Pcm {
   return pcm;
 }
 
-// ---- base64 <-> bytes (no dependency, fast enough for a few MB) ----
+// ---- bytes -> base64 (no dependency, fast enough for a few MB) ----
 const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-const LOOKUP = new Uint8Array(128);
-for (let i = 0; i < B64.length; i++) LOOKUP[B64.charCodeAt(i)] = i;
-
-export function decodeInt16(b64: string): Float32Array {
-  const len = b64.length;
-  let pad = 0;
-  if (b64[len - 1] === "=") pad++;
-  if (b64[len - 2] === "=") pad++;
-  const bytes = new Uint8Array((len * 3) / 4 - pad);
-  let p = 0;
-  for (let i = 0; i < len; i += 4) {
-    const a = LOOKUP[b64.charCodeAt(i)];
-    const b = LOOKUP[b64.charCodeAt(i + 1)];
-    const c = LOOKUP[b64.charCodeAt(i + 2)];
-    const d = LOOKUP[b64.charCodeAt(i + 3)];
-    bytes[p++] = (a << 2) | (b >> 4);
-    if (p < bytes.length) bytes[p++] = ((b & 15) << 4) | (c >> 2);
-    if (p < bytes.length) bytes[p++] = ((c & 3) << 6) | d;
-  }
-  const view = new DataView(bytes.buffer);
-  const out = new Float32Array(bytes.length >> 1);
-  for (let i = 0; i < out.length; i++) out[i] = view.getInt16(i * 2, true) / 32768;
-  return out;
-}
-
 function* encodeBase64(bytes: Uint8Array): Work<string> {
   const parts: string[] = [];
   let chunk = "";
@@ -126,11 +102,11 @@ function* encodeBase64(bytes: Uint8Array): Work<string> {
   return parts.join("");
 }
 
-const decoded = new Map<string, Float32Array>();
+const decoded = new Map<string, Packed>(); // in 16 bits, and only as far as they are played
 function sample(key: string, b64: string) {
   let s = decoded.get(key);
   if (!s) {
-    s = decodeInt16(b64);
+    s = openPcm(b64);
     decoded.set(key, s);
   }
   return s;
@@ -139,7 +115,7 @@ function sample(key: string, b64: string) {
 const MIN = 40;
 const MAX = 74;
 /** The sample and playback rate for a note (same as the live sampler). */
-function noteSample(midi: number): { s: Float32Array; rate: number } | null {
+function noteSample(midi: number): { s: Packed; rate: number } | null {
   const P = samples();
   let base = midi;
   let rate = 1;
@@ -155,26 +131,29 @@ function noteSample(midi: number): { s: Float32Array; rate: number } | null {
 }
 
 /** Adds a sound into the mix at `at` (samples), for at most `maxLen` samples, with a short fade at the cut. */
-function mixIn(mix: Float32Array, src: Float32Array, at: number, gain: number, rate = 1, maxLen = Infinity) {
+function mixIn(mix: Float32Array, sound: Packed, at: number, level: number, rate = 1, maxLen = Infinity) {
+  const gain = level / 32768;
+  const longest = maxLen === Infinity ? sound.length : Math.min(sound.length, Math.ceil((maxLen + 0.06 * samples().rate) * rate) + 2);
+  const src = sound.upTo(longest);
   if (rate === 1 && at >= 0) {
     // Most notes: no pitch change. The part before the release is a plain sum.
-    const plain = Math.min(src.length, maxLen === Infinity ? Infinity : Math.floor(maxLen) + 1, mix.length - at);
+    const plain = Math.min(longest, maxLen === Infinity ? Infinity : Math.floor(maxLen) + 1, mix.length - at);
     for (let i = 0, t = at; i < plain; i++, t++) mix[t] += src[i] * gain;
     if (maxLen === Infinity) return;
     const fade = 0.06 * samples().rate;
-    const end = Math.min(src.length, Math.floor(maxLen + fade), mix.length - at);
+    const end = Math.min(longest, Math.floor(maxLen + fade), mix.length - at);
     for (let i = plain; i < end; i++) mix[at + i] += src[i] * gain * (1 - (i - maxLen) / fade);
     return;
   }
   const fade = 0.06 * samples().rate; // 60 ms release when the next note cuts this one
-  const len = Math.min(Math.floor(src.length / rate), maxLen === Infinity ? Infinity : Math.floor(maxLen + fade));
+  const len = Math.min(Math.floor(longest / rate), maxLen === Infinity ? Infinity : Math.floor(maxLen + fade));
   for (let i = 0; i < len; i++) {
     const t = at + i;
     if (t < 0) continue;
     if (t >= mix.length) break;
     const x = i * rate;
     const k = Math.floor(x);
-    const v = rate === 1 ? src[k] : src[k] + (src[Math.min(k + 1, src.length - 1)] - src[k]) * (x - k);
+    const v = rate === 1 ? src[k] : src[k] + (src[Math.min(k + 1, longest - 1)] - src[k]) * (x - k);
     const env = maxLen !== Infinity && i > maxLen ? 1 - (i - maxLen) / fade : 1;
     mix[t] += v * gain * env;
   }

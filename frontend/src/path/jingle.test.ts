@@ -38,7 +38,7 @@ test("les notes sont en rythme : toutes sur la même grille, et chacune part exa
   for (const n of levelJingle(0)) expect(n.at % LEVEL_BEAT).toBe(0);
   const alone = renderJingle([{ midi: 55, at: 0, gain: 1 }], 800);
   const later = renderJingle([{ midi: 55, at: 240, gain: 1 }], 800);
-  const shift = Math.round(240 * 22.05);
+  const shift = Math.round(240 * 44.1);
   for (let i = 0; i < 4000; i += 97) expect(later[i + shift]).toBeCloseTo(alone[i], 6);
   for (let i = 0; i < shift; i++) if (later[i] !== 0) throw new Error("un son avant la note");
 });

@@ -25,7 +25,7 @@ export function levelJingle(key: number): JingleNote[] {
   return [...notes.map((midi, i) => ({ midi, at: i * LEVEL_BEAT, gain: 0.65 + i * 0.05 })), ...[0, 7, 12, 16, 19].map((d) => ({ midi: rootOf(key) + d, at: 8 * LEVEL_BEAT, gain: 0.8 }))];
 }
 
-const RATE = 22050;
+const RATE = 44100;
 /**
  * The notes in one sound, played by the classical guitar: each falls exactly on its sample. (Before, every note was
  * started by its own timer and player: on the phone they drifted from the beat.)

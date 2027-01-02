@@ -18,12 +18,12 @@ mv "$dir/defis-solos.f32" "$dir/defis.f32"
 room="aecho=0.9:0.8:37|61|89:0.10|0.07|0.05"
 for name in ambiance defis; do
   raw="$dir/$name.f32"
-  rate=22050; [ "$name" = defis ] && rate=44100
+  rate=44100
   in="-f f32le -ar $rate -ac 1 -i $raw"
   loud=$(ffmpeg $in -af "$room,loudnorm=print_format=json" -f null - 2>&1 | sed -n 's/.*"input_i" : "\(.*\)".*/\1/p')
   gain=$(awk "BEGIN { print -22 - ($loud) }")
   length=$(awk "BEGIN { print $(stat -c %s "$raw") / 4 / $rate - 0.05 }")
-  ffmpeg -y -loglevel error $in -af "$room,volume=${gain}dB,alimiter=limit=0.8:level=false,atrim=0:$length,aresample=44100" -ac 1 -b:a 80k "assets/sounds/$name.mp3"
+  ffmpeg -y -loglevel error $in -af "$room,volume=${gain}dB,alimiter=limit=0.8:level=false,atrim=0:$length,aresample=44100" -ac 1 -b:a 192k "assets/sounds/$name.mp3"
   echo "$name : $loud LUFS au départ, gain $gain dB, durée $length s"
 done
 ls -la assets/sounds/ambiance.mp3 assets/sounds/defis.mp3

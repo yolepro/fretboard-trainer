@@ -7,6 +7,7 @@
 // Live clicks (sampler.playClick) use the WAV files of CLICK_ASSETS; clicks mixed into a rendered sound (render.ts,
 // backing.ts, the pads) use the same sounds as PCM (clickPcm.ts, on every platform), so both are heard alike.
 import { CLAVE_HIGH, CLAVE_LOW, CLICK_RATE, TICK_HIGH, TICK_LOW } from "@/src/audio/clickPcm";
+import { decodeFloat } from "@/src/audio/pcmCodec";
 import { mixLevels } from "@/src/audio/mix";
 
 export type ClickSound = "clave" | "tick";
@@ -33,36 +34,13 @@ export function clickAsset(beatInBar: number) {
 }
 
 // ---- PCM, for the mixed sounds ----
-const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-function decode(b64: string): Float32Array {
-  const clean = b64.replace(/=+$/, "");
-  const bytes = new Uint8Array(Math.floor((clean.length * 3) / 4));
-  let o = 0;
-  for (let i = 0; i < clean.length; i += 4) {
-    const a = B64.indexOf(clean[i]);
-    const b = B64.indexOf(clean[i + 1]);
-    const c = i + 2 < clean.length ? B64.indexOf(clean[i + 2]) : 0;
-    const d = i + 3 < clean.length ? B64.indexOf(clean[i + 3]) : 0;
-    const n = (a << 18) | (b << 12) | (c << 6) | d;
-    if (o < bytes.length) bytes[o++] = (n >> 16) & 255;
-    if (o < bytes.length) bytes[o++] = (n >> 8) & 255;
-    if (o < bytes.length) bytes[o++] = n & 255;
-  }
-  const out = new Float32Array(bytes.length >> 1);
-  for (let i = 0; i < out.length; i++) {
-    const v = bytes[2 * i] | (bytes[2 * i + 1] << 8);
-    out[i] = (v >= 32768 ? v - 65536 : v) / 32768;
-  }
-  return out;
-}
-
 const pcmCache = new Map<string, Float32Array>();
 /** The click (accented or not) of the chosen sound, at `rate`. */
 export function clickPcm(rate: number, accent: boolean): Float32Array {
   const key = `${current}:${accent ? 1 : 0}:${rate}`;
   let s = pcmCache.get(key);
   if (!s) {
-    const src = decode(current === "tick" ? (accent ? TICK_HIGH : TICK_LOW) : accent ? CLAVE_HIGH : CLAVE_LOW);
+    const src = decodeFloat(current === "tick" ? (accent ? TICK_HIGH : TICK_LOW) : accent ? CLAVE_HIGH : CLAVE_LOW);
     if (rate === CLICK_RATE) s = src;
     else {
       const n = Math.floor((src.length * rate) / CLICK_RATE);

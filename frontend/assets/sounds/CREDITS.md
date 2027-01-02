@@ -5,13 +5,13 @@ https://github.com/nbrosowsky/tonejs-instruments, licensed under
 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). First recorded by the
 [University of Iowa Electronic Music Studios](http://theremin.music.uiowa.edu/).
 
-Changes: the mp3 files are the originals; `scripts/build-pcm.py` trims, fades and resamples them to 22 050 Hz
+Changes: the mp3 files are the originals; `scripts/build-pcm.py` trims, fades and resamples them to 44 100 Hz
 (`src/audio/pcm.native.ts`).
 
 # The jazz band
 
 `src/audio/bandPcm.ts`, built by `scripts/build-band.py`. All are CC0 (public domain); changes: filtered, levelled,
-trimmed, resampled and compressed.
+trimmed (44 100 Hz, 16 bits, packed without loss).
 
 - Double bass (pizzicato): [Meatbass](https://github.com/sfzinstruments/karoryfer.meatbass), Karoryfer.
 - Guitar, a hollow-body Hofner Club: [Black And Green Guitars](https://github.com/sfzinstruments/karoryfer.black-and-green-guitars), Karoryfer, recorded by Brian Wood.

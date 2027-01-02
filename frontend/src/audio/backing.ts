@@ -5,7 +5,8 @@
  * Swing: the off-beat eighth falls where swingRatio() puts it at this tempo (a triplet up to 140 bpm).
  */
 import { mixClick } from "@/src/audio/click";
-import { decodeInt16, mixNoteInto, pcmRate } from "@/src/audio/render";
+import { mixNoteInto, pcmRate } from "@/src/audio/render";
+import { decodeFloat } from "@/src/audio/pcmCodec";
 import type { DrumName } from "@/src/audio/drums";
 import { mixLevels } from "@/src/audio/mix";
 import { applyTone, biquad, seeded, type Tone } from "@/src/audio/dsp";
@@ -34,7 +35,7 @@ export type SwingSpec = {
   guitarLevel?: number;
 };
 
-const WEB_RATE = 22050;
+const WEB_RATE = 44100;
 /** The recorded band's level in the mix (its samples keep the balance between them). */
 const BAND = 1.35;
 
@@ -174,10 +175,20 @@ function bassSound(rate: number, midi: number): Float32Array {
   const n = Math.round(1.2 * rate);
   const att = Math.round(0.006 * rate);
   s = new Float32Array(n);
+  // The sine turns step by step, and gives its 2nd and 3rd harmonics: far lighter than three Math.sin a sample.
+  const w = (2 * Math.PI * f0) / rate;
+  const cw = Math.cos(w);
+  const sw = Math.sin(w);
+  const die = Math.exp(-1 / (0.32 * rate));
+  let c = 1;
+  let x = 0;
+  let env = 1;
   for (let i = 0; i < n; i++) {
-    const w = (2 * Math.PI * f0 * i) / rate;
-    const env = i < att ? i / att : Math.exp(-(i - att) / (0.32 * rate));
-    s[i] = env * (Math.sin(w) + 0.45 * Math.sin(2 * w) + 0.18 * Math.sin(3 * w));
+    if (i > att) env *= die;
+    s[i] = (i < att ? i / att : env) * (x + 0.9 * x * c + 0.18 * x * (3 - 4 * x * x));
+    const t = c * cw - x * sw;
+    x = x * cw + c * sw;
+    c = t;
   }
   cache.set(key, s);
   return s;
@@ -209,7 +220,7 @@ function drumSound(rate: number, name: DrumName): Float32Array {
   if (!s) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const D = require("@/src/audio/drums") as typeof import("@/src/audio/drums");
-    const src = decodeInt16(D.DRUMS[name]);
+    const src = decodeFloat(D.DRUMS[name]);
     if (rate === D.DRUM_RATE) s = src;
     else {
       const k = D.DRUM_RATE / rate;
@@ -242,7 +253,7 @@ function drumHit(rate: number, name: DrumName, level: Level): Float32Array {
  * Adds a sound at `at`, cut after `len` samples with a 30 ms fade. `wrap`: what rings past the end goes on from that
  * sample (the start of the loop), so a cymbal is not cut where the loop starts again.
  */
-function add(mix: Float32Array, src: Float32Array, at: number, gain: number, len = Infinity, rate = 22050, wrap?: number) {
+function add(mix: Float32Array, src: Float32Array, at: number, gain: number, len = Infinity, rate = 44100, wrap?: number) {
   const fade = Math.round(0.03 * rate);
   const end = Math.min(src.length, len + fade);
   for (let i = 0; i < end; i++) {

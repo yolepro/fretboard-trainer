@@ -1,13 +1,14 @@
 // Le groupe jazz enregistré : contrebasse et guitare justes, sur le temps, et des accords étouffés d'un seul geste.
 jest.mock("expo-audio", () => ({ createAudioPlayer: jest.fn(), setAudioModeAsync: jest.fn() }));
 jest.mock("@/src/audio/sampler", () => ({ initAudio: jest.fn() }));
-import { clearTone, decodeAdpcm, kitHit, pluck, softPeaks, strum, type PluckedBy } from "@/src/audio/band";
+import { kitHit, pluck, softPeaks, strum, type PluckedBy } from "@/src/audio/band";
 import * as B from "@/src/audio/bandPcm";
 import { renderSwing, skipAt } from "@/src/audio/backing";
+import { decodePcm } from "@/src/audio/pcmCodec";
 import { biquad } from "@/src/audio/dsp";
 import { CLUB, PATTERNS, barOf, bossaDrums, clubBar, hitsOf } from "@/src/audio/patterns";
 
-const RATE = 22050;
+const RATE = 44100;
 const rms = (s: Float32Array, from: number, sec: number) => {
   const a = Math.round(from * RATE);
   const n = Math.round(sec * RATE);
@@ -116,11 +117,6 @@ test("softPeaks : le son normal n’est pas touché, les pointes sont arrondies"
   expect(s[3]).toBeGreaterThanOrEqual(-1);
 });
 
-test("decodeAdpcm : deux échantillons par octet", () => {
-  expect(decodeAdpcm("AAAA", 1)).toHaveLength(6);
-  expect(decodeAdpcm("AA==", 1)).toHaveLength(2);
-});
-
 test("bossa : la clave au cross-stick (3 coups puis 2) ne change jamais, la grosse caisse suit la basse", () => {
   const at = (cells?: string) => hitsOf(PATTERNS.bossa, cells, 140).map((h) => h.beat);
   range(0, 31).forEach((k) => {
@@ -132,18 +128,17 @@ test("bossa : la clave au cross-stick (3 coups puis 2) ne change jamais, la gros
   });
 });
 
-test("les guitares jazz et bossa sont claires : nettement moins de grave, plus de médium, et pas plus fortes", () => {
-  const share = (x: Float32Array, from: number, to: number) => {
-    const y = biquad(biquad(Float32Array.from(x), "hp", from, 0.7, B.STRING_RATE), "lp", to, 0.7, B.STRING_RATE);
-    return y.reduce((s, v) => s + v * v, 0) / x.reduce((s, v) => s + v * v, 0);
-  };
+test("les guitares jazz et bossa sont claires : nettement moins de grave, plus de médium, et pas plus fortes qu’à l’enregistrement", () => {
+  // Mesuré sur les enregistrements avant le réglage (1.183.0) : médium face au grave, en dB, et niveau moyen.
+  const BEFORE = { GUITAR: { balance: -2.8, level: 0.0319 }, NYLON: { balance: -4.8, level: 0.0226 } };
+  const power = (x: Float32Array) => x.reduce((s, v) => s + v * v, 0);
+  const between = (x: Float32Array, from: number, to: number) => power(biquad(biquad(Float32Array.from(x), "hp", from, 0.7, B.STRING_RATE), "lp", to, 0.7, B.STRING_RATE));
   const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
   for (const kind of ["GUITAR", "NYLON"] as const) {
-    const raw = Object.values(B[kind]).map(([peak, data]) => decodeAdpcm(data, peak));
-    const clear = raw.map((x) => clearTone(Float32Array.from(x)));
+    const sounds = Object.values(B[kind]).map(([peak, data]) => Float32Array.from(decodePcm(data), (v) => (v * peak) / 32000));
     // Le médium (700 Hz à 3,5 kHz) face au grave (sous 200 Hz) : au moins 4 dB de plus qu'à l'enregistrement.
-    const balance = (x: Float32Array) => 10 * Math.log10(share(x, 700, 3500) / share(x, 20, 200));
-    expect(mean(clear.map(balance)) - mean(raw.map(balance))).toBeGreaterThan(4);
-    clear.forEach((x, i) => expect(x.reduce((s, v) => s + v * v, 0)).toBeLessThan(raw[i].reduce((s, v) => s + v * v, 0)));
+    expect(mean(sounds.map((x) => 10 * Math.log10(between(x, 700, 3500) / between(x, 20, 200))))).toBeGreaterThan(BEFORE[kind].balance + 4);
+    const level = mean(sounds.map((x) => Math.sqrt(power(x) / x.length)));
+    expect(level / BEFORE[kind].level).toBeCloseTo(0.9, 1);
   }
 });

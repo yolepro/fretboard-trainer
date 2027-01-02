@@ -4,80 +4,25 @@
  * is the mock-up's level. Each sound is decoded on first use; the strings are read straight into the mix at the pitch
  * asked, so nothing is kept per note.
  */
-import { applyTone, biquad, type Tone } from "@/src/audio/dsp";
+import { biquad } from "@/src/audio/dsp";
+import { openPcm, type Packed } from "@/src/audio/pcmCodec";
 
 type Bank = typeof import("@/src/audio/bandPcm");
 let bank: Bank | null = null;
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const B = (): Bank => (bank ??= require("@/src/audio/bandPcm") as Bank);
 
-const STEPS = [
-  7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209,
-  230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749,
-  3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623,
-  27086, 29794, 32767,
-];
-const MOVE = [-1, -1, -1, -1, 2, 4, 6, 8];
-const CODES = new Uint8Array(128);
-"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/".split("").forEach((c, i) => (CODES[c.charCodeAt(0)] = i));
+/** A recording, kept in 16 bits and only as far as it is played: a sample is sound.upTo(…)[i] × g. */
+type Recording = { sound: Packed; g: number };
 
-/** IMA ADPCM (4 bits a sample, low half of each byte first), base64 → samples, `peak` being the loudest. */
-export function decodeAdpcm(b64: string, peak: number): Float32Array {
-  let bytes = (b64.length * 3) / 4;
-  if (b64.endsWith("==")) bytes -= 2;
-  else if (b64.endsWith("=")) bytes -= 1;
-  const out = new Float32Array(bytes * 2);
-  const k = peak / 30000;
-  let p = 0;
-  let index = 0;
-  let o = 0;
-  const one = (c: number) => {
-    const step = STEPS[index];
-    let d = step >> 3;
-    if (c & 4) d += step;
-    if (c & 2) d += step >> 1;
-    if (c & 1) d += step >> 2;
-    p = c & 8 ? Math.max(-32768, p - d) : Math.min(32767, p + d);
-    index += MOVE[c & 7];
-    if (index < 0) index = 0;
-    else if (index > 88) index = 88;
-    out[o++] = p * k;
-  };
-  for (let i = 0, n = 0; i < b64.length; i += 4) {
-    const v = (CODES[b64.charCodeAt(i)] << 18) | (CODES[b64.charCodeAt(i + 1)] << 12) | (CODES[b64.charCodeAt(i + 2)] << 6) | CODES[b64.charCodeAt(i + 3)];
-    for (let s = 16; s >= 0 && n < bytes; s -= 8, n++) {
-      const byte = (v >> s) & 255;
-      one(byte & 15);
-      one(byte >> 4);
-    }
-  }
-  return out;
-}
-
-const decoded = new Map<string, Float32Array>();
-/**
- * The guitars of the jazz and the bossa, clearer: fewer lows (the bass has them), more of the middle where the chord is
- * heard. Done once, when a recording is first read, and brought back to the same loudness (the
- * middle is heard better than the lows: a little less energy sounds as loud).
- */
-const CLEAR: Tone = { hp: 130, peaks: [[200, -9, 0.7], [950, 4, 0.8], [2400, 4, 0.8]] };
-export function clearTone(x: Float32Array): Float32Array {
-  const before = rms(x);
-  applyTone(x, CLEAR, B().STRING_RATE);
-  const g = (0.9 * before) / Math.max(1e-9, rms(x));
-  for (let i = 0; i < x.length; i++) x[i] *= g;
-  return x;
-}
-const rms = (x: Float32Array) => Math.sqrt(x.reduce((s, v) => s + v * v, 0) / Math.max(1, x.length));
-
-function sound(kind: "BASS" | "GUITAR" | "NYLON" | "KIT", name: string): Float32Array {
+const opened = new Map<string, Recording>();
+function sound(kind: "BASS" | "GUITAR" | "NYLON" | "KIT", name: string): Recording {
   const key = kind + name;
-  let s = decoded.get(key);
+  let s = opened.get(key);
   if (!s) {
     const [peak, data] = B()[kind][name];
-    s = decodeAdpcm(data, peak);
-    if (kind === "GUITAR" || kind === "NYLON") clearTone(s);
-    decoded.set(key, s);
+    s = { sound: openPcm(data), g: peak / 32000 };
+    opened.set(key, s);
   }
   return s;
 }
@@ -100,7 +45,7 @@ export type Pluck = {
 export type PluckedBy = "bass" | "guitar" | "nylon";
 let nylonNotes: number[] | null = null;
 /** The recording to play a note from: its name and its pitch. */
-function recording(who: PluckedBy, midi: number, firm: boolean, take: number): { src: Float32Array; base: number } {
+function recording(who: PluckedBy, midi: number, firm: boolean, take: number): { src: Recording; base: number } {
   if (who === "guitar") {
     const base = Math.max(40, Math.min(78, midi - (midi % 2)));
     return { src: sound("GUITAR", `${base}${firm ? "m" : "p"}${take % 2}`), base };
@@ -119,10 +64,12 @@ function recording(who: PluckedBy, midi: number, firm: boolean, take: number): {
 /** Adds a note of the bass or of a guitar. */
 export function pluck(mix: Float32Array, rate: number, who: PluckedBy, midi: number, o: Pluck) {
   const guitar = who !== "bass";
-  const { src, base } = recording(who, midi, o.firm, o.take);
+  const { src: rec, base } = recording(who, midi, o.firm, o.take);
+  const level = o.gain * rec.g;
   const k = (Math.pow(2, (midi - base) / 12) * B().STRING_RATE) / rate;
   const held = Math.max(0, o.end - o.at);
-  const n = Math.min(Math.floor((src.length - 3) / k), held + Math.round((guitar ? ROOM_SEC * 4 : o.tau * 7) * rate));
+  const n = Math.min(Math.floor((rec.sound.length - 3) / k), held + Math.round((guitar ? ROOM_SEC * 4 : o.tau * 7) * rate));
+  const src = rec.sound.upTo(Math.ceil(n * k) + 3);
   const die = Math.exp(-1 / (o.tau * rate));
   const fade = Math.exp(-1 / (ROOM_SEC * rate));
   let string = guitar ? 1 - ROOM : 1;
@@ -147,7 +94,7 @@ export function pluck(mix: Float32Array, rate: number, who: PluckedBy, midi: num
       string *= die;
       room *= fade;
     }
-    const g = o.gain * (string + room);
+    const g = level * (string + room);
     mix[p] += y * (n - i < last ? (g * (n - i)) / last : g);
   }
 }
@@ -156,7 +103,9 @@ export type KitName = "ride" | "rideHard" | "foot" | "kick" | "snare" | "hat" | 
 const TAKES: Record<KitName, number> = { ride: 4, rideHard: 4, foot: 4, kick: 4, snare: 3, hat: 4, stick: 3 };
 /** Adds a hit of the jazz kit. */
 export function kitHit(mix: Float32Array, rate: number, name: KitName, take: number, at: number, gain: number, wrap?: number) {
-  const src = sound("KIT", `${name}${take % TAKES[name]}`);
+  const rec = sound("KIT", `${name}${take % TAKES[name]}`);
+  const src = rec.sound.upTo(rec.sound.length);
+  const level = gain * rec.g;
   const k = B().KIT_RATE / rate;
   const n = Math.floor((src.length - 1) / k);
   for (let i = 0; i < n; i++) {
@@ -167,7 +116,7 @@ export function kitHit(mix: Float32Array, rate: number, name: KitName, take: num
     }
     const x = i * k;
     const j = x | 0;
-    mix[p] += gain * (src[j] + (src[j + 1] - src[j]) * (x - j));
+    mix[p] += level * (src[j] + (src[j + 1] - src[j]) * (x - j));
   }
 }
 
