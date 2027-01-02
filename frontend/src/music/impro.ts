@@ -81,7 +81,7 @@ export function parentScale(prog: Progression, keyPc: number): ImproScale {
     : { name: "Mineure naturelle", root: tonic, pcs: NATURAL_MINOR.map((s) => pcOf(tonic + s)) };
 }
 
-/** The chord-scale of one chord (see the top of the file); `next`: the chord that follows. */
+/** The chord-scale of one chord (see the top of the file); `next`: the chord that follows (chordAfter). */
 export function chordScale(c: GuideChord, next: GuideChord | null, keyPc: number): ImproScale {
   const major = MAJOR_STEPS.map((s) => pcOf(keyPc + s));
   const pcs = chordPcs(c);
@@ -92,13 +92,23 @@ export function chordScale(c: GuideChord, next: GuideChord | null, keyPc: number
   return { name: def.name, root: c.root, pcs: def.steps.map((s) => pcOf(c.root + s)) };
 }
 
+/** The chord that follows once chord `i` is over: the same one held two bars (A7 | A7 | Dm7) is one chord. The grid loops. */
+export function chordAfter<T extends GuideChord>(chords: T[], i: number): T {
+  const c = chords[i];
+  for (let k = 1; k < chords.length; k++) {
+    const x = chords[(i + k) % chords.length];
+    if (x.root !== c.root || x.quality !== c.quality) return x;
+  }
+  return c;
+}
+
 export function improChords(prog: Progression, keyPc: number): ImproChord[] {
   const chords = guideChords(prog, keyPc);
   const parent = parentScale(prog, keyPc);
   return chords.map((c, i) => {
     // A modal vamp: the mode and the pentatonic its data gives for this chord (cadences.ts).
     const of = (m: { name: string; root: number; steps: number[] }): ImproScale => ({ name: m.name, root: pcOf(keyPc + m.root), pcs: m.steps.map((s) => pcOf(keyPc + m.root + s)) });
-    const scale = prog.modal ? of(prog.modal.scales[i]) : chordScale(c, chords[(i + 1) % chords.length], keyPc);
+    const scale = prog.modal ? of(prog.modal.scales[i]) : chordScale(c, chordAfter(chords, i), keyPc);
     const minor = isMinor(c) || flatFive(c.quality);
     const colour = prog.modal ? { pc: pcOf(scale.root + COLOUR_SEMIS[prog.modal.color]), label: prog.modal.color } : undefined;
     return {

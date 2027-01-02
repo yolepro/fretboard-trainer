@@ -53,6 +53,24 @@ describe("Blues jazz (FS-86) : les II–V du bebop à la demi-mesure", () => {
   });
 });
 
+describe("Un accord tenu deux mesures garde la même gamme (1.184.2)", () => {
+  test("All of Me, mesures 5 et 6 : A7 | A7 | Dm7, mixolydien ♭9 ♭13 sur les deux mesures", () => {
+    const chords = improChords(improProgById("allofme"), 0);
+    expect(chords.slice(4, 7).map((c) => `${c.root} ${c.quality}`)).toEqual(["9 7", "9 7", "2 m7"]);
+    expect(chords.slice(4, 6).map((c) => c.scale.name)).toEqual(["Mixolydien ♭9 ♭13", "Mixolydien ♭9 ♭13"]);
+    expect(chords.slice(2, 4).map((c) => c.scale.name)).toEqual(["Mixolydien", "Mixolydien"]); // E7 → A7 : pas vers un accord mineur
+  });
+
+  test("toutes les progressions, 12 tonalités : deux fois le même accord de suite, une seule gamme", () => {
+    for (const p of IMPRO_GROUPS.flatMap((g) => g.items).filter((x) => !x.modal))
+      for (let key = 0; key < 12; key++)
+        improChords(p, key).forEach((c, i, all) => {
+          const next = all[i + 1];
+          if (next && next.root === c.root && next.quality === c.quality) expect([p.id, key, i, next.scale.name]).toEqual([p.id, key, i, c.scale.name]);
+        });
+  });
+});
+
 describe("Les autres progressions d'Impro ne changent pas", () => {
   test("une mesure par accord, comme dans Notes guides", () => {
     IMPRO_GROUPS.flatMap((g) => g.items)
