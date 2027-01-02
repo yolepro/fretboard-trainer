@@ -45,7 +45,7 @@ jest.mock("expo-audio", () => ({
   },
 }));
 jest.mock("@/src/audio/sampler", () => ({ initAudio: () => {} }));
-jest.mock("@/src/audio/nativeAudio", () => ({ nativeAudioContext: () => null }));
+jest.mock("@/src/audio/nativeAudio", () => ({ awakeEngine: async () => null }));
 jest.mock("@/src/audio/render", () => ({
   renderedPlayback: true,
   wavUri: (mix: Float32Array, rate: number) => {

@@ -12,7 +12,7 @@ import { webCtx } from "@/src/audio/webAudio";
 import { mixLevels } from "@/src/audio/mix";
 import { nextLead, relayAim } from "@/src/audio/loop";
 import { prepareOnContext, type AudioCtxLike } from "@/src/audio/contextPlayback";
-import { nativeAudioContext } from "@/src/audio/nativeAudio";
+import { awakeEngine, keepAwake } from "@/src/audio/nativeAudio";
 
 export const RATE = 44100; // the sound is never below CD quality: a guitar and clicks are mixed into the pads
 /** The pads themselves are computed at 16 kHz: they have little above 4 kHz. */
@@ -190,10 +190,16 @@ export async function preparePads(mix: Float32Array, loop: boolean, onEnd: () =>
     return { leadMs: ENGINE_LEAD_MS, begin: prepareOnContext(ctx as unknown as AudioCtxLike, mix, loop, onEnd, rate, introMs), cancel: () => {} };
   }
   // Phones, in a development build: the same, on react-native-audio-api — exact loops (FS-97).
-  const engine = nativeAudioContext();
+  const engine = await awakeEngine();
   if (engine) {
     try {
-      return { leadMs: ENGINE_LEAD_MS, begin: prepareOnContext(engine, mix, loop, onEnd, rate, introMs), cancel: () => {} };
+      const start = prepareOnContext(engine, mix, loop, onEnd, rate, introMs);
+      const begin = (inMs: number) => {
+        const p = start(inMs);
+        keepAwake(engine, p.ended);
+        return p;
+      };
+      return { leadMs: ENGINE_LEAD_MS, begin, cancel: () => {} };
     } catch {
       // the engine failed: the media players below
     }

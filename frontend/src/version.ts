@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.184.1 — iPhone, version compilée : les rythmiques ne restent plus muettes avec le métronome bloqué sur 1. Le moteur audio est vérifié avant de jouer, réveillé s’il se fige, et remplacé par les lecteurs habituels s’il ne repart pas.
 // 1.184.0 — Son : tout est mixé en 44,1 kHz, 16 bits (avant : 22 et 16 kHz), avec des enregistrements gardés sans perte. Les cymbales retrouvent leurs aigus, le groupe jazz et bossa n’a plus le grain de la compression, et la musique de fond est en haute qualité. Équilibre et volumes inchangés.
 // 1.183.0 — Musique de fond : Mon parcours joue aussi le blues des Défis ; la bossa revient en le quittant.
 // 1.182.1 — deploy.sh : un nouveau numéro de version ne fait plus régénérer tout le projet natif (compilation plus courte), et « En local pour la version compilée » dit s’il faut recompiler.
@@ -402,4 +403,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.184.0";
+export const APP_VERSION = "1.184.1";
