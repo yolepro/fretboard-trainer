@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-na
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BookOpen, CaretRight, Eye, HandPointing, MusicNotes } from "phosphor-react-native";
 
-import { useQuiet } from "@/src/audio/ambiance";
+import { useQuiet, useTrack } from "@/src/audio/ambiance";
 import { busily } from "@/src/busy";
 import { Chip, ChipRow } from "@/src/components/Chip";
 import { LANDSCAPE_NAV_W } from "@/src/components/AppTabBar";
@@ -49,6 +49,7 @@ function Explorer() {
   const landscape = width > height;
   const [filter, setFilter] = useState<ExplorerFilter | null>(null);
   const [view, setView] = useState<ExplorerView | null>(null);
+  useTrack("menus");
   useQuiet(view !== null); // the background music gives way to a card
   const [lastId, setLastId] = useState<string | null>(null); // the card last opened: shown and highlighted on return
   const reveal = useRevealOnOpen(view ? null : lastId);

@@ -1580,7 +1580,7 @@ const EN: Record<string, string> = {
   "Sur la tonique : ton / demi-ton. C’est la gamme de l’accord diminué qui se résout sur place.": "Over the tonic: whole / half. It is the scale of the diminished chord that resolves on the spot.",
   "Où placer Bertha": "Where to play it",
   "Musique d’ambiance": "Background music",
-  "Une bossa dans les menus ; elle se tait dès que tu ouvres une carte": "A bossa in the menus; it goes quiet as soon as you open a card",
+  "Une bossa dans les menus, un blues rapide dans Défis ; elle se tait dès que tu ouvres une carte": "A bossa in the menus, a fast blues in Challenges; it goes quiet as soon as you open a card",
 };
 
 /** Translate a French source string to the current language, filling `{name}` placeholders. */

@@ -1,7 +1,8 @@
 /**
  * The background music (FS-121), for the whole app: it plays in the menus — Accueil, the lists, Réglages, Mon parcours —
- * and gives way as soon as a card is open, then goes on from where it was. One recording, one player (homeScore.ts is
- * its score). Off until it is asked for.
+ * and gives way as soon as a card is open, then goes on from where it was. Two recordings, the
+ * menus' bossa and the blues of the Défis tab, each with its player (scores: homeScore.ts, gameScore.ts). Off until it is
+ * asked for.
  */
 import { createAudioPlayer, type AudioPlayer } from "expo-audio";
 import { useFocusEffect } from "expo-router";
@@ -11,52 +12,67 @@ import { AppState, Platform } from "react-native";
 import { initAudio } from "@/src/audio/sampler";
 import { useSettings } from "@/src/settings";
 
-const SOUND = require("../../assets/sounds/ambiance.mp3");
+/** « menus »: the bossa, everywhere; « defis »: the fast blues of the Défis tab (gameScore.ts). */
+export type Track = "menus" | "defis";
+const SOUNDS: Record<Track, number> = { menus: require("../../assets/sounds/ambiance.mp3"), defis: require("../../assets/sounds/defis.mp3") };
+const TRACKS: Track[] = ["menus", "defis"];
 const FADE_MS = 400;
 const LEVEL = 0.8; // of the general volume
 
 /** What decides: it plays when it is wanted, allowed (a browser needs a first touch), in the foreground, and no card is open. */
-export type Ambiance = { on: boolean; volume: number; cards: number; front: boolean; allowed: boolean };
-export const shouldPlay = (a: Ambiance) => a.on && a.volume > 0 && a.cards === 0 && a.front && a.allowed;
+export type Ambiance = { on: boolean; volume: number; cards: number; front: boolean; allowed: boolean; track: Track };
+/** The piece to play now, or none. */
+export const pieceFor = (a: Ambiance): Track | null => (a.on && a.volume > 0 && a.cards === 0 && a.front && a.allowed ? a.track : null);
 
-const state: Ambiance = { on: false, volume: 0, cards: 0, front: true, allowed: Platform.OS !== "web" };
-let player: AudioPlayer | null = null;
-let level = 0; // what is heard now, 0…1
-let playing = false;
+const state: Ambiance = { on: false, volume: 0, cards: 0, front: true, allowed: Platform.OS !== "web", track: "menus" };
+/** Each piece has its player, made the first time it is heard; `level`: what is heard of it now, 0…1. */
+const players = new Map<Track, { player: AudioPlayer; level: number; playing: boolean }>();
 let ramp: ReturnType<typeof setInterval> | null = null;
 
 function update() {
-  const want = shouldPlay(state);
-  if (!want && !player) return;
+  const wanted = pieceFor(state);
+  if (!wanted && !players.size) return;
   try {
-    if (!player) {
-      initAudio();
-      player = createAudioPlayer(SOUND);
-      player.loop = true;
-    }
-    if (want && !playing) {
-      playing = true;
-      player.volume = level * state.volume * LEVEL;
-      player.play();
+    if (wanted) {
+      let p = players.get(wanted);
+      if (!p) {
+        initAudio();
+        const player = createAudioPlayer(SOUNDS[wanted]);
+        player.loop = true;
+        p = { player, level: 0, playing: false };
+        players.set(wanted, p);
+      }
+      if (!p.playing) {
+        p.playing = true;
+        p.player.volume = p.level * state.volume * LEVEL;
+        p.player.play();
+      }
     }
   } catch {
     return;
   }
-  // Up or down little by little, then paused once silent.
+  // One comes up little by little while the other goes down, then pauses once silent: it will go on from there.
   if (ramp) clearInterval(ramp);
   const step = 40 / FADE_MS;
   ramp = setInterval(() => {
-    level = want ? Math.min(1, level + step) : Math.max(0, level - step);
-    try {
-      player!.volume = level * state.volume * LEVEL;
-      if (!want && level === 0) {
-        player!.pause();
-        playing = false;
+    let moving = false;
+    for (const t of TRACKS) {
+      const p = players.get(t);
+      if (!p) continue;
+      const to = t === wanted ? 1 : 0;
+      p.level = to ? Math.min(1, p.level + step) : Math.max(0, p.level - step);
+      if (p.level !== to) moving = true;
+      try {
+        if (p.playing) p.player.volume = p.level * state.volume * LEVEL;
+        if (!to && p.level === 0 && p.playing) {
+          p.playing = false;
+          p.player.pause();
+        }
+      } catch {
+        // the player is gone
       }
-    } catch {
-      // the player is gone
     }
-    if (level === (want ? 1 : 0) && ramp) {
+    if (!moving && ramp) {
       clearInterval(ramp);
       ramp = null;
     }
@@ -76,6 +92,11 @@ export function useQuiet(open: boolean) {
       return () => set({ cards: state.cards - 1 });
     }, [open]),
   );
+}
+
+/** The piece of this tab, from when it is shown until another tab is (Réglages, opened from it, keep it). */
+export function useTrack(track: Track) {
+  useFocusEffect(useCallback(() => set({ track }), [track]));
 }
 
 /** Follows Réglages and the app's life; once, at the root. */

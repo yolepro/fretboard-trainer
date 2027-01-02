@@ -56,7 +56,7 @@ test("musique d’ambiance : éteinte au départ ; allumée, elle continue dans 
     w.__music = null;
     const play = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function () {
-      if (this.src.includes("ambiance")) w.__music = this;
+      if (/ambiance|defis/.test(this.src)) w.__music = this;
       return play.apply(this);
     };
   });
@@ -97,4 +97,29 @@ test("musique d’ambiance : éteinte au départ ; allumée, elle continue dans 
   await expect.poll(on, { timeout: 8000 }).toBe(true);
   await page.getByTestId("home-music").click();
   await expect.poll(on, { timeout: 5000 }).toBe(false);
+});
+
+test("l’onglet Défis a sa musique, plus rapide : un seul morceau à la fois, et la bossa revient dans les autres onglets", async ({ page }) => {
+  await page.addInitScript(() => {
+    const all = new Set<HTMLMediaElement>();
+    (window as unknown as { __all: Set<HTMLMediaElement> }).__all = all;
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      all.add(this);
+      return play.apply(this);
+    };
+  });
+  const heard = () => page.evaluate(() => [...(window as unknown as { __all: Set<HTMLMediaElement> }).__all].filter((m) => !m.paused).map((m) => /(ambiance|defis)/.exec(m.src)?.[0]).join());
+  await openApp(page);
+  await page.getByTestId("tab-home").click();
+  await page.getByTestId("home-music").click();
+  await expect.poll(heard, { timeout: 8000 }).toBe("ambiance");
+  await page.getByTestId("tab-defis").click();
+  await expect.poll(heard, { timeout: 5000 }).toBe("defis");
+  await page.getByTestId("ear-settings").click();
+  await page.waitForTimeout(1000);
+  expect(await heard()).toBe("defis");
+  await page.goBack();
+  await page.getByTestId("tab-explore").click();
+  await expect.poll(heard, { timeout: 5000 }).toBe("ambiance");
 });

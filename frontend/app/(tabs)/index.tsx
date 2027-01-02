@@ -18,6 +18,7 @@ import { SHARED, okPc, usePref } from "@/src/prefs";
 import { okRecent, type Recent } from "@/src/resume";
 import { countTexts } from "@/src/library/counts";
 import { openInTab } from "@/src/tabNav";
+import { useTrack } from "@/src/audio/ambiance";
 import { bestRecord } from "@/src/records";
 import { liveRecent, tabLabel } from "@/src/recent";
 import { APP_VERSION } from "@/src/version";
@@ -55,6 +56,7 @@ const FEATURES = [
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const styles = useStyles();
+  useTrack("menus");
   const { settings, update } = useSettings();
   const { colors, scheme } = useTheme();
   const router = useRouter();

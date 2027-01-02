@@ -200,7 +200,7 @@ export default function SettingsScreen() {
             testID="setting-home-music"
             icon={MusicNotes}
             title={tr("Musique d’ambiance")}
-            subtitle={tr("Une bossa dans les menus ; elle se tait dès que tu ouvres une carte")}
+            subtitle={tr("Une bossa dans les menus, un blues rapide dans Défis ; elle se tait dès que tu ouvres une carte")}
             right={sw(settings.homeMusic, (v) => update({ homeMusic: v }), "switch-home-music")}
           />
           <View style={styles.sep} />

@@ -7,7 +7,7 @@ import { ResultView } from "@/src/ear/ResultView";
 import { EarLibrary } from "@/src/ear/EarLibrary";
 import { CHORD_LEVELS, defaultCountOf, micGameOf, type ChordLevel, type EarGame } from "@/src/ear/games";
 import { FindChallenge } from "@/src/challenge/FindChallenge";
-import { useQuiet } from "@/src/audio/ambiance";
+import { useQuiet, useTrack } from "@/src/audio/ambiance";
 import { resumeWebAudio } from "@/src/audio/webAudio";
 import { ResultsPanel } from "@/src/ear/ResultsPanel";
 import { ChordQuiz } from "@/src/ear/ChordQuiz";
@@ -67,6 +67,7 @@ export default function EarScreen() {
     setChordPhase("setup");
   }, []);
 
+  useTrack("defis");
   useQuiet(!!challenge || !!chordGame || phase === "running"); // the background music gives way to a game
 
   /** “Démarrer · <jeu>” on a card of the library. */

@@ -3,12 +3,14 @@
 import React, { useState } from "react";
 import { useRouter } from "expo-router";
 
+import { useTrack } from "@/src/audio/ambiance";
 import { busily } from "@/src/busy";
 import { FAMILIES, type Family } from "@/src/music/progressions";
 import { noteOpened, useOpenRequest } from "@/src/resume";
 import { ImproviserHub } from "@/src/screens/ImproviserHub";
 
 export default function ImproviserTab() {
+  useTrack("menus");
   const router = useRouter();
   const [last, setLast] = useState<Family | null>(null); // the family last opened: highlighted on return
   const open = (f: Family) => {

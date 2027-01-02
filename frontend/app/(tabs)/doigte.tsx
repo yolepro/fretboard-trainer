@@ -2,7 +2,7 @@
 // L'exercice lui-même est dans src/screens/PracticeScreen.tsx ; ses réglages restent ici, d'une visite à l'autre.
 import React, { useState } from "react";
 
-import { useQuiet } from "@/src/audio/ambiance";
+import { useQuiet, useTrack } from "@/src/audio/ambiance";
 import { ExerciseLibrary } from "@/src/components/ExerciseLibrary";
 import { PRESETS, type ExercisePreset } from "@/src/library/exercises";
 import { noteOpened, useOpenRequest } from "@/src/resume";
@@ -19,6 +19,7 @@ export default function FingeringScreen() {
   const s = usePracticeSettings();
   // The tab opens on the exercise library; a card opens the exercise screen, set for that exercise.
   const [view, setView] = useState<View>("library");
+  useTrack("menus");
   useQuiet(view !== "library"); // the background music gives way to a card
   // Each card opened starts its exercise afresh (stopped, no pause kept): a new screen.
   const [opened, setOpened] = useState(0);
