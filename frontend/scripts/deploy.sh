@@ -208,15 +208,16 @@ if [ "$BUILD" = 1 ]; then
     [ "$REL" = 1 ] && RUN+=(--variant release)
   fi
   RUN+=(--port "$PORT")
-  # Le dossier natif (ios/ ou android/) est généré depuis app.json et les dépendances : régénéré à neuf quand elles
+  # Le dossier natif (ios/ ou android/) est généré depuis app.json et les dépendances : régénéré à neuf quand ils
   # ont changé depuis la dernière compilation (sinon Expo et React Native ne se correspondent plus et l'appli plante
-  # au lancement : « Symbol not found … RCTStatusBarAppearance »). FORCE_PREBUILD=1 : le régénérer dans tous les cas.
-  NATIVE_STAMP="$FRONT/$OS/.fretstudio-lock"
-  NATIVE_HASH="$LOCK_HASH $(git hash-object app.json)" # les dépendances et la configuration (plugins, icône…)
-  if [ "${FORCE_PREBUILD:-0}" = 1 ] || [ ! -d "$FRONT/$OS" ] || [ "$(cat "$NATIVE_STAMP" 2>/dev/null)" != "$NATIVE_HASH" ]; then
-    say "Régénération du projet natif ($OS) : les dépendances ont changé depuis la dernière compilation"
+  # au lancement : « Symbol not found … RCTStatusBarAppearance »). Un nouveau numéro de version ne compte pas : la
+  # compilation reprend là où elle en était (native-key.js). FORCE_PREBUILD=1 : le régénérer dans tous les cas.
+  if [ "${FORCE_PREBUILD:-0}" = 1 ] || [ "$(node scripts/native-key.js status "$OS")" != ok ]; then
+    say "Régénération du projet natif ($OS) : première compilation, ou dépendances / app.json modifiés"
     npx expo prebuild --clean --platform "$OS" || fail "expo prebuild a échoué (voir ci-dessus)."
-    echo "$NATIVE_HASH" > "$NATIVE_STAMP"
+    node scripts/native-key.js stamp "$OS"
+  else
+    say "Projet natif ($OS) déjà à jour : pas de régénération, seul ce qui a changé est recompilé"
   fi
   say "Compilation de la v$VERSION ($BRANCH, $COMMIT) pour $OS — la première fois, compter plusieurs minutes"
   printf '  %s\n' "${RUN[*]}"
@@ -226,6 +227,15 @@ fi
 
 # 7. Serveur local (reste ouvert : Ctrl-C pour l'arrêter)
 if [ "$LOCAL" = 1 ]; then
+  # Version compilée : dire s'il faut recompiler avant de s'en servir.
+  if [ "$DEV_CLIENT" = 1 ]; then
+    for os in ios android; do
+      case "$(node scripts/native-key.js status "$os")" in
+        ok) printf '\n✔ %s : pas besoin de recompiler.\n' "$os" ;;
+        stale) printf '\n⚠ %s : RECOMPILE avant de tester, une partie native a changé → ./frontend/scripts/deploy-dev.sh build\n' "$os" ;;
+      esac
+    done
+  fi
   ARGS=(--port "$PORT")
   [ "$DEV_CLIENT" = 1 ] && ARGS+=(--dev-client)
   [ "${KEEP_CACHE:-0}" = "1" ] || ARGS+=(-c)

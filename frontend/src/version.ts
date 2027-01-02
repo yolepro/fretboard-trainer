@@ -2,6 +2,7 @@
 // Bump the minor number (middle digit) at each feature change so a reload can be verified on screen.
 // Keep app.json and package.json "version" in sync.
 //
+// 1.182.1 — deploy.sh : un nouveau numéro de version ne fait plus régénérer tout le projet natif (compilation plus courte), et « En local pour la version compilée » dit s’il faut recompiler.
 // 1.182.0 — Musique des Défis : après la guitare, 24 mesures de saxophone puis 24 mesures de piano ; le morceau dure près de 2 minutes.
 // 1.181.0 — Musique de fond : l’onglet Défis a son propre morceau, un blues jazz rapide ; la bossa revient en douceur dans les autres onglets.
 // 1.180.0 — Mon parcours, étape des accords ouverts : chaque accord affiché est compté (« 7 / 25 » en bas de la carte, coché dans la liste), et l’étape se valide toute seule au dernier. Une carte d’Explorer à valider est reconnue même sans passer par « Commencer » : ouverte depuis l’onglet, « Reprendre » ou après avoir relancé l’appli.
@@ -399,4 +400,4 @@
 // 1.3.0 — 5 styles de manche au choix (Réglages → Manche) : Studio, Palissandre, Érable miel, Ébène, Nuit indigo
 // 1.2.0 — repères de touche en marron (se détachent des notes)
 // 1.1.0 — positions décalées (ancienne Pos. 2 = Pos. 1) + bascule 1/2 ↔ 2/2 (position homologue +12 frets)
-export const APP_VERSION = "1.182.0";
+export const APP_VERSION = "1.182.1";

@@ -36,6 +36,9 @@ compilée une fois (puis à chaque ajout de module natif) ; le code se recharge 
 ./frontend/scripts/deploy-dev.sh dev     # ensuite, au quotidien : le serveur pour l'appli installée
 ```
 
+**Faut-il recompiler ?** `deploy-dev.sh dev` le dit au démarrage. Non pour une simple nouvelle version du code ; oui
+quand une dépendance, `app.json` (hors numéro de version), l'icône ou l'image de lancement a changé.
+
 Le menu de `deploy.sh` propose aussi ces deux choix (4 et 5). Sans menu : `TARGET_OS=ios|android`,
 `DEVICE="iPhone de Yoann"` (ou `DEVICE=simulator`), `RELEASE=1` pour une version autonome (le code embarqué,
 utilisable sans le Mac, à recompiler à chaque nouvelle version).

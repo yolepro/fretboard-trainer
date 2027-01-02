@@ -50,6 +50,10 @@ Où mettre les tests :
 - Ajouter en tête du journal de `src/version.ts` une ligne `// x.y.z — …` en français, qui décrit le changement
   du point de vue de l'utilisateur.
 - Message de commit : `x.y.z — résumé en français`.
+- **À chaque livraison, dire à l'utilisateur s'il doit recompiler l'appli installée** (simulateur, version compilée) :
+  « Rebuild : non » ou « Rebuild : oui, parce que… ». Oui si une dépendance (`yarn.lock`), `app.json` (hors numéro de
+  version) ou une image citée par `app.json` a changé (règle de `frontend/scripts/native-key.js`) ; non pour du code
+  TypeScript, des sons ou des images de l'appli. Une version « autonome » se recompile à chaque fois.
 - Mineure (x.y.0) pour une fonctionnalité, correctif (x.y.z) pour un bug.
 
 ## Types React Native 0.88
